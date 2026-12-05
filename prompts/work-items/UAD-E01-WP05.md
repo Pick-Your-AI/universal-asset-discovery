@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP05-T01
-- UAD-E01-WP05-T02
+- [UAD-E01-WP05-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/184)
+- [UAD-E01-WP05-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/185)
 
 ## Acceptance criteria
 - [ ] Represent side-by-side editions and installations without making version tokens global identity.

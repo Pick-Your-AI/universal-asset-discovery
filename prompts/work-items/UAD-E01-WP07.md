@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP07-T01
-- UAD-E01-WP07-T02
+- [UAD-E01-WP07-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/188)
+- [UAD-E01-WP07-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/189)
 
 ## Acceptance criteria
 - [ ] Score each candidate with source evidence, coverage and explicit unsupported/unknown reason.

@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP08-T01
-- UAD-E01-WP08-T02
+- [UAD-E01-WP08-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/190)
+- [UAD-E01-WP08-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/191)
 
 ## Acceptance criteria
 - [ ] Create version-checked, read-only capability matrix with field-level upstream references.

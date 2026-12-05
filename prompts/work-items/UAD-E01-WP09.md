@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP09-T01
+- [UAD-E01-WP09-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/192)
 - UAD-E01-WP09-T02
 
 ## Acceptance criteria

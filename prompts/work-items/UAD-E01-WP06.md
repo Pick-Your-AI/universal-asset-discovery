@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP06-T01
-- UAD-E01-WP06-T02
+- [UAD-E01-WP06-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/186)
+- [UAD-E01-WP06-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/187)
 
 ## Acceptance criteria
 - [ ] Provide a capability vocabulary with positive, negative and unknown plus evidence reference and metric validity.

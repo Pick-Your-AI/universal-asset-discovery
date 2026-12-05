@@ -49,7 +49,11 @@ def repository(api, apply=False):
 
 def grouped_issues(api):
     found = defaultdict(list)
-    for item in api.pages(f"{REPO}/issues?state=all"):
+    observed_numbers = set()
+    for item in api.pages(f"{REPO}/issues?state=all&sort=created&direction=asc"):
+        if item["number"] in observed_numbers:
+            continue
+        observed_numbers.add(item["number"])
         if "pull_request" in item or item["state_reason"] == "duplicate":
             continue
         key = title_key(item["title"])
