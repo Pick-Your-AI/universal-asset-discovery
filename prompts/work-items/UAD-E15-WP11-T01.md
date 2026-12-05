@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E15-WP11-T01-ST01
-- UAD-E15-WP11-T01-ST02
+- [UAD-E15-WP11-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1161)
+- [UAD-E15-WP11-T01-ST02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1162)
 
 ## Acceptance criteria
 - [ ] Order observed changes and expose whether a removal is confirmed or coverage unknown
