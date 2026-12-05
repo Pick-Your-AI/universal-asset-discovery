@@ -30,8 +30,8 @@ Read the upstream contracts linked by the parent issue.
 - [UAD-E14-WP04-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1017)
 
 ## Task breakdown
-- UAD-E14-WP13-T01-ST01
-- UAD-E14-WP13-T01-ST02
+- [UAD-E14-WP13-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1097)
+- [UAD-E14-WP13-T01-ST02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1098)
 
 ## Acceptance criteria
 - [ ] Promote versioned product assertions after approval; conflicting claims remain source-tagged
