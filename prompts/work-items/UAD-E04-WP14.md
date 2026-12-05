@@ -29,8 +29,8 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E04-WP14-T01
-- UAD-E04-WP14-T02
+- [UAD-E04-WP14-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/374)
+- [UAD-E04-WP14-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/375)
 
 ## Acceptance criteria
 - [ ] Define checkpoint/replay contract using observation ID and source namespace with explicit ACK.

@@ -30,8 +30,8 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E05-WP01-T01
-- UAD-E05-WP01-T02
+- [UAD-E05-WP01-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/380)
+- [UAD-E05-WP01-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/381)
 
 ## Acceptance criteria
 - [ ] Create versioned architecture map with evidence and no-work prerequisites, leave unsupported transports unselected.

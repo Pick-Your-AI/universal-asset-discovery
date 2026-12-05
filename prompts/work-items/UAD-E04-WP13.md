@@ -29,8 +29,8 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E04-WP13-T01
-- UAD-E04-WP13-T02
+- [UAD-E04-WP13-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/372)
+- [UAD-E04-WP13-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/373)
 
 ## Acceptance criteria
 - [ ] Produce lineage fixture for one GPU capability and one benchmark claim with different validity windows.

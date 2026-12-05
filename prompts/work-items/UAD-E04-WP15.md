@@ -29,8 +29,8 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E04-WP15-T01
-- UAD-E04-WP15-T02
+- [UAD-E04-WP15-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/376)
+- [UAD-E04-WP15-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/377)
 
 ## Acceptance criteria
 - [ ] Create state/error matrix and bounded retry contract; no action on daemon state.
