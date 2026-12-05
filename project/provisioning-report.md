@@ -1,6 +1,6 @@
 # GitHub provisioning report
 
-Updated 2026-12-05 08:30 UTC. Provisioning state is **in-progress**.
+Updated 2026-12-05 08:39 UTC. Provisioning state is **in-progress**.
 
 - [Canonical repository](https://github.com/Pick-Your-AI/universal-asset-discovery)
 - [Project V2](https://github.com/orgs/Pick-Your-AI/projects/17)
@@ -12,11 +12,11 @@ Updated 2026-12-05 08:30 UTC. Provisioning state is **in-progress**.
 | --- | ---: | ---: |
 | Program | 1 | 1 |
 | Epic | 21 | 21 |
-| Feature | 417 | 316 |
-| Task | 517 | 416 |
-| Subtask | 552 | 414 |
+| Feature | 417 | 332 |
+| Task | 517 | 432 |
+| Subtask | 552 | 446 |
 
-GitHub readback includes 1167 native parent links, 362 native blocking relationships and 1168 Project memberships. The repository exposes 22 fields, 9 views, 63 labels including pre-existing repository defaults, 7 milestones and 11 organization issue types. 5 of 6 destination workflows are enabled. There are 32 reusable role prompts, 1168 generated issue prompts and 32 documentation files under docs/. The three entry-point automation scripts support provisioning, verification and export.
+GitHub readback includes 1231 native parent links, 363 native blocking relationships and 1232 Project memberships. The repository exposes 22 fields, 9 views, 63 labels including pre-existing repository defaults, 7 milestones and 11 organization issue types. 5 of 6 destination workflows are enabled. There are 32 reusable role prompts, 1232 generated issue prompts and 32 documentation files under docs/. The three entry-point automation scripts support provisioning, verification and export.
 
 ## Project views
 

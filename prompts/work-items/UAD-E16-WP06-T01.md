@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E16-WP06-T01-ST01
-- UAD-E16-WP06-T01-ST02
+- [UAD-E16-WP06-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1225)
+- [UAD-E16-WP06-T01-ST02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1226)
 
 ## Acceptance criteria
 - [ ] Every field has a purpose, sensitivity classification, destination and retention class; unknown fields cannot silently flow through.
