@@ -49,9 +49,9 @@ No required blocking issue.
 - [UAD-E18-WP18](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1339)
 - [UAD-E18-WP19](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1340)
 - [UAD-E18-WP20](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1341)
-- UAD-E18-WP21
-- UAD-E18-WP22
-- UAD-E18-WP23
+- [UAD-E18-WP21](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1385)
+- [UAD-E18-WP22](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1386)
+- [UAD-E18-WP23](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1387)
 
 ## Acceptance criteria
 - [ ] All 23 work packages pass their linked verification criteria.
