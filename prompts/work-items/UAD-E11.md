@@ -46,18 +46,18 @@ No required blocking issue.
 - [UAD-E11-WP15](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/770)
 - [UAD-E11-WP16](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/771)
 - [UAD-E11-WP17](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/772)
-- UAD-E11-WP18
-- UAD-E11-WP19
-- UAD-E11-WP20
-- UAD-E11-WP21
-- UAD-E11-WP22
-- UAD-E11-WP23
-- UAD-E11-WP24
-- UAD-E11-WP25
-- UAD-E11-WP26
-- UAD-E11-WP27
-- UAD-E11-WP28
-- UAD-E11-WP29
+- [UAD-E11-WP18](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/821)
+- [UAD-E11-WP19](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/822)
+- [UAD-E11-WP20](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/823)
+- [UAD-E11-WP21](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/824)
+- [UAD-E11-WP22](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/825)
+- [UAD-E11-WP23](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/826)
+- [UAD-E11-WP24](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/827)
+- [UAD-E11-WP25](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/828)
+- [UAD-E11-WP26](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/829)
+- [UAD-E11-WP27](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/830)
+- [UAD-E11-WP28](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/831)
+- [UAD-E11-WP29](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/832)
 
 ## Acceptance criteria
 - [ ] All 29 work packages pass their linked verification criteria.
