@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 - [UAD-E12-WP05-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/857)
 
 ## Task breakdown
-- UAD-E12-WP08-T01-ST01
-- UAD-E12-WP08-T01-ST02
+- [UAD-E12-WP08-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/917)
+- [UAD-E12-WP08-T01-ST02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/918)
 
 ## Acceptance criteria
 - [ ] Preserve source-linked raw records; separate duplicate delivery from a second legitimate observation
