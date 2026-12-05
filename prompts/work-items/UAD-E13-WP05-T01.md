@@ -30,8 +30,8 @@ Read the upstream contracts linked by the parent issue.
 - [UAD-E07-WP02-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/496)
 
 ## Task breakdown
-- UAD-E13-WP05-T01-ST01
-- UAD-E13-WP05-T01-ST02
+- [UAD-E13-WP05-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/981)
+- [UAD-E13-WP05-T01-ST02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/982)
 
 ## Acceptance criteria
 - [ ] Org collection never returns a nonmember org; role changes use immutable audit context
