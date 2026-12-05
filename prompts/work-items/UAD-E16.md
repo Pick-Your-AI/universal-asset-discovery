@@ -35,22 +35,22 @@ No required blocking issue.
 - [UAD-E16-WP04](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1142)
 - [UAD-E16-WP05](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1143)
 - [UAD-E16-WP06](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1144)
-- UAD-E16-WP07
-- UAD-E16-WP08
-- UAD-E16-WP09
-- UAD-E16-WP10
-- UAD-E16-WP11
-- UAD-E16-WP12
-- UAD-E16-WP13
-- UAD-E16-WP14
-- UAD-E16-WP15
-- UAD-E16-WP16
-- UAD-E16-WP17
-- UAD-E16-WP18
-- UAD-E16-WP19
-- UAD-E16-WP20
-- UAD-E16-WP21
-- UAD-E16-WP22
+- [UAD-E16-WP07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1193)
+- [UAD-E16-WP08](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1194)
+- [UAD-E16-WP09](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1195)
+- [UAD-E16-WP10](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1196)
+- [UAD-E16-WP11](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1197)
+- [UAD-E16-WP12](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1198)
+- [UAD-E16-WP13](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1199)
+- [UAD-E16-WP14](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1200)
+- [UAD-E16-WP15](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1201)
+- [UAD-E16-WP16](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1202)
+- [UAD-E16-WP17](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1203)
+- [UAD-E16-WP18](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1204)
+- [UAD-E16-WP19](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1205)
+- [UAD-E16-WP20](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1206)
+- [UAD-E16-WP21](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1207)
+- [UAD-E16-WP22](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1208)
 
 ## Acceptance criteria
 - [ ] All 22 work packages pass their linked verification criteria.
