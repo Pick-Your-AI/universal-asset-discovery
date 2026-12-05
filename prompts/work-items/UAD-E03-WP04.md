@@ -1,0 +1,58 @@
+# UAD-E03-WP04 — Platform abstraction
+
+## Description
+Abstract OS identity and read-only service adapters across Linux, Windows and macOS; report mobile or unavailable paths explicitly.
+
+## Context
+[Pick-Your-AI/universal-asset-discovery](https://github.com/Pick-Your-AI/universal-asset-discovery) · [Three collections](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/docs/architecture/three-collections.md)
+ · [Live issue](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/98)
+
+## Parent
+[UAD-E03](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/5)
+
+## Objective and scope
+Abstract OS identity and read-only service adapters across Linux, Windows and macOS; report mobile or unavailable paths explicitly.
+
+## Non-goals
+Work owned by adjacent issues, live user or device data, and unrelated interface changes.
+
+## Requirements and implementation guidance
+Abstract OS identity and read-only service adapters across Linux, Windows and macOS; report mobile or unavailable paths explicitly.
+
+## Architectural constraints
+PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep unit-specific records inside user_data. Preserve source payload lineage and keep unverified fields explicit. Passive discovery requires a separate opt-in before compute participation. Use synthetic or sanitized fixtures.
+
+## Upstream references
+Read the upstream contracts linked by the parent issue.
+
+## Dependencies
+No required blocking issue.
+
+## Task breakdown
+- UAD-E03-WP04-T01
+- UAD-E03-WP04-T02
+
+## Acceptance criteria
+- [ ] Map permissions and normalize platform errors without elevation, shell fallback or service start.
+
+## Testing requirements
+- Fake permission denied and missing dependency on all declared platforms; verify no privilege change.
+
+## Deliverables
+- `docs/planning/e03/platform.md`
+- `tests/fixtures/planning/e03/platform.json`
+
+## Agent role and prompt
+[COLLECTOR_RUNTIME_ENGINEER](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/prompts/roles/COLLECTOR_RUNTIME_ENGINEER.md) · Prompt ID `UAD-E03-WP04` · [Work-item prompt](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/prompts/work-items/UAD-E03-WP04.md)
+
+## Agent execution prompt
+```text
+Execute https://github.com/Pick-Your-AI/universal-asset-discovery/issues/98 as COLLECTOR_RUNTIME_ENGINEER. Read the live issue, parent, native children, blocking issues and docs/architecture/three-collections.md. Read the role and work-item prompts. Implement the scoped deliverables, run the listed checks, and open or update a PR linking this issue. Report evidence and failures before requesting closure.
+```
+
+## Definition of done
+The deliverable is reviewed, required checks pass, and the issue links to evidence for each acceptance criterion.
+
+## Evidence and handoff
+Link the PR, exact commit, changed paths, commands and results. Explain any failed checks, outstanding
+acceptance criteria, follow-up scope or newly discovered dependency before transferring ownership.
