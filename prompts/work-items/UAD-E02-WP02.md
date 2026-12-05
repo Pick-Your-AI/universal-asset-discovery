@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP02-T01
-- UAD-E02-WP02-T02
+- [UAD-E02-WP02-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/235)
+- [UAD-E02-WP02-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/236)
 
 ## Acceptance criteria
 - [ ] Document each schema owner, migration boundary and tenant-qualified links.

@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP11-T01
-- UAD-E01-WP11-T02
+- [UAD-E01-WP11-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/217)
+- [UAD-E01-WP11-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/218)
 
 ## Acceptance criteria
 - [ ] Provide a versioned table/column map, privilege notes and allowlisted static queries.

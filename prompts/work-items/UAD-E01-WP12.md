@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP12-T01
-- UAD-E01-WP12-T02
+- [UAD-E01-WP12-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/219)
+- [UAD-E01-WP12-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/220)
 
 ## Acceptance criteria
 - [ ] Mark OS version, permissions, managed enrollment and store-policy requirements; attestation is not inventory.

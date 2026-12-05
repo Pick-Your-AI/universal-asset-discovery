@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP01-T01
-- UAD-E02-WP01-T02
+- [UAD-E02-WP01-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/233)
+- [UAD-E02-WP01-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/234)
 
 ## Acceptance criteria
 - [ ] Publish context/container diagrams and failure ownership for agent, service and catalog.

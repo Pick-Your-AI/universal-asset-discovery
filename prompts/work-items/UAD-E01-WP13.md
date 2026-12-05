@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP13-T01
-- UAD-E01-WP13-T02
+- [UAD-E01-WP13-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/221)
+- [UAD-E01-WP13-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/222)
 
 ## Acceptance criteria
 - [ ] Publish capability matrix with independent support, access and license columns.

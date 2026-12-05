@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP18-T01
-- UAD-E01-WP18-T02
+- [UAD-E01-WP18-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/231)
+- [UAD-E01-WP18-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/232)
 
 ## Acceptance criteria
 - [ ] Provide traceability from Phase 1 source acceptance through dual-source unification and later expansion.

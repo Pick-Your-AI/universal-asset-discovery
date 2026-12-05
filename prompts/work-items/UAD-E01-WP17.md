@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP17-T01
-- UAD-E01-WP17-T02
+- [UAD-E01-WP17-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/229)
+- [UAD-E01-WP17-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/230)
 
 ## Acceptance criteria
 - [ ] Publish private/public field classification and revoke/delete data flow.

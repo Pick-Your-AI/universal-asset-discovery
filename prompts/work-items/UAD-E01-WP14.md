@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP14-T01
-- UAD-E01-WP14-T02
+- [UAD-E01-WP14-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/223)
+- [UAD-E01-WP14-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/224)
 
 ## Acceptance criteria
 - [ ] Design one end-to-end synthetic success and one degraded flow per phase.

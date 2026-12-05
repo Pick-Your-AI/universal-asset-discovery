@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E01-WP10-T01
-- UAD-E01-WP10-T02
+- [UAD-E01-WP10-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/215)
+- [UAD-E01-WP10-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/216)
 
 ## Acceptance criteria
 - [ ] Draft status, pagination and auth contract for approved inventory reads; no live queries or enrollment in this package.

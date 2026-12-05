@@ -30,7 +30,7 @@ No required blocking issue.
 
 ## Task breakdown
 - [UAD-E01-WP09-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/192)
-- UAD-E01-WP09-T02
+- [UAD-E01-WP09-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/214)
 
 ## Acceptance criteria
 - [ ] Identify supported authorized read surfaces, no-work prerequisites and release/platform unknowns.
