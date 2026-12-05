@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E00-WP04-T01
-- UAD-E00-WP04-T02
+- [UAD-E00-WP04-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/156)
+- [UAD-E00-WP04-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/157)
 
 ## Acceptance criteria
 - [ ] Deliver a redacted, versioned reference snapshot and feature gap list showing unsupported API view/automation properties.

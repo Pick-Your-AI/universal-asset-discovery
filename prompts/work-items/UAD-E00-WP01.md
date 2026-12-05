@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E00-WP01-T01
-- UAD-E00-WP01-T02
+- [UAD-E00-WP01-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/150)
+- [UAD-E00-WP01-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/151)
 
 ## Acceptance criteria
 - [ ] Run read-only org/repo checks under viewer and owner fixtures; emit a signed-off policy checklist with unresolved cells explicit.

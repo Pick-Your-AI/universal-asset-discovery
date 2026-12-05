@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E00-WP10-T01
-- UAD-E00-WP10-T02
+- [UAD-E00-WP10-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/168)
+- [UAD-E00-WP10-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/169)
 
 ## Acceptance criteria
 - [ ] Dry-run CRUD plan against mocks, with owner-only exact plan review and reconciliation after partial responses.

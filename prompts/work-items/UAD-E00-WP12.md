@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E00-WP12-T01
-- UAD-E00-WP12-T02
+- [UAD-E00-WP12-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/172)
+- [UAD-E00-WP12-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/173)
 
 ## Acceptance criteria
 - [ ] Create responsibility map by scope and fallback when a required owner is unavailable.

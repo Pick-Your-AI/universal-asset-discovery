@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E00-WP11-T01
-- UAD-E00-WP11-T02
+- [UAD-E00-WP11-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/170)
+- [UAD-E00-WP11-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/171)
 
 ## Acceptance criteria
 - [ ] Provide ADR template, index, and status transition rubric with evidence links and decision date.

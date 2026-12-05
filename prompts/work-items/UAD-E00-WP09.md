@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E00-WP09-T01
-- UAD-E00-WP09-T02
+- [UAD-E00-WP09-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/166)
+- [UAD-E00-WP09-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/167)
 
 ## Acceptance criteria
 - [ ] Validate manifest against a schema and render human-readable planned-versus-observed diff.

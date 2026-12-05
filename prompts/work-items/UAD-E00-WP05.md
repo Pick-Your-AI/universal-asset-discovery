@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E00-WP05-T01
-- UAD-E00-WP05-T02
+- [UAD-E00-WP05-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/158)
+- [UAD-E00-WP05-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/159)
 
 ## Acceptance criteria
 - [ ] Map each field and view to GraphQL or documented human setup; refuse duplicate field names or option collisions.

@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E00-WP13-T01
-- UAD-E00-WP13-T02
+- [UAD-E00-WP13-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/174)
+- [UAD-E00-WP13-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/175)
 
 ## Acceptance criteria
 - [ ] Link the four delivery phases, snippets, support matrix and owner escalation path from the docs index.

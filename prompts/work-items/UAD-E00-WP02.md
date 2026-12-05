@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E00-WP02-T01
-- UAD-E00-WP02-T02
+- [UAD-E00-WP02-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/152)
+- [UAD-E00-WP02-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/153)
 
 ## Acceptance criteria
 - [ ] Compare desired and observed repository identity, visibility and settings before a separate owner-approved apply.

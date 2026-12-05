@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E00-WP06-T01
-- UAD-E00-WP06-T02
+- [UAD-E00-WP06-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/160)
+- [UAD-E00-WP06-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/161)
 
 ## Acceptance criteria
 - [ ] Deliver transition matrix with allowed actors, required evidence, and manual fallback for unsupported Project V2 automation.
