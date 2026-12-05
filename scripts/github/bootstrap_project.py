@@ -10,7 +10,7 @@ import tempfile
 import time
 
 from github_client import GitHub, GitHubError
-from issue_plan import ROOT, body, load_plan, prompt_path, summary, title_key
+from issue_plan import ROOT, body, issue_key, load_plan, prompt_path, summary
 from project_config import (DESCRIPTION, OWNER, REPOSITORY, blueprint, ensure_project,
                             project, reconcile_fields, reconcile_views, save, view_values)
 from taxonomy import LABELS, MILESTONES, ensure_taxonomy, inventory
@@ -56,7 +56,7 @@ def grouped_issues(api):
         observed_numbers.add(item["number"])
         if "pull_request" in item or item["state_reason"] == "duplicate":
             continue
-        key = title_key(item["title"])
+        key = issue_key(item["title"], item.get("body"))
         if key:
             found[key].append(item)
     return found
@@ -158,11 +158,12 @@ def apply_issues(api, nodes, children, live, labels, milestones, types, repo_id,
                 if error.status not in {500, 502, 503, 504, "connection", "GraphQL"}:
                     raise
                 failure = error
-            else:
-                for key, result in zip(keys, results, strict=True):
-                    issue = (result or {}).get("issue")
-                    if issue:
-                        live[key] = {"html_url": issue["url"], "number": issue["number"], "node_id": issue["id"]}
+                # create() submits one GraphQL block, so response aliases map to keys in order.
+                results = [(error.data or {}).get(f"i{index}") for index in range(len(keys))]
+            for key, result in zip(keys, results, strict=True):
+                issue = (result or {}).get("issue")
+                if issue:
+                    live[key] = {"html_url": issue["url"], "number": issue["number"], "node_id": issue["id"]}
 
             missing = [key for key in keys if key not in live]
             if not missing:
@@ -304,7 +305,7 @@ def populate(api, project_data, nodes, live):
     return read_items(api, project_id)
 
 
-def export(root, nodes, children, live, graph, items, project_data):
+def export(root, nodes, live, graph, items, project_data, *, verified=False):
     manifest = {}
     actual_children = defaultdict(list)
     for key, observed in graph.items():
@@ -324,15 +325,8 @@ def export(root, nodes, children, live, graph, items, project_data):
             "agent_prompt": prompt_path(key),
         }
     project_info = {field: project_data[field] for field in ("title", "url", "id", "number")}
-    complete = len(manifest) == len(nodes) and all(
-        key in graph and graph[key]["parent"] == spec["parent"]
-        and graph[key]["depends_on"] == set(spec["depends_on"])
-        and manifest[key]["project_item_id"]
-        and all(manifest[key]["project_fields"].get(field) == value for field, value in spec["fields"].items())
-        for key, spec in nodes.items()
-    )
     save(root, "project/manifest.yaml", {"repository": REPOSITORY, "project": project_info,
-         "provisioning_state": "verified" if complete else "in-progress",
+         "provisioning_state": "verified" if verified and len(manifest) == len(nodes) else "in-progress",
          "planned_issue_count": len(nodes), "issues": manifest})
     save(root, "project/dependency-map.yaml", {"edges": {key: item["depends_on"] for key, item in nodes.items()
                                                         if item["depends_on"]}})
@@ -444,26 +438,26 @@ def run(mode, root, branch, issue_limit=None):
             items = read_items(api, current["id"])
     if mode in {"apply", "export"}:
         generate_prompts(root, nodes, children, live, branch)
-        export(root, nodes, children, live, graph, items, current)
-    partial = applying and issue_limit is not None
-    failures = verify(nodes, children, live, graph, items, root, branch, partial) if mode != "export" else []
+    partial = mode == "export" or applying and issue_limit is not None
+    failures = verify(nodes, children, live, graph, items, root, branch, partial)
     if mode == "verify":
         failures.extend(verify_published_files(api, branch, nodes))
-    if mode != "export":
-        current = project(api, current["number"])
-        labels, milestones, _ = inventory(api)
-        if set(LABELS) - labels.keys() or {title for title, _ in MILESTONES} - milestones.keys():
-            failures.append("Repository taxonomy differs from the plan")
-        captured_fields, live_views = blueprint(current)
-        if captured_fields != plan_fields or live_views != plan_views:
-            failures.append("Saved Project V2 field or view configuration differs from reference")
+    current = project(api, current["number"])
+    labels, milestones, _ = inventory(api)
+    if set(LABELS) - labels.keys() or {title for title, _ in MILESTONES} - milestones.keys():
+        failures.append("Repository taxonomy differs from the plan")
+    captured_fields, live_views = blueprint(current)
+    if captured_fields != plan_fields or live_views != plan_views:
+        failures.append("Saved Project V2 field or view configuration differs from reference")
+    if mode in {"apply", "export"}:
+        export(root, nodes, live, graph, items, current, verified=not failures)
     print(json.dumps({"repository": repo["html_url"], "project": current["url"],
                       "counts": summary({key: nodes[key] for key in live}), "planned": len(nodes),
                       "relationships": sum(bool(item["parent"]) for item in graph.values()),
                       "dependencies": sum(len(item["depends_on"]) for item in graph.values()),
                       "project_items": sum(issue["number"] in items for issue in live.values()),
                       "failures": failures}, indent=2), flush=True)
-    if failures:
+    if failures and mode != "export":
         raise SystemExit(1)
 
 

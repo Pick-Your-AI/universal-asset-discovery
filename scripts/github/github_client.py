@@ -11,9 +11,10 @@ API_VERSION = "2026-03-10"
 
 
 class GitHubError(RuntimeError):
-    def __init__(self, status, message):
+    def __init__(self, status, message, *, data=None):
         super().__init__(f"GitHub {status}: {message}")
         self.status = status
+        self.data = data
 
 
 class GitHub:
@@ -85,7 +86,7 @@ class GitHub:
         response = self.rest("POST", "graphql", {"query": query, "variables": variables or {}},
                              read_only=not query.lstrip().startswith("mutation"), replay=replay)
         if response.get("errors"):
-            raise GitHubError("GraphQL", json.dumps(response["errors"]))
+            raise GitHubError("GraphQL", json.dumps(response["errors"]), data=response.get("data"))
         return response["data"]
 
     def mutation(self, operation, inputs, selection):

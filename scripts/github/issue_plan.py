@@ -8,6 +8,9 @@ from project_config import REPOSITORY
 
 ROOT = Path(__file__).resolve().parents[2]
 KEY = re.compile(r"^(UAD-(?:000|E\d{2}(?:-WP\d{2}(?:-T\d{2}(?:-ST\d{2})?)?)?))\b")
+PROMPT_KEY = re.compile(
+    r"^## Agent role and prompt\n[^\n]+? · Prompt ID `([^`]+)` · \[Work-item prompt\]", re.MULTILINE
+)
 ARCHITECTURE = "docs/architecture/three-collections.md"
 ROLE_PATH = "prompts/roles"
 SOURCES = {
@@ -26,6 +29,15 @@ CONSTRAINTS = ("PostgreSQL separates user_data, hardware_catalog, and software_c
 def title_key(title):
     match = KEY.match(title)
     return match.group(1) if match else None
+
+
+def issue_key(title, description):
+    from_title = title_key(title)
+    match = PROMPT_KEY.search(description or "")
+    from_body = match.group(1) if match and KEY.fullmatch(match.group(1)) else None
+    if from_title and from_body and from_title != from_body:
+        raise RuntimeError(f"Issue stable key disagrees with its prompt ID: {from_title} / {from_body}")
+    return from_title or from_body
 
 
 def load_plan(root=ROOT):

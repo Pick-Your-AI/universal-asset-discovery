@@ -29,14 +29,14 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E08-WP01
-- UAD-E08-WP02
-- UAD-E08-WP03
-- UAD-E08-WP04
-- UAD-E08-WP05
-- UAD-E08-WP06
-- UAD-E08-WP07
-- UAD-E08-WP08
+- [UAD-E08-WP01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/504)
+- [UAD-E08-WP02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/505)
+- [UAD-E08-WP03](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/506)
+- [UAD-E08-WP04](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/507)
+- [UAD-E08-WP05](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/508)
+- [UAD-E08-WP06](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/509)
+- [UAD-E08-WP07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/510)
+- [UAD-E08-WP08](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/511)
 - UAD-E08-WP09
 - UAD-E08-WP10
 - UAD-E08-WP11
