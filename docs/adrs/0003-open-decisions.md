@@ -2,7 +2,7 @@
 
 Status: Proposed review gates
 
-- **Outbound license.** Compare prospective permissive and reciprocal terms against organizational policy, contribution expectations and each integration boundary. Obtain an explicit license decision before publishing under specific terms or incorporating upstream code.
+- **Outbound license.** The project owner selected MIT for original project code. The repository LICENSE records the decision. Each upstream dependency and redistribution boundary retains its own review before integration or packaging.
 - **Runtime and SDK language.** Compare cross-platform packaging, permission and signature tooling, typed schema evolution, service interoperability, and release overhead. Use a passive adapter spike and reproducible builds as evidence.
 - **Raw payload storage.** Compare encrypted PostgreSQL storage with encrypted object storage behind user-data service authorization. Demonstrate replay, tenant isolation, deletion, restore and retention.
 - **Control-plane deployment.** Compare deployment options using threat model, database residency, operational support, queue reliability, cost and measured workloads.
