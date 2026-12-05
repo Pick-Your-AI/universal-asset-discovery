@@ -131,11 +131,11 @@ def bulk_mutations(api, operation, changes, selection, size=5):
 
 
 def apply_issues(api, nodes, children, live, labels, milestones, types, repo_id, branch, issue_limit=None):
+    pending = [key for key in nodes if key not in live]
+    if issue_limit is not None:
+        pending = pending[:issue_limit]
     for depth in range(1, 5):
-        batch = [key for key in nodes if key.count("-") == depth and key not in live]
-        if issue_limit is not None:
-            batch = batch[:issue_limit]
-            issue_limit -= len(batch)
+        batch = [key for key in pending if key.count("-") == depth]
         def arguments(key):
             spec = nodes[key]
             inputs = {"repositoryId": repo_id, "title": f"{key} — {spec['title']}",
@@ -169,7 +169,13 @@ def apply_issues(api, nodes, children, live, labels, milestones, types, repo_id,
             keys = batch[start:start + 4]
             create(keys)
             print(f"Verified creation of {keys[0]}–{keys[-1]} ({len(keys)} issues)", flush=True)
-    canonical = canonical_issues(grouped_issues(api))
+    for attempt in range(4):
+        canonical = canonical_issues(grouped_issues(api))
+        if live.keys() <= canonical.keys():
+            break
+        time.sleep(2**attempt)
+    if live.keys() - canonical.keys():
+        raise RuntimeError("Issue REST readback is temporarily unavailable for a completed create batch")
     live.update({key: canonical[key] for key in nodes if key in canonical})
 
 
