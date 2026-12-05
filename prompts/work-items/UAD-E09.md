@@ -32,23 +32,23 @@ No required blocking issue.
 ## Task breakdown
 - [UAD-E09-WP01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/584)
 - [UAD-E09-WP02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/585)
-- UAD-E09-WP03
-- UAD-E09-WP04
-- UAD-E09-WP05
-- UAD-E09-WP06
-- UAD-E09-WP07
-- UAD-E09-WP08
-- UAD-E09-WP09
-- UAD-E09-WP10
-- UAD-E09-WP11
-- UAD-E09-WP12
-- UAD-E09-WP13
-- UAD-E09-WP14
-- UAD-E09-WP15
-- UAD-E09-WP16
-- UAD-E09-WP17
-- UAD-E09-WP18
-- UAD-E09-WP19
+- [UAD-E09-WP03](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/629)
+- [UAD-E09-WP04](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/630)
+- [UAD-E09-WP05](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/631)
+- [UAD-E09-WP06](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/632)
+- [UAD-E09-WP07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/633)
+- [UAD-E09-WP08](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/634)
+- [UAD-E09-WP09](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/635)
+- [UAD-E09-WP10](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/636)
+- [UAD-E09-WP11](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/637)
+- [UAD-E09-WP12](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/638)
+- [UAD-E09-WP13](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/639)
+- [UAD-E09-WP14](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/640)
+- [UAD-E09-WP15](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/641)
+- [UAD-E09-WP16](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/642)
+- [UAD-E09-WP17](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/643)
+- [UAD-E09-WP18](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/644)
+- [UAD-E09-WP19](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/645)
 
 ## Acceptance criteria
 - [ ] All 19 work packages pass their linked verification criteria.

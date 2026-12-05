@@ -30,7 +30,7 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 - [UAD-E09-WP01-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/606)
 
 ## Task breakdown
-- UAD-E09-WP02-T01-ST01
+- [UAD-E09-WP02-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/671)
 
 ## Acceptance criteria
 - [ ] Synthetic handshake discovers server version/capabilities or explicit denied; no enqueue/install/enrollment write operations.
