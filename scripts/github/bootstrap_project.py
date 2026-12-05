@@ -2,7 +2,11 @@
 """Dry-run, apply, verify and export the canonical UAD GitHub project."""
 import argparse
 from collections import defaultdict
+import fcntl
 import json
+import os
+from pathlib import Path
+import tempfile
 import time
 
 from github_client import GitHub, GitHubError
@@ -14,7 +18,7 @@ from taxonomy import LABELS, MILESTONES, ensure_taxonomy, inventory
 REPO = f"repos/{REPOSITORY}"
 REPOSITORY_DESCRIPTION = ("Cross-platform hardware, software, and compute asset discovery "
                           "using BOINC, Folding@home, Fleet, osquery and native collectors.")
-ITEM_SELECTION = ("id content{... on Issue{number repository{nameWithOwner}}} "
+ITEM_SELECTION = ("id fullDatabaseId content{... on Issue{number repository{nameWithOwner}}} "
                   "fieldValues(first:25){nodes{... on ProjectV2ItemFieldSingleSelectValue"
                   "{name field{... on ProjectV2FieldCommon{name}}}}}")
 
@@ -27,7 +31,12 @@ def repository(api, apply=False):
             raise
         if not apply:
             return None
-        api.rest("GET", f"orgs/{OWNER}/membership")
+        membership = api.rest("GET", f"user/memberships/orgs/{OWNER}")
+        organization = api.rest("GET", f"orgs/{OWNER}")
+        if membership["state"] != "active" or (
+            membership["role"] != "admin" and not organization.get("members_can_create_repositories")
+        ):
+            raise RuntimeError(f"The existing authenticated account cannot create repositories in {OWNER}")
         repo = api.rest("POST", f"orgs/{OWNER}/repos", {
             "name": REPOSITORY.split("/")[1], "private": True, "auto_init": True,
             "has_issues": True, "description": REPOSITORY_DESCRIPTION,
@@ -102,7 +111,7 @@ def read_items(api, project_id):
             if number in items:
                 raise RuntimeError(f"Duplicate Project V2 item for issue #{number}")
             values = {value["field"]["name"]: value["name"] for value in item["fieldValues"]["nodes"] if value}
-            items[number] = {"id": item["id"], "values": values}
+            items[number] = {"id": item["id"], "database_id": item["fullDatabaseId"], "values": values}
         if not page["pageInfo"]["hasNextPage"]:
             return items
         cursor = page["pageInfo"]["endCursor"]
@@ -121,9 +130,12 @@ def bulk_mutations(api, operation, changes, selection, size=5):
     return results
 
 
-def apply_issues(api, nodes, children, live, labels, milestones, types, repo_id, branch):
+def apply_issues(api, nodes, children, live, labels, milestones, types, repo_id, branch, issue_limit=None):
     for depth in range(1, 5):
         batch = [key for key in nodes if key.count("-") == depth and key not in live]
+        if issue_limit is not None:
+            batch = batch[:issue_limit]
+            issue_limit -= len(batch)
         def arguments(key):
             spec = nodes[key]
             inputs = {"repositoryId": repo_id, "title": f"{key} — {spec['title']}",
@@ -158,10 +170,13 @@ def apply_issues(api, nodes, children, live, labels, milestones, types, repo_id,
             create(keys)
             print(f"Verified creation of {keys[0]}–{keys[-1]} ({len(keys)} issues)", flush=True)
     canonical = canonical_issues(grouped_issues(api))
-    live.update({key: canonical[key] for key in nodes})
+    live.update({key: canonical[key] for key in nodes if key in canonical})
+
+
+def reconcile_issue_bodies(api, nodes, children, live, labels, milestones, types, branch):
     updates = []
-    for key, spec in nodes.items():
-        issue = live[key]
+    for key, issue in live.items():
+        spec = nodes[key]
         desired = body(spec, children[key], live, branch)
         required_labels = {label["name"] for label in issue["labels"]} | set(spec["labels"])
         milestone = milestones[spec["milestone"]]["number"]
@@ -186,15 +201,16 @@ def apply_relationships(api, nodes, live):
     graph = relationship_readback(api, live)
     hierarchy = []
     dependencies = []
-    for key, spec in nodes.items():
-        node_id = live[key]["node_id"]
+    for key, issue in live.items():
+        spec = nodes[key]
+        node_id = issue["node_id"]
         observed = graph[key]
         parent = spec["parent"]
         if observed["parent"] and observed["parent"] != parent:
             raise RuntimeError(f"{key} has an existing unexpected parent: {observed['parent']}")
         if parent and not observed["parent"]:
             hierarchy.append({"issueId": live[parent]["node_id"], "subIssueId": node_id})
-        for blocker in set(spec["depends_on"]) - observed["depends_on"]:
+        for blocker in (set(spec["depends_on"]) & live.keys()) - observed["depends_on"]:
             dependencies.append({"issueId": node_id, "blockingIssueId": live[blocker]["node_id"]})
     bulk_mutations(api, "addSubIssue", hierarchy, "issue{id} subIssue{id}")
     bulk_mutations(api, "addBlockedBy", dependencies, "issue{id}")
@@ -221,10 +237,11 @@ def populate(api, project_data, nodes, live):
         raise RuntimeError(f"Missing readback for Project V2 issues {sorted(expected.keys() - items.keys())}")
     print(f"Verified {len(expected)} Project V2 items after {added} addition requests", flush=True)
     fields = {field["name"]: field for field in project_data["fields"]["nodes"]}
-    updates = []
-    for key, spec in nodes.items():
-        issue = live[key]
+    pending = []
+    for key, issue in live.items():
+        spec = nodes[key]
         item = items[issue["number"]]
+        chosen = []
         for name, value in spec["fields"].items():
             current = item["values"].get(name)
             if current == value or current and name == "Status" and current not in {"Todo", "Backlog"}:
@@ -233,15 +250,43 @@ def populate(api, project_data, nodes, live):
             option = next((option for option in field["options"] if option["name"] == value), None)
             if not option:
                 raise RuntimeError(f"Unknown destination option {name}: {value}")
-            updates.append({"projectId": project_id, "itemId": item["id"], "fieldId": field["id"],
-                            "value": {"singleSelectOptionId": option["id"]}})
-    bulk_mutations(api, "updateProjectV2ItemFieldValue", updates, "projectV2Item{id}", size=12)
-    print(f"Applied {len(updates)} project field values", flush=True)
+            chosen.append((field, option["id"]))
+        if chosen:
+            pending.append((item, chosen))
+    if pending:
+        endpoint = f"orgs/{OWNER}/projectsV2/{project_data['number']}/items"
+        previous_interval = api.write_interval
+        api.write_interval = min(1, previous_interval)
+        try:
+            while pending:
+                item, chosen = pending[0]
+                if not item["database_id"]:
+                    break
+                changes = [{"id": int(field["databaseId"]), "value": option} for field, option in chosen]
+                try:
+                    api.rest("PATCH", f"{endpoint}/{item['database_id']}", {"fields": changes})
+                except GitHubError as error:
+                    if error.status not in {403, 404}:
+                        raise
+                    print(f"REST item fields unavailable ({error.status}); continuing through GraphQL", flush=True)
+                    break
+                pending.pop(0)
+        finally:
+            api.write_interval = previous_interval
+        updates = [{"projectId": project_id, "itemId": item["id"], "fieldId": field["id"],
+                    "value": {"singleSelectOptionId": option}}
+                   for item, chosen in pending for field, option in chosen]
+        bulk_mutations(api, "updateProjectV2ItemFieldValue", updates, "projectV2Item{id}", size=12)
+    print(f"Applied missing item field values", flush=True)
     return read_items(api, project_id)
 
 
 def export(root, nodes, children, live, graph, items, project_data):
     manifest = {}
+    actual_children = defaultdict(list)
+    for key, observed in graph.items():
+        if observed["parent"]:
+            actual_children[observed["parent"]].append(key)
     for key, spec in nodes.items():
         issue = live.get(key)
         if not issue:
@@ -249,14 +294,23 @@ def export(root, nodes, children, live, graph, items, project_data):
         item = items.get(issue["number"], {})
         manifest[key] = {
             "number": issue["number"], "node_id": issue["node_id"], "url": issue["html_url"],
-            "parent": graph[key]["parent"], "children": children[key],
+            "parent": graph[key]["parent"], "children": actual_children[key],
             "dependencies": sorted(graph[key]["depends_on"]), "project_item_id": item.get("id"),
             "project_fields": item.get("values", {}), "labels": [label["name"] for label in issue["labels"]],
             "milestone": (issue.get("milestone") or {}).get("title"),
             "agent_prompt": prompt_path(key),
         }
     project_info = {field: project_data[field] for field in ("title", "url", "id", "number")}
-    save(root, "project/manifest.yaml", {"repository": REPOSITORY, "project": project_info, "issues": manifest})
+    complete = len(manifest) == len(nodes) and all(
+        key in graph and graph[key]["parent"] == spec["parent"]
+        and graph[key]["depends_on"] == set(spec["depends_on"])
+        and manifest[key]["project_item_id"]
+        and all(manifest[key]["project_fields"].get(field) == value for field, value in spec["fields"].items())
+        for key, spec in nodes.items()
+    )
+    save(root, "project/manifest.yaml", {"repository": REPOSITORY, "project": project_info,
+         "provisioning_state": "verified" if complete else "in-progress",
+         "planned_issue_count": len(nodes), "issues": manifest})
     save(root, "project/dependency-map.yaml", {"edges": {key: item["depends_on"] for key, item in nodes.items()
                                                         if item["depends_on"]}})
     return manifest
@@ -271,17 +325,19 @@ def generate_prompts(root, nodes, children, live, branch):
         path.write_text(body(spec, children[key], live, branch, prompt=True))
 
 
-def verify(nodes, children, live, graph, items, root, branch):
+def verify(nodes, children, live, graph, items, root, branch, partial=False):
     failures = []
     for key, spec in nodes.items():
         issue = live.get(key)
         if not issue:
-            failures.append(f"{key}: missing issue")
+            if not partial:
+                failures.append(f"{key}: missing issue")
             continue
         edges = graph[key]
-        if edges["parent"] != spec["parent"] or edges["child_count"] != len(children[key]):
+        visible_children = set(children[key]) & live.keys()
+        if edges["parent"] != spec["parent"] or edges["child_count"] != len(visible_children):
             failures.append(f"{key}: native hierarchy drift")
-        if edges["depends_on"] != set(spec["depends_on"]):
+        if edges["depends_on"] != set(spec["depends_on"]) & live.keys():
             failures.append(f"{key}: native blocking dependencies differ")
         item = items.get(issue["number"])
         if not item:
@@ -300,7 +356,25 @@ def verify(nodes, children, live, graph, items, root, branch):
     return failures
 
 
-def run(mode, root, branch):
+def verify_published_files(api, branch, nodes):
+    head = api.rest("GET", f"{REPO}/git/ref/heads/{branch}")["object"]["sha"]
+    tree = api.rest("GET", f"{REPO}/git/trees/{head}?recursive=1")
+    if tree["truncated"]:
+        return ["Published Git tree verification was truncated"]
+    recorded = {entry["path"] for entry in tree["tree"] if entry["type"] == "blob"}
+    expected = {prompt_path(key) for key in nodes}
+    expected.update({
+        "README.md", "AGENTS.md", "SECURITY.md", "CONTRIBUTING.md", "LICENSE", "project/manifest.yaml",
+        "docs/architecture/three-collections.md", "docs/release/roadmap.md",
+        "scripts/github/bootstrap_project.py", "scripts/github/verify_project.py",
+        "scripts/github/export_project.py", ".github/workflows/verify-planning.yml",
+    })
+    if expected - recorded:
+        return [f"Published branch {branch} has {len(expected - recorded)} missing planning files"]
+    return []
+
+
+def run(mode, root, branch, issue_limit=None):
     nodes, children = load_plan(root)
     if mode == "dry-run":
         print(json.dumps({"planned_counts": summary(nodes), "total": len(nodes),
@@ -326,9 +400,10 @@ def run(mode, root, branch):
         for view in view_findings:
             print(f"View drift: {view}", flush=True)
         labels, milestones, types = ensure_taxonomy(api)
-        apply_issues(api, nodes, children, live, labels, milestones, types, repo["node_id"], branch)
+        apply_issues(api, nodes, children, live, labels, milestones, types, repo["node_id"], branch, issue_limit)
         apply_relationships(api, nodes, live)
         populate(api, current, nodes, live)
+        reconcile_issue_bodies(api, nodes, children, live, labels, milestones, types, branch)
         generate_prompts(root, nodes, children, live, branch)
     groups = grouped_issues(api)
     existing = canonical_issues(groups)
@@ -345,8 +420,12 @@ def run(mode, root, branch):
             time.sleep(2**attempt)
             items = read_items(api, current["id"])
     if mode in {"apply", "export"}:
+        generate_prompts(root, nodes, children, live, branch)
         export(root, nodes, children, live, graph, items, current)
-    failures = verify(nodes, children, live, graph, items, root, branch) if mode != "export" else []
+    partial = applying and issue_limit is not None
+    failures = verify(nodes, children, live, graph, items, root, branch, partial) if mode != "export" else []
+    if mode == "verify":
+        failures.extend(verify_published_files(api, branch, nodes))
     if mode != "export":
         current = project(api, current["number"])
         labels, milestones, _ = inventory(api)
@@ -370,8 +449,22 @@ def main(default_mode="dry-run"):
     parser.add_argument("--mode", choices=("dry-run", "apply", "verify", "export"), default=default_mode)
     parser.add_argument("--root", type=type(ROOT), default=ROOT)
     parser.add_argument("--prompt-branch", default="main")
+    parser.add_argument("--issue-limit", type=int,
+                        help="Apply a bounded wave, then verify and export the issues created so far")
     args = parser.parse_args()
-    run(args.mode, args.root.resolve(), args.prompt_branch)
+    if args.issue_limit is not None and (args.issue_limit < 0 or args.mode != "apply"):
+        parser.error("--issue-limit requires apply mode and a nonnegative value")
+    if args.mode != "apply":
+        run(args.mode, args.root.resolve(), args.prompt_branch, args.issue_limit)
+        return
+    lock_file = Path(tempfile.gettempdir()) / f"uad-github-provision-{os.getuid()}.lock"
+    descriptor = os.open(lock_file, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("Another local UAD provisioner is applying the canonical plan")
+        run(args.mode, args.root.resolve(), args.prompt_branch, args.issue_limit)
 
 
 if __name__ == "__main__":

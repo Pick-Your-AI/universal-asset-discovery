@@ -1,4 +1,5 @@
 """Repository-scoped labels, milestones and reuse of organization issue types."""
+from github_client import GitHubError
 from project_config import OWNER, REPOSITORY
 
 MILESTONES = (
@@ -30,6 +31,34 @@ LABELS |= {
     "type: research": {"color": "5319e7", "description": "Research filter compatibility with reference Project V2 views"},
 }
 
+ISSUE_TYPES = {
+    "Program": ("purple", "Root issue coordinating delivery across epics"),
+    "Epic": ("purple", "Multi-work-package outcome or product workstream"),
+    "Subtask": ("gray", "Independently executable unit within a task"),
+    "Research": ("blue", "Evidence gathering or upstream investigation"),
+    "Decision": ("yellow", "Owner decision or architecture review gate"),
+    "Documentation": ("green", "Documentation or contributor instructions"),
+    "Security": ("red", "Defensive security or privacy work"),
+    "Operations": ("orange", "Operational readiness or maintenance"),
+}
+
+
+def ensure_types(api):
+    path = f"orgs/{OWNER}/issue-types"
+    existing = {item["name"]: item for item in api.pages(path)}
+    for name, (color, description) in ISSUE_TYPES.items():
+        if name in existing:
+            continue
+        try:
+            api.rest("POST", path, {"name": name, "description": description, "color": color,
+                                    "is_enabled": True}, replay=False)
+        except GitHubError as error:
+            if error.status not in {403, 404}:
+                raise
+            print(f"Native issue types unavailable ({error.status}); using repository labels", flush=True)
+            break
+    return {item["name"]: item for item in api.pages(path) if item["is_enabled"]}
+
 
 def inventory(api):
     base = f"repos/{REPOSITORY}"
@@ -48,7 +77,8 @@ def ensure_taxonomy(api):
     for title, description in MILESTONES:
         if title not in milestones:
             api.rest("POST", f"{base}/milestones", {"title": title, "description": description}, replay=False)
-    labels, milestones, types = inventory(api)
+    types = ensure_types(api)
+    labels, milestones, _ = inventory(api)
     if set(LABELS) - labels.keys() or {title for title, _ in MILESTONES} - milestones.keys():
         raise RuntimeError("Repository taxonomy failed verification")
     return labels, milestones, types

@@ -88,7 +88,7 @@ def body(item, children, live, branch, *, prompt=False):
     key = item["key"]
     base = f"https://github.com/{REPOSITORY}"
     title = f"{key} — {item['title']}"
-    issue = live.get(key, {}).get("html_url", "")
+    issue = live.get(key, {}).get("html_url", "") if prompt else ""
     role = item["role"]
 
     def link(stable):
@@ -104,7 +104,7 @@ def body(item, children, live, branch, *, prompt=False):
     dependencies = [link(blocker) for blocker in item["depends_on"]]
     references = [f"[{source}]({SOURCES[source]})" for source in item.get("sources", []) if source in SOURCES]
     prompt_url = f"{base}/blob/{branch}/{prompt_path(key)}"
-    invocation = (f"Execute {issue or title} as {role}. Read the live issue, parent, native children, "
+    invocation = (f"Execute {issue or f'{REPOSITORY} issue {key}'} as {role}. Read the live issue, parent, native children, "
                   f"blocking issues and {ARCHITECTURE}. Read the role and work-item prompts. "
                   "Implement the scoped deliverables, run the listed checks, and open or update a "
                   "PR linking this issue. Report evidence and failures before requesting closure.")

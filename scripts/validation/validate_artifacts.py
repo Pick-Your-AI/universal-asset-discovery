@@ -26,7 +26,9 @@ def main():
     manifest_path = ROOT / "project/manifest.yaml"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
     if "issues" in manifest:
-        assert set(manifest["issues"]) == set(nodes), "Manifest and plan differ"
+        assert set(manifest["issues"]) <= set(nodes), "Manifest contains an unknown stable key"
+        if manifest.get("provisioning_state") == "verified":
+            assert set(manifest["issues"]) == set(nodes), "Verified manifest and plan differ"
         for key, metadata in manifest["issues"].items():
             path = ROOT / prompt_path(key)
             assert metadata["url"] in path.read_text(), key

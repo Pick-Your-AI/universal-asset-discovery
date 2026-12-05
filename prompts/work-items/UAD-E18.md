@@ -1,0 +1,79 @@
+# UAD-E18 — Quality Assurance and Platform Compatibility
+
+## Description
+Verify contracts and cross-source inventory against representative sanitized data and real enrolled test devices. Exercise data boundaries, workloads, accessibility, performance and regressions.
+
+## Context
+[Pick-Your-AI/universal-asset-discovery](https://github.com/Pick-Your-AI/universal-asset-discovery) · [Three collections](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/docs/architecture/three-collections.md)
+ · [Live issue](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/20)
+
+## Parent
+[UAD-000](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1)
+
+## Objective and scope
+Verify contracts and cross-source inventory against representative sanitized data and real enrolled test devices. Exercise data boundaries, workloads, accessibility, performance and regressions.
+
+## Non-goals
+Work owned by adjacent issues, live user or device data, and unrelated interface changes.
+
+## Requirements and implementation guidance
+Verify contracts and cross-source inventory against representative sanitized data and real enrolled test devices. Exercise data boundaries, workloads, accessibility, performance and regressions.
+
+## Architectural constraints
+PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep unit-specific records inside user_data. Preserve source payload lineage and keep unverified fields explicit. Passive discovery requires a separate opt-in before compute participation. Use synthetic or sanitized fixtures.
+
+## Upstream references
+Read the upstream contracts linked by the parent issue.
+
+## Dependencies
+No required blocking issue.
+
+## Task breakdown
+- UAD-E18-WP01
+- UAD-E18-WP02
+- UAD-E18-WP03
+- UAD-E18-WP04
+- UAD-E18-WP05
+- UAD-E18-WP06
+- UAD-E18-WP07
+- UAD-E18-WP08
+- UAD-E18-WP09
+- UAD-E18-WP10
+- UAD-E18-WP11
+- UAD-E18-WP12
+- UAD-E18-WP13
+- UAD-E18-WP14
+- UAD-E18-WP15
+- UAD-E18-WP16
+- UAD-E18-WP17
+- UAD-E18-WP18
+- UAD-E18-WP19
+- UAD-E18-WP20
+- UAD-E18-WP21
+- UAD-E18-WP22
+- UAD-E18-WP23
+
+## Acceptance criteria
+- [ ] All 23 work packages pass their linked verification criteria.
+- [ ] Integration evidence resolves interface, privacy and release-readiness risks for this epic.
+
+## Testing requirements
+- Review the quality assurance and platform compatibility deliverables against the milestone gate and linked acceptance results.
+
+## Deliverables
+- `tests`
+
+## Agent role and prompt
+[QA_ENGINEER](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/prompts/roles/QA_ENGINEER.md) · Prompt ID `UAD-E18` · [Work-item prompt](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/prompts/work-items/UAD-E18.md)
+
+## Agent execution prompt
+```text
+Execute https://github.com/Pick-Your-AI/universal-asset-discovery/issues/20 as QA_ENGINEER. Read the live issue, parent, native children, blocking issues and docs/architecture/three-collections.md. Read the role and work-item prompts. Implement the scoped deliverables, run the listed checks, and open or update a PR linking this issue. Report evidence and failures before requesting closure.
+```
+
+## Definition of done
+The deliverable is reviewed, required checks pass, and the issue links to evidence for each acceptance criterion.
+
+## Evidence and handoff
+Link the PR, exact commit, changed paths, commands and results. Explain any failed checks, outstanding
+acceptance criteria, follow-up scope or newly discovered dependency before transferring ownership.

@@ -1,0 +1,75 @@
+# UAD-E20 — Release, Operations and Long-Term Maintenance
+
+## Description
+Require accepted release evidence before graduation from phase gates through alpha, beta and production. Plan upgrades, rollback, incidents, dependency health and catalog maintenance.
+
+## Context
+[Pick-Your-AI/universal-asset-discovery](https://github.com/Pick-Your-AI/universal-asset-discovery) · [Three collections](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/docs/architecture/three-collections.md)
+ · [Live issue](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/41)
+
+## Parent
+[UAD-000](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1)
+
+## Objective and scope
+Require accepted release evidence before graduation from phase gates through alpha, beta and production. Plan upgrades, rollback, incidents, dependency health and catalog maintenance.
+
+## Non-goals
+Work owned by adjacent issues, live user or device data, and unrelated interface changes.
+
+## Requirements and implementation guidance
+Require accepted release evidence before graduation from phase gates through alpha, beta and production. Plan upgrades, rollback, incidents, dependency health and catalog maintenance.
+
+## Architectural constraints
+PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep unit-specific records inside user_data. Preserve source payload lineage and keep unverified fields explicit. Passive discovery requires a separate opt-in before compute participation. Use synthetic or sanitized fixtures.
+
+## Upstream references
+Read the upstream contracts linked by the parent issue.
+
+## Dependencies
+No required blocking issue.
+
+## Task breakdown
+- UAD-E20-WP01
+- UAD-E20-WP02
+- UAD-E20-WP03
+- UAD-E20-WP04
+- UAD-E20-WP05
+- UAD-E20-WP06
+- UAD-E20-WP07
+- UAD-E20-WP08
+- UAD-E20-WP09
+- UAD-E20-WP10
+- UAD-E20-WP11
+- UAD-E20-WP12
+- UAD-E20-WP13
+- UAD-E20-WP14
+- UAD-E20-WP15
+- UAD-E20-WP16
+- UAD-E20-WP17
+- UAD-E20-WP18
+- UAD-E20-WP19
+
+## Acceptance criteria
+- [ ] All 19 work packages pass their linked verification criteria.
+- [ ] Integration evidence resolves interface, privacy and release-readiness risks for this epic.
+
+## Testing requirements
+- Review the release, operations and long-term maintenance deliverables against the milestone gate and linked acceptance results.
+
+## Deliverables
+- `docs/release`
+
+## Agent role and prompt
+[RELEASE_MANAGER](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/prompts/roles/RELEASE_MANAGER.md) · Prompt ID `UAD-E20` · [Work-item prompt](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/prompts/work-items/UAD-E20.md)
+
+## Agent execution prompt
+```text
+Execute https://github.com/Pick-Your-AI/universal-asset-discovery/issues/41 as RELEASE_MANAGER. Read the live issue, parent, native children, blocking issues and docs/architecture/three-collections.md. Read the role and work-item prompts. Implement the scoped deliverables, run the listed checks, and open or update a PR linking this issue. Report evidence and failures before requesting closure.
+```
+
+## Definition of done
+The deliverable is reviewed, required checks pass, and the issue links to evidence for each acceptance criterion.
+
+## Evidence and handoff
+Link the PR, exact commit, changed paths, commands and results. Explain any failed checks, outstanding
+acceptance criteria, follow-up scope or newly discovered dependency before transferring ownership.
