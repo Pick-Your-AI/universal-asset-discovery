@@ -30,8 +30,8 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E05-WP15-T01
-- UAD-E05-WP15-T02
+- [UAD-E05-WP15-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/434)
+- [UAD-E05-WP15-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/435)
 
 ## Acceptance criteria
 - [ ] Publish a sample audit trail from normalized GPU claim through sanitized record to immutable synthetic input.

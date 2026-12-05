@@ -30,8 +30,8 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E05-WP10-T01
-- UAD-E05-WP10-T02
+- [UAD-E05-WP10-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/424)
+- [UAD-E05-WP10-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/425)
 
 ## Acceptance criteria
 - [ ] Map observable health/status to minimal safe fields; retain minimized synthetic raw lineage hash.

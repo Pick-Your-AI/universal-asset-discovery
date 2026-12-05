@@ -31,7 +31,7 @@ No required blocking issue.
 
 ## Task breakdown
 - [UAD-E05-WP03-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/384)
-- UAD-E05-WP03-T02
+- [UAD-E05-WP03-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/411)
 
 ## Acceptance criteria
 - [ ] Design read-only discovery state machine with no service install/start/configuration or default-account enrollment.

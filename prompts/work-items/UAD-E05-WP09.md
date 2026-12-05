@@ -30,8 +30,8 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E05-WP09-T01
-- UAD-E05-WP09-T02
+- [UAD-E05-WP09-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/422)
+- [UAD-E05-WP09-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/423)
 
 ## Acceptance criteria
 - [ ] Produce snapshot schema with time, units, expiry and authoritative source classification.

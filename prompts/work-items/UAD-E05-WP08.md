@@ -30,8 +30,8 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E05-WP08-T01
-- UAD-E05-WP08-T02
+- [UAD-E05-WP08-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/420)
+- [UAD-E05-WP08-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/421)
 
 ## Acceptance criteria
 - [ ] Define typed unit conversion/redaction for device-local claims and public catalog facts separately.
