@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E19-WP19-T01
+- [UAD-E19-WP19-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1465)
 
 ## Acceptance criteria
 - [ ] Same local metadata yields byte-identical output, and unsupported or untrusted fields never become execution instructions.
