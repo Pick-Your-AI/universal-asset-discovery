@@ -33,11 +33,11 @@ No required blocking issue.
 - [UAD-E06-WP01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/146)
 - [UAD-E06-WP02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/147)
 - [UAD-E06-WP03](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/148)
-- UAD-E06-WP04
-- UAD-E06-WP05
-- UAD-E06-WP06
-- UAD-E06-WP07
-- UAD-E06-WP08
+- [UAD-E06-WP04](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/406)
+- [UAD-E06-WP05](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/407)
+- [UAD-E06-WP06](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/408)
+- [UAD-E06-WP07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/409)
+- [UAD-E06-WP08](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/410)
 - UAD-E06-WP09
 - UAD-E06-WP10
 - UAD-E06-WP11

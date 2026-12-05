@@ -30,7 +30,7 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E06-WP02-T01
+- [UAD-E06-WP02-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/441)
 
 ## Acceptance criteria
 - [ ] One device view per tenant/device UUID with separate source links; either source alone works; two distinct devices never collapse by hostname.
