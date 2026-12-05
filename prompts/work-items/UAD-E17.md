@@ -29,27 +29,27 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E17-WP01
-- UAD-E17-WP02
-- UAD-E17-WP03
-- UAD-E17-WP04
-- UAD-E17-WP05
-- UAD-E17-WP06
-- UAD-E17-WP07
-- UAD-E17-WP08
-- UAD-E17-WP09
-- UAD-E17-WP10
-- UAD-E17-WP11
-- UAD-E17-WP12
-- UAD-E17-WP13
-- UAD-E17-WP14
-- UAD-E17-WP15
-- UAD-E17-WP16
-- UAD-E17-WP17
-- UAD-E17-WP18
-- UAD-E17-WP19
-- UAD-E17-WP20
-- UAD-E17-WP21
+- [UAD-E17-WP01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1257)
+- [UAD-E17-WP02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1258)
+- [UAD-E17-WP03](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1259)
+- [UAD-E17-WP04](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1260)
+- [UAD-E17-WP05](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1261)
+- [UAD-E17-WP06](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1262)
+- [UAD-E17-WP07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1263)
+- [UAD-E17-WP08](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1264)
+- [UAD-E17-WP09](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1265)
+- [UAD-E17-WP10](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1266)
+- [UAD-E17-WP11](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1267)
+- [UAD-E17-WP12](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1268)
+- [UAD-E17-WP13](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1269)
+- [UAD-E17-WP14](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1270)
+- [UAD-E17-WP15](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1271)
+- [UAD-E17-WP16](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1272)
+- [UAD-E17-WP17](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1273)
+- [UAD-E17-WP18](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1274)
+- [UAD-E17-WP19](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1275)
+- [UAD-E17-WP20](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1276)
+- [UAD-E17-WP21](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1277)
 - UAD-E17-WP22
 
 ## Acceptance criteria
