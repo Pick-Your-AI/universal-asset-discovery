@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP06-T01
-- UAD-E02-WP06-T02
+- [UAD-E02-WP06-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/243)
+- [UAD-E02-WP06-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/244)
 
 ## Acceptance criteria
 - [ ] Define enrollment, rotation, reinstall and merge-correction behavior with stable evidence.

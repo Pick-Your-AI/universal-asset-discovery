@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP08-T01
-- UAD-E02-WP08-T02
+- [UAD-E02-WP08-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/247)
+- [UAD-E02-WP08-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/248)
 
 ## Acceptance criteria
 - [ ] Record partial and unmatched components as source claims, not bogus product records.

@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP07-T01
-- UAD-E02-WP07-T02
+- [UAD-E02-WP07-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/245)
+- [UAD-E02-WP07-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/246)
 
 ## Acceptance criteria
 - [ ] Specify effective dates and historical visibility without returning unrelated account data.

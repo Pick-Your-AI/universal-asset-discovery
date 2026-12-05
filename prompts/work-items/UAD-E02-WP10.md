@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP10-T01
-- UAD-E02-WP10-T02
+- [UAD-E02-WP10-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/251)
+- [UAD-E02-WP10-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/252)
 
 ## Acceptance criteria
 - [ ] Publish schema and synthetic valid/invalid examples with tenant-qualified idempotency keys.
