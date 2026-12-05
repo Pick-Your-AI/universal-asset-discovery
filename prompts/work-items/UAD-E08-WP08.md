@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E08-WP08-T01
+- [UAD-E08-WP08-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/586)
 
 ## Acceptance criteria
 - [ ] Published specs preserve units and variants; mixed topology cannot be flattened into an unsupported feature claim.

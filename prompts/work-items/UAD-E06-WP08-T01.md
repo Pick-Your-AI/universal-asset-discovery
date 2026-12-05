@@ -28,7 +28,7 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 
 ## Dependencies
 - [UAD-E02-WP13-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/278)
-- UAD-E08-WP22-T01
+- [UAD-E08-WP22-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/600)
 - [UAD-E06-WP03-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/442)
 - [UAD-E06-WP04-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/443)
 
