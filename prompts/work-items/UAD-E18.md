@@ -29,26 +29,26 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E18-WP01
-- UAD-E18-WP02
-- UAD-E18-WP03
-- UAD-E18-WP04
-- UAD-E18-WP05
-- UAD-E18-WP06
-- UAD-E18-WP07
-- UAD-E18-WP08
-- UAD-E18-WP09
-- UAD-E18-WP10
-- UAD-E18-WP11
-- UAD-E18-WP12
-- UAD-E18-WP13
-- UAD-E18-WP14
-- UAD-E18-WP15
-- UAD-E18-WP16
-- UAD-E18-WP17
-- UAD-E18-WP18
-- UAD-E18-WP19
-- UAD-E18-WP20
+- [UAD-E18-WP01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1322)
+- [UAD-E18-WP02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1323)
+- [UAD-E18-WP03](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1324)
+- [UAD-E18-WP04](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1325)
+- [UAD-E18-WP05](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1326)
+- [UAD-E18-WP06](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1327)
+- [UAD-E18-WP07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1328)
+- [UAD-E18-WP08](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1329)
+- [UAD-E18-WP09](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1330)
+- [UAD-E18-WP10](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1331)
+- [UAD-E18-WP11](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1332)
+- [UAD-E18-WP12](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1333)
+- [UAD-E18-WP13](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1334)
+- [UAD-E18-WP14](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1335)
+- [UAD-E18-WP15](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1336)
+- [UAD-E18-WP16](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1337)
+- [UAD-E18-WP17](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1338)
+- [UAD-E18-WP18](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1339)
+- [UAD-E18-WP19](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1340)
+- [UAD-E18-WP20](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1341)
 - UAD-E18-WP21
 - UAD-E18-WP22
 - UAD-E18-WP23
