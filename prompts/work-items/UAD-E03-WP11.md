@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E03-WP11-T01
-- UAD-E03-WP11-T02
+- [UAD-E03-WP11-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/312)
+- [UAD-E03-WP11-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/313)
 
 ## Acceptance criteria
 - [ ] Define supported transport profile, error classification and local trust fixtures.

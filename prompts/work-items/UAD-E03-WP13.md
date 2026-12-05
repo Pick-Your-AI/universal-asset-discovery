@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E03-WP13-T01
-- UAD-E03-WP13-T02
+- [UAD-E03-WP13-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/316)
+- [UAD-E03-WP13-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/317)
 
 ## Acceptance criteria
 - [ ] Provide update manifest, version/channel gates and interrupted update recovery; no automatic policy widening.
