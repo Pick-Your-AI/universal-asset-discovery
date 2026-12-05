@@ -1,0 +1,57 @@
+# UAD-E07-WP06 — Device UUID generation
+
+## Description
+Assign a platform-generated opaque UUID using OS cryptographic randomness, record identity state and collision handling; never derive it from serial, hostname, MAC or owner. Use synthetic, tenant-scoped user_data fixtures only; do not persist personal or unit-specific data in shared catalogs. Coordinate DDL, authorization and retention boundaries with the PostgreSQL/API owners; do not claim policy or legal compliance from fixture tests.
+
+## Context
+[Pick-Your-AI/universal-asset-discovery](https://github.com/Pick-Your-AI/universal-asset-discovery) · [Three collections](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/docs/architecture/three-collections.md)
+ · [Live issue](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/479)
+
+## Parent
+[UAD-E07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/9)
+
+## Objective and scope
+Assign a platform-generated opaque UUID using OS cryptographic randomness, record identity state and collision handling; never derive it from serial, hostname, MAC or owner. Use synthetic, tenant-scoped user_data fixtures only; do not persist personal or unit-specific data in shared catalogs. Coordinate DDL, authorization and retention boundaries with the PostgreSQL/API owners; do not claim policy or legal compliance from fixture tests.
+
+## Non-goals
+Work owned by adjacent issues, live user or device data, and unrelated interface changes.
+
+## Requirements and implementation guidance
+Assign a platform-generated opaque UUID using OS cryptographic randomness, record identity state and collision handling; never derive it from serial, hostname, MAC or owner. Use synthetic, tenant-scoped user_data fixtures only; do not persist personal or unit-specific data in shared catalogs. Coordinate DDL, authorization and retention boundaries with the PostgreSQL/API owners; do not claim policy or legal compliance from fixture tests.
+
+## Architectural constraints
+PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep unit-specific records inside user_data. Preserve source payload lineage and keep unverified fields explicit. Passive discovery requires a separate opt-in before compute participation. Use synthetic or sanitized fixtures.
+
+## Upstream references
+Read the upstream contracts linked by the parent issue.
+
+## Dependencies
+No required blocking issue.
+
+## Task breakdown
+- [UAD-E07-WP06-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/500)
+
+## Acceptance criteria
+- [ ] UUID contains no source-derived identifying material, stays stable across authorized retry, collision is retried or rejected explicitly.
+
+## Testing requirements
+- Inject repeated RNG collision and simulate enroll/retry/replacement; inspect fixtures and generated identifier provenance.
+
+## Deliverables
+- `docs/planning/tenant-device/device-uuid-generation.md`
+- `tests/fixtures/uad/tenant-device/device-uuid-generation.json`
+
+## Agent role and prompt
+[DATA_ARCHITECT](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/prompts/roles/DATA_ARCHITECT.md) · Prompt ID `UAD-E07-WP06` · [Work-item prompt](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/prompts/work-items/UAD-E07-WP06.md)
+
+## Agent execution prompt
+```text
+Execute https://github.com/Pick-Your-AI/universal-asset-discovery/issues/479 as DATA_ARCHITECT. Read the live issue, parent, native children, blocking issues and docs/architecture/three-collections.md. Read the role and work-item prompts. Implement the scoped deliverables, run the listed checks, and open or update a PR linking this issue. Report evidence and failures before requesting closure.
+```
+
+## Definition of done
+The deliverable is reviewed, required checks pass, and the issue links to evidence for each acceptance criterion.
+
+## Evidence and handoff
+Link the PR, exact commit, changed paths, commands and results. Explain any failed checks, outstanding
+acceptance criteria, follow-up scope or newly discovered dependency before transferring ownership.

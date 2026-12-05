@@ -150,25 +150,38 @@ def apply_issues(api, nodes, children, live, labels, milestones, types, repo_id,
                 inputs["issueTypeId"] = types[spec["native_type"]]["node_id"]
             return inputs
         def create(keys):
+            failure = None
             try:
                 results = bulk_mutations(api, "createIssue", [arguments(key) for key in keys],
                                          "issue{id number url}", size=4)
             except GitHubError as error:
                 if error.status not in {500, 502, 503, 504, "connection", "GraphQL"}:
                     raise
-                print(f"Readback after an ambiguous create of {keys[0]}–{keys[-1]}: {error.status}", flush=True)
-                time.sleep(3)
-                discovered = canonical_issues(grouped_issues(api))
-                live.update({key: discovered[key] for key in keys if key in discovered})
-                missing = [key for key in keys if key not in discovered]
-                if missing and len(keys) == 1:
-                    raise
-                for key in missing:
-                    create([key])
+                failure = error
             else:
                 for key, result in zip(keys, results, strict=True):
-                    issue = result["issue"]
-                    live[key] = {"html_url": issue["url"], "number": issue["number"], "node_id": issue["id"]}
+                    issue = (result or {}).get("issue")
+                    if issue:
+                        live[key] = {"html_url": issue["url"], "number": issue["number"], "node_id": issue["id"]}
+
+            missing = [key for key in keys if key not in live]
+            if not missing:
+                return
+            reason = failure.status if failure else "empty mutation result"
+            print(f"Readback after an ambiguous create of {', '.join(missing)}: {reason}", flush=True)
+            for wait in (2, 4, 8):
+                time.sleep(wait)
+                discovered = canonical_issues(grouped_issues(api))
+                live.update({key: discovered[key] for key in missing if key in discovered})
+                missing = [key for key in missing if key not in live]
+                if not missing:
+                    return
+            if len(keys) == 1:
+                if failure:
+                    raise failure
+                raise GitHubError(503, f"Issue creation temporarily unavailable for {missing[0]}: {reason}")
+            for key in missing:
+                create([key])
         for start in range(0, len(batch), 4):
             keys = batch[start:start + 4]
             create(keys)
