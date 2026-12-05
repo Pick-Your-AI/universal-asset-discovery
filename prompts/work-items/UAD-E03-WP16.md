@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E03-WP16-T01
-- UAD-E03-WP16-T02
+- [UAD-E03-WP16-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/344)
+- [UAD-E03-WP16-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/345)
 
 ## Acceptance criteria
 - [ ] Define compatibility matrix for upgrade and fallback, with unknown version quarantined explicitly.

@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E03-WP15-T01
-- UAD-E03-WP15-T02
+- [UAD-E03-WP15-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/342)
+- [UAD-E03-WP15-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/343)
 
 ## Acceptance criteria
 - [ ] Define redacted synthetic status export and degraded mode meanings.

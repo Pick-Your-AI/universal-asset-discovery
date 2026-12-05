@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E03-WP17-T01
-- UAD-E03-WP17-T02
+- [UAD-E03-WP17-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/346)
+- [UAD-E03-WP17-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/347)
 
 ## Acceptance criteria
 - [ ] Build static+runtime capability manifest with explicit supported/unsupported/unknown and update rules.

@@ -29,8 +29,8 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E04-WP02-T01
-- UAD-E04-WP02-T02
+- [UAD-E04-WP02-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/350)
+- [UAD-E04-WP02-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/351)
 
 ## Acceptance criteria
 - [ ] Produce per-component SPDX evidence, obligations, and owner decisions for any copied code or bundled binary.
