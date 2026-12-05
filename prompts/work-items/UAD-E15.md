@@ -29,17 +29,17 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E15-WP01
-- UAD-E15-WP02
-- UAD-E15-WP03
-- UAD-E15-WP04
-- UAD-E15-WP05
-- UAD-E15-WP06
-- UAD-E15-WP07
-- UAD-E15-WP08
-- UAD-E15-WP09
-- UAD-E15-WP10
-- UAD-E15-WP11
+- [UAD-E15-WP01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1070)
+- [UAD-E15-WP02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1071)
+- [UAD-E15-WP03](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1072)
+- [UAD-E15-WP04](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1073)
+- [UAD-E15-WP05](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1074)
+- [UAD-E15-WP06](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1075)
+- [UAD-E15-WP07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1076)
+- [UAD-E15-WP08](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1077)
+- [UAD-E15-WP09](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1078)
+- [UAD-E15-WP10](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1079)
+- [UAD-E15-WP11](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1080)
 - UAD-E15-WP12
 - UAD-E15-WP13
 - UAD-E15-WP14
