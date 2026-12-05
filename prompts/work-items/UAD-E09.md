@@ -1,0 +1,76 @@
+# UAD-E09 — Fleet and osquery Integration
+
+## Description
+Integrate authorized endpoint enrollment and queries. Capture permissioned hardware, software and system inventory, time and source metadata with explicit capability constraints.
+
+## Context
+[Pick-Your-AI/universal-asset-discovery](https://github.com/Pick-Your-AI/universal-asset-discovery) · [Three collections](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/docs/architecture/three-collections.md)
+ · [Live issue](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/11)
+
+## Parent
+[UAD-000](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1)
+
+## Objective and scope
+Integrate authorized endpoint enrollment and queries. Capture permissioned hardware, software and system inventory, time and source metadata with explicit capability constraints.
+
+## Non-goals
+Work owned by adjacent issues, live user or device data, and unrelated interface changes.
+
+## Requirements and implementation guidance
+Integrate authorized endpoint enrollment and queries. Capture permissioned hardware, software and system inventory, time and source metadata with explicit capability constraints.
+
+## Architectural constraints
+PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep unit-specific records inside user_data. Preserve source payload lineage and keep unverified fields explicit. Passive discovery requires a separate opt-in before compute participation. Use synthetic or sanitized fixtures.
+
+## Upstream references
+- [fleet](https://github.com/fleetdm/fleet)
+- [osquery](https://github.com/osquery/osquery)
+
+## Dependencies
+No required blocking issue.
+
+## Task breakdown
+- UAD-E09-WP01
+- UAD-E09-WP02
+- UAD-E09-WP03
+- UAD-E09-WP04
+- UAD-E09-WP05
+- UAD-E09-WP06
+- UAD-E09-WP07
+- UAD-E09-WP08
+- UAD-E09-WP09
+- UAD-E09-WP10
+- UAD-E09-WP11
+- UAD-E09-WP12
+- UAD-E09-WP13
+- UAD-E09-WP14
+- UAD-E09-WP15
+- UAD-E09-WP16
+- UAD-E09-WP17
+- UAD-E09-WP18
+- UAD-E09-WP19
+
+## Acceptance criteria
+- [ ] All 19 work packages pass their linked verification criteria.
+- [ ] Integration evidence resolves interface, privacy and release-readiness risks for this epic.
+
+## Testing requirements
+- Review the fleet and osquery integration deliverables against the milestone gate and linked acceptance results.
+
+## Deliverables
+- `collectors/fleet`
+
+## Agent role and prompt
+[FLEET_ENGINEER](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/prompts/roles/FLEET_ENGINEER.md) · Prompt ID `UAD-E09` · [Work-item prompt](https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/prompts/work-items/UAD-E09.md)
+
+## Agent execution prompt
+```text
+Execute https://github.com/Pick-Your-AI/universal-asset-discovery/issues/11 as FLEET_ENGINEER. Read the live issue, parent, native children, blocking issues and docs/architecture/three-collections.md. Read the role and work-item prompts. Implement the scoped deliverables, run the listed checks, and open or update a PR linking this issue. Report evidence and failures before requesting closure.
+```
+
+## Definition of done
+The deliverable is reviewed, required checks pass, and the issue links to evidence for each acceptance criterion.
+
+## Evidence and handoff
+Link the PR, exact commit, changed paths, commands and results. Explain any failed checks, outstanding
+acceptance criteria, follow-up scope or newly discovered dependency before transferring ownership.
