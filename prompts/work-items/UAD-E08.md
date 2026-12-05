@@ -37,25 +37,25 @@ No required blocking issue.
 - [UAD-E08-WP06](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/509)
 - [UAD-E08-WP07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/510)
 - [UAD-E08-WP08](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/511)
-- UAD-E08-WP09
-- UAD-E08-WP10
-- UAD-E08-WP11
-- UAD-E08-WP12
-- UAD-E08-WP13
-- UAD-E08-WP14
-- UAD-E08-WP15
-- UAD-E08-WP16
-- UAD-E08-WP17
-- UAD-E08-WP18
-- UAD-E08-WP19
-- UAD-E08-WP20
-- UAD-E08-WP21
-- UAD-E08-WP22
-- UAD-E08-WP23
-- UAD-E08-WP24
-- UAD-E08-WP25
-- UAD-E08-WP26
-- UAD-E08-WP27
+- [UAD-E08-WP09](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/565)
+- [UAD-E08-WP10](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/566)
+- [UAD-E08-WP11](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/567)
+- [UAD-E08-WP12](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/568)
+- [UAD-E08-WP13](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/569)
+- [UAD-E08-WP14](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/570)
+- [UAD-E08-WP15](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/571)
+- [UAD-E08-WP16](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/572)
+- [UAD-E08-WP17](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/573)
+- [UAD-E08-WP18](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/574)
+- [UAD-E08-WP19](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/575)
+- [UAD-E08-WP20](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/576)
+- [UAD-E08-WP21](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/577)
+- [UAD-E08-WP22](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/578)
+- [UAD-E08-WP23](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/579)
+- [UAD-E08-WP24](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/580)
+- [UAD-E08-WP25](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/581)
+- [UAD-E08-WP26](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/582)
+- [UAD-E08-WP27](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/583)
 
 ## Acceptance criteria
 - [ ] All 27 work packages pass their linked verification criteria.
