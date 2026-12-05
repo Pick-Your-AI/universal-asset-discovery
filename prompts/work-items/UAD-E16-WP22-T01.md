@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E16-WP22-T01-ST01
-- UAD-E16-WP22-T01-ST02
+- [UAD-E16-WP22-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1299)
+- [UAD-E16-WP22-T01-ST02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1300)
 
 ## Acceptance criteria
 - [ ] Every incident class has a first responder, containment decisions, escalation and disclosure approval; sensitive information stays in designated channels.
