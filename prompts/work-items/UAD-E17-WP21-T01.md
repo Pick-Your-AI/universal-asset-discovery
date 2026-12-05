@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E17-WP21-T01-ST01
+- [UAD-E17-WP21-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1363)
 
 ## Acceptance criteria
 - [ ] Dashboard labels p99 as insufficient when samples fall below a recorded floor; baselines show exact workload and component build.
