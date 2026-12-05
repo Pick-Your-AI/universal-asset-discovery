@@ -34,22 +34,22 @@ No required blocking issue.
 - [UAD-E13-WP03](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/898)
 - [UAD-E13-WP04](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/899)
 - [UAD-E13-WP05](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/900)
-- UAD-E13-WP06
-- UAD-E13-WP07
-- UAD-E13-WP08
-- UAD-E13-WP09
-- UAD-E13-WP10
-- UAD-E13-WP11
-- UAD-E13-WP12
-- UAD-E13-WP13
-- UAD-E13-WP14
-- UAD-E13-WP15
-- UAD-E13-WP16
-- UAD-E13-WP17
-- UAD-E13-WP18
-- UAD-E13-WP19
-- UAD-E13-WP20
-- UAD-E13-WP21
+- [UAD-E13-WP06](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/949)
+- [UAD-E13-WP07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/950)
+- [UAD-E13-WP08](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/951)
+- [UAD-E13-WP09](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/952)
+- [UAD-E13-WP10](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/953)
+- [UAD-E13-WP11](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/954)
+- [UAD-E13-WP12](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/955)
+- [UAD-E13-WP13](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/956)
+- [UAD-E13-WP14](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/957)
+- [UAD-E13-WP15](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/958)
+- [UAD-E13-WP16](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/959)
+- [UAD-E13-WP17](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/960)
+- [UAD-E13-WP18](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/961)
+- [UAD-E13-WP19](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/962)
+- [UAD-E13-WP20](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/963)
+- [UAD-E13-WP21](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/964)
 
 ## Acceptance criteria
 - [ ] All 21 work packages pass their linked verification criteria.
