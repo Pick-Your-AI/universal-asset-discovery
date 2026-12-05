@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E07-WP07-T01
+- [UAD-E07-WP07-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/512)
 
 ## Acceptance criteria
 - [ ] Concurrent associations preserve separate roles and disallow cross-tenant grants; removing one grant doesn't discard device history.

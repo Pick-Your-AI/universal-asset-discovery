@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 - [UAD-E07-WP02-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/496)
 
 ## Task breakdown
-- UAD-E07-WP06-T01-ST01
+- [UAD-E07-WP06-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/543)
 
 ## Acceptance criteria
 - [ ] UUID contains no source-derived identifying material, stays stable across authorized retry, collision is retried or rejected explicitly.

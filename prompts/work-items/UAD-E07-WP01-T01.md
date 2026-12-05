@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E07-WP01-T01-ST01
+- [UAD-E07-WP01-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/538)
 
 ## Acceptance criteria
 - [ ] Immutable principal key; issuer/subject collisions isolated; missing claims do not invent identities.

@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E07-WP09-T01
+- [UAD-E07-WP09-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/514)
 
 ## Acceptance criteria
 - [ ] As-of views are deterministic under late ingestion; event timestamps retained in UTC with incoming offset/source uncertainty.

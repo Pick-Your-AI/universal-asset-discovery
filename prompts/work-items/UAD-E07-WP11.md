@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E07-WP11-T01
+- [UAD-E07-WP11-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/516)
 
 ## Acceptance criteria
 - [ ] No deletion inferred from partial scan; source installations remain in user_data with optional links to software catalog.

@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E07-WP17-T01
+- [UAD-E07-WP17-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/522)
 
 ## Acceptance criteria
 - [ ] Allowed deletion removes tenant data from active views and prevents replay resurrection; holds and lawful backup limits reported accurately.

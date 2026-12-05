@@ -30,7 +30,7 @@ Read the upstream contracts linked by the parent issue.
 - [UAD-E07-WP06-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/500)
 
 ## Task breakdown
-- UAD-E07-WP05-T01-ST01
+- [UAD-E07-WP05-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/542)
 
 ## Acceptance criteria
 - [ ] Repeated registration uses original UUID; revoked credentials fail; a collector reinstall cannot claim another device based on hostname.

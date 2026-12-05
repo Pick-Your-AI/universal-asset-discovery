@@ -30,7 +30,7 @@ Read the upstream contracts linked by the parent issue.
 - [UAD-E07-WP02-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/496)
 
 ## Task breakdown
-- UAD-E07-WP03-T01-ST01
+- [UAD-E07-WP03-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/540)
 
 ## Acceptance criteria
 - [ ] Suspended accounts cannot query or enroll; unrelated verified identities never merge by display name/email.

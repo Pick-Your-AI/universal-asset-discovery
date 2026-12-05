@@ -33,7 +33,7 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 - [UAD-E06-WP08-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/447)
 
 ## Task breakdown
-- UAD-E06-WP12-T01-ST01
+- [UAD-E06-WP12-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/537)
 
 ## Acceptance criteria
 - [ ] Both synthetic adapter paths and negative cases covered; zero external traffic/work execution; OS/runtime qualification gaps listed, not counted as passes.

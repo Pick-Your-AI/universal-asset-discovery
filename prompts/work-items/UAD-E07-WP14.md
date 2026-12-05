@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E07-WP14-T01
+- [UAD-E07-WP14-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/519)
 
 ## Acceptance criteria
 - [ ] Unauthorized user learns neither existence nor contents of a foreign-tenant record; authorized role sees only scoped fields.

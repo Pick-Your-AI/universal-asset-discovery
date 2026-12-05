@@ -34,7 +34,7 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 - [UAD-E06-WP10-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/492)
 
 ## Task breakdown
-- UAD-E06-WP11-T01-ST01
+- [UAD-E06-WP11-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/536)
 
 ## Acceptance criteria
 - [ ] Deterministic report includes one row per authorized device, source evidence and explicit unavailable optional facets.

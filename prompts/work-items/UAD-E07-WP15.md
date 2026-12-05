@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E07-WP15-T01
+- [UAD-E07-WP15-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/520)
 
 ## Acceptance criteria
 - [ ] No unrelated user/device/tenant data or credentials; export record and manifest hash match authorized selection.

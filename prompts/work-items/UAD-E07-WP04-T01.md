@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 - [UAD-E07-WP02-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/496)
 
 ## Task breakdown
-- UAD-E07-WP04-T01-ST01
+- [UAD-E07-WP04-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/541)
 
 ## Acceptance criteria
 - [ ] Expired, replayed or wrong-tenant markers reject; authorized enrollment records actor, time and collection categories.

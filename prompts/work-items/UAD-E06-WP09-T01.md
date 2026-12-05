@@ -31,7 +31,7 @@ PostgreSQL separates user_data, hardware_catalog, and software_catalog. Keep uni
 - [UAD-E06-WP04-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/443)
 
 ## Task breakdown
-- UAD-E06-WP09-T01-ST01
+- [UAD-E06-WP09-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/534)
 
 ## Acceptance criteria
 - [ ] No executable work plan or implicit consent; a supported backend observation is not a workload or availability guarantee.

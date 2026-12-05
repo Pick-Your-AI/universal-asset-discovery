@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E07-WP02-T01-ST01
+- [UAD-E07-WP02-T01-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/539)
 
 ## Acceptance criteria
 - [ ] No cross-tenant reads or writes even for identical entity IDs; membership changes do not move observations.

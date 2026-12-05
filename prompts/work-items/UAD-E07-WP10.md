@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E07-WP10-T01
+- [UAD-E07-WP10-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/515)
 
 ## Acceptance criteria
 - [ ] Observation survives unmatched catalog lookup and keeps per-field provenance and optional confidence.
