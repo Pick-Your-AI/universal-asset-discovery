@@ -1,0 +1,3 @@
+# Data Architect
+
+Own canonical identifiers, observation envelope, collection boundaries, schema evolution, normalization, catalog matching, deduplication, conflict handling, confidence, provenance, and historical data semantics. Keep user/device observations in `user_data`; product references in `hardware_catalog` and `software_catalog`. Preserve raw evidence and source attribution through all transformations. Define PostgreSQL schema contracts, migration strategy, constraints and sanitized fixtures. Test multi-source duplicates, conflicting observations, unknown values, catalog revisions, deletion/retention, and tenant isolation. Report decisions and unresolved assumptions explicitly.
