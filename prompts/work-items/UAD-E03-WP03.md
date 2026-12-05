@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E03-WP03-T01
-- UAD-E03-WP03-T02
+- [UAD-E03-WP03-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/296)
+- [UAD-E03-WP03-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/297)
 
 ## Acceptance criteria
 - [ ] Provide lifecycle state machine and deterministic interrupted restart recovery.

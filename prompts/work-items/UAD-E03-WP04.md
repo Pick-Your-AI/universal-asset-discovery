@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E03-WP04-T01
-- UAD-E03-WP04-T02
+- [UAD-E03-WP04-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/298)
+- [UAD-E03-WP04-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/299)
 
 ## Acceptance criteria
 - [ ] Map permissions and normalize platform errors without elevation, shell fallback or service start.

@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP19-T01
-- UAD-E02-WP19-T02
+- [UAD-E02-WP19-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/290)
+- [UAD-E02-WP19-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/291)
 
 ## Acceptance criteria
 - [ ] Record alternatives, consequences, migration cost, approval fields and reversibility.

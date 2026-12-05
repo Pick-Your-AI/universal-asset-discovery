@@ -29,7 +29,7 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP12-T02-ST01
+- [UAD-E02-WP12-T02-ST01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/320)
 
 ## Acceptance criteria
 - [ ] The fixture exercises this behavior with explicit expected outcomes: Reject unknown incompatible versions without losing queued envelopes; verify known defaults.

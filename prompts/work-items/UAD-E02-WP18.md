@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP18-T01
-- UAD-E02-WP18-T02
+- [UAD-E02-WP18-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/288)
+- [UAD-E02-WP18-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/289)
 
 ## Acceptance criteria
 - [ ] Document queues, blob retention and catalog independence; schedule durations only after owner review.

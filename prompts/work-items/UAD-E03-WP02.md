@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E03-WP02-T01
-- UAD-E03-WP02-T02
+- [UAD-E03-WP02-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/294)
+- [UAD-E03-WP02-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/295)
 
 ## Acceptance criteria
 - [ ] Create a minimal stub and shared contract fixtures for cancellation, backpressure and partial data.

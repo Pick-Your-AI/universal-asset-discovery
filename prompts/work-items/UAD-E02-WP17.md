@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP17-T01
-- UAD-E02-WP17-T02
+- [UAD-E02-WP17-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/286)
+- [UAD-E02-WP17-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/287)
 
 ## Acceptance criteria
 - [ ] Specify as-of queries, late arrival and tombstones under privacy policy.

@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E03-WP01-T01
-- UAD-E03-WP01-T02
+- [UAD-E03-WP01-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/292)
+- [UAD-E03-WP01-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/293)
 
 ## Acceptance criteria
 - [ ] Specify a versioned descriptor and load/deny contract for a passive adapter.

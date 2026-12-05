@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E02-WP13-T01
-- UAD-E02-WP13-T02
+- [UAD-E02-WP13-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/278)
+- [UAD-E02-WP13-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/279)
 
 ## Acceptance criteria
 - [ ] Publish normalized candidate set, matching rationale, alternatives and manual override provenance.

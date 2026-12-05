@@ -29,8 +29,8 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E03-WP07-T01
-- UAD-E03-WP07-T02
+- [UAD-E03-WP07-T01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/304)
+- [UAD-E03-WP07-T02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/305)
 
 ## Acceptance criteria
 - [ ] Write scheduler configuration and fake-clock contract with opt-out precedence.
