@@ -29,30 +29,30 @@ Read the upstream contracts linked by the parent issue.
 No required blocking issue.
 
 ## Task breakdown
-- UAD-E10-WP01
-- UAD-E10-WP02
-- UAD-E10-WP03
-- UAD-E10-WP04
-- UAD-E10-WP05
-- UAD-E10-WP06
-- UAD-E10-WP07
-- UAD-E10-WP08
-- UAD-E10-WP09
-- UAD-E10-WP10
-- UAD-E10-WP11
-- UAD-E10-WP12
-- UAD-E10-WP13
-- UAD-E10-WP14
-- UAD-E10-WP15
-- UAD-E10-WP16
-- UAD-E10-WP17
-- UAD-E10-WP18
-- UAD-E10-WP19
-- UAD-E10-WP20
-- UAD-E10-WP21
-- UAD-E10-WP22
-- UAD-E10-WP23
-- UAD-E10-WP24
+- [UAD-E10-WP01](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/646)
+- [UAD-E10-WP02](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/647)
+- [UAD-E10-WP03](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/648)
+- [UAD-E10-WP04](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/649)
+- [UAD-E10-WP05](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/693)
+- [UAD-E10-WP06](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/694)
+- [UAD-E10-WP07](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/695)
+- [UAD-E10-WP08](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/696)
+- [UAD-E10-WP09](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/697)
+- [UAD-E10-WP10](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/698)
+- [UAD-E10-WP11](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/699)
+- [UAD-E10-WP12](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/700)
+- [UAD-E10-WP13](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/701)
+- [UAD-E10-WP14](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/702)
+- [UAD-E10-WP15](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/703)
+- [UAD-E10-WP16](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/704)
+- [UAD-E10-WP17](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/705)
+- [UAD-E10-WP18](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/706)
+- [UAD-E10-WP19](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/707)
+- [UAD-E10-WP20](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/708)
+- [UAD-E10-WP21](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/709)
+- [UAD-E10-WP22](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/710)
+- [UAD-E10-WP23](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/711)
+- [UAD-E10-WP24](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/712)
 
 ## Acceptance criteria
 - [ ] All 24 work packages pass their linked verification criteria.
