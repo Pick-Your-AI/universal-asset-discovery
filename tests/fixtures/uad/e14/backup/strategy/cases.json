@@ -1,0 +1,151 @@
+{
+  "contract": "uad.e14.backup.strategy",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Negative controls as mutations of manifest_valid.json. Secret samples are named, never stored: the test builds them at runtime so that no secret-shaped value is committed. A pointer segment SAMPLE_FIELD is replaced at runtime by a secret-like field name.",
+  "manifest_cases": [
+    {
+      "name": "unencrypted-production-backup",
+      "set": {
+        "/encryption": {
+          "encrypted": false,
+          "reason": "synthetic"
+        }
+      },
+      "expect": "production backups must be encrypted"
+    },
+    {
+      "name": "non-aead-scheme",
+      "set": {
+        "/encryption/scheme": "aes-256-cbc"
+      },
+      "expect": "AEAD scheme"
+    },
+    {
+      "name": "key-material-instead-of-reference",
+      "set": {
+        "/encryption/kms/key_ref": "SAMPLE:opaque_key"
+      },
+      "expect": "never key material"
+    },
+    {
+      "name": "key-reference-not-a-uri",
+      "set": {
+        "/encryption/kms/key_ref": "uad-backup"
+      },
+      "expect": "never key material"
+    },
+    {
+      "name": "missing-key-version",
+      "set": {
+        "/encryption/kms/key_version": ""
+      },
+      "expect": "key_version is required"
+    },
+    {
+      "name": "secret-field-in-kms",
+      "set": {
+        "/encryption/kms/SAMPLE_FIELD": "SAMPLE:word"
+      },
+      "expect": "secret-like field name"
+    },
+    {
+      "name": "pem-block-anywhere",
+      "set": {
+        "/note": "SAMPLE:pem"
+      },
+      "expect": "PEM key block"
+    },
+    {
+      "name": "connection-string-with-password",
+      "set": {
+        "/recovery_point/source": "SAMPLE:dsn"
+      },
+      "expect": "connection string with a password"
+    },
+    {
+      "name": "missing-ciphertext-digest",
+      "set": {
+        "/encryption/ciphertext_sha256": ""
+      },
+      "expect": "ciphertext_sha256 is required"
+    },
+    {
+      "name": "schema-outside-the-three",
+      "set": {
+        "/coverage/schemas": [
+          "user_data",
+          "hardware_catalog",
+          "software_catalog",
+          "public"
+        ]
+      },
+      "expect": "coverage.schemas must be exactly"
+    },
+    {
+      "name": "table-outside-the-three",
+      "set": {
+        "/coverage/tables/0/schema": "public"
+      },
+      "expect": "outside the three schemas"
+    },
+    {
+      "name": "stop-lsn-before-start",
+      "set": {
+        "/recovery_point/stop_lsn": "0/2000000"
+      },
+      "expect": "stop_lsn is before start_lsn"
+    },
+    {
+      "name": "no-wal-archive-for-pitr",
+      "set": {
+        "/recovery_point/wal_archive_ref": ""
+      },
+      "expect": "wal_archive_ref"
+    },
+    {
+      "name": "wrong-retention-class",
+      "set": {
+        "/retention_class": "raw_data"
+      },
+      "expect": "platform_backups"
+    }
+  ],
+  "restore_scenario": {
+    "note": "Backup captured 2026-02-01T00:00Z with four raw_data records; restore and reconciliation at 2026-03-15T00:00Z under a 30-day raw_data TTL.",
+    "records": [
+      {
+        "id": "00000000-0000-4000-9000-0000000000r1",
+        "created_at": "2026-01-25T00:00:00+00:00",
+        "after_backup": "tombstoned"
+      },
+      {
+        "id": "00000000-0000-4000-9000-0000000000r2",
+        "created_at": "2026-01-25T00:00:00+00:00",
+        "after_backup": "tombstoned_then_held"
+      },
+      {
+        "id": "00000000-0000-4000-9000-0000000000r3",
+        "created_at": "2026-02-01T00:00:00+00:00",
+        "after_backup": "expires_before_restore"
+      },
+      {
+        "id": "00000000-0000-4000-9000-0000000000r4",
+        "created_at": "2026-03-01T00:00:00+00:00",
+        "after_backup": "none"
+      }
+    ],
+    "expect": {
+      "kept": [
+        "00000000-0000-4000-9000-0000000000r4"
+      ],
+      "removed": [
+        "00000000-0000-4000-9000-0000000000r1",
+        "00000000-0000-4000-9000-0000000000r3"
+      ],
+      "held": [
+        "00000000-0000-4000-9000-0000000000r2"
+      ]
+    }
+  }
+}
