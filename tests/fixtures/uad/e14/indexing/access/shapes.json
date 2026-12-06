@@ -1,0 +1,61 @@
+{
+  "contract": "uad.e14.indexing.access",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic, deterministic data (md5-derived ids, generate_series, no random()). Budgets were fixed before the first measurement.",
+  "scale": {"tenants": 10, "devices_per_tenant": 40, "observations_per_device": 60, "catalog_items": 2000},
+  "ingest_batch": {"devices": 40, "observations_per_device": 60, "repetitions": 3},
+  "budgets": {
+    "max_new_indexes": 6,
+    "new_index_cost_ratio_max": 0.5,
+    "new_index_buffers_must_not_grow": true,
+    "ingest_wal_ratio_max": 1.75
+  },
+  "params": {
+    "t": "md5('t3')::uuid",
+    "d": "md5('d3-17')::uuid",
+    "since": "timestamptz '2026-01-03T00:00:00Z'",
+    "c": "md5('c7')::uuid",
+    "pci": "'ffff:' || lpad(to_hex(1234), 4, '0')",
+    "purl": "'pkg:generic/example-1234@1.0.0'",
+    "release": "(SELECT release_id FROM software_catalog.software_release_versions WHERE source_record_id = 'rel-1234')",
+    "subject": "'uad-hw-prod:p-1234'"
+  },
+  "shapes": [
+    {"name": "device_timeline", "purpose": "latest observations of one device in one tenant",
+     "sql": "SELECT observation_id, observed_at FROM user_data.observations WHERE tenant_id = {t} AND device_id = {d} ORDER BY observed_at DESC LIMIT 50",
+     "index": "observations_tenant_device_observed_idx", "new": true},
+    {"name": "tenant_recent_ingest", "purpose": "what one tenant ingested since a time (monitoring, export)",
+     "sql": "SELECT observation_id, ingested_at FROM user_data.observations WHERE tenant_id = {t} AND ingested_at >= {since} ORDER BY ingested_at LIMIT 100",
+     "index": "observations_tenant_ingested_idx", "new": true},
+    {"name": "device_installations", "purpose": "latest software installations of one device",
+     "sql": "SELECT installation_id, observed_at FROM user_data.software_installations WHERE tenant_id = {t} AND device_id = {d} ORDER BY observed_at DESC NULLS LAST LIMIT 50",
+     "index": "software_installations_tenant_device_observed_idx", "new": true},
+    {"name": "variable_history", "purpose": "history of one variable on one device",
+     "sql": "SELECT value, observed_at FROM user_data.device_variables WHERE tenant_id = {t} AND device_id = {d} AND name = 'boinc.ncpus' ORDER BY observed_at DESC NULLS LAST LIMIT 20",
+     "index": "device_variables_tenant_device_name_observed_idx", "new": true},
+    {"name": "tenant_catalog_reverse", "purpose": "which observations in one tenant matched one catalog id",
+     "sql": "SELECT observation_id, device_id FROM user_data.observations WHERE tenant_id = {t} AND catalog_id = {c}",
+     "index": "observations_tenant_catalog_idx", "new": true},
+    {"name": "release_packages", "purpose": "packages of one software release (also the ON DELETE CASCADE path)",
+     "sql": "SELECT package_id, canonical_purl FROM software_catalog.software_packages WHERE release_id = {release}",
+     "index": "software_packages_release_idx", "new": true},
+    {"name": "raw_dedupe", "purpose": "idempotent intake: is this source record already sealed",
+     "sql": "SELECT envelope_id FROM user_data.raw_envelopes WHERE tenant_id = {t} AND source_id = md5('s')::uuid AND source_record_id = 'r-17-5'",
+     "index": "raw_envelopes_tenant_id_source_id_source_record_id_key", "new": false},
+    {"name": "hardware_identifier_lookup", "purpose": "catalog match by PCI identifier",
+     "sql": "SELECT identifier_id, product_id FROM hardware_catalog.identifiers WHERE namespace = 'pci' AND value = {pci}",
+     "index": "identifiers_namespace_value_key", "new": false},
+    {"name": "software_purl_lookup", "purpose": "catalog match by canonical package URL",
+     "sql": "SELECT package_id, release_id FROM software_catalog.software_packages WHERE canonical_purl = {purl}",
+     "index": "software_packages_canonical_purl_unique", "new": false},
+    {"name": "hardware_subject_specs", "purpose": "specifications of one product or revision (query must use the coalesce form)",
+     "sql": "SELECT name, value, unit FROM hardware_catalog.specifications WHERE coalesce(product_id, revision_id) = {subject}",
+     "index": "specifications_one_value_per_subject", "new": false}
+  ],
+  "negative_control": {
+    "name": "unjustified_index",
+    "sql": "CREATE INDEX observations_collector_version_idx ON user_data.observations (collector_version);",
+    "index": "observations_collector_version_idx"
+  }
+}
