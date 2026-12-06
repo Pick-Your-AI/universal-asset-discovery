@@ -1,0 +1,117 @@
+{
+  "contract_version": "1.0.0",
+  "source": "boinc",
+  "rpc": "get_host_info",
+  "vram_unit": "bytes",
+  "backend_map": {
+    "coproc_cuda": ["NVIDIA", "CUDA"],
+    "coproc_ati": ["AMD", "OpenCL"],
+    "coproc_intel_gpu": ["Intel", "OpenCL"],
+    "coproc_apple_gpu": ["Apple", "Metal"]
+  },
+  "privacy_gated_fields": ["host_cpid", "domain_name", "ip_addr", "device_id", "serial_number", "tenant_id", "uuid"],
+  "cases": [
+    {
+      "case_id": "nvidia_cuda",
+      "description": "NVIDIA CUDA runtime + OpenCL version + available/total VRAM in bytes.",
+      "host_info": "<host_info><coprocs><coproc_cuda type=\"CUDA\"><count>1</count><name>NVIDIA RTX 3080</name><available_ram>10485760000</available_ram><total_ram>10737418240</total_ram><opencl_device_version>OpenCL 3.0 CUDA</opencl_device_version></coproc_cuda></coprocs></host_info>",
+      "expected": {
+        "claim_count": 1,
+        "unknown": false,
+        "partial": false,
+        "backends": ["CUDA"],
+        "runtimes": ["CUDA"],
+        "opencl_versions": ["OpenCL 3.0 CUDA"],
+        "available_vram_bytes": [10485760000],
+        "total_vram_bytes": [10737418240],
+        "unverified": [true],
+        "unmapped": [false]
+      }
+    },
+    {
+      "case_id": "amd_opencl",
+      "description": "AMD CAL/OpenCL runtime with OpenCL version.",
+      "host_info": "<host_info><coprocs><coproc_ati type=\"OpenCL\"><count>1</count><name>AMD Radeon RX 6800</name><available_ram>8589934592</available_ram><opencl_device_version>OpenCL 2.0 AMD-APP</opencl_device_version></coproc_ati></coprocs></host_info>",
+      "expected": {
+        "claim_count": 1,
+        "unknown": false,
+        "partial": false,
+        "backends": ["OpenCL"],
+        "runtimes": ["OpenCL"],
+        "opencl_versions": ["OpenCL 2.0 AMD-APP"],
+        "available_vram_bytes": [8589934592],
+        "total_vram_bytes": [null],
+        "unverified": [true],
+        "unmapped": [false]
+      }
+    },
+    {
+      "case_id": "amd_hip",
+      "description": "AMD HIP runtime reported via the type attribute.",
+      "host_info": "<host_info><coprocs><coproc_ati type=\"HIP\"><count>1</count><name>AMD Radeon RX 6800</name><available_ram>8589934592</available_ram></coproc_ati></coprocs></host_info>",
+      "expected": {
+        "claim_count": 1,
+        "unknown": false,
+        "partial": false,
+        "backends": ["OpenCL"],
+        "runtimes": ["HIP"],
+        "opencl_versions": [null],
+        "available_vram_bytes": [8589934592],
+        "total_vram_bytes": [null],
+        "unverified": [true],
+        "unmapped": [false]
+      }
+    },
+    {
+      "case_id": "apple_metal",
+      "description": "Apple Metal runtime.",
+      "host_info": "<host_info><coprocs><coproc_apple_gpu type=\"Metal\"><count>1</count><name>Apple M1 GPU</name><available_ram>1099511627776</available_ram></coproc_apple_gpu></coprocs></host_info>",
+      "expected": {
+        "claim_count": 1,
+        "unknown": false,
+        "partial": false,
+        "backends": ["Metal"],
+        "runtimes": ["Metal"],
+        "opencl_versions": [null],
+        "available_vram_bytes": [1099511627776],
+        "total_vram_bytes": [null],
+        "unverified": [true],
+        "unmapped": [false]
+      }
+    },
+    {
+      "case_id": "absent_coprocs",
+      "description": "No <coprocs> element means unknown, never 'no GPU'.",
+      "host_info": "<host_info><p_vendor>ARM</p_vendor><p_ncpus>8</p_ncpus></host_info>",
+      "expected": {
+        "claim_count": 0,
+        "unknown": true,
+        "partial": false,
+        "backends": [],
+        "runtimes": [],
+        "opencl_versions": [],
+        "available_vram_bytes": [],
+        "total_vram_bytes": [],
+        "unverified": [],
+        "unmapped": []
+      }
+    },
+    {
+      "case_id": "partial_unparseable_vram",
+      "description": "Unparseable VRAM yields partial with null bytes.",
+      "host_info": "<host_info><coprocs><coproc_cuda type=\"CUDA\"><count>1</count><name>NVIDIA</name><available_ram>abc</available_ram></coproc_cuda></coprocs></host_info>",
+      "expected": {
+        "claim_count": 1,
+        "unknown": false,
+        "partial": true,
+        "backends": ["CUDA"],
+        "runtimes": ["CUDA"],
+        "opencl_versions": [null],
+        "available_vram_bytes": [null],
+        "total_vram_bytes": [null],
+        "unverified": [true],
+        "unmapped": [false]
+      }
+    }
+  ]
+}
