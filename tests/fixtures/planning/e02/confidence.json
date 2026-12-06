@@ -1,0 +1,269 @@
+{
+  "fixture_id": "uad.confidence-verification.v1",
+  "contract_version": "1.0.0",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "CONF-001-NO-EVIDENCE-CANNOT-BE-VERIFIED",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": [],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "unknown",
+      "expected_state": "unknown",
+      "expected_owner": "agent",
+      "expected_rule": "no_evidence",
+      "expected_evidence_count": 0,
+      "expected_verified_fields": []
+    },
+    {
+      "name": "CONF-002-SINGLE-OBSERVATION-EVIDENCE-BACKED",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": [
+          {"evidence_id": "ev-syn-1", "source_id": "collector-syn-a", "kind": "observation", "field": "hw.family"}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "evidence_backed",
+      "expected_state": "unverified",
+      "expected_owner": "agent",
+      "expected_rule": "observations_without_public_spec",
+      "expected_evidence_count": 1,
+      "expected_verified_fields": []
+    },
+    {
+      "name": "CONF-003-DUPLICATE-SAME-SOURCE-COUNTS-ONCE",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": [
+          {"evidence_id": "ev-syn-2", "source_id": "collector-syn-a", "kind": "observation", "field": "hw.family"},
+          {"evidence_id": "ev-syn-3", "source_id": "collector-syn-a", "kind": "observation", "field": "hw.family"}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "evidence_backed",
+      "expected_evidence_count": 1
+    },
+    {
+      "name": "CONF-004-PUBLIC-SPEC-WITHOUT-CONFIRMATION",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.pci_id",
+        "evidence": [
+          {"evidence_id": "ev-spec-1", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "public_spec",
+      "expected_state": "unverified",
+      "expected_owner": "data_architect",
+      "expected_rule": "public_spec_without_independent_confirmation",
+      "expected_verified_fields": []
+    },
+    {
+      "name": "CONF-005-SPEC-PLUS-INDEPENDENT-CONFIRMATION",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.pci_id",
+        "evidence": [
+          {"evidence_id": "ev-spec-2", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"},
+          {"evidence_id": "ev-conf-1", "source_id": "vendor-doc-syn", "kind": "independent_confirmation", "field": "hw.pci_id"}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "verified",
+      "expected_state": "verified",
+      "expected_owner": "data_architect",
+      "expected_rule": "public_spec_with_independent_confirmation",
+      "expected_evidence_count": 2,
+      "expected_verified_fields": ["hw.pci_id"]
+    },
+    {
+      "name": "CONF-006-SAME-SOURCE-CONFIRMATION-NOT-INDEPENDENT",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.pci_id",
+        "evidence": [
+          {"evidence_id": "ev-spec-3", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"},
+          {"evidence_id": "ev-conf-2", "source_id": "pci-ids-syn", "kind": "independent_confirmation", "field": "hw.pci_id"}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "public_spec",
+      "expected_state": "unverified",
+      "expected_rule": "public_spec_without_independent_confirmation"
+    },
+    {
+      "name": "CONF-007-CONFIRMATION-DERIVED-FROM-SPEC-NOT-INDEPENDENT",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.pci_id",
+        "evidence": [
+          {"evidence_id": "ev-spec-4", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"},
+          {"evidence_id": "ev-conf-3", "source_id": "aggregator-syn", "kind": "independent_confirmation", "field": "hw.pci_id", "derived_from": ["ev-spec-4"]}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "public_spec",
+      "expected_state": "unverified"
+    },
+    {
+      "name": "CONF-008-CONFIRMATION-DERIVED-FROM-ANY-SPEC-ENTRY-NOT-INDEPENDENT",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.pci_id",
+        "evidence": [
+          {"evidence_id": "ev-spec-5", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"},
+          {"evidence_id": "ev-conf-4", "source_id": "aggregator-syn", "kind": "independent_confirmation", "field": "hw.pci_id", "derived_from": ["ev-spec-5"]}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "public_spec"
+    },
+    {
+      "name": "CONF-009-TWO-INDEPENDENT-OBSERVATIONS-WITHOUT-SPEC",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": [
+          {"evidence_id": "ev-obs-1", "source_id": "collector-syn-a", "kind": "observation", "field": "hw.family"},
+          {"evidence_id": "ev-obs-2", "source_id": "collector-syn-b", "kind": "observation", "field": "hw.family"}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "evidence_backed",
+      "expected_state": "unverified",
+      "expected_evidence_count": 2,
+      "expected_verified_fields": []
+    },
+    {
+      "name": "CONF-010-CONFIRMATION-WITHOUT-SPEC-NEVER-VERIFIED",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": [
+          {"evidence_id": "ev-conf-5", "source_id": "vendor-doc-syn", "kind": "independent_confirmation", "field": "hw.family"}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "evidence_backed",
+      "expected_state": "unverified"
+    },
+    {
+      "name": "CONF-011-CLAIMS-NEVER-RAISE-TIER",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "sw.publisher",
+        "evidence": [
+          {"evidence_id": "ev-spec-6", "source_id": "vendor-doc-syn", "kind": "public_spec", "field": "sw.publisher"}
+        ],
+        "claims": [
+          {"claim_id": "clm-syn-1", "field": "sw.publisher", "value": "claimed-canonical-name", "claim_origin": "submitted", "source_id": "vendor-portal-syn"}
+        ]
+      },
+      "expect": "accept",
+      "expected_tier": "public_spec",
+      "expected_state": "unverified",
+      "expected_verified_fields": []
+    },
+    {
+      "name": "CONF-012-FIELD-GRANULARITY-NO-CROSS-FIELD-BLEED",
+      "input": {
+        "operation": "assess_record",
+        "fields": [
+          {
+            "field_id": "hw.pci_id",
+            "evidence": [
+              {"evidence_id": "ev-spec-7", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"},
+              {"evidence_id": "ev-conf-6", "source_id": "vendor-doc-syn", "kind": "independent_confirmation", "field": "hw.pci_id"}
+            ],
+            "claims": []
+          },
+          {
+            "field_id": "hw.unknown_field",
+            "evidence": [],
+            "claims": []
+          }
+        ]
+      },
+      "expect": "accept",
+      "expected_tiers": ["verified", "unknown"]
+    },
+    {
+      "name": "CONF-013-INVALID-EVIDENCE-KIND",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": [
+          {"evidence_id": "ev-bad-1", "source_id": "collector-syn-a", "kind": "gossip", "field": "hw.family"}
+        ],
+        "claims": []
+      },
+      "expect": "reject",
+      "expect_codes": ["invalid_evidence_kind"]
+    },
+    {
+      "name": "CONF-014-INVALID-EVIDENCE-SHAPE",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": "not-a-list",
+        "claims": []
+      },
+      "expect": "reject",
+      "expect_codes": ["invalid_evidence_shape"]
+    },
+    {
+      "name": "CONF-015-INVALID-CLAIM-SHAPE",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": [],
+        "claims": [
+          {"claim_id": "clm-bad-1", "field": "hw.family", "value": "x", "claim_origin": "telepathic", "source_id": "src-syn"}
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["invalid_claim_shape"]
+    },
+    {
+      "name": "CONF-016-MISSING-FIELD-ID",
+      "input": {
+        "operation": "assess_field",
+        "evidence": [],
+        "claims": []
+      },
+      "expect": "reject",
+      "expect_codes": ["missing_field_id"]
+    },
+    {
+      "name": "CONF-017-CALIBRATION-OWNERS",
+      "input": {
+        "operation": "calibration_owners"
+      },
+      "expect": "accept",
+      "expected_calibration_owners": {
+        "unknown": "agent",
+        "evidence_backed": "agent",
+        "public_spec": "data_architect",
+        "verified": "data_architect"
+      }
+    }
+  ]
+}
