@@ -1,0 +1,89 @@
+{
+  "contract_version": "1.0.0",
+  "source": "boinc",
+  "rpc": "get_host_info",
+  "flops_unit": "flops",
+  "iops_unit": "iops",
+  "feature_normalization": {
+    "mmx": "MMX",
+    "sse": "SSE",
+    "sse2": "SSE2",
+    "sse3": "SSE3",
+    "ssse3": "SSSE3",
+    "sse4_1": "SSE4.1",
+    "sse4_2": "SSE4.2",
+    "avx": "AVX",
+    "avx2": "AVX2",
+    "fma": "FMA3",
+    "avx512f": "AVX-512 Foundation",
+    "aes": "AES-NI",
+    "pclmulqdq": "PCLMULQDQ",
+    "asimd": "NEON (Advanced SIMD)",
+    "fp": "Floating-point",
+    "crc32": "CRC32",
+    "sha1": "SHA1",
+    "sha2": "SHA2"
+  },
+  "flag_dependencies": {
+    "avx2": "avx",
+    "avx512f": "avx2"
+  },
+  "privacy_gated_fields": ["host_cpid", "domain_name", "ip_addr", "device_id", "serial_number", "tenant_id", "uuid"],
+  "cases": [
+    {
+      "case_id": "known_flags_with_benchmarks",
+      "description": "Known SIMD flags plus FPOPS/IOPS scores with units and sample context.",
+      "host_info": "<host_info><p_features>sse2 avx avx2 aes fma</p_features><p_fpops>5200000000.0</p_fpops><p_iops>2500000000.0</p_iops><p_calculated>1735689600.0</p_calculated></host_info>",
+      "expected": {
+        "features": [
+          { "flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false },
+          { "flag": "avx", "normalized": "AVX", "known": true, "contradictory": false },
+          { "flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": false },
+          { "flag": "aes", "normalized": "AES-NI", "known": true, "contradictory": false },
+          { "flag": "fma", "normalized": "FMA3", "known": true, "contradictory": false }
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmark_units": ["flops", "iops"],
+        "benchmark_values": [5200000000.0, 2500000000.0]
+      }
+    },
+    {
+      "case_id": "unknown_flags",
+      "description": "Unknown flags are preserved as unknown, never unsupported.",
+      "host_info": "<host_info><p_features>sse2 foo123 bar456</p_features></host_info>",
+      "expected": {
+        "features": [
+          { "flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false },
+          { "flag": "foo123", "normalized": null, "known": false, "contradictory": false },
+          { "flag": "bar456", "normalized": null, "known": false, "contradictory": false }
+        ],
+        "unknown_flags": ["foo123", "bar456"],
+        "partial": true
+      }
+    },
+    {
+      "case_id": "contradictory_flags",
+      "description": "avx2 reported without avx is contradictory, never a trusted hardware tier.",
+      "host_info": "<host_info><p_features>avx2 aes</p_features></host_info>",
+      "expected": {
+        "features": [
+          { "flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": true },
+          { "flag": "aes", "normalized": "AES-NI", "known": true, "contradictory": false }
+        ],
+        "unknown_flags": [],
+        "partial": true
+      }
+    },
+    {
+      "case_id": "absent_flags",
+      "description": "No p_features element; no feature claims and nothing invented.",
+      "host_info": "<host_info><p_vendor>ARM</p_vendor><p_ncpus>8</p_ncpus></host_info>",
+      "expected": {
+        "features": [],
+        "unknown_flags": [],
+        "partial": false
+      }
+    }
+  ]
+}
