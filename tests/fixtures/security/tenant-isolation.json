@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": ["UAD-E16-WP05-T01"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "subjects": {
+    "subject_a": "subject-user-a",
+    "subject_b": "subject-user-b"
+  },
+  "shared_keys": {
+    "node_name": "synthetic-node-01",
+    "source_record_id": "src-0001"
+  },
+  "rows": [
+    {"object_id": "obj-1", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "node_name": "synthetic-node-01", "source_record_id": "src-0001", "kind": "observation"},
+    {"object_id": "obj-1", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "node_name": "synthetic-node-01", "source_record_id": "src-0001", "kind": "observation"},
+    {"object_id": "obj-2", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "node_name": "synthetic-node-02", "source_record_id": "src-0002", "kind": "observation"},
+    {"object_id": "obj-2", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "node_name": "synthetic-node-02", "source_record_id": "src-0002", "kind": "observation"}
+  ],
+  "catalog_rows": [
+    {"catalog_id": "catalog-0001", "name": "synthetic-product-01", "kind": "hardware"},
+    {"catalog_id": "catalog-0002", "name": "synthetic-product-02", "kind": "software"}
+  ],
+  "export_rows": [
+    {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "object_id": "exp-1", "subject_id": "subject-user-a", "_ordinal": 0, "payload": "synthetic-a-1"},
+    {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "object_id": "exp-2", "subject_id": "subject-user-a", "_ordinal": 1, "payload": "synthetic-a-2"},
+    {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "object_id": "exp-1", "subject_id": "subject-user-b", "_ordinal": 0, "payload": "synthetic-b-1"}
+  ],
+  "boundaries": ["storage", "ingest", "api", "jobs", "exports", "cache", "dashboard"],
+  "cases": [
+    {"case_id": "storage_read_own_tenant_isolated_despite_shared_keys", "kind": "positive", "boundary": "storage", "role": "tenant_a", "target": "obj-1", "expected": {"decision": "allowed", "reason": "ok", "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}},
+    {"case_id": "storage_read_other_tenant_isolated_despite_shared_keys", "kind": "positive", "boundary": "storage", "role": "tenant_b", "target": "obj-1", "expected": {"decision": "allowed", "reason": "ok", "tenant": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}},
+    {"case_id": "storage_read_missing_scope_fails_closed", "kind": "negative", "boundary": "storage", "role": "no_scope", "target": "obj-1", "expected": {"decision": "denied", "reason": "tenant_scope_missing"}},
+    {"case_id": "storage_read_client_tenant_override_rejected", "kind": "negative", "boundary": "storage", "role": "tenant_a", "target": "obj-1", "override": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "expected": {"decision": "denied", "reason": "tenant_override_rejected"}},
+    {"case_id": "ingest_write_own_tenant_allowed", "kind": "positive", "boundary": "ingest", "role": "tenant_a", "target": "obj-3", "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "ingest_write_cross_tenant_rejected", "kind": "negative", "boundary": "ingest", "role": "tenant_a", "target": "obj-3", "override": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "expected": {"decision": "denied", "reason": "tenant_override_rejected"}},
+    {"case_id": "ingest_write_missing_scope_rejected", "kind": "negative", "boundary": "ingest", "role": "no_scope", "target": "obj-3", "expected": {"decision": "denied", "reason": "tenant_scope_missing"}},
+    {"case_id": "api_path_tenant_mismatch_denied", "kind": "negative", "boundary": "api", "role": "tenant_a", "target": "tenant_b", "expected": {"decision": "denied", "reason": "tenant_override_rejected", "code": "UAD_AUTH_TENANT_MISMATCH"}},
+    {"case_id": "api_path_tenant_equal_tolerated_scope_enforced", "kind": "positive", "boundary": "api", "role": "tenant_a", "target": "tenant_a", "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "job_scope_captured_own_rows_only", "kind": "positive", "boundary": "jobs", "role": "tenant_a", "target": "obj-1", "expected": {"decision": "allowed", "reason": "ok", "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}},
+    {"case_id": "job_spec_client_tenant_rejected", "kind": "negative", "boundary": "jobs", "role": "tenant_a", "target": "obj-1", "override": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "expected": {"decision": "denied", "reason": "tenant_override_rejected"}},
+    {"case_id": "job_without_bound_scope_fails_closed", "kind": "negative", "boundary": "jobs", "role": "no_scope", "target": "obj-1", "expected": {"decision": "denied", "reason": "tenant_scope_missing"}},
+    {"case_id": "export_bounded_own_tenant_only", "kind": "positive", "boundary": "exports", "role": "tenant_a", "target": "all", "expected": {"decision": "allowed", "reason": "ok", "row_count": 2, "tenants_in_result": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"]}},
+    {"case_id": "export_missing_scope_fails_closed", "kind": "negative", "boundary": "exports", "role": "no_scope", "target": "all", "expected": {"decision": "denied", "reason": "tenant_scope_missing"}},
+    {"case_id": "export_page_over_hard_cap_rejected", "kind": "negative", "boundary": "exports", "role": "tenant_a", "target": "all", "override": "page_size=10001", "expected": {"decision": "denied", "reason": "export_bound_exceeded"}},
+    {"case_id": "export_dual_authorization_subject_mismatch_rejected", "kind": "negative", "boundary": "exports", "role": "tenant_a", "target": "all", "override": "subject=subject-user-b", "expected": {"decision": "denied", "reason": "subject_mismatch"}},
+    {"case_id": "cache_keys_tenant_partitioned", "kind": "positive", "boundary": "cache", "role": "tenant_a", "target": "search:node", "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "cache_tenant_swap_purges_prior_tenant", "kind": "positive", "boundary": "cache", "role": "tenant_a", "target": "swap", "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "cache_unpartitioned_user_data_key_rejected", "kind": "negative", "boundary": "cache", "role": "tenant_a", "target": "search:unpartitioned", "expected": {"decision": "denied", "reason": "tenant_scope_missing"}},
+    {"case_id": "dashboard_catalog_search_tenant_free", "kind": "positive", "boundary": "dashboard", "role": "any", "target": "catalog:all", "expected": {"decision": "allowed", "reason": "ok", "catalog_rows": 2}},
+    {"case_id": "dashboard_user_data_search_tenant_scoped", "kind": "positive", "boundary": "dashboard", "role": "tenant_a", "target": "search:node", "expected": {"decision": "allowed", "reason": "ok", "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}}
+  ]
+}
