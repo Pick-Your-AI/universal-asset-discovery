@@ -1,0 +1,109 @@
+{
+  "contract": "uad.user-device-association",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only: invented tenants, accounts, device UUIDs and observation ids. Account states mirror #497, device statuses mirror #499.",
+  "input_contract": {"grant": "tenant, device UUID, account, role (primary_user, shared_user, administrator), actor, reason, time", "revoke": "tenant, association, actor, reason, time", "active/history": "tenant, device UUID"},
+  "output_shape": {"grant": "association id, or AssociationError / UnknownDevice", "active": "[[account, role], ...] for active associations", "history": "every association with role and whether it is revoked", "lineage": "association chain through re_grant_of"},
+  "accounts": [
+    {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account_id": "acct-admin", "state": "active"},
+    {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account_id": "acct-1", "state": "active"},
+    {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account_id": "acct-2", "state": "active"},
+    {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account_id": "acct-suspended", "state": "suspended"},
+    {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "account_id": "acct-b-admin", "state": "active"},
+    {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "account_id": "acct-b1", "state": "active"}
+  ],
+  "devices": [
+    {"device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "status": "registered", "history": ["obs-001", "obs-002"]},
+    {"device_uuid": "0d6a2f84-b937-4e15-8c40-a7f3e21b9c65", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "status": "retired", "history": ["obs-003"]},
+    {"device_uuid": "9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978", "tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "status": "registered", "history": ["obs-004"]}
+  ],
+  "tenant_roles": [
+    {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account_id": "acct-admin", "role": "admin"},
+    {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "account_id": "acct-b-admin", "role": "admin"}
+  ],
+  "cases": [
+    {
+      "name": "concurrent-associations-keep-separate-roles",
+      "input": "Three grants on one device: acct-1 primary user, acct-2 shared user, acct-2 administrator.",
+      "expected_output": "Three active associations, each with its own role; acct-2 holds two roles as two records.",
+      "disposition": "concurrent roles",
+      "steps": [
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a1"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-2", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a2"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-2", "role": "administrator", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a3"},
+        {"op": "active", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["acct-1", "primary_user"], ["acct-2", "administrator"], ["acct-2", "shared_user"]]}
+      ]
+    },
+    {
+      "name": "grant-revoke-regrant-keeps-lineage",
+      "input": "acct-1 is granted shared user, revoked, then granted again.",
+      "expected_output": "The re-grant is a new record pointing to the revoked one; both stay in history; device history unchanged.",
+      "disposition": "lineage kept",
+      "steps": [
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-1", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a1"},
+        {"op": "revoke", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "association": "a1", "actor": "acct-admin", "reason": "synthetic change", "at": "2026-06-03T00:00:00+00:00"},
+        {"op": "active", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": []},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-1", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-05T00:00:00+00:00", "as": "a2"},
+        {"op": "lineage", "association": "a2", "expect": ["a2", "a1"]},
+        {"op": "history", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["a1", "shared_user", true], ["a2", "shared_user", false]]},
+        {"op": "revoke", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "association": "a1", "actor": "acct-admin", "reason": "synthetic change", "at": "2026-06-06T00:00:00+00:00", "expect_error": "AssociationError"}
+      ]
+    },
+    {
+      "name": "revoke-one-grant-keeps-the-others",
+      "input": "Of three concurrent grants, acct-2's shared-user grant is revoked.",
+      "expected_output": "The other two stay active; the revoked one stays in history.",
+      "disposition": "targeted revoke",
+      "steps": [
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a1"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-2", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a2"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-2", "role": "administrator", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a3"},
+        {"op": "revoke", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "association": "a2", "actor": "acct-admin", "reason": "synthetic change", "at": "2026-06-04T00:00:00+00:00"},
+        {"op": "active", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["acct-1", "primary_user"], ["acct-2", "administrator"]]},
+        {"op": "history", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["a1", "primary_user", false], ["a2", "shared_user", true], ["a3", "administrator", false]]}
+      ]
+    },
+    {
+      "name": "other-tenant-cannot-associate-the-uuid",
+      "input": "Tenant B's admin grants a tenant B account on tenant A's device UUID, and tries to revoke a tenant A grant.",
+      "expected_output": "Both refused; the UUID looks unknown to tenant B; tenant A's grant is unaffected.",
+      "disposition": "rejected",
+      "steps": [
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a1"},
+        {"op": "grant", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-b1", "role": "shared_user", "actor": "acct-b-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "x", "expect_error": "UnknownDevice"},
+        {"op": "revoke", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "association": "a1", "actor": "acct-b-admin", "reason": "synthetic change", "at": "2026-06-02T00:00:00+00:00", "expect_error": "AssociationError"},
+        {"op": "active", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [], "expect_error": "UnknownDevice"},
+        {"op": "active", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["acct-1", "primary_user"]]}
+      ]
+    },
+    {
+      "name": "device-administrator-may-grant",
+      "input": "acct-2 holds the administrator role on the device and grants acct-1 shared user; acct-1 then tries to grant.",
+      "expected_output": "The administrator's grant succeeds; acct-1 (no admin role) is refused.",
+      "disposition": "grantor checked",
+      "steps": [
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-2", "role": "administrator", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a1"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-1", "role": "shared_user", "actor": "acct-2", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a2"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-2", "role": "shared_user", "actor": "acct-1", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "x", "expect_error": "AssociationError"},
+        {"op": "active", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["acct-1", "shared_user"], ["acct-2", "administrator"]]}
+      ]
+    },
+    {
+      "name": "guards",
+      "input": "A second primary user; a duplicate role; a suspended account; a retired device; a grant without reason; an unknown role.",
+      "expected_output": "All refused.",
+      "disposition": "rejected",
+      "steps": [
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "a1"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-2", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "x1", "expect_error": "AssociationError"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "x2", "expect_error": "AssociationError"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-suspended", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "x3", "expect_error": "AssociationError"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "0d6a2f84-b937-4e15-8c40-a7f3e21b9c65", "account": "acct-1", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "x4", "expect_error": "AssociationError"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-2", "role": "shared_user", "actor": "acct-admin", "reason": "", "at": "2026-06-01T00:00:00+00:00", "as": "x5", "expect_error": "AssociationError"},
+        {"op": "grant", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "account": "acct-2", "role": "owner", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00+00:00", "as": "x6", "expect_error": "AssociationError"},
+        {"op": "active", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["acct-1", "primary_user"]]}
+      ]
+    }
+  ]
+}
