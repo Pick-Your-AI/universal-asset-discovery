@@ -2,14 +2,30 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_HERE = Path(__file__).resolve().parent
+ROOT = _HERE.parents[2]
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
 
-from validator import classify_hardware_item, load_taxonomy  # noqa: E402
+
+def _load_validator():
+    mod_name = "uad_hardware_taxonomy_validator"
+    spec = importlib.util.spec_from_file_location(mod_name, _HERE / "validator.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_validator = _load_validator()
+classify_hardware_item = _validator.classify_hardware_item
+load_taxonomy = _validator.load_taxonomy
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.v1.json"
 FIXTURE_PATH = ROOT / "tests/fixtures/uad/hardware-catalog/hardware-taxonomy.json"
