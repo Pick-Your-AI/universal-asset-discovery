@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": ["UAD-E16-WP04-T01"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "devices": {
+    "device_a": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    "device_b": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+  },
+  "roles": {
+    "user": "Interactive user (session/OIDC) acting on the own tenant.",
+    "tenant_admin": "Tenant administrator acting on the own tenant.",
+    "collector_service": "Collector client bound to exactly one enrolled (tenant_id, device_id) pair.",
+    "catalog_reader": "Public-catalog reader; denied on every user_data-plane route.",
+    "operator": "Support/release operator (role_release_ops); DDL/maintenance only, opt-in gated."
+  },
+  "actions": [
+    "enrollment:create",
+    "ingest:write",
+    "inventory:read",
+    "consent:admin",
+    "tenant:admin",
+    "catalog:read",
+    "catalog:curate",
+    "operator:maintenance"
+  ],
+  "matrix": {
+    "user": ["enrollment:create", "inventory:read", "consent:admin"],
+    "tenant_admin": ["enrollment:create", "inventory:read", "consent:admin", "tenant:admin"],
+    "collector_service": ["ingest:write"],
+    "catalog_reader": ["catalog:read"],
+    "operator": ["operator:maintenance"],
+    "catalog_maintainer": ["catalog:curate"]
+  },
+  "service_roles": {
+    "catalog_maintainer": "Catalog writes only; admission gate rejects unit, tenant, and raw observation fields.",
+    "collector_ingest": "INSERT under RLS; no direct DB role for the collector client.",
+    "release_ops": "DDL only; mapped to the operator principal."
+  },
+  "scope_rules": {
+    "tenant_scoped": ["enrollment:create", "ingest:write", "inventory:read", "consent:admin", "tenant:admin"],
+    "device_scoped": ["ingest:write"],
+    "opt_in_required": ["operator:maintenance"],
+    "unscoped": ["catalog:read", "catalog:curate"]
+  },
+  "cases": [
+    {"case_id": "positive_user_enrollment_own_tenant", "kind": "positive", "role": "user", "action": "enrollment:create", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "positive_user_inventory_own_tenant", "kind": "positive", "role": "user", "action": "inventory:read", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "positive_user_consent_own_tenant", "kind": "positive", "role": "user", "action": "consent:admin", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "positive_admin_enrollment_own_tenant", "kind": "positive", "role": "tenant_admin", "action": "enrollment:create", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "positive_admin_inventory_own_tenant", "kind": "positive", "role": "tenant_admin", "action": "inventory:read", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "positive_admin_consent_own_tenant", "kind": "positive", "role": "tenant_admin", "action": "consent:admin", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "positive_admin_tenant_management_own_tenant", "kind": "positive", "role": "tenant_admin", "action": "tenant:admin", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "positive_collector_ingest_own_tenant_device", "kind": "positive", "role": "collector_service", "action": "ingest:write", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "positive_catalog_reader_public_catalog", "kind": "positive", "role": "catalog_reader", "action": "catalog:read", "context": {"tenant_id": null, "device_id": null}, "object": {"tenant_id": null, "device_id": null}, "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "positive_operator_maintenance_with_opt_in", "kind": "positive", "role": "operator", "action": "operator:maintenance", "context": {"tenant_id": null, "device_id": null}, "object": {"tenant_id": null, "device_id": null}, "opt_in": {"operator_maintenance": true}, "expected": {"decision": "allowed", "reason": "ok"}},
+    {"case_id": "negative_user_inventory_cross_tenant", "kind": "negative", "role": "user", "action": "inventory:read", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "device_id": null}, "expected": {"decision": "denied", "reason": "tenant_mismatch"}},
+    {"case_id": "negative_user_enrollment_cross_tenant", "kind": "negative", "role": "user", "action": "enrollment:create", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "denied", "reason": "tenant_mismatch"}},
+    {"case_id": "negative_user_consent_cross_tenant", "kind": "negative", "role": "user", "action": "consent:admin", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "device_id": null}, "expected": {"decision": "denied", "reason": "tenant_mismatch"}},
+    {"case_id": "negative_admin_enrollment_cross_tenant", "kind": "negative", "role": "tenant_admin", "action": "enrollment:create", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "denied", "reason": "tenant_mismatch"}},
+    {"case_id": "negative_admin_inventory_cross_tenant", "kind": "negative", "role": "tenant_admin", "action": "inventory:read", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "device_id": null}, "expected": {"decision": "denied", "reason": "tenant_mismatch"}},
+    {"case_id": "negative_admin_consent_cross_tenant", "kind": "negative", "role": "tenant_admin", "action": "consent:admin", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "device_id": null}, "expected": {"decision": "denied", "reason": "tenant_mismatch"}},
+    {"case_id": "negative_admin_tenant_management_cross_tenant", "kind": "negative", "role": "tenant_admin", "action": "tenant:admin", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "device_id": null}, "expected": {"decision": "denied", "reason": "tenant_mismatch"}},
+    {"case_id": "negative_collector_ingest_wrong_device", "kind": "negative", "role": "collector_service", "action": "ingest:write", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"}, "expected": {"decision": "denied", "reason": "device_mismatch"}},
+    {"case_id": "negative_collector_ingest_cross_tenant", "kind": "negative", "role": "collector_service", "action": "ingest:write", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "denied", "reason": "tenant_mismatch"}},
+    {"case_id": "negative_user_missing_context_tenant", "kind": "negative", "role": "user", "action": "inventory:read", "context": {"tenant_id": null, "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "denied", "reason": "tenant_mismatch"}},
+    {"case_id": "negative_default_deny_user_catalog_curate", "kind": "negative", "role": "user", "action": "catalog:curate", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": null, "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_user_ingest", "kind": "negative", "role": "user", "action": "ingest:write", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_user_tenant_admin", "kind": "negative", "role": "user", "action": "tenant:admin", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_user_catalog_read", "kind": "negative", "role": "user", "action": "catalog:read", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": null, "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_admin_ingest", "kind": "negative", "role": "tenant_admin", "action": "ingest:write", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_collector_inventory_read", "kind": "negative", "role": "collector_service", "action": "inventory:read", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_collector_consent", "kind": "negative", "role": "collector_service", "action": "consent:admin", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_catalog_reader_user_data_route", "kind": "negative", "role": "catalog_reader", "action": "inventory:read", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_catalog_reader_ingest", "kind": "negative", "role": "catalog_reader", "action": "ingest:write", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_catalog_reader_enrollment", "kind": "negative", "role": "catalog_reader", "action": "enrollment:create", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_operator_user_data_route", "kind": "negative", "role": "operator", "action": "inventory:read", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_operator_consent", "kind": "negative", "role": "operator", "action": "consent:admin", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "negative_default_deny_operator_catalog_curate", "kind": "negative", "role": "operator", "action": "catalog:curate", "context": {"tenant_id": null, "device_id": null}, "object": {"tenant_id": null, "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "uncertainty_unknown_role_fails_closed", "kind": "uncertainty", "role": "ghost_role", "action": "inventory:read", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "uncertainty_unknown_action_fails_closed", "kind": "uncertainty", "role": "tenant_admin", "action": "inventory:export", "context": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "object": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": null}, "expected": {"decision": "denied", "reason": "default_deny"}},
+    {"case_id": "uncertainty_operator_maintenance_without_opt_in", "kind": "uncertainty", "role": "operator", "action": "operator:maintenance", "context": {"tenant_id": null, "device_id": null}, "object": {"tenant_id": null, "device_id": null}, "opt_in": {}, "expected": {"decision": "denied", "reason": "capability_unavailable"}}
+  ]
+}
