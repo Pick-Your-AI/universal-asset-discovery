@@ -1,0 +1,88 @@
+{
+  "contract_version": "1.0.0",
+  "source": "foldingathome",
+  "client_family": "bastet-v8.5",
+  "forbidden_catalog_keys": ["serial_number", "unit_serial", "uuid", "gpu_uuid", "device_uuid", "device_id", "tenant_id", "account_id", "username", "hostname", "ip_addr", "mac_addr", "raw_value", "raw_payload"],
+  "cases": [
+    {
+      "case_id": "full_metadata",
+      "description": "Full CPU/GPU/PCI/memory/OS metadata normalized with provenance.",
+      "info": {
+        "version": "8.5.7",
+        "os": "linux",
+        "os_version": 6,
+        "cpu": "amd64",
+        "cpu_brand": "Intel(R) Core(TM) i7-12800H",
+        "cpus": 20,
+        "gpus": [
+          { "vendor": "NVIDIA", "device": "GeForce RTX 3080", "pci_bus": "0000:01:00", "pci_slot": "0", "vram_bytes": 10485760000 }
+        ]
+      },
+      "expected": {
+        "cpu": { "architecture": "amd64", "brand": "Intel(R) Core(TM) i7-12800H", "logical_processors": 20 },
+        "os": { "name": "linux", "version": "6" },
+        "gpus": [
+          { "vendor": "NVIDIA", "device": "GeForce RTX 3080", "pci_bus": "0000:01:00", "pci_slot": "0", "vram_bytes": 10485760000 }
+        ],
+        "unknown_fields": [],
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "overflow_large_vram",
+      "description": "VRAM beyond 32-bit is preserved exactly (no overflow).",
+      "info": {
+        "version": "8.5.7",
+        "os": "linux",
+        "os_version": 6,
+        "cpu": "amd64",
+        "cpu_brand": "AMD Ryzen 9 7950X",
+        "cpus": 32,
+        "gpus": [
+          { "vendor": "AMD", "device": "Radeon RX 7900 XTX", "pci_bus": "0000:03:00", "pci_slot": "0", "vram_bytes": 1125899906842624 }
+        ]
+      },
+      "expected": {
+        "gpus": [
+          { "vendor": "AMD", "device": "Radeon RX 7900 XTX", "pci_bus": "0000:03:00", "pci_slot": "0", "vram_bytes": 1125899906842624 }
+        ],
+        "unknown_fields": [],
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "missing_values",
+      "description": "Missing CPU/GPU/OS fields are reported as unknown, never fabricated.",
+      "info": { "version": "8.5.7" },
+      "expected": {
+        "cpu": { "architecture": null, "brand": null, "logical_processors": null },
+        "os": { "name": null, "version": null },
+        "gpus": [],
+        "unknown_fields": ["cpu", "cpu_brand", "cpus", "os", "os_version"],
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "serial_redaction",
+      "description": "A synthetic serial on a GPU is redacted from the public catalog fact.",
+      "info": {
+        "version": "8.5.7",
+        "os": "linux",
+        "os_version": 6,
+        "cpu": "amd64",
+        "cpu_brand": "Apple M1",
+        "cpus": 8,
+        "gpus": [
+          { "vendor": "Apple", "device": "Apple M1 GPU", "pci_bus": null, "pci_slot": null, "vram_bytes": 1099511627776, "serial_number": "synthetic-serial-12345" }
+        ]
+      },
+      "expected": {
+        "gpus": [
+          { "vendor": "Apple", "device": "Apple M1 GPU", "pci_bus": null, "pci_slot": null, "vram_bytes": 1099511627776 }
+        ],
+        "unknown_fields": [],
+        "workload_executed": false
+      }
+    }
+  ]
+}
