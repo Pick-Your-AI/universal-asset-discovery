@@ -1,0 +1,72 @@
+{
+  "fixture_id": "privacy.v1",
+  "schema_version": "1.0.0",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "field_classification": {
+    "account_id": "private",
+    "serial_number": "private",
+    "device_uuid": "private",
+    "mac_address": "private",
+    "cpu_model": "public",
+    "os_name": "public",
+    "gpu_model": "public",
+    "memory_bytes": "public"
+  },
+  "retention_days": {"private": 90, "public": 365},
+  "allowlisted_fields": ["cpu_model", "os_name", "gpu_model", "memory_bytes"],
+  "seeded_sensitive_values": {
+    "account_id": "synthetic-account-0001",
+    "secret": "synthetic-secret-value",
+    "serial_number": "SYNTHETIC-SN-0001"
+  },
+  "cases": [
+    {
+      "case_id": "PRIV-001-CLASSIFICATION-PUBLISHED",
+      "kind": "positive",
+      "expected": {"private_fields": ["account_id", "serial_number", "device_uuid", "mac_address"], "public_fields": ["cpu_model", "os_name", "gpu_model", "memory_bytes"]}
+    },
+    {
+      "case_id": "PRIV-002-MINIMIZATION-REFUSES-NON-ALLOWLISTED",
+      "kind": "negative",
+      "ingest": {"fields": ["cpu_model", "account_id"]},
+      "expected": {"disposition": "minimization_refusal"}
+    },
+    {
+      "case_id": "PRIV-003-PURPOSE-LIMITATION",
+      "kind": "negative",
+      "admitted_for": "hardware_inventory",
+      "requested_use": "marketing_profiling",
+      "expected": {"disposition": "purpose_mismatch"}
+    },
+    {
+      "case_id": "PRIV-004-PER-SOURCE-CONSENT-SEPARATE",
+      "kind": "positive",
+      "consents": {"osquery": "active", "package_manager": "active"},
+      "revoke": "osquery",
+      "expected": {"osquery": "revoked", "package_manager": "active"}
+    },
+    {
+      "case_id": "PRIV-005-RETENTION-EXPLICIT-LEGAL-PENDING",
+      "kind": "positive",
+      "expected": {"private_days": 90, "public_days": 365, "legal_pending": "owner_review"}
+    },
+    {
+      "case_id": "PRIV-006-EXPORT-EXCLUDES-PRIVATE",
+      "kind": "negative",
+      "export_request": {"fields": ["cpu_model", "account_id"]},
+      "expected": {"exported": ["cpu_model"], "excluded": ["account_id"], "disposition": "private_excluded"}
+    },
+    {
+      "case_id": "PRIV-007-REVOKE-DELETE-FLOW",
+      "kind": "positive",
+      "delete": {"device_uuid": "synthetic-device-1"},
+      "expected": {"data_removed": true, "tombstone_recorded": true, "export_of_deleted": []}
+    },
+    {
+      "case_id": "PRIV-008-SEEDED-IDENTIFIERS-NEVER-LEAK",
+      "kind": "negative",
+      "expected": {"leaks_in_catalog": [], "leaks_in_logs": []}
+    }
+  ]
+}
