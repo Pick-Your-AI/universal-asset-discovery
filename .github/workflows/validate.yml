@@ -1,0 +1,76 @@
+name: Unprivileged change validation
+
+# Trusted release and package publication are reserved for separately approved workflows.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - name: Check diff for whitespace errors
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git diff --check "${{ github.event.pull_request.base.sha }}...HEAD"
+          else
+            git diff --check "${{ github.event.before }}..HEAD"
+          fi
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip && python -m pip install pytest
+      - name: Validate artifacts offline
+        run: python3 -B scripts/validation/validate_artifacts.py
+      - name: Run tests
+        run: PYTHONPATH=packages pytest -q
+
+  postgres-verify:
+    name: Verify PostgreSQL integration
+    runs-on: ubuntu-latest
+    needs: validate
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16.8-alpine
+        env:
+          POSTGRES_USER: uad_dev
+          POSTGRES_PASSWORD: uad-dev-throwaway
+          POSTGRES_DB: uad_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U uad_dev -d uad_dev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL verification dependencies
+        if: hashFiles('database/verify_postgres.py') != ''
+        run: python -m pip install --upgrade pip && python -m pip install psycopg[binary]
+      - name: Verify PostgreSQL
+        if: hashFiles('database/verify_postgres.py') != ''
+        run: python3 -B database/verify_postgres.py
+        env:
+          UAD_TEST_PG_DSN: postgresql://uad_dev:uad-dev-throwaway@127.0.0.1:5432/uad_dev
+          UAD_PG_HOST: 127.0.0.1
+          UAD_PG_PORT: "5432"
+          UAD_PG_DB: uad_dev
+          UAD_PG_USER: uad_dev
+          UAD_PG_PASSWORD: uad-dev-throwaway

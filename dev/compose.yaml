@@ -1,0 +1,27 @@
+# Throwaway loopback-only development stack.
+# The port is bound to 127.0.0.1 only; nothing here is reachable from other hosts.
+name: uad-dev
+
+services:
+  postgres:
+    image: postgres:16.8-alpine
+    restart: "no"
+    environment:
+      POSTGRES_USER: uad_dev
+      POSTGRES_PASSWORD: uad-dev-throwaway
+      POSTGRES_DB: uad_dev
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - uad_dev_pgdata:/var/lib/postgresql/data
+      # Applied automatically on first boot once database/migrations contains files;
+      # an empty or missing directory is harmless.
+      - ../database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uad_dev -d uad_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  uad_dev_pgdata:
