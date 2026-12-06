@@ -1,0 +1,831 @@
+{
+  "fixture_id": "uad.spdx-integration.v1",
+  "contract_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "license_list_version": "3.29.0",
+  "description": "Synthetic SPDX expression cases for UAD-E10-WP14-T01 (#723): mixed precedence, WITH exceptions, LicenseRef scope and malformed refs, NOASSERTION and NONE, unknown and deprecated policy, distinct claim origins and refusals. License and exception identifiers are from the pinned SPDX License List v3.29.0; documents, namespaces and subjects are invented (.invalid).",
+  "input_contract": {
+    "parse": "{operation: parse, expression (string | null), document_namespace (needed for local LicenseRef/AdditionRef), policy {unknown_id, deprecated_id: refuse | flag}}",
+    "record_expression": "{operation: record_expression, subject_kind (product | release | package | build), subject_id, claim_origin (submitted | observed | inferred), spdx_field (declared | concluded), expression, source {source_id, document_namespace, recorded_at}, policy}"
+  },
+  "output_shape": {
+    "parse": "{disposition, reason, parsed {license_list_version, assertion_kind (expression | no_assertion | no_license_information), canonical, tree, operators {AND, OR, WITH}, identifiers [{type, id|ref, scope, status, or_later}], list_status, contains_document_scoped_refs, permission: not_verified}}",
+    "record_expression": "{disposition, reason, record {contract_version, collection, claim}} per spdx-integration.schema.json",
+    "refusal": "{disposition: refused, reason, detail}"
+  },
+  "cases": [
+    {
+      "case_id": "mixed_expression_precedence",
+      "description": "AND binds tighter than OR; parentheses override; lower-case operators and identifiers are normalized; mixed-case operators are malformed.",
+      "disposition": "accepted expressions round-trip with operators retained; malformed refused",
+      "operations": [
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "LGPL-2.1-only OR BSD-3-Clause AND MIT",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "accepted",
+          "expect_fields": {
+            "canonical": "LGPL-2.1-only OR BSD-3-Clause AND MIT",
+            "operators": {
+              "AND": 1,
+              "OR": 1,
+              "WITH": 0
+            },
+            "list_status": "all_listed"
+          },
+          "expect_tree": {
+            "type": "or",
+            "args": [
+              {
+                "type": "license",
+                "id": "LGPL-2.1-only",
+                "or_later": false,
+                "status": "listed"
+              },
+              {
+                "type": "and",
+                "args": [
+                  {
+                    "type": "license",
+                    "id": "BSD-3-Clause",
+                    "or_later": false,
+                    "status": "listed"
+                  },
+                  {
+                    "type": "license",
+                    "id": "MIT",
+                    "or_later": false,
+                    "status": "listed"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "MIT AND (LGPL-2.1-or-later OR BSD-3-Clause)",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "accepted",
+          "expect_fields": {
+            "canonical": "MIT AND (LGPL-2.1-or-later OR BSD-3-Clause)",
+            "operators": {
+              "AND": 1,
+              "OR": 1,
+              "WITH": 0
+            }
+          },
+          "expect_tree": {
+            "type": "and",
+            "args": [
+              {
+                "type": "license",
+                "id": "MIT",
+                "or_later": false,
+                "status": "listed"
+              },
+              {
+                "type": "or",
+                "args": [
+                  {
+                    "type": "license",
+                    "id": "LGPL-2.1-or-later",
+                    "or_later": false,
+                    "status": "listed"
+                  },
+                  {
+                    "type": "license",
+                    "id": "BSD-3-Clause",
+                    "or_later": false,
+                    "status": "listed"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "apache-2.0 with LLVM-exception and mit",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "accepted",
+          "expect_fields": {
+            "canonical": "Apache-2.0 WITH LLVM-exception AND MIT",
+            "operators": {
+              "AND": 1,
+              "OR": 0,
+              "WITH": 1
+            }
+          },
+          "expect_tree": {
+            "type": "and",
+            "args": [
+              {
+                "type": "with",
+                "license": {
+                  "type": "license",
+                  "id": "Apache-2.0",
+                  "or_later": false,
+                  "status": "listed"
+                },
+                "exception": {
+                  "type": "exception",
+                  "id": "LLVM-exception",
+                  "status": "listed"
+                }
+              },
+              {
+                "type": "license",
+                "id": "MIT",
+                "or_later": false,
+                "status": "listed"
+              }
+            ]
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "(MIT OR Apache-2.0) OR BSD-2-Clause",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "accepted",
+          "expect_fields": {
+            "canonical": "MIT OR Apache-2.0 OR BSD-2-Clause",
+            "operators": {
+              "AND": 0,
+              "OR": 2,
+              "WITH": 0
+            }
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "MIT And Apache-2.0",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_expression"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "MIT AND",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_expression"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "(MIT OR Apache-2.0",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_expression"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "MIT +",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_expression"
+        }
+      ]
+    },
+    {
+      "case_id": "with_exception",
+      "description": "WITH applies to a simple expression and takes an exception identifier or an AdditionRef.",
+      "disposition": "exception kept in the tree; a license or a parenthesized group with WITH refused; deprecated and unknown exceptions follow policy",
+      "operations": [
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "GPL-2.0-or-later WITH Classpath-exception-2.0 OR MIT",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "accepted",
+          "expect_fields": {
+            "canonical": "GPL-2.0-or-later WITH Classpath-exception-2.0 OR MIT",
+            "operators": {
+              "AND": 0,
+              "OR": 1,
+              "WITH": 1
+            }
+          },
+          "expect_tree": {
+            "type": "or",
+            "args": [
+              {
+                "type": "with",
+                "license": {
+                  "type": "license",
+                  "id": "GPL-2.0-or-later",
+                  "or_later": false,
+                  "status": "listed"
+                },
+                "exception": {
+                  "type": "exception",
+                  "id": "Classpath-exception-2.0",
+                  "status": "listed"
+                }
+              },
+              {
+                "type": "license",
+                "id": "MIT",
+                "or_later": false,
+                "status": "listed"
+              }
+            ]
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "GPL-2.0-only WITH AdditionRef-Synthetic-Extra",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "accepted",
+          "expect_fields": {
+            "contains_document_scoped_refs": true,
+            "identifiers": [
+              {
+                "type": "license",
+                "id": "GPL-2.0-only",
+                "status": "listed",
+                "or_later": false
+              },
+              {
+                "type": "addition_ref",
+                "ref": "AdditionRef-Synthetic-Extra",
+                "scope": "document:https://synthetic.invalid/spdx/doc-1",
+                "status": "document_scoped"
+              }
+            ]
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "MIT WITH Apache-2.0",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "invalid_with_operand"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "(MIT OR Apache-2.0) WITH LLVM-exception",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_expression"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "MIT WITH LicenseRef-Not-An-Addition",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_additionref"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "LGPL-2.1-only WITH Nokia-Qt-exception-1.1",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "accepted",
+          "expect_fields": {
+            "list_status": "contains_deprecated"
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "LGPL-2.1-only WITH Nokia-Qt-exception-1.1",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "policy": {
+            "deprecated_id": "refuse"
+          },
+          "expect": "refused",
+          "expect_reason": "deprecated_exception_id"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "GPL-2.0-only WITH Synthetic-Made-Up-exception",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "unknown_exception_id"
+        }
+      ]
+    },
+    {
+      "case_id": "license_ref_scope_and_malformed",
+      "description": "Local LicenseRefs are scoped to the submitting document; DocumentRef-scoped refs to the external document; malformed refs refused.",
+      "disposition": "document scope preserved; malformed refused",
+      "operations": [
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "LicenseRef-1 AND MIT",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "accepted",
+          "expect_fields": {
+            "canonical": "LicenseRef-1 AND MIT",
+            "contains_document_scoped_refs": true,
+            "identifiers": [
+              {
+                "type": "license_ref",
+                "ref": "LicenseRef-1",
+                "scope": "document:https://synthetic.invalid/spdx/doc-1",
+                "status": "document_scoped"
+              },
+              {
+                "type": "license",
+                "id": "MIT",
+                "status": "listed",
+                "or_later": false
+              }
+            ]
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "LicenseRef-1",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-2",
+          "expect": "accepted",
+          "expect_fields": {
+            "identifiers": [
+              {
+                "type": "license_ref",
+                "ref": "LicenseRef-1",
+                "scope": "document:https://synthetic.invalid/spdx/doc-2",
+                "status": "document_scoped"
+              }
+            ]
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "DocumentRef-spdx-tool-1.2:LicenseRef-MIT-Style-2",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "accepted",
+          "expect_fields": {
+            "canonical": "DocumentRef-spdx-tool-1.2:LicenseRef-MIT-Style-2",
+            "identifiers": [
+              {
+                "type": "license_ref",
+                "ref": "LicenseRef-MIT-Style-2",
+                "scope": "external:DocumentRef-spdx-tool-1.2",
+                "status": "document_scoped"
+              }
+            ]
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "LicenseRef-",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_licenseref"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "LicenseRef-foo_bar",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_licenseref"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "licenseref-lowercase-prefix",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_licenseref"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "DocumentRef-spdx-tool-1.2:",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_licenseref"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "DocumentRef-:LicenseRef-a",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_licenseref"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "AdditionRef-x AND MIT",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "malformed_licenseref"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "LicenseRef-1",
+          "expect": "refused",
+          "expect_reason": "missing_document_namespace"
+        }
+      ]
+    },
+    {
+      "case_id": "noassertion_and_none_are_not_permission",
+      "description": "NOASSERTION, an absent value and NONE are whole field values; none of them, nor any parsed expression, is a verified permission.",
+      "disposition": "no_assertion / no_license_information recorded; permission not_verified; NOASSERTION inside an expression refused",
+      "operations": [
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "declared",
+          "expression": "NOASSERTION",
+          "source": {
+            "source_id": "synthetic-spdx-doc-1",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "accepted",
+          "expect_fields": {
+            "assertion_kind": "no_assertion",
+            "canonical": "NOASSERTION",
+            "tree": null,
+            "permission": "not_verified",
+            "operators": {
+              "AND": 0,
+              "OR": 0,
+              "WITH": 0
+            }
+          }
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "declared",
+          "expression": null,
+          "source": {
+            "source_id": "synthetic-spdx-doc-2",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "accepted",
+          "expect_fields": {
+            "assertion_kind": "no_assertion",
+            "canonical": "NOASSERTION",
+            "permission": "not_verified"
+          }
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "concluded",
+          "expression": "NONE",
+          "source": {
+            "source_id": "synthetic-spdx-doc-1",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "accepted",
+          "expect_fields": {
+            "assertion_kind": "no_license_information",
+            "canonical": "NONE",
+            "permission": "not_verified"
+          }
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "declared",
+          "expression": "MIT",
+          "source": {
+            "source_id": "synthetic-spdx-doc-3",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "accepted",
+          "expect_fields": {
+            "assertion_kind": "expression",
+            "canonical": "MIT",
+            "permission": "not_verified"
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "NOASSERTION OR MIT",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "special_value_in_expression"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "MIT AND NONE",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "special_value_in_expression"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "noassertion",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "unknown_license_id"
+        }
+      ],
+      "expect_claim_count": 4
+    },
+    {
+      "case_id": "unknown_and_deprecated_policy",
+      "description": "Default policy refuses unknown identifiers and flags deprecated ones; the declared policy can flag unknown or refuse deprecated.",
+      "disposition": "explicit status per identifier",
+      "operations": [
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "Synthetic-Unlisted-1.0 OR MIT",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "refused",
+          "expect_reason": "unknown_license_id"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "Synthetic-Unlisted-1.0 OR MIT",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "policy": {
+            "unknown_id": "flag"
+          },
+          "expect": "accepted",
+          "expect_fields": {
+            "list_status": "contains_unknown",
+            "identifiers": [
+              {
+                "type": "license",
+                "id": "Synthetic-Unlisted-1.0",
+                "status": "unknown",
+                "or_later": false
+              },
+              {
+                "type": "license",
+                "id": "MIT",
+                "status": "listed",
+                "or_later": false
+              }
+            ]
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "GPL-2.0+",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "expect": "accepted",
+          "expect_fields": {
+            "canonical": "GPL-2.0+",
+            "list_status": "contains_deprecated",
+            "identifiers": [
+              {
+                "type": "license",
+                "id": "GPL-2.0",
+                "status": "deprecated",
+                "or_later": true
+              }
+            ]
+          }
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "GPL-2.0+",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "policy": {
+            "deprecated_id": "refuse"
+          },
+          "expect": "refused",
+          "expect_reason": "deprecated_license_id"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "MIT",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "policy": {
+            "unknown_id": "allow"
+          },
+          "expect": "refused",
+          "expect_reason": "invalid_policy"
+        },
+        {
+          "operation": "parse",
+          "target_collection": "software_catalog",
+          "expression": "MIT",
+          "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+          "policy": {
+            "surprise": "flag"
+          },
+          "expect": "refused",
+          "expect_reason": "invalid_policy"
+        }
+      ]
+    },
+    {
+      "case_id": "claim_origins_distinct_and_refusals",
+      "description": "The same expression submitted and observed stays two records; a duplicate, installation, tenant and device keys, a wrong collection and an invalid origin are refused.",
+      "disposition": "distinct records; fail closed",
+      "operations": [
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "declared",
+          "expression": "Apache-2.0 OR MIT",
+          "source": {
+            "source_id": "synthetic-spdx-doc-1",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "accepted"
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "observed",
+          "spdx_field": "declared",
+          "expression": "Apache-2.0 OR MIT",
+          "source": {
+            "source_id": "synthetic-source-scan",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "accepted"
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "inferred",
+          "spdx_field": "declared",
+          "expression": "MIT OR Apache-2.0",
+          "source": {
+            "source_id": "synthetic-heuristic",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "accepted",
+          "expect_fields": {
+            "canonical": "MIT OR Apache-2.0"
+          }
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "declared",
+          "expression": "Apache-2.0 OR MIT",
+          "source": {
+            "source_id": "synthetic-spdx-doc-1",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "refused",
+          "expect_reason": "duplicate_claim"
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "declared",
+          "expression": "MIT",
+          "source": {
+            "source_id": "synthetic-spdx-doc-1",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "installed_on": "synthetic-host",
+          "expect": "refused",
+          "expect_reason": "forbidden_installation_or_tenant_data"
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "declared",
+          "expression": "MIT",
+          "source": {
+            "source_id": "s",
+            "recorded_at": "2026-01-01T00:00:00Z",
+            "tenant_id": "t-synthetic"
+          },
+          "expect": "refused",
+          "expect_reason": "forbidden_installation_or_tenant_data"
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "device",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "declared",
+          "expression": "MIT",
+          "source": {
+            "source_id": "synthetic-spdx-doc-1",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "refused",
+          "expect_reason": "invalid_subject"
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "declared",
+          "expression": "MIT",
+          "source": {
+            "source_id": "synthetic-spdx-doc-1",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "extra": {
+            "device_uuid": "d-synthetic"
+          },
+          "expect": "refused",
+          "expect_reason": "forbidden_installation_or_tenant_data"
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "user_data",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "submitted",
+          "spdx_field": "declared",
+          "expression": "MIT",
+          "source": {
+            "source_id": "synthetic-spdx-doc-1",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "refused",
+          "expect_reason": "forbidden_target_collection"
+        },
+        {
+          "operation": "record_expression",
+          "target_collection": "software_catalog",
+          "subject_kind": "package",
+          "subject_id": "pkg:npm/synthetic-widget",
+          "claim_origin": "guessed",
+          "spdx_field": "declared",
+          "expression": "MIT",
+          "source": {
+            "source_id": "synthetic-spdx-doc-1",
+            "document_namespace": "https://synthetic.invalid/spdx/doc-1",
+            "recorded_at": "2026-01-01T00:00:00Z"
+          },
+          "expect": "refused",
+          "expect_reason": "invalid_claim_origin"
+        }
+      ],
+      "expect_claim_count": 3
+    }
+  ]
+}
