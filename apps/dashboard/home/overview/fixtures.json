@@ -1,0 +1,195 @@
+{
+  "synthetic": true,
+  "description": "Synthetic E15-02 home overview fixtures for UAD-E15-WP02-T01. No real tenant, device or user record; every value is an EXAMPLE placeholder.",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "now": 1767225600,
+  "base_payload": {
+    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "generated_at": "2026-01-01T00:00:00Z",
+    "sections": {
+      "devices": {
+        "source": "inventory-api",
+        "refreshed_at": "2026-01-01T00:00:00Z",
+        "status": "ok",
+        "count": 2,
+        "sources": {"reported": 2, "expected": 2},
+        "items": [
+          {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "display_name": "Example Laptop", "platform": "macos", "last_seen_at": "2026-01-01T00:00:00Z"},
+          {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "25941709-aeca-49bd-bad5-7bda6f21a621", "display_name": "Example Phone", "platform": "ios", "last_seen_at": "2026-01-01T00:00:00Z"}
+        ]
+      },
+      "software_installs": {
+        "source": "software-inventory",
+        "refreshed_at": "2026-01-01T00:00:00Z",
+        "status": "ok",
+        "count": 3,
+        "sources": {"reported": 2, "expected": 2},
+        "items": [
+          {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "software_name": "Example Editor", "version": "2.1.0", "installed_at": "2026-01-01T00:00:00Z"},
+          {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "software_name": "Example Browser", "version": "1.0.0", "installed_at": "2026-01-01T00:00:00Z"},
+          {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "software_name": "Example Runtime", "version": null, "installed_at": null}
+        ]
+      },
+      "observations": {
+        "source": "observation-ingest",
+        "refreshed_at": "2026-01-01T00:00:00Z",
+        "status": "ok",
+        "count": 5,
+        "sources": {"reported": 2, "expected": 2},
+        "items": [
+          {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "collector": "osquery", "observed_at": "2026-01-01T00:00:00Z", "record_count": 5}
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "full-tenant",
+      "patch": [],
+      "expected": {
+        "page_status": "ready",
+        "sections": {
+          "devices": {"status": "ready", "coverage": "complete", "freshness": "fresh", "count": 2, "count_is_lower_bound": false, "items": 2},
+          "software_installs": {"status": "ready", "coverage": "complete", "freshness": "fresh", "count": 3, "count_is_lower_bound": false, "items": 3},
+          "observations": {"status": "ready", "coverage": "complete", "freshness": "fresh", "count": 5, "count_is_lower_bound": false, "items": 1}
+        }
+      }
+    },
+    {
+      "id": "true-empty-tenant",
+      "patch": [
+        ["sections", "devices", "count", 0], ["sections", "devices", "items", []],
+        ["sections", "software_installs", "count", 0], ["sections", "software_installs", "items", []],
+        ["sections", "observations", "count", 0], ["sections", "observations", "items", []]
+      ],
+      "expected": {
+        "page_status": "empty",
+        "sections": {
+          "devices": {"status": "empty", "coverage": "complete", "freshness": "fresh", "count": 0, "count_is_lower_bound": false, "items": 0},
+          "software_installs": {"status": "empty", "coverage": "complete", "freshness": "fresh", "count": 0, "count_is_lower_bound": false, "items": 0},
+          "observations": {"status": "empty", "coverage": "complete", "freshness": "fresh", "count": 0, "count_is_lower_bound": false, "items": 0}
+        }
+      }
+    },
+    {
+      "id": "missing-source-not-empty",
+      "patch": [
+        ["sections", "devices", "count", 0],
+        ["sections", "devices", "items", []],
+        ["sections", "devices", "sources", "reported", 1]
+      ],
+      "expected": {
+        "page_status": "partial",
+        "sections": {
+          "devices": {"status": "unknown", "coverage": "unknown", "freshness": "unknown", "count": 0, "count_is_lower_bound": false, "items": 0},
+          "software_installs": {"status": "ready", "coverage": "complete", "freshness": "fresh"},
+          "observations": {"status": "ready", "coverage": "complete", "freshness": "fresh"}
+        }
+      }
+    },
+    {
+      "id": "stale-software",
+      "patch": [["sections", "software_installs", "refreshed_at", "2025-12-30T00:00:00Z"]],
+      "expected": {
+        "page_status": "partial",
+        "sections": {
+          "devices": {"status": "ready"},
+          "software_installs": {"status": "stale", "coverage": "complete", "freshness": "stale", "count": 3, "count_is_lower_bound": true},
+          "observations": {"status": "ready"}
+        }
+      }
+    },
+    {
+      "id": "partial-devices",
+      "patch": [["sections", "devices", "status", "partial"], ["sections", "devices", "count", 3]],
+      "expected": {
+        "page_status": "partial",
+        "sections": {
+          "devices": {"status": "partial", "coverage": "partial", "freshness": "fresh", "count": 3, "count_is_lower_bound": true, "items": 2},
+          "software_installs": {"status": "ready"},
+          "observations": {"status": "ready"}
+        }
+      }
+    },
+    {
+      "id": "permission-loss",
+      "patch": [["sections", "observations", "status", "denied"], ["sections", "observations", "items", []], ["sections", "observations", "count", 0]],
+      "expected": {
+        "page_status": "partial",
+        "sections": {
+          "devices": {"status": "ready"},
+          "software_installs": {"status": "ready"},
+          "observations": {"status": "denied", "coverage": "unknown", "freshness": "unknown", "count": 0, "items": 0}
+        }
+      }
+    },
+    {
+      "id": "cross-tenant-device",
+      "patch": [["sections", "devices", "items", 0, "tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]],
+      "expected": {
+        "page_status": "partial",
+        "sections": {
+          "devices": {"status": "denied", "coverage": "unknown", "freshness": "unknown", "count": 0, "items": 0},
+          "software_installs": {"status": "ready"},
+          "observations": {"status": "ready"}
+        }
+      }
+    },
+    {
+      "id": "missing-tenant-item",
+      "patch": [["sections", "software_installs", "items", 0, "tenant_id", "__delete__"]],
+      "expected": {
+        "page_status": "partial",
+        "sections": {
+          "devices": {"status": "ready"},
+          "software_installs": {"status": "denied", "coverage": "unknown", "freshness": "unknown", "count": 0, "items": 0},
+          "observations": {"status": "ready"}
+        }
+      }
+    },
+    {
+      "id": "loading-observations",
+      "patch": [["sections", "observations", "status", "loading"]],
+      "expected": {
+        "page_status": "partial",
+        "sections": {
+          "devices": {"status": "ready"},
+          "software_installs": {"status": "ready"},
+          "observations": {"status": "loading", "coverage": "unknown", "freshness": "unknown", "count": 0}
+        }
+      }
+    },
+    {
+      "id": "error-observations",
+      "patch": [["sections", "observations", "status", "error"]],
+      "expected": {
+        "page_status": "partial",
+        "sections": {
+          "devices": {"status": "ready"},
+          "software_installs": {"status": "ready"},
+          "observations": {"status": "error", "coverage": "unknown", "freshness": "unknown", "count": 0}
+        }
+      }
+    },
+    {
+      "id": "unknown-refresh-time",
+      "patch": [["sections", "observations", "refreshed_at", null]],
+      "expected": {
+        "page_status": "partial",
+        "sections": {
+          "devices": {"status": "ready"},
+          "software_installs": {"status": "ready"},
+          "observations": {"status": "unknown", "coverage": "partial", "freshness": "unknown", "count": 5, "count_is_lower_bound": true}
+        }
+      }
+    },
+    {
+      "id": "payload-tenant-mismatch",
+      "patch": [["tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]],
+      "expected": {"security_error": "tenant_scope_mismatch"}
+    }
+  ]
+}
