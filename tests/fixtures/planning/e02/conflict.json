@@ -1,0 +1,108 @@
+{
+  "contract": "uad.conflict-resolution",
+  "contract_version": "1.0.0",
+  "policy_version": "uad.conflict-policy@1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only: invented tenants, device, claims, digests and reviewers.",
+  "scenarios": [
+    {
+      "name": "newer-low-confidence-vs-older-authoritative",
+      "description": "An older MDM claim with a verified tier beats a newer BOINC claim with only evidence; both claims stay.",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "mdm", "confidence_tier": "verified", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "claim", "claim": {"claim_id": "claim-b", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 16, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-05T00:00:00+00:00", "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 8, "quality": "conflicting", "preferred": "claim-a", "status": "resolved_by_policy", "decided_by": "confidence_tier", "claims": ["claim-a", "claim-b"]}}
+      ]
+    },
+    {
+      "name": "source-authority-decides-at-equal-tier",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "osquery", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "claim", "claim": {"claim_id": "claim-b", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 16, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-05T00:00:00+00:00", "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"preferred": "claim-a", "decided_by": "source_authority"}}
+      ]
+    },
+    {
+      "name": "precision-decides-before-freshness",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "osquery", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "claim", "claim": {"claim_id": "claim-b", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 16, "source_kind": "fleet", "confidence_tier": "evidence_backed", "precision": "rounded", "observed_at": "2026-01-05T00:00:00+00:00", "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"preferred": "claim-a", "decided_by": "precision"}}
+      ]
+    },
+    {
+      "name": "freshness-decides-when-all-else-equal",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "claim", "claim": {"claim_id": "claim-b", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 16, "source_kind": "fah", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-05T00:00:00+00:00", "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"op": "claim", "claim": {"claim_id": "claim-c", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 4, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": null, "raw_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"preferred": "claim-b", "decided_by": "freshness", "claims": ["claim-a", "claim-b", "claim-c"]}}
+      ]
+    },
+    {
+      "name": "full-tie-is-deterministic",
+      "description": "Two claims equal on every criterion: the smallest claim id wins and the record says tie; input order does not matter.",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-z", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 16, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-03T00:00:00+00:00", "raw_digest": "sha256:zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"}},
+        {"op": "claim", "claim": {"claim_id": "claim-m", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "fah", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-03T00:00:00+00:00", "raw_digest": "sha256:mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"}},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"preferred": "claim-m", "decided_by": "tie_break", "tie": true}}
+      ]
+    },
+    {
+      "name": "explicit-user-choice-then-revert",
+      "description": "A user picks the losing claim; the view follows. Reverting restores the policy choice. Claims and history stay.",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "mdm", "confidence_tier": "verified", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "claim", "claim": {"claim_id": "claim-b", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 16, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-05T00:00:00+00:00", "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"op": "adjudicate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-1", "actor": "synthetic-admin", "reason": "synthetic review", "evidence": [{"source": "synthetic-ticket-1"}], "at": "2026-01-10T00:00:00+00:00", "chosen_claim_id": "claim-b"},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 16, "preferred": "claim-b", "status": "adjudicated", "decided_by": "adjudication", "history": ["adjudicate"]}},
+        {"op": "revert", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-1", "revert_id": "rev-1", "actor": "synthetic-admin", "reason": "wrong choice", "at": "2026-01-11T00:00:00+00:00"},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 8, "preferred": "claim-a", "status": "resolved_by_policy", "history": ["adjudicate", "revert"]}},
+        {"op": "claim_count", "expect": 2}
+      ]
+    },
+    {
+      "name": "explicit-user-correction-adds-a-claim",
+      "description": "A user corrects the value to one no source reported; the correction is its own claim and wins until reverted.",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "mdm", "confidence_tier": "verified", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "claim", "claim": {"claim_id": "claim-b", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 16, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-05T00:00:00+00:00", "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"op": "adjudicate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-2", "actor": "synthetic-admin", "reason": "synthetic review", "evidence": [{"source": "synthetic-ticket-1"}], "at": "2026-01-10T00:00:00+00:00", "corrected_value": 12, "correction_claim_id": "claim-user-1"},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 12, "preferred": "claim-user-1", "status": "adjudicated", "claims": ["claim-a", "claim-b", "claim-user-1"]}},
+        {"op": "claim_count", "expect": 3},
+        {"op": "revert", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-2", "revert_id": "rev-2", "actor": "synthetic-admin", "reason": "undo", "at": "2026-01-11T00:00:00+00:00"},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"preferred": "claim-a", "status": "resolved_by_policy"}}
+      ]
+    },
+    {
+      "name": "agreement-is-not-a-conflict",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "mdm", "confidence_tier": "verified", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "claim", "claim": {"claim_id": "claim-b", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-05T00:00:00+00:00", "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 8, "quality": "observed", "preferred": null, "claims": ["claim-a", "claim-b"]}},
+        {"op": "adjudicate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-3", "actor": "synthetic-admin", "reason": "synthetic review", "evidence": [{"source": "synthetic-ticket-1"}], "at": "2026-01-10T00:00:00+00:00", "chosen_claim_id": "claim-a", "expect_error": true}
+      ]
+    },
+    {
+      "name": "adjudication-guards",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "mdm", "confidence_tier": "verified", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "claim", "claim": {"claim_id": "claim-b", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 16, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-05T00:00:00+00:00", "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"op": "adjudicate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-4", "actor": "", "reason": "synthetic review", "evidence": [{"source": "synthetic-ticket-1"}], "at": "2026-01-10T00:00:00+00:00", "chosen_claim_id": "claim-b", "expect_error": true},
+        {"op": "adjudicate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-5", "actor": "synthetic-admin", "reason": "synthetic review", "evidence": [], "at": "2026-01-10T00:00:00+00:00", "chosen_claim_id": "claim-b", "expect_error": true},
+        {"op": "adjudicate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-6", "actor": "synthetic-admin", "reason": "synthetic review", "evidence": [{"source": "synthetic-ticket-1"}], "at": "2026-01-10T00:00:00+00:00", "chosen_claim_id": "claim-elsewhere", "expect_error": true},
+        {"op": "revert", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-none", "revert_id": "rev-x", "actor": "synthetic-admin", "reason": "x", "at": "2026-01-11T00:00:00+00:00", "expect_error": true},
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 9, "source_kind": "mdm", "confidence_tier": "verified", "precision": "exact", "observed_at": "2026-01-02T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect_error": true}
+      ]
+    },
+    {
+      "name": "tenant-scope",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "mdm", "confidence_tier": "verified", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "claim", "claim": {"claim_id": "claim-b", "tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 16, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-05T00:00:00+00:00", "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 8, "quality": "observed"}},
+        {"op": "view", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 16, "quality": "observed"}}
+      ]
+    }
+  ]
+}
