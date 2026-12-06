@@ -1,0 +1,554 @@
+{
+  "fixture_id": "uad.agent-updates.v1",
+  "contract_version": "1.0.0",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "AU-001-SUBMIT-VALID-MANIFEST",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-1",
+            "agent_scope": "uad_agent",
+            "version": "1.1.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_size": 4096
+          },
+          "auto_digest": true
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "accepted"
+        }
+      ]
+    },
+    {
+      "name": "AU-002-OUT-OF-SCOPE-UPSTREAM-ARTIFACT",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-upstream",
+            "agent_scope": "foldingathome_client",
+            "version": "8.5.9",
+            "schema_version": 1,
+            "channel": "stable",
+            "artifact_size": 4096
+          },
+          "auto_digest": true
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "refused",
+          "reason": "out_of_scope_artifact"
+        }
+      ]
+    },
+    {
+      "name": "AU-003-INVALID-SIGNATURE-REFUSED",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "manifest": {
+            "manifest_id": "man-badsig",
+            "agent_scope": "uad_agent",
+            "version": "1.2.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_size": 4096,
+            "key_id": "key-synth-1",
+            "signature": "invalid-signature-value-not-hex"
+          },
+          "auto_digest": true
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "refused",
+          "reason": "invalid_signature"
+        }
+      ]
+    },
+    {
+      "name": "AU-004-TAMPERED-ARTIFACT-AT-STAGE-REFUSED",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-4",
+            "agent_scope": "uad_agent",
+            "version": "1.1.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "artifact_size": 4096
+          }
+        },
+        {
+          "operation": "stage_update",
+          "manifest_id": "man-4"
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "refused",
+          "reason": "tampered_artifact"
+        }
+      ],
+      "final_status": {
+        "current_version": "1.0.0",
+        "current_channel": "stable",
+        "staged_manifest_id": null
+      },
+      "artifact_bytes": "synthetic-tampered-bytes"
+    },
+    {
+      "name": "AU-005-STAGE-AND-COMMIT",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-5",
+            "agent_scope": "uad_agent",
+            "version": "1.1.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_size": 8192
+          },
+          "auto_digest": true
+        },
+        {
+          "operation": "stage_update",
+          "manifest_id": "man-5"
+        },
+        {
+          "operation": "commit_update"
+        },
+        {
+          "operation": "status"
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "accepted"
+        }
+      ],
+      "final_status": {
+        "current_version": "1.1.0",
+        "current_schema_version": 2,
+        "current_channel": "stable",
+        "staged_manifest_id": null
+      },
+      "artifact_bytes": "synthetic-artifact-bytes"
+    },
+    {
+      "name": "AU-006-BACKWARDS-SCHEMA-REJECTED",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-6",
+            "agent_scope": "uad_agent",
+            "version": "1.5.0",
+            "schema_version": 1,
+            "channel": "stable",
+            "artifact_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "artifact_size": 4096
+          }
+        },
+        {
+          "operation": "stage_update",
+          "manifest_id": "man-6",
+          "artifact_bytes": "synthetic-schema-backwards",
+          "current": {
+            "version": [
+              1,
+              2,
+              0
+            ],
+            "schema_version": 3,
+            "channel": "stable"
+          }
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "refused",
+          "reason": "backwards_schema_rejected"
+        }
+      ],
+      "final_status": {
+        "current_version": "1.0.0"
+      }
+    },
+    {
+      "name": "AU-007-VERSION-NOT-NEWER-REFUSED",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-7",
+            "agent_scope": "uad_agent",
+            "version": "1.0.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "artifact_size": 4096
+          }
+        },
+        {
+          "operation": "stage_update",
+          "manifest_id": "man-7",
+          "artifact_bytes": "synthetic-same-version"
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "refused",
+          "reason": "version_not_newer_refused"
+        }
+      ]
+    },
+    {
+      "name": "AU-008-CHANNEL-GATE-STABLE-NEVER-BETA",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-8",
+            "agent_scope": "uad_agent",
+            "version": "1.1.0",
+            "schema_version": 2,
+            "channel": "beta",
+            "artifact_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "artifact_size": 4096
+          }
+        },
+        {
+          "operation": "stage_update",
+          "manifest_id": "man-8",
+          "artifact_bytes": "synthetic-beta-artifact"
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "refused",
+          "reason": "channel_gate_refused"
+        }
+      ],
+      "final_status": {
+        "current_channel": "stable",
+        "staged_manifest_id": null
+      }
+    },
+    {
+      "name": "AU-009-BETA-AGENT-ACCEPTS-STABLE",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-9",
+            "agent_scope": "uad_agent",
+            "version": "1.1.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_size": 4096
+          },
+          "auto_digest": true
+        },
+        {
+          "operation": "stage_update",
+          "manifest_id": "man-9",
+          "current": {
+            "version": [
+              1,
+              0,
+              0
+            ],
+            "schema_version": 1,
+            "channel": "beta"
+          }
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "accepted"
+        }
+      ],
+      "artifact_bytes": "synthetic-stable-artifact"
+    },
+    {
+      "name": "AU-010-INTERRUPTED-UPDATE-TAMPERED-RECOVERS-PRIOR",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-10",
+            "agent_scope": "uad_agent",
+            "version": "1.2.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_size": 4096
+          },
+          "auto_digest": true
+        },
+        {
+          "operation": "stage_update",
+          "manifest_id": "man-10"
+        },
+        {
+          "operation": "tamper_staged",
+          "artifact_bytes": "attacker-replaced-bytes"
+        },
+        {
+          "operation": "commit_update"
+        },
+        {
+          "operation": "recover_interrupted"
+        },
+        {
+          "operation": "status"
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "refused",
+          "reason": "tampered_artifact"
+        },
+        {
+          "disposition": "accepted",
+          "outcome": "discarded_tampered_stage"
+        },
+        {
+          "disposition": "accepted"
+        }
+      ],
+      "final_status": {
+        "current_version": "1.0.0",
+        "current_channel": "stable",
+        "staged_manifest_id": null
+      },
+      "artifact_bytes": "synthetic-interrupted-artifact"
+    },
+    {
+      "name": "AU-011-INTERRUPTED-UPDATE-VALID-RECOVERS",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-11",
+            "agent_scope": "uad_agent",
+            "version": "1.2.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_size": 4096
+          },
+          "auto_digest": true
+        },
+        {
+          "operation": "stage_update",
+          "manifest_id": "man-11"
+        },
+        {
+          "operation": "recover_interrupted"
+        },
+        {
+          "operation": "commit_update"
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "accepted"
+        },
+        {
+          "disposition": "accepted",
+          "outcome": "recoverable"
+        },
+        {
+          "disposition": "accepted"
+        }
+      ],
+      "final_status": {
+        "current_version": "1.2.0",
+        "staged_manifest_id": null
+      },
+      "artifact_bytes": "synthetic-recoverable-artifact"
+    },
+    {
+      "name": "AU-012-COMMIT-WITHOUT-STAGE-REFUSED",
+      "ops": [
+        {
+          "operation": "commit_update"
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "refused",
+          "reason": "nothing_staged"
+        }
+      ]
+    },
+    {
+      "name": "AU-013-UNKNOWN-MANIFEST-STAGE-REFUSED",
+      "ops": [
+        {
+          "operation": "stage_update",
+          "manifest_id": "man-ghost",
+          "artifact_bytes": "synthetic-ghost-artifact"
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "refused",
+          "reason": "unknown_manifest"
+        }
+      ]
+    },
+    {
+      "name": "AU-014-INVALID-CHANNEL-REFUSED",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-14",
+            "agent_scope": "uad_agent",
+            "version": "1.1.0",
+            "schema_version": 2,
+            "channel": "nightly",
+            "artifact_digest": "3333333333333333333333333333333333333333333333333333333333333333",
+            "artifact_size": 4096
+          }
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "refused",
+          "reason": "invalid_channel"
+        }
+      ]
+    },
+    {
+      "name": "AU-015-SIGNATURE-BINDS-KEY-ID",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-15",
+            "agent_scope": "uad_agent",
+            "version": "1.1.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+            "artifact_size": 4096
+          }
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "accepted"
+        }
+      ]
+    },
+    {
+      "name": "AU-016-UNSIGNED-MANIFEST-REFUSED",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "manifest": {
+            "manifest_id": "man-16",
+            "agent_scope": "uad_agent",
+            "version": "1.1.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_digest": "5555555555555555555555555555555555555555555555555555555555555555",
+            "artifact_size": 4096,
+            "key_id": "key-synth-1"
+          }
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "refused",
+          "reason": "invalid_signature"
+        }
+      ]
+    },
+    {
+      "name": "AU-017-LEADING-ZERO-VERSION-REFUSED",
+      "ops": [
+        {
+          "operation": "submit_manifest",
+          "sign_with": "key-synth-1",
+          "manifest": {
+            "manifest_id": "man-17",
+            "agent_scope": "uad_agent",
+            "version": "01.2.0",
+            "schema_version": 2,
+            "channel": "stable",
+            "artifact_digest": "6666666666666666666666666666666666666666666666666666666666666666",
+            "artifact_size": 4096
+          }
+        }
+      ],
+      "expects": [
+        {
+          "disposition": "refused",
+          "reason": "invalid_version_format"
+        }
+      ]
+    }
+  ]
+}
