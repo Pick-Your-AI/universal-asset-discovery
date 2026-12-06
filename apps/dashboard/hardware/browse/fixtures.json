@@ -1,0 +1,83 @@
+{
+  "synthetic": true,
+  "description": "Synthetic E15-05 hardware browse fixtures. Catalog data comes from the E13-09 synthetic fixture; no real device, tenant or serial record.",
+  "api_fixture": "services/api/catalog/hardware/fixtures.json",
+  "product_id": "uad-hw-prod:example-silicon/model-x100",
+  "revision_id": "uad-hw-rev:example-silicon/model-x100/a0",
+  "unresolved_revision_id": "uad-hw-rev:example-silicon/model-x100/unresolved",
+  "routes": [
+    {"id": "index", "path": "/catalog/hardware", "expected": {"match": true, "route": "hardware-index", "handle": false}},
+    {"id": "product", "path": "/catalog/hardware/products/{product_handle}", "expected": {"match": true, "route": "product-detail", "handle": true}},
+    {"id": "revision", "path": "/catalog/hardware/revisions/{revision_handle}", "expected": {"match": true, "route": "revision-detail", "handle": true}},
+    {"id": "trailing-slash", "path": "/catalog/hardware/", "expected": {"match": true, "route": "hardware-index", "handle": false}},
+    {"id": "uuid-in-path", "path": "/catalog/hardware/products/15941709-aeca-49bd-bad5-7bda6f21a620", "expected": {"error": "private_value_in_url"}},
+    {"id": "serial-in-path", "path": "/catalog/hardware/products/EXAMPLE-SERIAL-0001", "expected": {"error": "contract"}},
+    {"id": "two-handles", "path": "/catalog/hardware/products/prd_0123456789abcdef/prd_fedcba9876543210", "expected": {"error": "contract"}},
+    {"id": "traversal", "path": "/catalog/hardware/../software", "expected": {"error": "contract"}},
+    {"id": "unknown", "path": "/catalog/software", "expected": {"match": false}}
+  ],
+  "query_states": [
+    {"id": "valid-category", "query": "category=cpu", "expected": {"valid": true, "canonical": "category=cpu"}},
+    {"id": "empty", "query": "", "expected": {"valid": true, "canonical": ""}},
+    {"id": "tenant-id", "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "expected": {"error": "private_value_in_url"}},
+    {"id": "device-id", "query": "device_id=15941709-aeca-49bd-bad5-7bda6f21a620", "expected": {"error": "private_value_in_url"}},
+    {"id": "serial-number", "query": "serial_number=EXAMPLE-SERIAL-0001", "expected": {"error": "private_value_in_url"}},
+    {"id": "uuid-value", "query": "category=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "expected": {"error": "private_value_in_url"}},
+    {"id": "unknown-key", "query": "sort=name", "expected": {"error": "contract"}},
+    {"id": "invalid-category", "query": "category=printer", "expected": {"error": "contract"}},
+    {"id": "duplicate-key", "query": "category=cpu&category=gpu", "expected": {"error": "contract"}}
+  ],
+  "states": [
+    {"id": "loading", "elapsed_ms": 0, "expected": {"status": "loading", "aria_busy": true, "politeness": "polite"}},
+    {"id": "slow", "elapsed_ms": 1500, "expected": {"status": "slow", "aria_busy": true, "politeness": "polite"}},
+    {"id": "ready", "http_status": 200, "document": {"items": [{"id": "uad-hw-prod:example-silicon/model-x100"}]}, "expected": {"status": "ready", "aria_busy": false}},
+    {"id": "empty", "http_status": 200, "document": {"items": []}, "expected": {"status": "empty", "aria_busy": false}},
+    {"id": "denied-403", "http_status": 403, "document": {"code": "UAD_AUTH_FORBIDDEN"}, "expected": {"status": "denied", "code": "UAD_AUTH_FORBIDDEN", "retryable": false, "politeness": "assertive"}},
+    {"id": "error-503", "http_status": 503, "document": {"code": "UAD_DEPENDENCY_UNAVAILABLE"}, "expected": {"status": "error", "code": "UAD_DEPENDENCY_UNAVAILABLE", "retryable": true, "politeness": "assertive"}},
+    {"id": "error-404", "http_status": 404, "document": {"code": "UAD_RESOURCE_NOT_FOUND"}, "expected": {"status": "error", "code": "UAD_RESOURCE_NOT_FOUND", "retryable": false}},
+    {"id": "unknown-problem", "http_status": 418, "document": {"code": "UAD_UNKNOWN"}, "expected": {"status": "error", "code": "UAD_UNKNOWN", "retryable": false}}
+  ],
+  "cards": [
+    {
+      "id": "product-two-revisions",
+      "kind": "product",
+      "subject": "product_id",
+      "expected": {
+        "revisions": 3,
+        "unresolved": 1,
+        "product_present_specs": 3,
+        "product_unknown_specs": 6,
+        "tab_order_labels": ["Revision A0", "Revision B1", "Revision unresolved"],
+        "unresolved_label": null,
+        "personal_device": false,
+        "unit_data": "excluded"
+      }
+    },
+    {
+      "id": "revision-unresolved",
+      "kind": "revision",
+      "subject": "unresolved_revision_id",
+      "expected": {
+        "status": "unresolved",
+        "label": null,
+        "resolved": false,
+        "present_specs": 0,
+        "unknown_specs": 9
+      }
+    },
+    {
+      "id": "revision-evidenced",
+      "kind": "revision",
+      "subject": "revision_id",
+      "expected": {
+        "status": "evidenced",
+        "label": "A0",
+        "resolved": true,
+        "present_specs": 2,
+        "unknown_specs": 7
+      }
+    },
+    {"id": "product-list", "kind": "list", "query": "", "expected": {"cards": 2, "state": "ready"}},
+    {"id": "product-list-empty", "kind": "list", "query": "category=memory", "expected": {"cards": 0, "state": "empty"}}
+  ]
+}
