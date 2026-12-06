@@ -1,0 +1,64 @@
+{
+  "contract_version": "1.0.0",
+  "source": "boinc",
+  "schema_version": "2.0.0",
+  "payload_schema_id": "uad.payload.boinc.host",
+  "field_map": {
+    "host": { "os_name": null, "os_version": null, "cpu_vendor": null, "cpu_model": null },
+    "cpu": { "logical_processors": "count", "feature_flags": null },
+    "gpu": { "coprocessors": null },
+    "benchmarks": { "fpops": "flops", "iops": "iops", "membw": "bytes_per_second", "calculated_at": "unix_seconds" },
+    "availability": { "task_mode": null, "gpu_mode": null, "network_mode": null, "suspend_reason": null, "disk_total_bytes": "bytes", "disk_available_bytes": "bytes" }
+  },
+  "forbidden_rpcs": ["run_benchmarks", "set_run_mode", "set_gpu_mode", "set_network_mode", "project_attach"],
+  "cases": [
+    {
+      "case_id": "full_normalization",
+      "description": "Full host/CPU/GPU/benchmark/availability metadata maps to a v2 envelope.",
+      "host_info": "<host_info><os_name>Linux</os_name><os_version>6.8.0-synthetic</os_version><p_vendor>GenuineIntel</p_vendor><p_model>Synthetic EPYC-Class Model</p_model><p_features>sse2 avx avx2</p_features><p_ncpus>16</p_ncpus><p_fpops>5200000000.0</p_fpops><p_iops>2500000000.0</p_iops><p_membw>21000000000.0</p_membw><p_calculated>1735689600.0</p_calculated><d_total>1099511627776</d_total><d_free>549755813888</d_free><coprocs><coproc_cuda><count>1</count></coproc_cuda></coprocs><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>0</task_suspend_reason></cc_status></host_info>",
+      "context": {
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "device_id": "22222222-2222-4222-8222-222222222222",
+        "observation_id": "33333333-3333-4333-8333-333333333333",
+        "source_id": "44444444-4444-4444-8444-444444444444",
+        "source_record_id": "boinc-full-normalization",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "clock": { "origin": "collector", "quality": "synchronized" },
+        "collector_version": "boinc-normalize-1",
+        "consent_event_id": "55555555-5555-4555-8555-555555555555"
+      },
+      "expected": {
+        "schema_version": "2.0.0",
+        "quality": "observed",
+        "logical_processors": { "value": 16, "unit": "count" },
+        "fpops_unit": "flops",
+        "disk_total_unit": "bytes",
+        "coprocessors": ["coproc_cuda"]
+      }
+    },
+    {
+      "case_id": "partial_data",
+      "description": "Missing benchmark/feature fields produce a partial envelope.",
+      "host_info": "<host_info><os_name>Linux</os_name><p_vendor>ARM</p_vendor><p_ncpus>8</p_ncpus><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><task_suspend_reason>1</task_suspend_reason></cc_status></host_info>",
+      "context": {
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "device_id": "22222222-2222-4222-8222-222222222222",
+        "observation_id": "66666666-6666-4666-8666-666666666666",
+        "source_id": "44444444-4444-4444-8444-444444444444",
+        "source_record_id": "boinc-partial-data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:02Z",
+        "clock": { "origin": "collector", "quality": "synchronized" },
+        "collector_version": "boinc-normalize-1",
+        "consent_event_id": "55555555-5555-4555-8555-555555555555"
+      },
+      "expected": {
+        "schema_version": "2.0.0",
+        "quality": "partial",
+        "logical_processors": { "value": 8, "unit": "count" },
+        "os_version_null": true
+      }
+    }
+  ]
+}
