@@ -1,0 +1,1136 @@
+{
+ "contract": "uad.e13.testing.integration",
+ "contract_version": "1.0.0",
+ "synthetic": true,
+ "note": "Synthetic only: invented tenants, subjects, sessions and devices. No keys, tokens or secrets: signing keys and cursor secrets are made at run time with secrets.token_bytes; enrollment tokens and collector credentials are minted during the run and never written. One hand-written expectation was corrected: /api/v1/software/catalog is itself an E13-01 route, so policy runs and allows it (its sub-paths have no rule).",
+ "tenants": {
+  "A": {
+   "tenant_id": "a1111111-1111-4111-8111-111111111111",
+   "members": [
+    {
+     "name": "owner_a",
+     "subject_id": "0a000001-0000-4000-8000-000000000001",
+     "session_id": "sess-owner-a",
+     "role": "owner"
+    },
+    {
+     "name": "member_a",
+     "subject_id": "0a000002-0000-4000-8000-000000000002",
+     "session_id": "sess-member-a",
+     "role": "member"
+    }
+   ]
+  },
+  "B": {
+   "tenant_id": "b2222222-2222-4222-8222-222222222222",
+   "members": [
+    {
+     "name": "owner_b",
+     "subject_id": "0b000001-0000-4000-8000-000000000001",
+     "session_id": "sess-owner-b",
+     "role": "owner"
+    }
+   ]
+  }
+ },
+ "devices": {
+  "A": "d1a00001-1111-4111-8111-111111111111",
+  "B": "d2b00001-2222-4222-8222-222222222222"
+ },
+ "journeys": [
+  {
+   "name": "two-tenant-journey",
+   "purpose": "each tenant enrolls, ingests and reads; nothing crosses the tenant boundary",
+   "steps": [
+    {
+     "step": "a-issue-enrollment",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/enrollments",
+      "body": {
+       "device_id": "{device:A}",
+       "collector_type": "osquery",
+       "ttl_seconds": 600
+      }
+     },
+     "capture": {
+      "eA": "enrollment",
+      "tA": "token"
+     },
+     "expect": {
+      "status": 201,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "a-redeem",
+     "as": "device_A",
+     "token": null,
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/enrollments/redeem",
+      "body": {
+       "token": {
+        "$var": "tA"
+       },
+       "device_id": "{device:A}"
+      }
+     },
+     "capture": {
+      "cA": "credential"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "anonymous",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "a-ingest",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/observations",
+      "body": {
+       "$batch": {
+        "tenant": "A",
+        "device": "A",
+        "numbers": [
+         1,
+         2
+        ],
+        "changed": false
+       }
+      }
+     },
+     "expect": {
+      "status": 202,
+      "code": null,
+      "identity": "collector_service",
+      "policy": "allow",
+      "spec": "checked",
+      "counts": {
+       "accepted": 2,
+       "duplicate": 0,
+       "conflict": 0,
+       "rejected": 0
+      }
+     },
+     "capture": {
+      "rA": "receipt"
+     }
+    },
+    {
+     "step": "b-issue-enrollment",
+     "as": "owner_b",
+     "token": "user:owner_b",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{B}/enrollments",
+      "body": {
+       "device_id": "{device:B}",
+       "collector_type": "osquery",
+       "ttl_seconds": 600
+      }
+     },
+     "capture": {
+      "eB": "enrollment",
+      "tB": "token"
+     },
+     "expect": {
+      "status": 201,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "b-redeem",
+     "as": "device_B",
+     "token": null,
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{B}/enrollments/redeem",
+      "body": {
+       "token": {
+        "$var": "tB"
+       },
+       "device_id": "{device:B}"
+      }
+     },
+     "capture": {
+      "cB": "credential"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "anonymous",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "b-ingest-same-source-records",
+     "as": "collector_B",
+     "token": "collector:cB",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{B}/observations",
+      "body": {
+       "$batch": {
+        "tenant": "B",
+        "device": "B",
+        "numbers": [
+         1,
+         2
+        ],
+        "changed": false
+       }
+      }
+     },
+     "expect": {
+      "status": 202,
+      "code": null,
+      "identity": "collector_service",
+      "policy": "allow",
+      "spec": "checked",
+      "counts": {
+       "accepted": 2,
+       "duplicate": 0,
+       "conflict": 0,
+       "rejected": 0
+      }
+     },
+     "capture": {
+      "rB": "receipt"
+     }
+    },
+    {
+     "step": "a-reads-own-receipt",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/observations/receipts/{rA}"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "b-reads-a-receipt-under-b-path",
+     "as": "owner_b",
+     "token": "user:owner_b",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{B}/observations/receipts/{rA}"
+     },
+     "expect": {
+      "status": 404,
+      "code": "UAD_RESOURCE_NOT_FOUND",
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "b-reads-unknown-receipt",
+     "as": "owner_b",
+     "token": "user:owner_b",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{B}/observations/receipts/f0000000-0000-4000-8000-00000000dead"
+     },
+     "expect": {
+      "status": 404,
+      "code": "UAD_RESOURCE_NOT_FOUND",
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "b-asks-for-a-devices",
+     "as": "owner_b",
+     "token": "user:owner_b",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/devices"
+     },
+     "expect": {
+      "status": 403,
+      "code": "UAD_AUTH_TENANT_MISMATCH",
+      "identity": "interactive_user",
+      "policy": "deny:UAD_AUTH_TENANT_MISMATCH",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "a-lists-devices",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/devices"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "allow",
+      "spec": "checked",
+      "devices": 1
+     }
+    },
+    {
+     "step": "b-lists-devices",
+     "as": "owner_b",
+     "token": "user:owner_b",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{B}/devices"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "allow",
+      "spec": "checked",
+      "devices": 1
+     }
+    },
+    {
+     "step": "member-a-lists-devices",
+     "as": "member_a",
+     "token": "user:member_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/devices"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "allow",
+      "spec": "checked",
+      "devices": 1
+     }
+    },
+    {
+     "step": "collector-a-posts-under-b-path",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{B}/observations",
+      "body": {
+       "$batch": {
+        "tenant": "A",
+        "device": "A",
+        "numbers": [
+         1,
+         2
+        ],
+        "changed": false
+       }
+      }
+     },
+     "expect": {
+      "status": 403,
+      "code": "UAD_AUTH_TENANT_MISMATCH",
+      "identity": "collector_service",
+      "policy": "deny:UAD_AUTH_TENANT_MISMATCH",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "collector-a-posts-device-b-records",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/observations",
+      "body": {
+       "$batch": {
+        "tenant": "A",
+        "device": "B",
+        "numbers": [
+         1,
+         2
+        ],
+        "changed": false
+       }
+      }
+     },
+     "expect": {
+      "status": 403,
+      "code": "UAD_AUTH_FORBIDDEN",
+      "identity": "collector_service",
+      "policy": "deny:UAD_AUTH_FORBIDDEN",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "collector-a-reads-observations",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/observations"
+     },
+     "expect": {
+      "status": 403,
+      "code": "UAD_AUTH_FORBIDDEN",
+      "identity": "collector_service",
+      "policy": "deny:UAD_AUTH_FORBIDDEN",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "a-reads-observations",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/observations"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "allow",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "a-reads-hardware-catalog",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/hardware/catalog/products",
+      "query": {
+       "limit": "1"
+      }
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "collector-b-reads-software-catalog",
+     "as": "collector_B",
+     "token": "collector:cB",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/software/catalog"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "collector_service",
+      "policy": "allow",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "anonymous-reads-hardware-catalog",
+     "as": "anonymous",
+     "token": null,
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/hardware/catalog/products"
+     },
+     "expect": {
+      "status": 401,
+      "code": "UAD_AUTH_UNAUTHENTICATED",
+      "identity": "anonymous",
+      "policy": "no_rule",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "anonymous-reads-a-receipt",
+     "as": "anonymous",
+     "token": null,
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/observations/receipts/f0000000-0000-4000-8000-00000000dead"
+     },
+     "expect": {
+      "status": 401,
+      "code": "UAD_AUTH_UNAUTHENTICATED",
+      "identity": "anonymous",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "anonymous-reads-a-roster",
+     "as": "anonymous",
+     "token": null,
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/memberships"
+     },
+     "expect": {
+      "status": 401,
+      "code": "UAD_AUTH_UNAUTHENTICATED",
+      "identity": "anonymous",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "anonymous-lists-devices",
+     "as": "anonymous",
+     "token": null,
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/devices"
+     },
+     "expect": {
+      "status": 401,
+      "code": "UAD_AUTH_UNAUTHENTICATED",
+      "identity": "anonymous",
+      "policy": "deny:UAD_AUTH_UNAUTHENTICATED",
+      "spec": "checked"
+     }
+    }
+   ]
+  },
+  {
+   "name": "invalid-receipt-replay",
+   "purpose": "replays never create rows twice; changed content is a conflict; foreign or unknown receipts are not found; a revoked collector cannot replay",
+   "steps": [
+    {
+     "step": "a-issue-enrollment",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/enrollments",
+      "body": {
+       "device_id": "{device:A}",
+       "collector_type": "osquery",
+       "ttl_seconds": 600
+      }
+     },
+     "capture": {
+      "eA": "enrollment",
+      "tA": "token"
+     },
+     "expect": {
+      "status": 201,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "a-redeem",
+     "as": "device_A",
+     "token": null,
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/enrollments/redeem",
+      "body": {
+       "token": {
+        "$var": "tA"
+       },
+       "device_id": "{device:A}"
+      }
+     },
+     "capture": {
+      "cA": "credential"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "anonymous",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "first-delivery",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/observations",
+      "body": {
+       "$batch": {
+        "tenant": "A",
+        "device": "A",
+        "numbers": [
+         1,
+         2
+        ],
+        "changed": false
+       }
+      }
+     },
+     "expect": {
+      "status": 202,
+      "code": null,
+      "identity": "collector_service",
+      "policy": "allow",
+      "spec": "checked",
+      "counts": {
+       "accepted": 2,
+       "duplicate": 0,
+       "conflict": 0,
+       "rejected": 0
+      }
+     },
+     "capture": {
+      "b1": "batch",
+      "r1": "receipt"
+     }
+    },
+    {
+     "step": "identical-replay",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/observations",
+      "body": {
+       "$var": "b1"
+      }
+     },
+     "expect": {
+      "status": 202,
+      "code": null,
+      "identity": "collector_service",
+      "policy": "allow",
+      "spec": "checked",
+      "counts": {
+       "accepted": 0,
+       "duplicate": 2,
+       "conflict": 0,
+       "rejected": 0
+      }
+     }
+    },
+    {
+     "step": "changed-content-same-source-records",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/observations",
+      "body": {
+       "$batch": {
+        "tenant": "A",
+        "device": "A",
+        "numbers": [
+         1,
+         2
+        ],
+        "changed": true
+       }
+      }
+     },
+     "expect": {
+      "status": 202,
+      "code": null,
+      "identity": "collector_service",
+      "policy": "allow",
+      "spec": "checked",
+      "counts": {
+       "accepted": 0,
+       "duplicate": 0,
+       "conflict": 2,
+       "rejected": 0
+      }
+     }
+    },
+    {
+     "step": "unsupported-batch-version",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/observations",
+      "body": {
+       "$batch": {
+        "tenant": "A",
+        "device": "A",
+        "numbers": [
+         3
+        ],
+        "batch_version": "0.0.0"
+       }
+      }
+     },
+     "expect": {
+      "status": 400,
+      "code": "unsupported_batch_version",
+      "identity": "collector_service",
+      "policy": "allow",
+      "spec": "violation:#854 error shape, not an RFC 9457 problem document"
+     }
+    },
+    {
+     "step": "unknown-receipt-id",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/observations/receipts/f0000000-0000-4000-8000-00000000dead"
+     },
+     "expect": {
+      "status": 404,
+      "code": "UAD_RESOURCE_NOT_FOUND",
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "revoke-enrollment",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/enrollments/{eA}/revoke",
+      "body": {
+       "reason": "synthetic revoke"
+      }
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "replay-after-revoke",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/observations",
+      "body": {
+       "$var": "b1"
+      }
+     },
+     "expect": {
+      "status": 401,
+      "code": "UAD_AUTH_UNAUTHENTICATED",
+      "identity": "denied:credential_revoked",
+      "policy": "skipped",
+      "spec": "violation:E13-02 legacy error envelope, not an RFC 9457 problem document"
+     }
+    }
+   ]
+  },
+  {
+   "name": "revoke",
+   "purpose": "revocation is terminal and reaches identity, policy, enrollment and device views",
+   "steps": [
+    {
+     "step": "a-issue-enrollment",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/enrollments",
+      "body": {
+       "device_id": "{device:A}",
+       "collector_type": "osquery",
+       "ttl_seconds": 600
+      }
+     },
+     "capture": {
+      "eA": "enrollment",
+      "tA": "token"
+     },
+     "expect": {
+      "status": 201,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "a-redeem",
+     "as": "device_A",
+     "token": null,
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/enrollments/redeem",
+      "body": {
+       "token": {
+        "$var": "tA"
+       },
+       "device_id": "{device:A}"
+      }
+     },
+     "capture": {
+      "cA": "credential"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "anonymous",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "ingest-before-revoke",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/observations",
+      "body": {
+       "$batch": {
+        "tenant": "A",
+        "device": "A",
+        "numbers": [
+         1,
+         2
+        ],
+        "changed": false
+       }
+      }
+     },
+     "expect": {
+      "status": 202,
+      "code": null,
+      "identity": "collector_service",
+      "policy": "allow",
+      "spec": "checked",
+      "counts": {
+       "accepted": 2,
+       "duplicate": 0,
+       "conflict": 0,
+       "rejected": 0
+      }
+     }
+    },
+    {
+     "step": "revoke-enrollment",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/enrollments/{eA}/revoke",
+      "body": {
+       "reason": "synthetic revoke"
+      }
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "ingest-after-revoke",
+     "as": "collector_A",
+     "token": "collector:cA",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/observations",
+      "body": {
+       "$batch": {
+        "tenant": "A",
+        "device": "A",
+        "numbers": [
+         1,
+         2
+        ],
+        "changed": false
+       }
+      }
+     },
+     "expect": {
+      "status": 401,
+      "code": "UAD_AUTH_UNAUTHENTICATED",
+      "identity": "denied:credential_revoked",
+      "policy": "skipped",
+      "spec": "violation:E13-02 legacy error envelope, not an RFC 9457 problem document"
+     }
+    },
+    {
+     "step": "redeem-again-after-revoke",
+     "as": "device_A",
+     "token": null,
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/enrollments/redeem",
+      "body": {
+       "token": {
+        "$var": "tA"
+       },
+       "device_id": "{device:A}"
+      }
+     },
+     "expect": {
+      "status": 401,
+      "code": "UAD_AUTH_UNAUTHENTICATED",
+      "identity": "anonymous",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "devices-after-revoke",
+     "as": "owner_a",
+     "token": "user:owner_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/devices"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "allow",
+      "spec": "checked",
+      "devices": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "scope-drift",
+   "purpose": "a token's scopes never outrank current membership or the route's scope",
+   "steps": [
+    {
+     "step": "owner-demoted-to-member",
+     "transition": {
+      "demote": [
+       "owner_a",
+       "member"
+      ]
+     }
+    },
+    {
+     "step": "stale-admin-token-issues-enrollment",
+     "as": "owner_a",
+     "token": "user:owner_a:scopes=catalog:read,tenant:admin,tenant:read,tenant:write",
+     "request": {
+      "method": "POST",
+      "path": "/api/v1/tenants/{A}/enrollments",
+      "body": {
+       "device_id": "{device:A}",
+       "collector_type": "osquery",
+       "ttl_seconds": 600
+      }
+     },
+     "expect": {
+      "status": 403,
+      "code": "UAD_AUTH_FORBIDDEN",
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    },
+    {
+     "step": "token-without-route-scope",
+     "as": "member_a",
+     "token": "user:member_a:scopes=catalog:read",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/devices"
+     },
+     "expect": {
+      "status": 403,
+      "code": "UAD_AUTH_FORBIDDEN",
+      "identity": "interactive_user",
+      "policy": "deny:UAD_AUTH_FORBIDDEN",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "token-without-catalog-scope",
+     "as": "member_a",
+     "token": "user:member_a:scopes=tenant:read",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/hardware/catalog/products"
+     },
+     "expect": {
+      "status": 403,
+      "code": "UAD_AUTH_FORBIDDEN",
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "member-session-revoked",
+     "transition": {
+      "revoke_session": "member_a"
+     }
+    },
+    {
+     "step": "revoked-session-lists-devices",
+     "as": "member_a",
+     "token": "user:member_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/devices"
+     },
+     "expect": {
+      "status": 401,
+      "code": "UAD_AUTH_UNAUTHENTICATED",
+      "identity": "denied:credential_revoked",
+      "policy": "skipped",
+      "spec": "violation:E13-02 legacy error envelope, not an RFC 9457 problem document"
+     }
+    }
+   ]
+  },
+  {
+   "name": "leave",
+   "purpose": "after leaving, a still-valid session token is refused by policy and by the membership service",
+   "steps": [
+    {
+     "step": "member-reads-before-leaving",
+     "as": "member_a",
+     "token": "user:member_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/devices"
+     },
+     "expect": {
+      "status": 200,
+      "code": null,
+      "identity": "interactive_user",
+      "policy": "allow",
+      "spec": "checked",
+      "devices": 0
+     }
+    },
+    {
+     "step": "member-leaves",
+     "transition": {
+      "leave": "member_a"
+     }
+    },
+    {
+     "step": "member-reads-after-leaving",
+     "as": "member_a",
+     "token": "user:member_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/devices"
+     },
+     "expect": {
+      "status": 403,
+      "code": "UAD_AUTH_FORBIDDEN",
+      "identity": "interactive_user",
+      "policy": "deny:UAD_AUTH_FORBIDDEN",
+      "spec": "checked"
+     }
+    },
+    {
+     "step": "member-reads-roster-after-leaving",
+     "as": "member_a",
+     "token": "user:member_a",
+     "request": {
+      "method": "GET",
+      "path": "/api/v1/tenants/{A}/memberships"
+     },
+     "expect": {
+      "status": 403,
+      "code": "UAD_AUTH_FORBIDDEN",
+      "identity": "interactive_user",
+      "policy": "no_rule",
+      "spec": "no_operation"
+     }
+    }
+   ]
+  }
+ ],
+ "expected_gaps": {
+  "adapters_used": [
+   "anonymous_catalog_answered_by_harness",
+   "ingest_route_to_854_batch",
+   "principal_id_to_member_id",
+   "receipt_received_at_to_z"
+  ],
+  "divergences": [],
+  "exercised_without_policy_rule": [
+   "GET /api/v1/hardware/catalog/products",
+   "GET /api/v1/tenants/{id}/memberships",
+   "GET /api/v1/tenants/{id}/observations/receipts/{id}",
+   "POST /api/v1/tenants/{id}/enrollments",
+   "POST /api/v1/tenants/{id}/enrollments/redeem",
+   "POST /api/v1/tenants/{id}/enrollments/{id}/revoke"
+  ],
+  "exercised_without_spec_operation": [
+   "GET /api/v1/tenants/{id}/memberships",
+   "GET /api/v1/tenants/{id}/observations/receipts/{id}",
+   "POST /api/v1/tenants/{id}/enrollments",
+   "POST /api/v1/tenants/{id}/enrollments/redeem",
+   "POST /api/v1/tenants/{id}/enrollments/{id}/revoke"
+  ],
+  "flows_without_route": [
+   "issue a collector credential after redeem (E13-07 returns no credential)",
+   "leave a tenant (E13-05 has GET and PATCH role only)"
+  ],
+  "spec_operations_not_exercised": [
+   "GET /api/v1/hardware/catalog",
+   "GET /api/v1/hardware/catalog/identifiers",
+   "GET /api/v1/hardware/catalog/products/{product_id}",
+   "GET /api/v1/hardware/catalog/revisions",
+   "GET /api/v1/hardware/catalog/revisions/{revision_id}",
+   "GET /api/v1/software/catalog/licenses",
+   "GET /api/v1/software/catalog/packages",
+   "GET /api/v1/software/catalog/products",
+   "GET /api/v1/software/catalog/products/{product_id}",
+   "GET /api/v1/software/catalog/releases",
+   "GET /api/v1/software/catalog/releases/{release_id}",
+   "GET /api/v1/tenants/{tenant_id}/consents",
+   "GET /api/v1/tenants/{tenant_id}/deletions",
+   "GET /api/v1/tenants/{tenant_id}/exports",
+   "GET /api/v1/tenants/{tenant_id}/installations",
+   "POST /api/v1/tenants/{tenant_id}/consents",
+   "POST /api/v1/tenants/{tenant_id}/deletions",
+   "POST /api/v1/tenants/{tenant_id}/devices",
+   "POST /api/v1/tenants/{tenant_id}/exports",
+   "POST /api/v1/tenants/{tenant_id}/installations"
+  ],
+  "spec_response_violations": [
+   "GET /api/v1/tenants/{tenant_id}/devices: E13-02 legacy error envelope, not an RFC 9457 problem document",
+   "POST /api/v1/tenants/{tenant_id}/observations: #854 error shape, not an RFC 9457 problem document",
+   "POST /api/v1/tenants/{tenant_id}/observations: E13-02 legacy error envelope, not an RFC 9457 problem document"
+  ],
+  "state_not_carried": [
+   "#854 accepted rows are not E13-08 observations (no normalization stage; envelope schema_version 2.0.0 vs E13-08 1.0.0)",
+   "#854 ingest does not update #965 device status (devices stay unobserved)"
+  ]
+ },
+ "expected_gaps_note": "Reviewed snapshot of the computed gap report over all journeys. A test fails if any gap appears or closes; update this block only after reviewing the change."
+}
