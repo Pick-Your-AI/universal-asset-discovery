@@ -19,3 +19,7 @@ pytest -q database/    # live test runs only when one of the variables above is 
 ```
 
 Live mode needs a superuser on a disposable PostgreSQL 16+ server: it works in a scratch database, but the 0001 roles are cluster-wide.
+
+## Retention
+
+`retention/` holds the retention engine, its SQL schema snippet and tests for UAD-E14-WP14-T01. Contract: `docs/architecture/contracts/e14-14-retention-policy.md`. Run `pytest -q database/retention/`; set `UAD_TEST_PG_CONTAINER` to a disposable PostgreSQL 16 container to also apply the SQL.
