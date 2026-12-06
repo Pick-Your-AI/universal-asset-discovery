@@ -1,0 +1,197 @@
+{
+  "fixture_id": "uad.catalog-history.v1",
+  "contract_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "CH-001-TWO-INGESTIONS",
+      "ops": [
+        {"operation": "ingest", "source": "submitted", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-1", "kind": "version", "product_id": "prod-syn-a", "state": "released", "license": "MIT", "advisories": ["ADV-1"]}},
+        {"operation": "ingest", "source": "observed", "at": "2026-05-02T00:00:00Z", "entry": {"entry_id": "ent-syn-2", "kind": "build", "product_id": "prod-syn-a", "state": "released", "license": "MIT", "advisories": []}},
+        {"operation": "current_view", "entry_id": "ent-syn-1"},
+        {"operation": "current_view", "entry_id": "ent-syn-2"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "event_type": "ingest"},
+        {"disposition": "accepted", "event_type": "ingest"},
+        {"disposition": "accepted", "state": "released", "license": "MIT", "advisories": ["ADV-1"]},
+        {"disposition": "accepted", "kind": "build", "state": "released"}
+      ]
+    },
+    {
+      "name": "CH-002-RETRACTED-RELEASE",
+      "ops": [
+        {"operation": "ingest", "source": "submitted", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-3", "kind": "version", "product_id": "prod-syn-b", "state": "released", "license": "Apache-2.0"}},
+        {"operation": "transition", "entry_id": "ent-syn-3", "from_state": "released", "to_state": "retracted", "at": "2026-05-03T00:00:00Z"},
+        {"operation": "historical_view", "entry_id": "ent-syn-3", "as_of": "2026-05-02T00:00:00Z"},
+        {"operation": "current_view", "entry_id": "ent-syn-3"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "state": "released"},
+        {"disposition": "accepted", "state": "retracted"}
+      ]
+    },
+    {
+      "name": "CH-003-LICENSE-CORRECTION",
+      "ops": [
+        {"operation": "ingest", "source": "submitted", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-4", "kind": "version", "product_id": "prod-syn-c", "state": "released", "license": "MIT"}},
+        {"operation": "correct", "entry_id": "ent-syn-4", "field": "license", "new_value": "GPL-3.0", "at": "2026-05-04T00:00:00Z"},
+        {"operation": "historical_view", "entry_id": "ent-syn-4", "as_of": "2026-05-02T00:00:00Z"},
+        {"operation": "current_view", "entry_id": "ent-syn-4"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "event_type": "correction", "previous": "MIT", "new_value": "GPL-3.0"},
+        {"disposition": "accepted", "license": "MIT"},
+        {"disposition": "accepted", "license": "GPL-3.0"}
+      ]
+    },
+    {
+      "name": "CH-004-SUPERSESSION",
+      "ops": [
+        {"operation": "ingest", "source": "submitted", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-5", "kind": "version", "product_id": "prod-syn-d", "state": "released"}},
+        {"operation": "supersede", "entry_id": "ent-syn-5", "replaced_by": "ent-syn-6", "at": "2026-05-05T00:00:00Z"},
+        {"operation": "historical_view", "entry_id": "ent-syn-5", "as_of": "2026-05-02T00:00:00Z"},
+        {"operation": "current_view", "entry_id": "ent-syn-5"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "superseded_by": null},
+        {"disposition": "accepted", "superseded_by": "ent-syn-6"}
+      ]
+    },
+    {
+      "name": "CH-005-SOURCE-RELEASE",
+      "ops": [
+        {"operation": "ingest", "source": "observed", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-7", "kind": "version", "product_id": "prod-syn-e", "state": "released"}},
+        {"operation": "release_source", "entry_id": "ent-syn-7", "source_release": {"archive_ref": "arch-syn-1", "revision": "abc123"}, "at": "2026-05-06T00:00:00Z"},
+        {"operation": "current_view", "entry_id": "ent-syn-7"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "source_release": {"archive_ref": "arch-syn-1", "revision": "abc123"}}
+      ]
+    },
+    {
+      "name": "CH-006-REDIRECT-RESOLVES-AT-AS-OF",
+      "ops": [
+        {"operation": "ingest", "source": "observed", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-8", "kind": "edition", "product_id": "prod-syn-f", "state": "released"}},
+        {"operation": "redirect", "entry_id": "ent-syn-8", "redirect_to": "ent-syn-9", "at": "2026-05-07T00:00:00Z"},
+        {"operation": "historical_view", "entry_id": "ent-syn-8", "as_of": "2026-05-06T00:00:00Z"},
+        {"operation": "historical_view", "entry_id": "ent-syn-8", "as_of": "2026-05-08T00:00:00Z"},
+        {"operation": "current_view", "entry_id": "ent-syn-8"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "redirect_to": null},
+        {"disposition": "accepted", "redirect_to": "ent-syn-9"},
+        {"disposition": "accepted", "redirect_to": "ent-syn-9"}
+      ]
+    },
+    {
+      "name": "CH-007-DEDUP-ROLLBACK",
+      "ops": [
+        {"operation": "ingest", "source": "submitted", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-10", "kind": "version", "product_id": "prod-syn-g", "state": "released"}},
+        {"operation": "ingest", "source": "observed", "at": "2026-05-01T01:00:00Z", "entry": {"entry_id": "ent-syn-11", "kind": "version", "product_id": "prod-syn-g", "state": "released"}},
+        {"operation": "dedup_merge", "entry_id": "ent-syn-11", "merge_into": "ent-syn-10", "at": "2026-05-08T00:00:00Z"},
+        {"operation": "current_view", "entry_id": "ent-syn-11"},
+        {"operation": "rollback_dedup", "entry_id": "ent-syn-11", "at": "2026-05-09T00:00:00Z"},
+        {"operation": "current_view", "entry_id": "ent-syn-11"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "merged_into": "ent-syn-10"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "merged_into": null}
+      ]
+    },
+    {
+      "name": "CH-008-NO-LOSS-OF-ADVISORY-ASSERTIONS",
+      "ops": [
+        {"operation": "ingest", "source": "submitted", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-12", "kind": "version", "product_id": "prod-syn-h", "state": "released", "license": "MIT", "advisories": ["ADV-12"]}},
+        {"operation": "correct", "entry_id": "ent-syn-12", "field": "license", "new_value": "Apache-2.0", "at": "2026-05-10T00:00:00Z"},
+        {"operation": "current_view", "entry_id": "ent-syn-12"},
+        {"operation": "historical_view", "entry_id": "ent-syn-12", "as_of": "2026-05-02T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "license": "Apache-2.0", "advisories": ["ADV-12"]},
+        {"disposition": "accepted", "license": "MIT", "advisories": ["ADV-12"]}
+      ]
+    },
+    {
+      "name": "CH-009-FORBIDDEN-KEYS",
+      "ops": [
+        {"operation": "ingest", "source": "observed", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-13", "kind": "version", "product_id": "prod-syn-i", "device_id": "d-1"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "forbidden_keys_found"}
+      ]
+    },
+    {
+      "name": "CH-010-SOURCES-DISTINCT",
+      "ops": [
+        {"operation": "ingest", "source": "submitted", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-14a", "kind": "version", "product_id": "prod-syn-j", "state": "released"}},
+        {"operation": "ingest", "source": "observed", "at": "2026-05-01T01:00:00Z", "entry": {"entry_id": "ent-syn-14b", "kind": "version", "product_id": "prod-syn-j", "state": "released"}},
+        {"operation": "ingest", "source": "inferred", "at": "2026-05-01T02:00:00Z", "entry": {"entry_id": "ent-syn-14c", "kind": "version", "product_id": "prod-syn-j", "state": "released"}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "source": "submitted"},
+        {"disposition": "accepted", "source": "observed"},
+        {"disposition": "accepted", "source": "inferred"}
+      ]
+    },
+    {
+      "name": "CH-011-UNKNOWN-ENTRY-VIEW",
+      "ops": [
+        {"operation": "current_view", "entry_id": "ent-ghost"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_entry"}
+      ]
+    },
+    {
+      "name": "CH-012-INVALID-TRANSITION",
+      "ops": [
+        {"operation": "ingest", "source": "submitted", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-15", "kind": "version", "product_id": "prod-syn-k", "state": "released"}},
+        {"operation": "transition", "entry_id": "ent-syn-15", "from_state": "archived", "to_state": "retracted", "at": "2026-05-03T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "invalid_transition"}
+      ]
+    },
+    {
+      "name": "CH-013-HISTORY-APPEND-ONLY",
+      "ops": [
+        {"operation": "ingest", "source": "submitted", "at": "2026-05-01T00:00:00Z", "entry": {"entry_id": "ent-syn-16", "kind": "version", "product_id": "prod-syn-l", "state": "released", "license": "MIT"}},
+        {"operation": "correct", "entry_id": "ent-syn-16", "field": "license", "new_value": "ISC", "at": "2026-05-10T00:00:00Z"},
+        {"operation": "current_view", "entry_id": "ent-syn-16"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "history_event_count": 2, "license": "ISC"}
+      ]
+    },
+    {
+      "name": "CH-014-UNKNOWN-OPERATION",
+      "ops": [
+        {"operation": "delete_entry", "entry_id": "ent-syn-16"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_operation"}
+      ]
+    }
+  ]
+}
