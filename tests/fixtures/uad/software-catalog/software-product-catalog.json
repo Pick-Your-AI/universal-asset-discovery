@@ -1,0 +1,357 @@
+{
+  "fixture_id": "uad.software-product-catalog.v1",
+  "schema_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "case_id": "SP-001-REGISTER-UPSTREAM",
+      "description": "A valid upstream product registers with evidence and explicit license claims.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-upstream",
+        "product_slug": "synth-editor",
+        "title": "Synth Editor",
+        "product_kind": "upstream_project",
+        "registered_at": "2026-01-10T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:product-registry", "recorded_at": "2026-01-10T00:00:00Z"}],
+        "license_claims": [{"license": "MIT", "spdx_id": "MIT", "verification_state": "unverified"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "product_id_present": true,
+        "product_kind": "upstream_project",
+        "license_states": ["unverified"]
+      }
+    },
+    {
+      "case_id": "SP-002-SAME-TITLE-TWO-PUBLISHERS-DISTINCT",
+      "description": "The same title from an independent publisher yields a distinct product id.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-other",
+        "product_slug": "synth-editor",
+        "title": "Synth Editor",
+        "product_kind": "upstream_project",
+        "registered_at": "2026-01-11T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:product-registry", "recorded_at": "2026-01-11T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "product_id_present": true,
+        "distinct_product_from_case": "SP-001-REGISTER-UPSTREAM"
+      }
+    },
+    {
+      "case_id": "SP-003-FORK-DISTINCT-IDENTITY-WITH-LINEAGE",
+      "description": "A fork records derived_from lineage and keeps its own durable identity.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-forker",
+        "product_slug": "synth-editor",
+        "title": "Synth Editor Community Fork",
+        "product_kind": "fork",
+        "derived_from_case": "SP-001-REGISTER-UPSTREAM",
+        "relationship": "fork",
+        "registered_at": "2026-01-12T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:fork-registry", "recorded_at": "2026-01-12T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "product_id_present": true,
+        "product_kind": "fork",
+        "distinct_product_from_case": "SP-001-REGISTER-UPSTREAM",
+        "lineage_relationship": "fork"
+      }
+    },
+    {
+      "case_id": "SP-004-REPACK-DISTRIBUTION-DISTINCT",
+      "description": "A downstream repack is a distribution with distinct identity and repack lineage.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-distro",
+        "product_slug": "synth-editor",
+        "title": "Synth Editor Repack",
+        "product_kind": "distribution",
+        "derived_from_case": "SP-001-REGISTER-UPSTREAM",
+        "relationship": "repack",
+        "registered_at": "2026-01-13T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:distro-registry", "recorded_at": "2026-01-13T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "product_kind": "distribution",
+        "distinct_product_from_case": "SP-001-REGISTER-UPSTREAM",
+        "lineage_relationship": "repack"
+      }
+    },
+    {
+      "case_id": "SP-005-SPOOFED-DISPLAY-NAME-STAYS-SEPARATE",
+      "description": "A spoofed display name from another publisher never merges into the original product.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-spoofer",
+        "product_slug": "synth-editor",
+        "title": "Synth Editor",
+        "product_kind": "upstream_project",
+        "registered_at": "2026-01-14T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:spoof-registry", "recorded_at": "2026-01-14T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "distinct_product_from_case": "SP-001-REGISTER-UPSTREAM",
+        "no_lineage": true
+      }
+    },
+    {
+      "case_id": "SP-006-SAME-SLUG-DIFFERENT-KIND-DISTINCT",
+      "description": "The same publisher and slug with a different kind is a distinct identity.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-upstream",
+        "product_slug": "synth-editor",
+        "title": "Synth Editor",
+        "product_kind": "distribution",
+        "registered_at": "2026-01-15T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:product-registry", "recorded_at": "2026-01-15T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "distinct_product_from_case": "SP-001-REGISTER-UPSTREAM"
+      }
+    },
+    {
+      "case_id": "SP-007-INSTALL-STATE-REFUSED",
+      "description": "Negative control: installation and device state never enters software_catalog.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-upstream",
+        "product_slug": "leak-product",
+        "title": "Leak Product",
+        "registered_at": "2026-01-16T00:00:00Z",
+        "installed_at": "2026-01-16T00:00:00Z",
+        "installation_id": "install-synth-1",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "evidence": [{"source_id": "synthetic:product-registry", "recorded_at": "2026-01-16T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_installation_or_tenant_data",
+        "forbidden_fields": ["device_id", "installation_id", "installed_at"]
+      }
+    },
+    {
+      "case_id": "SP-008-NESTED-INSTALL-REFUSED",
+      "description": "Install keys nested inside claims are refused at any depth.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-upstream",
+        "product_slug": "nested-leak-product",
+        "title": "Nested Leak Product",
+        "registered_at": "2026-01-17T00:00:00Z",
+        "evidence": [
+          {
+            "source_id": "synthetic:product-registry",
+            "recorded_at": "2026-01-17T00:00:00Z",
+            "meta": {"installed_count": 3}
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_installation_or_tenant_data",
+        "forbidden_fields": ["installed_count"]
+      }
+    },
+    {
+      "case_id": "SP-009-WRONG-COLLECTION-REFUSED",
+      "description": "A user_data target collection is refused.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-upstream",
+        "product_slug": "wrong-collection-product",
+        "title": "Wrong Collection Product",
+        "registered_at": "2026-01-18T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:product-registry", "recorded_at": "2026-01-18T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "SP-010-MISSING-EVIDENCE-REFUSED",
+      "description": "A product without evidence is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-upstream",
+        "product_slug": "no-evidence-product",
+        "title": "No Evidence Product",
+        "registered_at": "2026-01-19T00:00:00Z",
+        "evidence": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_evidence"
+      }
+    },
+    {
+      "case_id": "SP-011-CLAIM-ORIGINS-DISTINCT",
+      "description": "Submitted, observed and inferred claims stay distinct on the product.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "add_claim",
+        "product_id_case": "SP-001-REGISTER-UPSTREAM",
+        "claim": {
+          "claim_id": "clm-sp-1",
+          "field": "governed_alias",
+          "value": "synth-editor-classic",
+          "claim_origin": "submitted",
+          "source_id": "synthetic:publisher-portal",
+          "recorded_at": "2026-01-20T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "claim_origins": ["submitted"]
+      }
+    },
+    {
+      "case_id": "SP-012-OBSERVED-CLAIM-APPENDED",
+      "description": "An observed claim appends without changing the product id.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "add_claim",
+        "product_id_case": "SP-001-REGISTER-UPSTREAM",
+        "claim": {
+          "claim_id": "clm-sp-2",
+          "field": "governed_alias",
+          "value": "synth-editor-oss",
+          "claim_origin": "observed",
+          "source_id": "synthetic:package-index",
+          "recorded_at": "2026-01-21T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "claim_origins": ["submitted", "observed"],
+        "same_product_id_as_case": "SP-001-REGISTER-UPSTREAM"
+      }
+    },
+    {
+      "case_id": "SP-013-INVALID-CLAIM-ORIGIN-REFUSED",
+      "description": "A claim origin outside the vocabulary is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "add_claim",
+        "product_id_case": "SP-001-REGISTER-UPSTREAM",
+        "claim": {
+          "claim_id": "clm-sp-3",
+          "field": "governed_alias",
+          "value": "synth-editor-x",
+          "claim_origin": "telepathic",
+          "source_id": "synthetic:publisher-portal",
+          "recorded_at": "2026-01-22T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_claim_origin"
+      }
+    },
+    {
+      "case_id": "SP-014-LINEAGE-WITHOUT-RELATIONSHIP-REFUSED",
+      "description": "Lineage without a relationship is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-upstream",
+        "product_slug": "self-lineage",
+        "title": "Self Lineage Product",
+        "product_kind": "fork",
+        "derived_from_case": "SP-001-REGISTER-UPSTREAM",
+        "registered_at": "2026-01-23T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:product-registry", "recorded_at": "2026-01-23T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_relationship"
+      }
+    },
+    {
+      "case_id": "SP-015-LINEAGE-UNKNOWN-PRODUCT-REFUSED",
+      "description": "Lineage to an unknown product id is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-upstream",
+        "product_slug": "unknown-lineage",
+        "title": "Unknown Lineage Product",
+        "product_kind": "fork",
+        "derived_from": "00000000-0000-0000-0000-000000000000",
+        "relationship": "fork",
+        "registered_at": "2026-01-24T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:product-registry", "recorded_at": "2026-01-24T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_product"
+      }
+    },
+    {
+      "case_id": "SP-016-DUPLICATE-PRODUCT-SCOPE-REFUSED",
+      "description": "Re-registering the same publisher, slug and kind is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-upstream",
+        "product_slug": "synth-editor",
+        "title": "Synth Editor Again",
+        "product_kind": "upstream_project",
+        "registered_at": "2026-01-25T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:product-registry", "recorded_at": "2026-01-25T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "duplicate_product"
+      }
+    },
+    {
+      "case_id": "SP-017-INVALID-PRODUCT-KIND-REFUSED",
+      "description": "A product kind outside the vocabulary is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_product",
+        "publisher_id": "pub-synth-upstream",
+        "product_slug": "bad-kind-product",
+        "title": "Bad Kind Product",
+        "product_kind": "installed_application",
+        "registered_at": "2026-01-26T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:product-registry", "recorded_at": "2026-01-26T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_product_kind"
+      }
+    }
+  ]
+}
