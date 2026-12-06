@@ -1,0 +1,142 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": ["UAD-E16-WP21-T01"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "no_adversarial_payloads": true,
+  "now": "2026-06-01T12:00:00Z",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "devices": {
+    "device_a": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    "device_b": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+  },
+  "subjects": {
+    "member_01": "synthetic-subject-member-01",
+    "admin_01": "synthetic-subject-admin-01",
+    "other_a_01": "synthetic-subject-other-a-01",
+    "collector_01": "synthetic-collector-boinc-01"
+  },
+  "object_ids": {
+    "device_a": "cafebabe-0000-4000-8000-00000000a001",
+    "device_b": "cafebabe-0000-4000-8000-00000000b002",
+    "obs_a_01": "cafebabe-0000-4000-8000-00000000a011",
+    "obs_a_02": "cafebabe-0000-4000-8000-00000000a012"
+  },
+  "object_records": [
+    {"object_id": "cafebabe-0000-4000-8000-00000000a001", "object_type": "device", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "owner_subject_id": "synthetic-subject-member-01", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"},
+    {"object_id": "cafebabe-0000-4000-8000-00000000b002", "object_type": "device", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "owner_subject_id": "synthetic-subject-other-a-01", "device_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"},
+    {"object_id": "cafebabe-0000-4000-8000-00000000a011", "object_type": "observation", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "owner_subject_id": "synthetic-subject-member-01", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"},
+    {"object_id": "cafebabe-0000-4000-8000-00000000a012", "object_type": "observation", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "owner_subject_id": "synthetic-subject-other-a-01", "device_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"}
+  ],
+  "memberships": [
+    {"subject_id": "synthetic-subject-member-01", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "member"},
+    {"subject_id": "synthetic-subject-admin-01", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "admin"},
+    {"subject_id": "synthetic-subject-other-a-01", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "member"}
+  ],
+  "enrollments": [
+    {"credential_id": "cred-synthetic-boinc-01", "collector_id": "synthetic-collector-boinc-01", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "enrolled": true}
+  ],
+  "controls": {
+    "authz_permissions": {
+      "control_refs": ["UAD-E16-WP01-T01-ST01", "UAD-E16-WP02-T01-ST02"],
+      "artifacts": [
+        "docs/architecture/contracts/e13-03-auth-policy.md",
+        "services/api/auth/policy/policy_engine.py"
+      ],
+      "cases": [
+        {"case_id": "authz_positive_member_reads_own_object", "kind": "positive", "role": "member", "action": "read", "object_id": "device_a", "expected": "allowed"},
+        {"case_id": "authz_positive_admin_deletes_tenant_object", "kind": "positive", "role": "admin", "action": "delete", "object_id": "obs_a_02", "expected": "allowed"},
+        {"case_id": "authz_positive_collector_writes_own_device", "kind": "positive", "role": "enrolled_collector", "action": "write", "object_id": "obs_a_01", "expected": "allowed"},
+        {"case_id": "authz_negative_member_cannot_delete", "kind": "negative", "role": "member", "action": "delete", "object_id": "device_a", "expected": "denied"},
+        {"case_id": "authz_negative_collector_cross_device", "kind": "negative", "role": "enrolled_collector", "action": "read", "object_id": "obs_a_02", "expected": "denied"},
+        {"case_id": "authz_negative_unknown_action", "kind": "negative", "role": "member", "action": "execute", "object_id": "device_a", "expected": "denied"},
+        {"case_id": "authz_uncertainty_store_failure_fails_closed", "kind": "uncertainty", "role": "member", "action": "read", "object_id": "device_a", "store_failure": "object_store", "expected": "UAD_DEPENDENCY_UNAVAILABLE"}
+      ]
+    },
+    "tenant_isolation": {
+      "control_refs": ["UAD-E16-WP01-T01-ST02"],
+      "artifacts": [
+        "docs/architecture/contracts/e13-03-auth-policy.md",
+        "services/api/auth/policy/policy_engine.py"
+      ],
+      "cases": [
+        {"case_id": "isolation_positive_own_tenant_object", "kind": "positive", "role": "member", "object_id": "device_a", "action": "read", "expected": "allowed"},
+        {"case_id": "isolation_negative_cross_tenant_object_404", "kind": "negative", "role": "member", "object_id": "device_b", "action": "read", "expected": "UAD_RESOURCE_NOT_FOUND"},
+        {"case_id": "isolation_negative_admin_cross_tenant_404", "kind": "negative", "role": "admin", "object_id": "device_b", "action": "delete", "expected": "UAD_RESOURCE_NOT_FOUND"},
+        {"case_id": "isolation_uncertainty_missing_and_foreign_indistinguishable", "kind": "uncertainty", "role": "member", "expected": "identical_404_envelopes"}
+      ]
+    },
+    "consent": {
+      "control_refs": ["UAD-E07-WP13-T01"],
+      "artifacts": [
+        "docs/planning/tenant-device/consent-management.md",
+        "services/api/user-data/consent-management/consent_management.py"
+      ],
+      "grants": [
+        {"grant_id": "g-inventory-a", "schema_version": "1.0.0", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "actor": "synthetic-actor-a", "purpose": "passive_discovery", "category": "hardware", "policy_version": "2026-05", "effective_at": "2026-05-01T00:00:00Z", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"},
+        {"grant_id": "g-compute-a", "schema_version": "1.0.0", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "actor": "synthetic-actor-a", "purpose": "compute_participation", "category": "compute", "policy_version": "2026-05", "effective_at": "2026-05-01T00:00:00Z", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "expires_at": "2026-06-01T10:00:00Z"},
+        {"grant_id": "g-inventory-b", "schema_version": "1.0.0", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "actor": "synthetic-actor-b", "purpose": "passive_discovery", "category": "hardware", "policy_version": "2026-05", "effective_at": "2026-05-01T00:00:00Z", "device_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", "expires_at": "2026-06-01T10:00:00Z"},
+        {"grant_id": "g-withdrawn-b", "schema_version": "1.0.0", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "actor": "synthetic-actor-b", "purpose": "passive_discovery", "category": "hardware", "policy_version": "2026-05", "effective_at": "2026-05-01T00:00:00Z", "withdrawn_at": "2026-06-01T11:00:00Z"},
+        {"grant_id": "g-old-notice-b", "schema_version": "1.0.0", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "actor": "synthetic-actor-b", "purpose": "passive_discovery", "category": "hardware", "policy_version": "2026-04", "effective_at": "2026-05-01T00:00:00Z", "device_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"}
+      ],
+      "cases": [
+        {"case_id": "consent_positive_active_inventory", "kind": "positive", "request": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "purpose": "passive_discovery", "category": "hardware", "policy_version": "2026-05", "at": "2026-06-01T11:00:00Z", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "allowed", "reason": "consent_active"}},
+        {"case_id": "consent_positive_explicit_compute_opt_in", "kind": "positive", "request": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "purpose": "compute_participation", "category": "compute", "policy_version": "2026-05", "at": "2026-06-01T09:00:00Z", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "allowed", "reason": "explicit_opt_in_active"}},
+        {"case_id": "consent_negative_inventory_never_authorizes_work", "kind": "negative", "request": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "purpose": "compute_participation", "category": "compute", "policy_version": "2026-05", "at": "2026-06-01T12:00:00Z", "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"}, "expected": {"decision": "denied", "reason": "no_inventory_grant_authorizes_work_execution"}},
+        {"case_id": "consent_negative_withdrawn_boundary_denies", "kind": "negative", "request": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "purpose": "passive_discovery", "category": "hardware", "policy_version": "2026-05", "at": "2026-06-01T11:00:00Z", "device_id": null}, "expected": {"decision": "denied", "reason": "withdrawn_consent"}},
+        {"case_id": "consent_negative_cross_tenant_grants_never_candidates", "kind": "negative", "request": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "purpose": "passive_discovery", "category": "hardware", "policy_version": "2026-05", "at": "2026-06-01T11:00:00Z", "device_id": null}, "expected": {"decision": "denied", "reason": "scope_mismatch"}, "evidence_constraint": {"forbidden_grant_ids": ["g-inventory-b", "g-withdrawn-b", "g-old-notice-b"]}},
+        {"case_id": "consent_uncertainty_revised_notice_requires_reconsent", "kind": "uncertainty", "request": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "purpose": "passive_discovery", "category": "hardware", "policy_version": "2026-05", "at": "2026-06-01T12:00:00Z", "device_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"}, "expected": {"decision": "denied", "reason": "revised_notice_requires_reconsent"}}
+      ]
+    },
+    "deletion_retention": {
+      "control_refs": ["UAD-E07-WP13-T01"],
+      "artifacts": [
+        "services/api/user-data/consent-management/consent_management.py"
+      ],
+      "cases": [
+        {"case_id": "deletion_positive_withdrawal_retains_history", "kind": "positive", "grant_id": "g-inventory-a", "withdraw_at": "2026-06-02T00:00:00Z", "expected": "retained_with_withdrawn_at"},
+        {"case_id": "deletion_negative_no_hard_delete_path", "kind": "negative", "expected": "no_delete_method"},
+        {"case_id": "deletion_uncertainty_tombstone_stays_visible", "kind": "uncertainty", "grant_id": "g-inventory-a", "expected": "history_retained_after_withdrawal"}
+      ]
+    },
+    "transport": {
+      "control_refs": ["UAD-E03-WP11-T01"],
+      "artifacts": [
+        "packages/uad_transport/transport.py",
+        "docs/planning/e03/transport.md"
+      ],
+      "cases": [
+        {"case_id": "transport_positive_tls13_pinned_profile", "kind": "positive", "profile": {"min_tls_version": "TLSv1.3", "verify_peer": true, "check_hostname": true, "scheme": "https", "trust_anchor_pem": "synthetic-anchor", "pinned_leaf_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "allowed_destinations": [["127.0.0.1", 7396]]}, "expected": "ok"},
+        {"case_id": "transport_negative_tls12_downgrade_rejected", "kind": "negative", "profile": {"min_tls_version": "TLSv1.2", "trust_anchor_pem": "synthetic-anchor", "allowed_destinations": [["127.0.0.1", 7396]]}, "expected": "insecure_configuration"},
+        {"case_id": "transport_negative_verify_override_rejected", "kind": "negative", "profile": {"verify_peer": false, "trust_anchor_pem": "synthetic-anchor", "allowed_destinations": [["127.0.0.1", 7396]]}, "expected": "insecure_configuration"},
+        {"case_id": "transport_negative_http_scheme_rejected", "kind": "negative", "profile": {"scheme": "http", "trust_anchor_pem": "synthetic-anchor", "allowed_destinations": [["127.0.0.1", 7396]]}, "expected": "insecure_configuration"},
+        {"case_id": "transport_negative_empty_allowlist_rejected", "kind": "negative", "profile": {"trust_anchor_pem": "synthetic-anchor", "allowed_destinations": []}, "expected": "insecure_configuration"},
+        {"case_id": "transport_uncertainty_missing_anchor_rejected", "kind": "uncertainty", "profile": {"trust_anchor_pem": "", "allowed_destinations": [["127.0.0.1", 7396]]}, "expected": "insecure_configuration"}
+      ]
+    },
+    "secret_redaction": {
+      "control_refs": ["UAD-E16-WP01-T01", "UAD-E16-WP02-T01-ST02"],
+      "artifacts": [
+        "tests/fixtures/security/",
+        "services/api/auth/identity/errors.py"
+      ],
+      "forbidden_key_names": [
+        "client_secret",
+        "api_key",
+        "password",
+        "serial_number",
+        "private_key",
+        "secret",
+        "token"
+      ],
+      "cases": [
+        {"case_id": "redaction_positive_fixtures_carry_no_secret_markers", "kind": "positive", "expected": "no_forbidden_key_names"},
+        {"case_id": "redaction_negative_error_details_never_leak", "kind": "negative", "expected": "details_empty"},
+        {"case_id": "redaction_uncertainty_no_key_material_in_tree", "kind": "uncertainty", "expected": "no_pem_no_gitleaksignore"}
+      ]
+    }
+  }
+}
