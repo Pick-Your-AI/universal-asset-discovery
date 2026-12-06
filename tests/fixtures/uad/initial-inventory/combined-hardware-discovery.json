@@ -1,0 +1,194 @@
+{
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "pinned_revisions": {
+    "boinc": "2feb97963f86a2e483d399adbf627696b8b05b82",
+    "foldingathome": "7c4363ae7981ece320047e26200fc244442a91bf"
+  },
+  "schema_version": "1.0.0",
+  "description": "Synthetic combined hardware discovery cases for UAD-E06-WP02-T01 (#441): BOINC+FAH union into one time-stamped device view, either source alone, same-device replay, field disagreement retention, distinct devices sharing a hostname, and identical hostnames in separate tenants. Passive Phase 1 only: no workload, no credentials, no live endpoints, no execution claim.",
+  "cases": [
+    {
+      "case_id": "chd-01-both-sources-union",
+      "tenant_id": "tenant-a",
+      "generated_at": "2026-02-10T10:00:00Z",
+      "scenarios": {
+        "boinc": {
+          "device_uuid": "11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "source_id": "boinc",
+          "source_record_id": "boinc-rec-1",
+          "observed_at": "2026-02-10T09:00:00Z",
+          "ingested_at": "2026-02-10T09:00:01Z",
+          "ops": ["get_host_info"],
+          "payload": {"cpu_model": "Synthetic CPU", "gpu_count": 1, "hostname": "synthetic-host"}
+        },
+        "foldingathome": {
+          "device_uuid": "11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "source_id": "foldingathome",
+          "source_record_id": "fah-rec-1",
+          "observed_at": "2026-02-10T09:00:02Z",
+          "ingested_at": "2026-02-10T09:00:03Z",
+          "ops": ["read_info"],
+          "payload": {"cpu_model": "Synthetic CPU", "gpu_count": 2, "hostname": "synthetic-host"}
+        }
+      },
+      "expected": {
+        "view_count": 1,
+        "source_links": ["boinc", "foldingathome"],
+        "cpu_model_entries": 2,
+        "cpu_model_distinct_values": 1,
+        "gpu_count_values": 2,
+        "disagreement_fields": ["gpu_count"]
+      }
+    },
+    {
+      "case_id": "chd-02-boinc-alone",
+      "tenant_id": "tenant-a",
+      "generated_at": "2026-02-10T10:00:00Z",
+      "scenarios": {
+        "boinc": {
+          "device_uuid": "22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          "source_id": "boinc",
+          "source_record_id": "boinc-rec-2",
+          "observed_at": "2026-02-10T09:10:00Z",
+          "ingested_at": "2026-02-10T09:10:01Z",
+          "ops": ["get_host_info"],
+          "payload": {"cpu_model": "Synthetic CPU", "gpu_count": 1}
+        },
+        "foldingathome": {"client_absent": true}
+      },
+      "expected": {
+        "view_count": 1,
+        "source_links": ["boinc"]
+      }
+    },
+    {
+      "case_id": "chd-03-fah-alone",
+      "tenant_id": "tenant-a",
+      "generated_at": "2026-02-10T10:00:00Z",
+      "scenarios": {
+        "boinc": {"client_absent": true},
+        "foldingathome": {
+          "device_uuid": "33333333-cccc-4ccc-8ccc-cccccccccccc",
+          "source_id": "foldingathome",
+          "source_record_id": "fah-rec-3",
+          "observed_at": "2026-02-10T09:20:00Z",
+          "ingested_at": "2026-02-10T09:20:01Z",
+          "ops": ["read_info"],
+          "payload": {"cpu_model": "Synthetic CPU", "gpu_count": 2}
+        }
+      },
+      "expected": {
+        "view_count": 1,
+        "source_links": ["foldingathome"]
+      }
+    },
+    {
+      "case_id": "chd-04-same-device-twice",
+      "tenant_id": "tenant-a",
+      "generated_at_first": "2026-02-10T10:00:00Z",
+      "generated_at_second": "2026-02-10T11:00:00Z",
+      "scenarios": {
+        "boinc": {
+          "device_uuid": "44444444-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "boinc",
+          "source_record_id": "boinc-rec-4",
+          "observed_at": "2026-02-10T09:30:00Z",
+          "ingested_at": "2026-02-10T09:30:01Z",
+          "ops": ["get_host_info"],
+          "payload": {"cpu_model": "Synthetic CPU", "gpu_count": 1}
+        },
+        "foldingathome": {
+          "device_uuid": "44444444-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "foldingathome",
+          "source_record_id": "fah-rec-4",
+          "observed_at": "2026-02-10T09:30:02Z",
+          "ingested_at": "2026-02-10T09:30:03Z",
+          "ops": ["read_info"],
+          "payload": {"cpu_model": "Synthetic CPU", "gpu_count": 2}
+        }
+      },
+      "expected": {
+        "view_count": 1,
+        "source_links": ["boinc", "foldingathome"],
+        "final_generated_at": "2026-02-10T11:00:00Z",
+        "gpu_count_values": 2
+      }
+    },
+    {
+      "case_id": "chd-05-distinct-devices-same-hostname",
+      "tenant_id": "tenant-a",
+      "generated_at": "2026-02-10T10:00:00Z",
+      "scenarios_first": {
+        "boinc": {
+          "device_uuid": "55555555-eeee-4eee-8eee-eeeeeeeeeee1",
+          "source_id": "boinc",
+          "source_record_id": "boinc-rec-5a",
+          "observed_at": "2026-02-10T09:40:00Z",
+          "ingested_at": "2026-02-10T09:40:01Z",
+          "ops": ["get_host_info"],
+          "payload": {"hostname": "shared-hostname"}
+        }
+      },
+      "scenarios_second": {
+        "boinc": {
+          "device_uuid": "55555555-eeee-4eee-8eee-eeeeeeeeeee2",
+          "source_id": "boinc",
+          "source_record_id": "boinc-rec-5b",
+          "observed_at": "2026-02-10T09:41:00Z",
+          "ingested_at": "2026-02-10T09:41:01Z",
+          "ops": ["get_host_info"],
+          "payload": {"hostname": "shared-hostname"}
+        }
+      },
+      "expected": {
+        "view_count": 2
+      }
+    },
+    {
+      "case_id": "chd-06-identical-hostnames-separate-tenants",
+      "tenant_id_first": "tenant-a",
+      "tenant_id_second": "tenant-b",
+      "generated_at": "2026-02-10T10:00:00Z",
+      "scenarios": {
+        "boinc": {
+          "device_uuid": "66666666-ffff-4fff-8fff-ffffffffffff",
+          "source_id": "boinc",
+          "source_record_id": "boinc-rec-6",
+          "observed_at": "2026-02-10T09:50:00Z",
+          "ingested_at": "2026-02-10T09:50:01Z",
+          "ops": ["get_host_info"],
+          "payload": {"hostname": "identical-hostname"}
+        }
+      },
+      "expected": {
+        "view_count": 2,
+        "tenant_a_view": true,
+        "tenant_b_view": true
+      }
+    },
+    {
+      "case_id": "chd-07-provenance-preserved",
+      "tenant_id": "tenant-a",
+      "generated_at": "2026-02-10T10:00:00Z",
+      "scenarios": {
+        "boinc": {
+          "device_uuid": "77777777-0000-4000-8000-000000000007",
+          "source_id": "boinc",
+          "source_record_id": "boinc-rec-7",
+          "observed_at": "2026-02-10T09:55:00Z",
+          "ingested_at": "2026-02-10T09:55:01Z",
+          "ops": ["get_host_info"],
+          "payload": {"cpu_model": "Synthetic CPU"}
+        }
+      },
+      "expected": {
+        "observed_at": "2026-02-10T09:55:00Z",
+        "ingested_at": "2026-02-10T09:55:01Z",
+        "adapter_version": "1.0.0",
+        "schema_version": "1.0.0",
+        "source_record_id": "boinc-rec-7"
+      }
+    }
+  ]
+}
