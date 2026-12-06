@@ -1,0 +1,737 @@
+{
+  "fixture_id": "uad.package-identifiers.v1",
+  "schema_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "pinned_purl_spec_commit": "18fd3e395dda53c00bc8b11fe481666dc7b3807a",
+  "cases": [
+    {
+      "case_id": "PKG-001-NPM-SCOPED-CANONICAL",
+      "description": "Scoped npm purl with percent-encoded namespace and prerelease/build version round-trips canonically.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:npm/%40synthscope/cool-lib@1.2.3-beta.1+build.5"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "purl_type": "npm",
+        "namespace": ["@synthscope"],
+        "name": "cool-lib",
+        "version": "1.2.3-beta.1+build.5",
+        "qualifiers": {},
+        "canonical_purl": "pkg:npm/%40synthscope/cool-lib@1.2.3-beta.1+build.5",
+        "round_trip": true
+      }
+    },
+    {
+      "case_id": "PKG-002-DEB-NAMESPACE-EPOCH",
+      "description": "Debian purl with distro namespace and percent-encoded epoch in the version.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:deb/debian/curl@2%3A1.2.3-1?arch=amd64"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "purl_type": "deb",
+        "namespace": ["debian"],
+        "name": "curl",
+        "version": "2:1.2.3-1",
+        "qualifiers": {"arch": "amd64"},
+        "canonical_purl": "pkg:deb/debian/curl@2%3A1.2.3-1?arch=amd64",
+        "round_trip": true
+      }
+    },
+    {
+      "case_id": "PKG-003-RPM-NAMESPACE",
+      "description": "RPM purl with distro namespace and arch/dist qualifiers.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:rpm/fedora/example-lib@1.2.3-4.fc38?arch=x86_64&dist=fc38"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "purl_type": "rpm",
+        "namespace": ["fedora"],
+        "name": "example-lib",
+        "version": "1.2.3-4.fc38",
+        "qualifiers": {"arch": "x86_64", "dist": "fc38"},
+        "canonical_purl": "pkg:rpm/fedora/example-lib@1.2.3-4.fc38?arch=x86_64&dist=fc38",
+        "round_trip": true
+      }
+    },
+    {
+      "case_id": "PKG-004-QUALIFIER-ORDER-CANONICALIZED",
+      "description": "Qualifiers are reordered by key in canonical form; components survive the round trip.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:pypi/example-lib@1.0?b=2&a=1"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "purl_type": "pypi",
+        "namespace": null,
+        "name": "example-lib",
+        "version": "1.0",
+        "qualifiers": {"a": "1", "b": "2"},
+        "canonical_purl": "pkg:pypi/example-lib@1.0?a=1&b=2",
+        "round_trip": true
+      }
+    },
+    {
+      "case_id": "PKG-005-CASE-PRESERVED",
+      "description": "Name case is significant and preserved verbatim.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:deb/debian/LibFoo@1.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "purl_type": "deb",
+        "namespace": ["debian"],
+        "name": "LibFoo",
+        "version": "1.0",
+        "qualifiers": {},
+        "canonical_purl": "pkg:deb/debian/LibFoo@1.0",
+        "round_trip": true
+      }
+    },
+    {
+      "case_id": "PKG-006-SUBPATH",
+      "description": "Golang purl with multi-segment namespace and subpath.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:golang/github.com/synth/xyz@v1.2.0#sub/pkg"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "purl_type": "golang",
+        "namespace": ["github.com", "synth"],
+        "name": "xyz",
+        "version": "v1.2.0",
+        "qualifiers": {},
+        "subpath": ["sub", "pkg"],
+        "canonical_purl": "pkg:golang/github.com/synth/xyz@v1.2.0#sub/pkg",
+        "round_trip": true
+      }
+    },
+    {
+      "case_id": "PKG-007-MISSING-QUALIFIERS-STAY-UNKNOWN",
+      "description": "Parsed after a package with qualifiers: absent qualifiers stay absent, never copied.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:pypi/plain-lib@2.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "purl_type": "pypi",
+        "name": "plain-lib",
+        "version": "2.0",
+        "qualifiers": {},
+        "canonical_purl": "pkg:pypi/plain-lib@2.0",
+        "round_trip": true
+      }
+    },
+    {
+      "case_id": "PKG-008-INVALID-ESCAPE-QUALIFIER-REFUSED",
+      "description": "Malformed percent escape in a qualifier value is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:pypi/name@1.0?key=%zz"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_purl_invalid_percent_escape_in_qualifier"
+      }
+    },
+    {
+      "case_id": "PKG-009-INVALID-ESCAPE-NAME-REFUSED",
+      "description": "Malformed percent escape in the name is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:pypi/na%2me"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_purl_invalid_percent_escape_in_name"
+      }
+    },
+    {
+      "case_id": "PKG-010-MISSING-NAME-REFUSED",
+      "description": "Purl without a name component is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:deb/"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_purl_missing_name"
+      }
+    },
+    {
+      "case_id": "PKG-011-EMPTY-TYPE-REFUSED",
+      "description": "Purl with an empty type is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:/name"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_purl_invalid_type"
+      }
+    },
+    {
+      "case_id": "PKG-012-MISSING-REQUIRED-VERSION-REFUSED",
+      "description": "Deb purl without the required version component is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "validate_purl",
+        "purl": "pkg:deb/debian/curl"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_purl_missing_required_version"
+      }
+    },
+    {
+      "case_id": "VER-001-DEB-TILDE",
+      "description": "dpkg: tilde sorts before everything, so a release candidate is older than the release.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "deb",
+        "version_a": "1.0~rc1",
+        "version_b": "1.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "VER-002-DEB-EPOCH",
+      "description": "dpkg: epoch dominates upstream and revision.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "deb",
+        "version_a": "2:1.0-1",
+        "version_b": "1:9.9-9"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": 1
+      }
+    },
+    {
+      "case_id": "VER-003-DEB-REVISION",
+      "description": "dpkg: revision runs compare numerically after upstream.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "deb",
+        "version_a": "1.0-0ubuntu1",
+        "version_b": "1.0-1"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "VER-004-DEB-LETTER-SUFFIX",
+      "description": "dpkg: a longer remainder sorts newer (1.0a is newer than 1.0).",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "deb",
+        "version_a": "1.0a",
+        "version_b": "1.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": 1
+      }
+    },
+    {
+      "case_id": "VER-005-RPM-TILDE",
+      "description": "rpmvercmp: tilde sorts before everything.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "rpm",
+        "version_a": "1.0~rc1",
+        "version_b": "1.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "VER-006-RPM-CARET",
+      "description": "rpmvercmp: caret marks a post-release snapshot, newer than the bare release.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "rpm",
+        "version_a": "1.0^git1",
+        "version_b": "1.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": 1
+      }
+    },
+    {
+      "case_id": "VER-007-RPM-NUMERIC-SEGMENTS",
+      "description": "rpmvercmp: numeric segments compare numerically, not lexically.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "rpm",
+        "version_a": "1.10",
+        "version_b": "1.9"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": 1
+      }
+    },
+    {
+      "case_id": "VER-008-PEP440-DEV-PRE",
+      "description": "PEP 440: dev releases sort before pre-releases of the same release.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "pep440",
+        "version_a": "1.0.dev1",
+        "version_b": "1.0a1"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "VER-009-PEP440-POST",
+      "description": "PEP 440: post releases sort after the base release.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "pep440",
+        "version_a": "1.0",
+        "version_b": "1.0.post1"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "VER-010-PEP440-LOCAL",
+      "description": "PEP 440: a local version sorts after its public version.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "pep440",
+        "version_a": "1.0",
+        "version_b": "1.0+local.1"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "VER-011-PEP440-EPOCH",
+      "description": "PEP 440: an explicit epoch dominates the release.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "pep440",
+        "version_a": "1!1.0",
+        "version_b": "2.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": 1
+      }
+    },
+    {
+      "case_id": "VER-012-SEMVER-PRERELEASE-CHAIN",
+      "description": "SemVer: numeric prerelease identifiers compare numerically (alpha.1 < alpha.11).",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "semver",
+        "version_a": "1.0.0-alpha.1",
+        "version_b": "1.0.0-alpha.11"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "VER-013-SEMVER-NUMERIC-VS-ALPHA",
+      "description": "SemVer: numeric prerelease identifiers sort below alphanumeric ones.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "semver",
+        "version_a": "1.0.0-1",
+        "version_b": "1.0.0-a"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "VER-014-SEMVER-BUILD-IGNORED",
+      "description": "SemVer: build metadata does not affect precedence.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "semver",
+        "version_a": "1.0.0+001",
+        "version_b": "1.0.0+002"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": 0
+      }
+    },
+    {
+      "case_id": "VER-015-SEMVER-RELEASE-GT-PRERELEASE",
+      "description": "SemVer: a release sorts after its prereleases.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "semver",
+        "version_a": "1.0.0-beta",
+        "version_b": "1.0.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "VER-016-MSI-NUMERIC",
+      "description": "MSI ProductVersion compares numerically within its field caps.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "msi",
+        "version_a": "1.2.3",
+        "version_b": "1.2.10"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "VER-017-MSI-CAP-UNPARSEABLE",
+      "description": "MSI ProductVersion exceeding the 255 field cap is unparseable, not coerced.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "msi",
+        "version_a": "300.0.0",
+        "version_b": "1.0.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "unparseable",
+        "result": null
+      }
+    },
+    {
+      "case_id": "VER-018-NO-SEMVER-COERCION",
+      "description": "A deb-style version is never coerced to SemVer for npm.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "semver",
+        "version_a": "1.0-1",
+        "version_b": "1.0.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "unparseable",
+        "result": null
+      }
+    },
+    {
+      "case_id": "VER-019-DEB-INVALID-REVISION",
+      "description": "dpkg versions with more than one revision dash are unparseable.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "deb",
+        "version_a": "1.0-1-2",
+        "version_b": "1.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "unparseable",
+        "result": null
+      }
+    },
+    {
+      "case_id": "VER-020-BREW-OPAQUE-EQUAL",
+      "description": "Homebrew versions are opaque; only equality is reported.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "brew",
+        "version_a": "1.2.3",
+        "version_b": "1.2.3"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "opaque",
+        "result": 0
+      }
+    },
+    {
+      "case_id": "VER-021-BREW-OPAQUE-UNORDERED",
+      "description": "Homebrew versions have no ordering rule; different strings yield no result.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "brew",
+        "version_a": "1.2.3",
+        "version_b": "1.3.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "opaque",
+        "result": null
+      }
+    },
+    {
+      "case_id": "VER-022-MACOS-BUNDLE-OPAQUE",
+      "description": "macOS CFBundleShortVersionString has no package-manager ordering rule.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "macos_bundle",
+        "version_a": "14.2.1",
+        "version_b": "14.2.1"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "opaque",
+        "result": 0
+      }
+    },
+    {
+      "case_id": "VER-023-UNKNOWN-ECOSYSTEM-REFUSED",
+      "description": "An ecosystem outside the pinned set is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "aur",
+        "version_a": "1.0",
+        "version_b": "1.1"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_ecosystem_qualifier"
+      }
+    },
+    {
+      "case_id": "PKG-013-STORE-DEB-COMPARABLE",
+      "description": "Store a deb package with explicit ecosystem and a comparable raw version.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "store_package",
+        "purl": "pkg:deb/debian/curl@2%3A1.2.3-1",
+        "ecosystem_qualifier": "deb",
+        "raw_version": "2:1.2.3-1",
+        "claims": [
+          {
+            "claim_id": "clm-lic-1",
+            "field": "license_expression",
+            "value": "curl",
+            "claim_origin": "submitted",
+            "source_id": "upstream-copyright-synth",
+            "recorded_at": "2026-02-10T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "canonical_purl": "pkg:deb/debian/curl@2%3A1.2.3-1",
+        "claim_origins": ["submitted"]
+      }
+    },
+    {
+      "case_id": "PKG-014-STORE-UNPARSEABLE-EXPLICIT",
+      "description": "An unparseable raw version is stored with explicit state, never refused or coerced.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "store_package",
+        "purl": "pkg:deb/debian/example@1.0",
+        "ecosystem_qualifier": "deb",
+        "raw_version": "1.0-1-2",
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "unparseable",
+        "canonical_purl": "pkg:deb/debian/example@1.0"
+      }
+    },
+    {
+      "case_id": "PKG-015-STORE-OPAQUE",
+      "description": "A Homebrew package stores an opaque version state.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "store_package",
+        "purl": "pkg:brew/example@1.2.3",
+        "ecosystem_qualifier": "brew",
+        "raw_version": "1.2.3",
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "opaque",
+        "canonical_purl": "pkg:brew/example@1.2.3"
+      }
+    },
+    {
+      "case_id": "PKG-016-STORE-DERIVED-ECOSYSTEM",
+      "description": "The ecosystem qualifier derives from the purl type when omitted.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "store_package",
+        "purl": "pkg:pypi/example-lib@1.0",
+        "raw_version": "1.0",
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "comparable",
+        "ecosystem_qualifier": "pep440",
+        "canonical_purl": "pkg:pypi/example-lib@1.0"
+      }
+    },
+    {
+      "case_id": "PKG-017-STORE-MISSING-ECOSYSTEM-REFUSED",
+      "description": "A purl type with no ecosystem mapping and no explicit qualifier is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "store_package",
+        "purl": "pkg:generic/thing@1.0",
+        "raw_version": "1.0",
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_ecosystem_qualifier"
+      }
+    },
+    {
+      "case_id": "PKG-018-STORE-SERIAL-TENANT-REFUSED",
+      "description": "Negative control: software_catalog rejects device_id, tenant_id, installed_at and serial_number.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "store_package",
+        "purl": "pkg:deb/debian/curl@2%3A1.2.3-1",
+        "ecosystem_qualifier": "deb",
+        "raw_version": "2:1.2.3-1",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "installed_at": "2026-02-01T12:00:00Z",
+        "serial_number": "SYNTH-SERIAL-NEGATIVE-TEST-004",
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["device_id", "installed_at", "serial_number", "tenant_id"]
+      }
+    },
+    {
+      "case_id": "PKG-019-STORE-INVALID-PURL-REFUSED",
+      "description": "Store refuses a purl with a malformed percent escape.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "store_package",
+        "purl": "pkg:pypi/bad%2qname@1.0",
+        "ecosystem_qualifier": "pep440",
+        "raw_version": "1.0",
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_purl_invalid_percent_escape_in_name"
+      }
+    }
+  ]
+}

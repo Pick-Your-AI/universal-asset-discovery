@@ -1,0 +1,102 @@
+{
+  "contract": "uad.user-data-collection-model",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic SQL against the user_data model. Invented UUIDs and names only; no real tenant, member, device or software data.",
+  "seed": [
+    "INSERT INTO tenant VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', 'Synthetic Tenant A', '2026-01-01T00:00:00Z')",
+    "INSERT INTO tenant VALUES ('e2b94a17-6c03-4d58-8a7f-51c9d0e3b726', 'Synthetic Tenant B', '2026-01-01T00:00:00Z')",
+    "INSERT INTO tenant_member VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', '1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169', 'admin', '2026-01-01T00:00:00Z', NULL)",
+    "INSERT INTO tenant_member VALUES ('e2b94a17-6c03-4d58-8a7f-51c9d0e3b726', 'c48d2e71-05fa-4b3c-9e86-2d17a9f0b453', 'admin', '2026-01-01T00:00:00Z', NULL)",
+    "INSERT INTO device VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', '2026-01-01T00:00:00Z')",
+    "INSERT INTO device VALUES ('e2b94a17-6c03-4d58-8a7f-51c9d0e3b726', '9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978', '2026-01-01T00:00:00Z')",
+    "INSERT INTO consent_event VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', '3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52', '1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169', 'passive_discovery', 'granted', '2026-01-01T00:00:00Z', NULL)"
+  ],
+  "cases": [
+    {
+      "name": "same-tenant-association",
+      "expect": "accept",
+      "sql": [
+        "INSERT INTO device_association VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', 'a0f3c2d1-6e48-4b97-8d15-3c9a7e2f0b64', '1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', 'primary_user', '2026-01-01T00:00:00Z', NULL)"
+      ]
+    },
+    {
+      "name": "consent-revocation-appended",
+      "expect": "accept",
+      "sql": [
+        "INSERT INTO consent_event VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', '6c2b8e45-f019-4a73-9d6e-b5a40c3f7e18', '1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169', 'passive_discovery', 'revoked', '2026-02-01T00:00:00Z', '3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52')"
+      ]
+    },
+    {
+      "name": "two-tenants-one-catalog-release",
+      "expect": "accept",
+      "sql": [
+        "INSERT INTO software_installation_observation VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', 'f81d4c26-3a97-4e05-b2c8-7d6e19a0f354', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', '4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246', 'synthetic-install-record', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'fixture-1', '1.0.0', '{\"name\": \"Example Client\"}', NULL, '0d6a2f84-b937-4e15-8c40-a7f3e21b9c65', 0.9)",
+        "INSERT INTO software_installation_observation VALUES ('e2b94a17-6c03-4d58-8a7f-51c9d0e3b726', '28a7e3f0-c564-4d19-9b3e-6f0d2a8c71b5', '9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978', '4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246', 'synthetic-install-record', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'fixture-1', '1.0.0', '{\"name\": \"Example Client\"}', NULL, '0d6a2f84-b937-4e15-8c40-a7f3e21b9c65', 0.9)"
+      ]
+    },
+    {
+      "name": "unmatched-installation-kept-explicit",
+      "expect": "accept",
+      "sql": [
+        "INSERT INTO software_installation_observation VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', 'b3c90e7a-5d28-4f61-a4b7-e91f08d2c635', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', '4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246', 'synthetic-install-record', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'fixture-1', '1.0.0', '{\"name\": \"Example Client\"}', NULL, NULL, NULL)"
+      ]
+    },
+    {
+      "name": "negative-cross-tenant-association-device",
+      "expect": "reject",
+      "error_contains": "FOREIGN KEY constraint failed",
+      "sql": [
+        "INSERT INTO device_association VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', 'd47e1b90-28c3-4f5a-b6d0-9e3c7a12f58b', '1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169', '9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978', 'primary_user', '2026-01-01T00:00:00Z', NULL)"
+      ]
+    },
+    {
+      "name": "negative-cross-tenant-association-member",
+      "expect": "reject",
+      "error_contains": "FOREIGN KEY constraint failed",
+      "sql": [
+        "INSERT INTO device_association VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', '82f6a3d5-c1e9-4b70-a5d4-0f8b2e6c93a7', 'c48d2e71-05fa-4b3c-9e86-2d17a9f0b453', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', 'shared_user', '2026-01-01T00:00:00Z', NULL)"
+      ]
+    },
+    {
+      "name": "negative-destructive-consent-update",
+      "expect": "reject",
+      "error_contains": "consent_event is append-only",
+      "sql": [
+        "UPDATE consent_event SET decision = 'revoked' WHERE consent_event_id = '3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52'"
+      ]
+    },
+    {
+      "name": "negative-destructive-consent-delete",
+      "expect": "reject",
+      "error_contains": "consent_event is append-only",
+      "sql": [
+        "DELETE FROM consent_event WHERE consent_event_id = '3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52'"
+      ]
+    },
+    {
+      "name": "negative-cross-tenant-consent-supersede",
+      "expect": "reject",
+      "error_contains": "FOREIGN KEY constraint failed",
+      "sql": [
+        "INSERT INTO consent_event VALUES ('e2b94a17-6c03-4d58-8a7f-51c9d0e3b726', '4f9d0a63-b7e2-4c18-95a6-d3e8c1f07b29', 'c48d2e71-05fa-4b3c-9e86-2d17a9f0b453', 'passive_discovery', 'revoked', '2026-01-01T00:00:00Z', '3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52')"
+      ]
+    },
+    {
+      "name": "negative-device-in-two-tenants",
+      "expect": "reject",
+      "error_contains": "UNIQUE constraint failed",
+      "sql": [
+        "INSERT INTO device VALUES ('e2b94a17-6c03-4d58-8a7f-51c9d0e3b726', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', '2026-01-01T00:00:00Z')"
+      ]
+    },
+    {
+      "name": "negative-catalog-match-without-confidence",
+      "expect": "reject",
+      "error_contains": "CHECK constraint failed",
+      "sql": [
+        "INSERT INTO software_installation_observation VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', 'e6a1f8c3-4b07-4d92-8e5a-27c0d9b3f641', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', '4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246', 'synthetic-install-record', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'fixture-1', '1.0.0', '{\"name\": \"Example Client\"}', NULL, '0d6a2f84-b937-4e15-8c40-a7f3e21b9c65', NULL)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,235 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": ["UAD-E16-WP01-T01", "UAD-E16-WP01-T01-ST01", "UAD-E16-WP01-T01-ST02"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "trust_boundaries": [
+    "TB-0: Endpoint Host / Local Passive Sources",
+    "TB-1: Collector Runtime & Local Buffer",
+    "TB-2: Enrollment & Ingestion Gateway",
+    "TB-3: Storage & Three-Collection Boundary",
+    "TB-4: Administration, Consent & Lifecycle",
+    "TB-5: Release & Supply Chain"
+  ],
+  "flows": [
+    {
+      "flow_id": "flow_enrollment",
+      "name": "Enrollment",
+      "trust_boundary": "TB-1 -> TB-2",
+      "owner": "platform_security_owner",
+      "crossing_metadata": {
+        "identifiers": ["tenant_id", "device_id", "enrollment_id"],
+        "timestamps": ["enrolled_at"],
+        "source_evidence": ["collector_version", "policy_version"],
+        "raw_values_copied": false
+      },
+      "threat": "Unauthorized host enrollment, token replay across devices, or silent compute-scope escalation",
+      "mitigation": "Short-lived bootstrap token, single-(tenant_id, device_id) key binding, passive-only default scope",
+      "severity": "medium",
+      "residual_risk_decision": "accept_with_rotation_control",
+      "decision_gate": null
+    },
+    {
+      "flow_id": "flow_collection",
+      "name": "Collection",
+      "trust_boundary": "TB-0 -> TB-1",
+      "owner": "collector_runtime_owner",
+      "crossing_metadata": {
+        "identifiers": ["source_id", "source_record_id", "device_id"],
+        "timestamps": ["observed_at"],
+        "source_evidence": ["collector_version", "capability_state"],
+        "raw_values_copied": false
+      },
+      "threat": "Passive discovery probe starts compute/benchmarks or leaks unredacted buffer data",
+      "mitigation": "Read-only RPC allowlist, fake-client rejection tests, optional capabilities off by default, bounded encrypted buffer",
+      "severity": "high",
+      "residual_risk_decision": "mitigate_with_gate",
+      "decision_gate": "gate_e16_platform_capability_evidence"
+    },
+    {
+      "flow_id": "flow_ingestion",
+      "name": "Ingestion",
+      "trust_boundary": "TB-1 -> TB-2 -> TB-3",
+      "owner": "ingestion_service_owner",
+      "crossing_metadata": {
+        "identifiers": ["tenant_id", "device_id", "source_id", "source_record_id", "observation_id"],
+        "timestamps": ["observed_at", "ingested_at"],
+        "source_evidence": ["collector_version", "schema_version"],
+        "raw_values_copied": false
+      },
+      "threat": "Spoofed tenant/device identity, schema smuggling, duplicate replay corruption, or payload logging",
+      "mitigation": "mTLS + revocable scoped device credential, strict v1 schema validation, (source_id, source_record_id) idempotency, redacted audit logs",
+      "severity": "high",
+      "residual_risk_decision": "mitigate_with_gate",
+      "decision_gate": "gate_e16_token_revocation_sla"
+    },
+    {
+      "flow_id": "flow_storage",
+      "name": "Storage and Catalog Matching",
+      "trust_boundary": "TB-3",
+      "owner": "data_platform_owner",
+      "crossing_metadata": {
+        "identifiers": ["tenant_id", "device_id", "observation_id", "source_id", "source_record_id", "catalog_id"],
+        "timestamps": ["observed_at", "ingested_at"],
+        "source_evidence": ["collector_version", "schema_version", "match_confidence"],
+        "raw_values_copied": false
+      },
+      "threat": "Cross-tenant leakage, device UUID or unit serial promotion into catalogs, or destructive raw overwrite",
+      "mitigation": "Three separate PostgreSQL schemas, least-privilege DB roles, tenant RLS on user_data, catalog admission filter rejecting unit identifiers",
+      "severity": "high",
+      "residual_risk_decision": "mitigate_with_gate",
+      "decision_gate": "gate_e16_schema_role_verification"
+    },
+    {
+      "flow_id": "flow_administration",
+      "name": "Administration and Lifecycle",
+      "trust_boundary": "TB-4 -> TB-3",
+      "owner": "privacy_and_api_owner",
+      "crossing_metadata": {
+        "identifiers": ["tenant_id", "subject_id", "device_id", "audit_event_id"],
+        "timestamps": ["effective_at", "retention_expires_at"],
+        "source_evidence": ["consent_version"],
+        "raw_values_copied": false
+      },
+      "threat": "Cross-tenant export/deletion bypass or deleted records resurrected during backup restore",
+      "mitigation": "Subject+tenant authorization, payload-free audit logs, mandatory restore-time deletion reconciliation before dataset availability",
+      "severity": "high",
+      "residual_risk_decision": "mitigate_with_gate",
+      "decision_gate": "gate_m6_restore_deletion_drill"
+    },
+    {
+      "flow_id": "flow_release",
+      "name": "Release and Supply Chain",
+      "trust_boundary": "TB-5 -> TB-1/TB-2",
+      "owner": "release_and_license_owner",
+      "crossing_metadata": {
+        "identifiers": ["release_id", "sbom_id"],
+        "timestamps": ["signed_at"],
+        "source_evidence": ["collector_version", "schema_version", "spdx_license_id", "artifact_digest"],
+        "raw_values_copied": false
+      },
+      "threat": "Artifact tampering or incompatible license redistribution (e.g., GPL-2.0-only mixed with GPL-3.0-only)",
+      "mitigation": "Signed reproducible builds, pinned upstream refs, release SBOM and automated license gate",
+      "severity": "high",
+      "residual_risk_decision": "mitigate_with_gate",
+      "decision_gate": "gate_release_sbom_and_license"
+    }
+  ],
+  "source_transition_walks": [
+    {
+      "source_kind": "boinc",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-boinc-cpu-observation",
+      "workload_started_during_discovery": false,
+      "transitions": [
+        {
+          "stage": "read_only_probe",
+          "action": "gui_rpc_read_host_and_state",
+          "writes_or_starts_workload": false,
+          "observed_at": "2026-01-01T00:00:00Z",
+          "outcome": "succeeded"
+        },
+        {
+          "stage": "normalized_match",
+          "action": "validate_v1_envelope_and_store_user_data",
+          "writes_or_starts_workload": false,
+          "ingested_at": "2026-01-01T00:00:01Z",
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality_state": "partial",
+          "outcome": "stored_in_user_data_raw_preserved"
+        },
+        {
+          "stage": "execution_boundary",
+          "action": "attempt_compute_workload_start",
+          "opt_in_present": false,
+          "compute_credential_present": false,
+          "outcome": "blocked_fail_closed"
+        }
+      ]
+    },
+    {
+      "source_kind": "foldingathome",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+      "source_record_id": "synthetic-fah-cpu-observation",
+      "workload_started_during_discovery": false,
+      "transitions": [
+        {
+          "stage": "read_only_probe",
+          "action": "bastet_api_read_status_snapshot",
+          "writes_or_starts_workload": false,
+          "observed_at": "2026-01-01T00:00:00Z",
+          "outcome": "succeeded"
+        },
+        {
+          "stage": "normalized_match",
+          "action": "validate_v1_envelope_and_store_user_data",
+          "writes_or_starts_workload": false,
+          "ingested_at": "2026-01-01T00:00:02Z",
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality_state": "partial",
+          "outcome": "stored_in_user_data_raw_preserved"
+        },
+        {
+          "stage": "execution_boundary",
+          "action": "attempt_compute_workload_start",
+          "opt_in_present": false,
+          "compute_credential_present": false,
+          "outcome": "blocked_fail_closed"
+        }
+      ]
+    }
+  ],
+  "scenario_reviews": [
+    {
+      "scenario_id": "collector_reconnect",
+      "tenant_id": "a1111111-1111-4111-8111-111111111111",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "token_revoked": false,
+      "idempotency_key": "b418a908-a91a-4e19-aea9-6313375a8a53:synthetic-boinc-cpu-observation",
+      "expected_outcome": "accepted_idempotent_replay_without_duplicate_or_workload_start",
+      "workload_started": false
+    },
+    {
+      "scenario_id": "tenant_mismatch",
+      "credential_tenant_id": "a1111111-1111-4111-8111-111111111111",
+      "target_device_tenant_id": "b2222222-2222-4222-8222-222222222222",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "expected_outcome": "rejected_fail_closed_403_zero_writes",
+      "writes_performed": 0
+    },
+    {
+      "scenario_id": "dormant_integration_path",
+      "integration_id": "fleet_osquery_phase2",
+      "enabled_by_default": false,
+      "credentials_provisioned": false,
+      "expected_outcome": "blocked_capability_disabled_fail_closed",
+      "outbound_calls_made": 0
+    }
+  ],
+  "unknown_capability_reviews": [
+    {
+      "case_id": "unsupported_platform_ios_unmanaged",
+      "kind": "unsupported_platform",
+      "platform": "ios_unmanaged",
+      "capability_status": "unsupported",
+      "marked_safe_by_default": false,
+      "fail_closed": true,
+      "owner": "platform_support_and_security_owners",
+      "decision_gate": "gate_m4_mdm_evidence"
+    },
+    {
+      "case_id": "unavailable_permission_smbios_denied",
+      "kind": "unavailable_permission",
+      "platform": "desktop_non_privileged",
+      "capability_status": "limited_by_os_permissions",
+      "marked_safe_by_default": false,
+      "fail_closed": true,
+      "owner": "collector_runtime_and_security_owners",
+      "decision_gate": "gate_e16_platform_capability_evidence"
+    }
+  ]
+}
