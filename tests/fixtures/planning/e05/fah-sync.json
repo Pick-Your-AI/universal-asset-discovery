@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Synthetic Folding@home synchronization cases for UAD-E05-WP16-T01 (#436): happy path, dropped-ACK retry, revoked consent, out-of-order envelopes, reconnect checkpoint, transient backoff and max-attempts quarantine. All data is synthetic; the engine talks only to the injected mock server, never to Folding@home work servers.",
+  "cases": [
+    {
+      "case_id": "sync-01-happy-path",
+      "consent": {"consent-1": "active"},
+      "envelopes": [
+        {"sequence": 1, "envelope_id": "env-1", "consent_event_id": "consent-1"},
+        {"sequence": 2, "envelope_id": "env-2", "consent_event_id": "consent-1"},
+        {"sequence": 3, "envelope_id": "env-3", "consent_event_id": "consent-1"}
+      ],
+      "expected_outcomes": ["acked", "acked", "acked"],
+      "expected_checkpoint": {"last_acked_sequence": 3}
+    },
+    {
+      "case_id": "sync-02-dropped-ack-retry",
+      "consent": {"consent-1": "active"},
+      "server": {"drop_ack_on": ["env-1"]},
+      "envelopes": [
+        {"sequence": 1, "envelope_id": "env-1", "consent_event_id": "consent-1"}
+      ],
+      "expected_first_outcome": "retry_wait",
+      "expected_retry_outcome": "duplicate_ack",
+      "expected_checkpoint": {"last_acked_sequence": 1},
+      "expected_server_records": 1
+    },
+    {
+      "case_id": "sync-03-revoked-consent",
+      "consent": {"consent-1": "active", "consent-2": "revoked"},
+      "envelopes": [
+        {"sequence": 1, "envelope_id": "env-1", "consent_event_id": "consent-1"},
+        {"sequence": 2, "envelope_id": "env-2", "consent_event_id": "consent-2"}
+      ],
+      "expected_outcomes": ["acked", "quarantined"],
+      "expected_quarantine_reason": "consent_revoked",
+      "expected_checkpoint": {"last_acked_sequence": 1},
+      "expected_server_records": 1
+    },
+    {
+      "case_id": "sync-04-out-of-order",
+      "consent": {"consent-1": "active"},
+      "envelopes": [
+        {"sequence": 3, "envelope_id": "env-3", "consent_event_id": "consent-1"},
+        {"sequence": 1, "envelope_id": "env-1", "consent_event_id": "consent-1"},
+        {"sequence": 2, "envelope_id": "env-2", "consent_event_id": "consent-1"}
+      ],
+      "expected_outcomes": ["buffered", "acked", "acked"],
+      "expected_flush_outcome": "acked",
+      "expected_checkpoint": {"last_acked_sequence": 3}
+    },
+    {
+      "case_id": "sync-05-reconnect-checkpoint",
+      "consent": {"consent-1": "active"},
+      "envelopes": [
+        {"sequence": 1, "envelope_id": "env-1", "consent_event_id": "consent-1"},
+        {"sequence": 2, "envelope_id": "env-2", "consent_event_id": "consent-1"}
+      ],
+      "expected_checkpoint_after_two": {"last_acked_sequence": 2},
+      "resume_envelope": {"sequence": 3, "envelope_id": "env-3", "consent_event_id": "consent-1"},
+      "expected_resume_outcome": "acked",
+      "expected_final_checkpoint": {"last_acked_sequence": 3}
+    },
+    {
+      "case_id": "sync-06-transient-backoff",
+      "consent": {"consent-1": "active"},
+      "server": {"transient_failures": 2},
+      "envelopes": [
+        {"sequence": 1, "envelope_id": "env-1", "consent_event_id": "consent-1"}
+      ],
+      "expected_first_outcome": "retry_wait",
+      "expected_first_delay": 2.0,
+      "expected_retry_outcome": "retry_wait",
+      "expected_second_delay": 4.0,
+      "expected_final_outcome": "acked"
+    },
+    {
+      "case_id": "sync-07-max-attempts-quarantine",
+      "consent": {"consent-1": "active"},
+      "server": {"transient_failures": 100},
+      "envelopes": [
+        {"sequence": 1, "envelope_id": "env-1", "consent_event_id": "consent-1"}
+      ],
+      "expected_final_outcome": "quarantined",
+      "expected_quarantine_reason": "max_attempts_exceeded",
+      "expected_server_records": 0
+    }
+  ]
+}
