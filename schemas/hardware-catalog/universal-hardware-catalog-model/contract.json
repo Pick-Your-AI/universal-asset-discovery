@@ -1,0 +1,40 @@
+{
+  "contract": "uad.hardware-catalog-model",
+  "version": "1.0.0",
+  "status": "proposed",
+  "schema": "hardware_catalog",
+  "sources": ["docs/architecture/three-collections.md", "docs/data-model/hardware-catalog.md", "docs/adrs/0001-separate-collections.md"],
+  "entities": {
+    "vendors": {"id_prefix": "uad-hw-ven:", "required": ["id", "name", "evidence"]},
+    "products": {"id_prefix": "uad-hw-prod:", "required": ["id", "vendor_id", "category", "title", "evidence"],
+                 "refs": {"vendor_id": "vendors"}, "unique_together": ["vendor_id", "title"]},
+    "revisions": {"id_prefix": "uad-hw-rev:", "required": ["id", "product_id", "revision_label", "revision_status", "evidence"],
+                  "refs": {"product_id": "products"}},
+    "identifiers": {"id_prefix": "uad-hw-idf:", "required": ["id", "subject_id", "namespace", "value", "evidence"],
+                    "refs": {"subject_id": ["products", "revisions"]}, "unique_together": ["namespace", "value"]},
+    "aliases": {"id_prefix": "uad-hw-als:", "required": ["id", "product_id", "alias", "evidence"],
+                "refs": {"product_id": "products"}},
+    "specifications": {"id_prefix": "uad-hw-spec:", "required": ["id", "subject_id", "name", "value", "unit", "value_status", "evidence"],
+                       "refs": {"subject_id": ["products", "revisions"]}, "unique_together": ["subject_id", "name"]}
+  },
+  "categories": ["cpu", "gpu", "memory", "storage", "motherboard", "network", "other"],
+  "identifier_patterns": {
+    "pci": "^[0-9a-f]{4}:[0-9a-f]{4}(:[0-9a-f]{4}:[0-9a-f]{4})?$",
+    "usb": "^[0-9a-f]{4}:[0-9a-f]{4}$",
+    "smbios_product": "^type[124]:[^|]+\\|[^|]+$"
+  },
+  "spec_units": {
+    "cores": "count", "threads": "count", "base_frequency": "Hz", "max_frequency": "Hz",
+    "cache_l2": "byte", "cache_l3": "byte", "memory_size": "byte", "tdp": "W", "compute_units": "count"
+  },
+  "required_specs": {
+    "cpu": ["cores", "threads", "base_frequency"],
+    "gpu": ["memory_size", "compute_units"]
+  },
+  "value_statuses": {"published": "publisher_document", "measured": "measurement", "unknown": null},
+  "evidence_rights": {"publishable": ["cleared", "synthetic"], "all": ["cleared", "synthetic", "not_cleared", "unknown"]},
+  "forbidden_fields": ["tenant_id", "user_id", "device_id", "device_uuid", "enrollment_id", "observation_id",
+                       "installation_id", "hostname", "mac_address", "asset_tag", "system_uuid", "smbios_uuid",
+                       "raw_value", "raw_payload"],
+  "forbidden_substrings": ["serial"]
+}
