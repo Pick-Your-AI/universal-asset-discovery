@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue_refs": ["UAD-E04-WP16-T01"],
+  "source": "boinc",
+  "repository": "https://github.com/BOINC/boinc",
+  "pinned_revision": "2feb97963f86a2e483d399adbf627696b8b05b82",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "platforms": ["linux", "macos"],
+  "allowed_ops": ["auth1", "auth2", "get_state", "get_host_info", "get_cc_status", "get_disk_usage"],
+  "no_work_assertion": {
+    "exactly_logged": true,
+    "forbidden_anywhere": ["install", "benchmark", "run_benchmarks", "project_attach", "set_run_mode", "set_gpu_mode", "quit", "workload"]
+  },
+  "consent": {
+    "obs-001": true,
+    "obs-002": false
+  },
+  "fake_replies": {
+    "host_info_partial": "<boinc_gui_rpc_reply><host_info><p_vendor>GenuineIntel</p_vendor><p_ncpus>8</p_ncpus></host_info></boinc_gui_rpc_reply>"
+  },
+  "scenarios": [
+    {
+      "case_id": "integration_happy_inventory_partial_host",
+      "kind": "positive",
+      "script": ["get_host_info"],
+      "expected": {
+        "state": "running",
+        "partial_field_os_version_unknown": true,
+        "digests_present": true
+      }
+    },
+    {
+      "case_id": "integration_auth_denial_permanent",
+      "kind": "negative",
+      "script": ["unauthorized_reply"],
+      "expected": {
+        "disposition": "permission_denied",
+        "retryable": false
+      }
+    },
+    {
+      "case_id": "integration_transient_timeout_bounded_retry",
+      "kind": "transient",
+      "script": ["read_timeout", "read_timeout", "get_host_info"],
+      "expected": {
+        "retries_used": 2,
+        "final_disposition": "ok"
+      }
+    },
+    {
+      "case_id": "integration_isolated_queue_replay_idempotent",
+      "kind": "positive",
+      "script": ["get_host_info"],
+      "expected": {
+        "replay_duplicate_detected": true,
+        "opt_out_skipped": true
+      }
+    },
+    {
+      "case_id": "integration_stable_replay_deterministic",
+      "kind": "positive",
+      "script": ["get_host_info"],
+      "expected": {
+        "digests_equal_across_runs": true
+      }
+    }
+  ]
+}
