@@ -1,0 +1,241 @@
+{
+  "fixture_id": "uad.shared-device-support.v1",
+  "contract_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "accounts": [
+    {"tenant_id": "tenant-syn-a", "account_id": "acct-admin", "state": "active"},
+    {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1", "state": "active"},
+    {"tenant_id": "tenant-syn-a", "account_id": "acct-user-2", "state": "active"},
+    {"tenant_id": "tenant-syn-a", "account_id": "acct-user-3", "state": "active"},
+    {"tenant_id": "tenant-syn-a", "account_id": "acct-guest", "state": "active"},
+    {"tenant_id": "tenant-syn-b", "account_id": "acct-b-admin", "state": "active"},
+    {"tenant_id": "tenant-syn-b", "account_id": "acct-b-user", "state": "active"}
+  ],
+  "devices": [
+    {"device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "status": "registered", "history": []},
+    {"device_uuid": "dev-lab-syn-2", "tenant_id": "tenant-syn-b", "status": "registered", "history": []}
+  ],
+  "tenant_roles": [
+    {"tenant_id": "tenant-syn-a", "account_id": "acct-admin", "role": "admin"},
+    {"tenant_id": "tenant-syn-b", "account_id": "acct-b-admin", "role": "admin"}
+  ],
+  "cases": [
+    {
+      "name": "SD-001-TWO-USERS-SHARE-INVENTORY",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS", "cpu_model": "SynthCPU"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-2", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-2"}, "device_uuid": "dev-lab-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "same_asset_facts_as": 3},
+        {"disposition": "accepted", "same_asset_facts_as": 3}
+      ]
+    },
+    {
+      "name": "SD-002-PER-USER-SIGHTING-ISOLATION",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-2", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "record_sighting", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1", "sighting_id": "sg-u1-1", "data": {"app": "user1-private-app"}, "recorded_at": "2026-06-02T00:00:00Z"},
+        {"operation": "record_sighting", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-2"}, "device_uuid": "dev-lab-syn-1", "sighting_id": "sg-u2-1", "data": {"app": "user2-private-app"}, "recorded_at": "2026-06-02T00:00:00Z"},
+        {"operation": "view_sightings", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1"},
+        {"operation": "view_sightings", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-2"}, "device_uuid": "dev-lab-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "sighting_accounts": ["acct-user-1"], "sighting_apps": ["user1-private-app"]},
+        {"disposition": "accepted", "sighting_accounts": ["acct-user-2"], "sighting_apps": ["user2-private-app"]}
+      ]
+    },
+    {
+      "name": "SD-003-INVENTORY-NEVER-CONTAINS-SIGHTINGS",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "record_sighting", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1", "sighting_id": "sg-u1-private", "data": {"app": "private-app"}, "recorded_at": "2026-06-02T00:00:00Z"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "no_sighting_keys": true}
+      ]
+    },
+    {
+      "name": "SD-004-GUEST-ENTRY-REFUSED",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "record_sighting", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-guest"}, "device_uuid": "dev-lab-syn-1", "sighting_id": "sg-guest-1", "data": {"app": "guest-app"}, "recorded_at": "2026-06-02T00:00:00Z"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-guest"}, "device_uuid": "dev-lab-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "unauthorized_actor"},
+        {"disposition": "refused", "reason": "cross_user_or_unknown"}
+      ]
+    },
+    {
+      "name": "SD-005-REASSIGNMENT-SCOPES-HISTORY",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "record_sighting", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1", "sighting_id": "sg-old-owner-1", "data": {"app": "old-owner-private"}, "recorded_at": "2026-06-02T00:00:00Z"},
+        {"operation": "revoke", "tenant_id": "tenant-syn-a", "association_id": "assoc-1", "actor": "acct-admin", "reason": "reassignment", "at": "2026-06-03T00:00:00Z"},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-3", "role": "primary_user", "actor": "acct-admin", "reason": "reassignment", "at": "2026-06-03T00:00:00Z"},
+        {"operation": "view_sightings", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-3"}, "device_uuid": "dev-lab-syn-1"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "sighting_accounts": []},
+        {"disposition": "refused", "reason": "cross_user_or_unknown"}
+      ]
+    },
+    {
+      "name": "SD-006-REMOVAL-FAIL-CLOSED",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-2", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "record_sighting", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1", "sighting_id": "sg-rm-1", "data": {"app": "removed-user-app"}, "recorded_at": "2026-06-02T00:00:00Z"},
+        {"operation": "revoke", "tenant_id": "tenant-syn-a", "association_id": "assoc-1", "actor": "acct-admin", "reason": "removal", "at": "2026-06-03T00:00:00Z"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1"},
+        {"operation": "view_sightings", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-2"}, "device_uuid": "dev-lab-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "cross_user_or_unknown"},
+        {"disposition": "refused", "reason": "cross_user_or_unknown"},
+        {"disposition": "accepted"}
+      ]
+    },
+    {
+      "name": "SD-007-CATALOG-REF-IMMUTABLE",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "link_catalog_ref", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-admin"}, "device_uuid": "dev-lab-syn-1", "ref_kind": "hardware_catalog_id", "ref_value": "hw-catalog-syn-1"},
+        {"operation": "link_catalog_ref", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-admin"}, "device_uuid": "dev-lab-syn-1", "ref_kind": "hardware_catalog_id", "ref_value": "hw-catalog-syn-2"},
+        {"operation": "link_catalog_ref", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-admin"}, "device_uuid": "dev-lab-syn-1", "ref_kind": "hardware_catalog_id", "ref_value": "hw-catalog-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "catalog_ref_immutable"},
+        {"disposition": "accepted"}
+      ]
+    },
+    {
+      "name": "SD-008-CATALOG-REF-SHARED-VISIBLE",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-2", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "link_catalog_ref", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-admin"}, "device_uuid": "dev-lab-syn-1", "ref_kind": "software_catalog_id", "ref_value": "sw-catalog-syn-1"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-2"}, "device_uuid": "dev-lab-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "catalog_refs": {"software_catalog_id": "sw-catalog-syn-1"}},
+        {"disposition": "accepted", "catalog_refs": {"software_catalog_id": "sw-catalog-syn-1"}}
+      ]
+    },
+    {
+      "name": "SD-009-CROSS-TENANT-REFUSED",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-b", "device_uuid": "dev-lab-syn-2", "account_id": "acct-b-user", "role": "primary_user", "actor": "acct-b-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-b", "account_id": "acct-b-user"}, "device_uuid": "dev-lab-syn-1"},
+        {"operation": "record_sighting", "claim": {"tenant_id": "tenant-syn-b", "account_id": "acct-b-user"}, "device_uuid": "dev-lab-syn-1", "data": {"app": "x"}, "recorded_at": "2026-06-02T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "cross_user_or_unknown"},
+        {"disposition": "refused", "reason": "cross_user_or_unknown"}
+      ]
+    },
+    {
+      "name": "SD-010-UNKNOWN-DEVICE-REFUSED",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "view_inventory", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-ghost"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "cross_user_or_unknown"}
+      ]
+    },
+    {
+      "name": "SD-011-REVOKE-UNAUTHORIZED",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-2", "role": "shared_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "revoke", "tenant_id": "tenant-syn-a", "association_id": "assoc-1", "actor": "acct-user-2", "reason": "sneaky", "at": "2026-06-02T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "unauthorized_role"}
+      ]
+    },
+    {
+      "name": "SD-012-RECORD-SIGHTING-UNKNOWN-DEVICE",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "record_sighting", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-ghost", "data": {"app": "x"}, "recorded_at": "2026-06-02T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "cross_user_or_unknown"}
+      ]
+    },
+    {
+      "name": "SD-013-SIGHTING-WITHOUT-DATA-REFUSED",
+      "ops": [
+        {"operation": "seed_device", "device_uuid": "dev-lab-syn-1", "tenant_id": "tenant-syn-a", "inventory": {"os_name": "SynthOS"}},
+        {"operation": "grant", "tenant_id": "tenant-syn-a", "device_uuid": "dev-lab-syn-1", "account_id": "acct-user-1", "role": "primary_user", "actor": "acct-admin", "reason": "synthetic assignment", "at": "2026-06-01T00:00:00Z"},
+        {"operation": "record_sighting", "claim": {"tenant_id": "tenant-syn-a", "account_id": "acct-user-1"}, "device_uuid": "dev-lab-syn-1", "sighting_id": "sg-empty", "data": {}, "recorded_at": "2026-06-02T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "invalid_shape"}
+      ]
+    }
+  ]
+}
