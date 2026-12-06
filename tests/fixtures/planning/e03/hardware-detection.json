@@ -1,0 +1,73 @@
+{
+  "fixture_id": "hardware-detection.v1",
+  "schema_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "baseline_device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    "cpu": {"cpu.logical_processors": 8, "cpu.vendor": "GenuineSynthetic", "cpu.model": "Synthetic 8600X"},
+    "gpu": {"gpu.model": "Synthetic RX 7800", "gpu.vram_bytes": null, "gpu.driver_version": null},
+    "memory": {"memory.total_bytes": 34359738368}
+  },
+  "cases": [
+    {
+      "case_id": "HCD-001-BASELINE-MOCK-DEVICE-TYPED-OUTPUT",
+      "kind": "positive",
+      "adapters": ["mock-cpu", "mock-gpu", "mock-memory"],
+      "permissions": ["cpu.read", "gpu.read", "memory.read"],
+      "expected": {
+        "cpu.logical_processors": {"support": "supported", "value": 8, "verification_state": "verified"},
+        "gpu.model": {"support": "supported", "value": "Synthetic RX 7800"},
+        "memory.total_bytes": {"support": "supported", "value": 34359738368}
+      }
+    },
+    {
+      "case_id": "HCD-002-UNKNOWN-DRIVER-FIELDS-EXPLICIT",
+      "kind": "positive",
+      "adapters": ["mock-gpu"],
+      "permissions": ["gpu.read"],
+      "expected": {
+        "gpu.driver_version": {"support": "unknown", "value": null, "verification_state": "unknown"}
+      }
+    },
+    {
+      "case_id": "HCD-003-UNKNOWN-VRAM-NEVER-ZERO",
+      "kind": "positive",
+      "adapters": ["mock-gpu"],
+      "permissions": ["gpu.read"],
+      "expected": {
+        "gpu.vram_bytes": {"support": "unknown", "value": null, "never_zero": true}
+      }
+    },
+    {
+      "case_id": "HCD-004-MULTI-ADAPTER-MERGE",
+      "kind": "positive",
+      "adapters": ["mock-cpu", "mock-gpu"],
+      "permissions": ["cpu.read", "gpu.read"],
+      "expected": {
+        "claim_count": 6,
+        "adapters_seen": ["mock-cpu", "mock-gpu"],
+        "every_claim_has_evidence": true
+      }
+    },
+    {
+      "case_id": "HCD-005-RESTRICTED-PERMISSION-FAILS-SOFT",
+      "kind": "negative",
+      "adapters": ["mock-cpu", "mock-gpu", "mock-memory"],
+      "permissions": ["cpu.read"],
+      "expected": {
+        "gpu.model": {"support": "unknown", "value": null},
+        "gpu.vram_bytes": {"support": "unknown", "value": null, "never_zero": true},
+        "memory.total_bytes": {"support": "unknown", "value": null}
+      }
+    },
+    {
+      "case_id": "HCD-006-NO-ACTIVE-BENCHMARKS",
+      "kind": "positive",
+      "adapters": ["mock-cpu", "mock-gpu", "mock-memory"],
+      "permissions": ["cpu.read", "gpu.read", "memory.read"],
+      "expected": {"probe_modules_absent": true}
+    }
+  ]
+}
