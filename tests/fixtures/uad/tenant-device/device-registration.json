@@ -1,0 +1,147 @@
+{
+  "contract": "uad.device-registration",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only. Enrollments mirror the #498 record shape; device UUIDs come from the #500 issuer with injected random bytes; an 'issue' step stands for the enrollment step obtaining the UUID (injected_random_uuid_bytes, hex), so they are known in advance. Host names and ids are invented.",
+  "input_contract": {"register": "redeemed enrollment {enrollment_id, tenant_id, device_id, actor, collector, collection_categories, status}, collector claims {collector_type, collector_version, collector_instance_id, other claims ignored}, time, optional replaces_registration", "decide": "tenant, registration, decision (same_device_reinstall | new_device), actor, evidence, time", "status": "tenant, registration, new status, actor, time, reason", "authenticate": "tenant, device UUID, collector instance id"},
+  "output_shape": {"register/decide": "registration {registration_id, tenant_id, enrollment_id, device_uuid, collector, ignored_claims, collection_categories, approved_by, status, created_at, replaces_registration, re_registration_of, history} or registration_denied (reason internal)", "authenticate": "true or false"},
+  "enrollments": {
+    "enr-1": {"enrollment_id": "enr-1", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "enrolled_at": "2026-06-01T12:00:00+00:00", "collector": {"type": "boinc", "version": "fixture-1.0"}, "collection_categories": ["hardware_inventory", "software_inventory"], "status": "enrolled"},
+    "enr-forged": {"enrollment_id": "enr-forged", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "enrolled_at": "2026-06-01T12:00:00+00:00", "collector": {"type": "boinc", "version": "fixture-1.0"}, "collection_categories": ["hardware_inventory", "software_inventory"], "status": "enrolled"},
+    "enr-revoked": {"enrollment_id": "enr-revoked", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "enrolled_at": "2026-06-01T12:00:00+00:00", "collector": {"type": "boinc", "version": "fixture-1.0"}, "collection_categories": ["hardware_inventory", "software_inventory"], "status": "revoked"},
+    "enr-2": {"enrollment_id": "enr-2", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": null, "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "enrolled_at": "2026-06-01T12:00:00+00:00", "collector": {"type": "boinc", "version": "fixture-1.0"}, "collection_categories": ["hardware_inventory", "software_inventory"], "status": "enrolled"},
+    "enr-b": {"enrollment_id": "enr-b", "tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device_id": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "enrolled_at": "2026-06-01T12:00:00+00:00", "collector": {"type": "boinc", "version": "fixture-1.0"}, "collection_categories": ["hardware_inventory", "software_inventory"], "status": "enrolled"}
+  },
+  "cases": [
+    {
+      "name": "replay-same-enrollment-keeps-original-uuid",
+      "input": "The same redeemed enrollment is registered twice.",
+      "expected_output": "One registration; the replay returns it with the original device UUID; the host name is dropped (only its name is recorded).",
+      "disposition": "idempotent",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"],
+      "steps": [
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "enr-1", "at": "2026-06-01T12:00:00+00:00", "as": "uuid-enr-1"},
+        {"op": "register", "enrollment": "enr-1", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1", "hostname": "synthetic-host-a"}, "at": "2026-06-01T12:01:00+00:00", "as": "r1", "expect": {"device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "status": "registered", "ignored_claims": ["hostname"]}},
+        {"op": "register", "enrollment": "enr-1", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1", "hostname": "synthetic-host-a"}, "at": "2026-06-01T12:01:00+00:00", "as": "r1-replay", "expect": {"device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1"}},
+        {"op": "same", "refs": ["r1", "r1-replay"], "expect": true},
+        {"op": "count", "expect": 1},
+        {"op": "authenticate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "collector_instance_id": "collector-install-1", "expect": true}
+      ]
+    },
+    {
+      "name": "forged-uuid-rejected",
+      "input": "An enrollment carries a device UUID the issuer never issued for it; a collector presents an unregistered UUID.",
+      "expected_output": "Registration denied (device_uuid_not_issued_for_enrollment); authentication with the forged UUID fails.",
+      "disposition": "rejected",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"],
+      "steps": [
+        {"op": "register", "enrollment": "enr-forged", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1"}, "at": "2026-06-01T12:01:00+00:00", "as": "x", "expect_error": "RegistrationDenied", "expect_reason": "device_uuid_not_issued_for_enrollment"},
+        {"op": "count", "expect": 0},
+        {"op": "authenticate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978", "collector_instance_id": "collector-install-1", "expect": false}
+      ]
+    },
+    {
+      "name": "revoked-registration-and-enrollment-fail",
+      "input": "A registration is revoked; a revoked enrollment tries to register.",
+      "expected_output": "The revoked registration no longer authenticates and cannot come back; the revoked enrollment is denied.",
+      "disposition": "revoked fails closed",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"],
+      "steps": [
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "enr-1", "at": "2026-06-01T12:00:00+00:00", "as": "uuid-enr-1"},
+        {"op": "register", "enrollment": "enr-1", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1", "hostname": "synthetic-host-a"}, "at": "2026-06-01T12:01:00+00:00", "as": "r1"},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "registration": "r1", "status": "revoked", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "at": "2026-06-01T12:05:00+00:00", "reason": "credential compromised"},
+        {"op": "authenticate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "collector_instance_id": "collector-install-1", "expect": false},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "registration": "r1", "status": "registered", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "at": "2026-06-01T12:06:00+00:00", "reason": "x", "expect_error": "RegistrationError"},
+        {"op": "register", "enrollment": "enr-revoked", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1"}, "at": "2026-06-01T12:07:00+00:00", "as": "y", "expect_error": "RegistrationDenied", "expect_reason": "enrollment_not_active"}
+      ]
+    },
+    {
+      "name": "reinstall-with-same-hostname-cannot-claim-device",
+      "input": "A reinstalled collector with the same host name and a new install id presents the existing device UUID.",
+      "expected_output": "Authentication fails: the host name is never used, and the install id does not match.",
+      "disposition": "rejected",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"],
+      "steps": [
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "enr-1", "at": "2026-06-01T12:00:00+00:00", "as": "uuid-enr-1"},
+        {"op": "register", "enrollment": "enr-1", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1", "hostname": "synthetic-host-a"}, "at": "2026-06-01T12:01:00+00:00", "as": "r1"},
+        {"op": "authenticate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "collector_instance_id": "collector-install-2", "expect": false},
+        {"op": "authenticate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "collector_instance_id": "collector-install-1", "expect": true}
+      ]
+    },
+    {
+      "name": "replacement-enrollment-needs-explicit-decision-same-device",
+      "input": "A new enrollment says it replaces registration r1; an admin later decides it is the same device reinstalled.",
+      "expected_output": "Pending (no UUID, no authentication) until the decision; then a new UUID that replaces the old one, the old registration retired, lineage kept.",
+      "disposition": "pending, then re-registered",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"],
+      "steps": [
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "enr-1", "at": "2026-06-01T12:00:00+00:00", "as": "uuid-enr-1"},
+        {"op": "register", "enrollment": "enr-1", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1", "hostname": "synthetic-host-a"}, "at": "2026-06-01T12:01:00+00:00", "as": "r1"},
+        {"op": "register", "enrollment": "enr-2", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-2", "hostname": "synthetic-host-a"}, "at": "2026-06-01T12:01:00+00:00", "as": "r2", "replaces": "r1", "expect": {"status": "pending_decision", "device_uuid": null}},
+        {"op": "authenticate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "b2b2b2b2-b2b2-42b2-b2b2-b2b2b2b2b2b2", "collector_instance_id": "collector-install-2", "expect": false},
+        {"op": "decide", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "registration": "r2", "decision": "same_device_reinstall", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "evidence": [{"source": "synthetic-ticket-7"}], "at": "2026-06-01T12:09:00+00:00", "expect": {"status": "registered", "device_uuid": "b2b2b2b2-b2b2-42b2-b2b2-b2b2b2b2b2b2", "re_registration_of": "r1"}},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "registration": "r1", "expect": {"status": "retired", "device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1"}},
+        {"op": "lineage", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "registration": "r2", "expect": ["r2", "r1"]},
+        {"op": "authenticate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "collector_instance_id": "collector-install-1", "expect": false},
+        {"op": "authenticate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "b2b2b2b2-b2b2-42b2-b2b2-b2b2b2b2b2b2", "collector_instance_id": "collector-install-2", "expect": true}
+      ]
+    },
+    {
+      "name": "replacement-enrollment-decided-as-new-device",
+      "input": "A new enrollment claims to replace r1; the admin decides it is a different physical device.",
+      "expected_output": "New registration and UUID with no lineage; r1 stays registered.",
+      "disposition": "new device",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"],
+      "steps": [
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "enr-1", "at": "2026-06-01T12:00:00+00:00", "as": "uuid-enr-1"},
+        {"op": "register", "enrollment": "enr-1", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1", "hostname": "synthetic-host-a"}, "at": "2026-06-01T12:01:00+00:00", "as": "r1"},
+        {"op": "register", "enrollment": "enr-2", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-2", "hostname": "synthetic-host-a"}, "at": "2026-06-01T12:01:00+00:00", "as": "r2", "replaces": "r1"},
+        {"op": "decide", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "registration": "r2", "decision": "new_device", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "evidence": [{"source": "synthetic-ticket-8"}], "at": "2026-06-01T12:09:00+00:00", "expect": {"device_uuid": "b2b2b2b2-b2b2-42b2-b2b2-b2b2b2b2b2b2", "re_registration_of": null}},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "registration": "r1", "expect": {"status": "registered"}},
+        {"op": "decide", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "registration": "r2", "decision": "new_device", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "evidence": ["x"], "at": "2026-06-01T12:10:00+00:00", "expect_error": "RegistrationError"}
+      ]
+    },
+    {
+      "name": "cross-tenant-fails-closed",
+      "input": "Tenant B tries to authenticate, suspend and use tenant A's registration and device UUID.",
+      "expected_output": "Every attempt fails the same way.",
+      "disposition": "fail closed",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"],
+      "steps": [
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "enr-1", "at": "2026-06-01T12:00:00+00:00", "as": "uuid-enr-1"},
+        {"op": "register", "enrollment": "enr-1", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1", "hostname": "synthetic-host-a"}, "at": "2026-06-01T12:01:00+00:00", "as": "r1"},
+        {"op": "authenticate", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "collector_instance_id": "collector-install-1", "expect": false},
+        {"op": "status", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "registration": "r1", "status": "suspended", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "at": "2026-06-01T12:03:00+00:00", "reason": "x", "expect_error": "RegistrationError"},
+        {"op": "register", "enrollment": "enr-b", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1"}, "at": "2026-06-01T12:04:00+00:00", "as": "z", "expect_error": "RegistrationDenied", "expect_reason": "device_uuid_not_issued_for_enrollment"}
+      ]
+    },
+    {
+      "name": "suspend-and-resume",
+      "input": "A registration is suspended, then resumed.",
+      "expected_output": "No authentication while suspended; normal afterwards; both changes in history.",
+      "disposition": "lifecycle",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"],
+      "steps": [
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "enr-1", "at": "2026-06-01T12:00:00+00:00", "as": "uuid-enr-1"},
+        {"op": "register", "enrollment": "enr-1", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0", "collector_instance_id": "collector-install-1", "hostname": "synthetic-host-a"}, "at": "2026-06-01T12:01:00+00:00", "as": "r1"},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "registration": "r1", "status": "suspended", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "at": "2026-06-01T12:03:00+00:00", "reason": "maintenance"},
+        {"op": "authenticate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "collector_instance_id": "collector-install-1", "expect": false},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "registration": "r1", "status": "registered", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "at": "2026-06-01T12:04:00+00:00", "reason": "done"},
+        {"op": "authenticate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "collector_instance_id": "collector-install-1", "expect": true}
+      ]
+    },
+    {
+      "name": "collector-claims-must-match-enrollment",
+      "input": "Registration with a collector type that was not enrolled, and with a missing install id.",
+      "expected_output": "Both denied; nothing registered.",
+      "disposition": "rejected",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"],
+      "steps": [
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "enr-1", "at": "2026-06-01T12:00:00+00:00", "as": "uuid-enr-1"},
+        {"op": "register", "enrollment": "enr-1", "claims": {"collector_type": "fah", "collector_version": "fixture-1.0", "collector_instance_id": "i"}, "at": "2026-06-01T12:01:00+00:00", "as": "x", "expect_error": "RegistrationDenied", "expect_reason": "collector_not_enrolled"},
+        {"op": "register", "enrollment": "enr-1", "claims": {"collector_type": "boinc", "collector_version": "fixture-1.0"}, "at": "2026-06-01T12:01:00+00:00", "as": "x", "expect_error": "RegistrationDenied", "expect_reason": "collector_claims_missing"},
+        {"op": "count", "expect": 0}
+      ]
+    }
+  ]
+}
