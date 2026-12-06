@@ -1,0 +1,268 @@
+{
+  "contract_version": "1.0.0",
+  "source": "foldingathome",
+  "client_family": "bastet-v8.5",
+  "endpoint": "ws://127.0.0.1:7396/api/websocket",
+  "privacy_gated_fields": ["user", "username", "donor", "account", "team", "cpid", "host_cpid", "passkey", "token", "api_key", "project", "core", "workunit", "wu", "unit", "assignment", "email", "ip_addr", "domain_name", "hostname", "mac_address"],
+  "forbidden_commands": ["state", "config", "link", "dump", "reset", "viz", "log", "fold", "pause", "finish"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "case_id": "TEL-001-HEALTHY-RUNNING",
+      "description": "Connected client with one running unit maps to minimal safe status fields.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T12:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true, "paused": false, "cpus": 8},
+          "units": [{"state": "running"}]
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "record_status": "healthy",
+        "units_running": 1,
+        "units_total": 1,
+        "connected": true,
+        "lineage_present": true,
+        "redacted_keys": []
+      }
+    },
+    {
+      "case_id": "TEL-002-OFFLINE-EXPLICIT",
+      "description": "A disconnected client gets an explicit offline disposition with the timestamp kept.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T13:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": false, "paused": false},
+          "units": [{"state": "running"}]
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "record_status": "offline",
+        "connected": false,
+        "observed_at": "2026-02-01T13:00:00Z",
+        "redacted_keys": []
+      }
+    },
+    {
+      "case_id": "TEL-003-ERROR-EXPLICIT",
+      "description": "A unit in the error state yields an explicit error disposition and a count, never the error text.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T14:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true, "paused": false},
+          "units": [{"state": "running"}, {"state": "error", "description": "synthetic error detail"}]
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "record_status": "error",
+        "units_error": 1,
+        "units_running": 1,
+        "units_total": 2,
+        "redacted_keys": []
+      }
+    },
+    {
+      "case_id": "TEL-004-PAUSED-EXPLICIT",
+      "description": "A paused client gets an explicit paused disposition.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T15:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true, "paused": true},
+          "units": [{"state": "paused"}]
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "record_status": "paused",
+        "units_paused": 1,
+        "redacted_keys": []
+      }
+    },
+    {
+      "case_id": "TEL-005-UNKNOWN-WHEN-CONNECTION-UNREPORTED",
+      "description": "A snapshot without a connected flag stays unknown instead of guessing.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T16:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7"},
+          "units": []
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "record_status": "unknown",
+        "units_total": 0,
+        "redacted_keys": []
+      }
+    },
+    {
+      "case_id": "TEL-006-PERMISSION-DENIED-EXPLICIT",
+      "description": "A permission-denied client state maps to an explicit disposition with no unit data.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T17:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "state": "permission_denied"},
+          "units": []
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "record_status": "permission_denied",
+        "units_total": 0,
+        "redacted_keys": []
+      }
+    },
+    {
+      "case_id": "TEL-007-MALFORMED-SNAPSHOT-FAIL-CLOSED",
+      "description": "A snapshot without info.version fails closed.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T18:00:00Z",
+        "snapshot": {"units": []}
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "malformed_snapshot"
+      }
+    },
+    {
+      "case_id": "TEL-008-COMMAND-FRAME-REFUSED",
+      "description": "A command frame never parses as telemetry.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T19:00:00Z",
+        "snapshot": {"cmd": "state", "action": "fold"}
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "control_plane_frame"
+      }
+    },
+    {
+      "case_id": "TEL-009-MISSING-TIMESTAMP-REFUSED",
+      "description": "Telemetry without an ISO-8601 UTC observed_at is refused.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true},
+          "units": []
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_timestamp"
+      }
+    },
+    {
+      "case_id": "TEL-010-REDACTION-BLOCKS-DONOR-IDS",
+      "description": "Accidental donor identity fields are redacted and never emitted.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T20:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true, "user": "synthetic-donor", "team": "999999", "cpid": "SYNTH-CPID-VALUE"},
+          "units": [{"state": "running"}]
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "record_status": "healthy",
+        "redacted_keys": ["cpid", "team", "user"]
+      }
+    },
+    {
+      "case_id": "TEL-011-REDACTION-BLOCKS-PROJECT-NAMES",
+      "description": "Raw work unit and project data is redacted while safe counts still aggregate.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T21:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true},
+          "units": [
+            {"state": "running", "unit": "synthetic-unit-id", "project": "synthetic-project-name", "core": "0x24"}
+          ]
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "record_status": "healthy",
+        "units_running": 1,
+        "redacted_keys": ["core", "project", "unit"]
+      }
+    },
+    {
+      "case_id": "TEL-012-REDACTION-BLOCKS-TOKENS-NESTED",
+      "description": "Credentials nested under config are redacted at any depth.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T22:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true},
+          "config": {"auth": {"passkey": "synthetic-passkey-value", "access_token": "synthetic-token-value"}},
+          "units": [{"state": "ready"}]
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "record_status": "healthy",
+        "units_ready": 1,
+        "redacted_keys": ["access_token", "passkey"]
+      }
+    },
+    {
+      "case_id": "TEL-013-REDACT-OP-REPORTS-WITHOUT-EMITTING",
+      "description": "The redaction entry point reports every forbidden key on a valid snapshot.",
+      "input": {
+        "operation": "redact_telemetry",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true, "hostname": "synthetic-host", "ip_addr": "203.0.113.9"},
+          "units": []
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "redacted_keys": ["hostname", "ip_addr"]
+      }
+    },
+    {
+      "case_id": "TEL-014-LINEAGE-VERIFIES",
+      "description": "The minimized lineage digest recomputes over the emitted record.",
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T23:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true},
+          "units": [{"state": "finished"}]
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "record_status": "healthy",
+        "units_finished": 1,
+        "lineage_present": true
+      }
+    },
+    {
+      "case_id": "TEL-015-UNKNOWN-OPERATION-REFUSED",
+      "description": "Unknown operations fail closed.",
+      "input": {
+        "operation": "start_compute"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_operation"
+      }
+    }
+  ]
+}
