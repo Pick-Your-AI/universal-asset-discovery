@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue_refs": ["UAD-E05-WP17-T01"],
+  "source": "foldingathome",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "platforms": ["linux", "macos", "windows"],
+  "pinned_upstreams": {
+    "bastet": {
+      "repository": "https://github.com/FoldingAtHome/fah-client-bastet",
+      "pinned_revision": "7c4363ae7981ece320047e26200fc244442a91bf",
+      "license_spdx": "GPL-3.0-only"
+    },
+    "cbang": {
+      "repository": "https://github.com/CauldronDevelopmentLLC/cbang",
+      "pinned_revision": "8c9468c1ed451bfc6d55499879646ac34090a711",
+      "license_spdx": "LGPL-2.1-only"
+    }
+  },
+  "allowed_ops": [
+    "receive_initial_snapshot",
+    "read_info",
+    "read_gpus",
+    "read_groups",
+    "read_config_non_secret",
+    "read_units_consented"
+  ],
+  "no_work_assertion": {
+    "exactly_logged": true,
+    "zero_cmd_frames": true,
+    "forbidden_anywhere": [
+      "launch",
+      "register",
+      "start",
+      "resume",
+      "pause",
+      "fold",
+      "finish",
+      "config",
+      "slot",
+      "set_slot",
+      "network_fallback",
+      "run_benchmarks",
+      "workload",
+      "install",
+      "startup"
+    ]
+  },
+  "mock_snapshot": {
+    "info": {"version": "8.5.7", "cpus": 8, "cpu_brand": "synthetic-cpu", "os": "", "captured_at": "2026-06-01T12:00:00Z"},
+    "gpus": [],
+    "groups": [{"id": "g1", "slots": 2}]
+  },
+  "consent_events": {
+    "ce-active": "active",
+    "ce-revoked": "revoked"
+  },
+  "scenarios": [
+    {
+      "case_id": "fah_integration_happy_snapshot_with_lineage",
+      "kind": "positive",
+      "expected": {
+        "claims_extracted": true,
+        "partial_field_os_explicit_unknown": true,
+        "digests_present": true,
+        "audit_clean": true
+      }
+    },
+    {
+      "case_id": "fah_integration_absent_client",
+      "kind": "negative",
+      "evidence": {"installed": false, "running": false, "version": null, "reachable": false, "origin_rejected": false},
+      "expected": {"state": "missing"}
+    },
+    {
+      "case_id": "fah_integration_unsupported_state",
+      "kind": "negative",
+      "evidence": {"installed": true, "running": true, "version": "7.6.21", "reachable": true, "origin_rejected": false},
+      "expected": {"state": "unsupported"}
+    },
+    {
+      "case_id": "fah_integration_origin_rejected",
+      "kind": "negative",
+      "evidence": {"installed": true, "running": true, "version": "8.5.7", "reachable": true, "origin_rejected": true},
+      "expected": {"state": "permission_denied"}
+    },
+    {
+      "case_id": "fah_integration_budget_over_ceiling",
+      "kind": "negative",
+      "expected": {"decision": "deny", "command_accepted": false}
+    },
+    {
+      "case_id": "fah_integration_workload_command_refused",
+      "kind": "negative",
+      "expected": {"decision": "refuse_command", "command_accepted": false}
+    },
+    {
+      "case_id": "fah_integration_opt_in_lifecycle_default_off",
+      "kind": "positive",
+      "expected": {"initial_state": "off", "final_state": "revoked"}
+    },
+    {
+      "case_id": "fah_integration_sync_checkpoint_replay",
+      "kind": "positive",
+      "expected": {"first_acked": true, "duplicate_quarantined": true, "reconnect_continues": true}
+    }
+  ]
+}
