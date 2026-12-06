@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/hardware-catalog/cpu-catalog/cpu-catalog.schema.json",
+  "title": "UAD CPU Catalog Contract v1",
+  "description": "Product and revision-scoped CPU catalog contract capturing architecture, verified topology with P/E core distinction, feature claims with explicit conditions, power definitions with SI units, optional stepping (including preproduction), licensing state, and provenance. Never stores individual unit serials, user/device observations, or unapproved source bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "collection", "canonical_class_id", "cpu"],
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "collection": {"const": "hardware_catalog"},
+    "canonical_class_id": {"const": "hw.class.compute.cpu"},
+    "cpu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu_id",
+        "manufacturer_id",
+        "family_id",
+        "model_slug",
+        "effective_name",
+        "model_id",
+        "registered_at",
+        "architecture",
+        "stepping",
+        "topology",
+        "feature_claims",
+        "power_definitions",
+        "cache_specs",
+        "evidence",
+        "licensing",
+        "published",
+        "published_as_production",
+        "curation"
+      ],
+      "properties": {
+        "cpu_id": {"type": "string", "format": "uuid"},
+        "manufacturer_id": {"type": "string", "minLength": 1},
+        "family_id": {"type": "string", "minLength": 1},
+        "model_slug": {"type": "string", "minLength": 1},
+        "effective_name": {"type": "string", "minLength": 1},
+        "model_id": {"type": ["string", "null"], "minLength": 1},
+        "registered_at": {"type": "string", "format": "date-time"},
+        "architecture": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["isa", "microarchitecture", "bit_width", "endianness", "verification_state"],
+          "properties": {
+            "isa": {"enum": ["x86_64", "x86", "aarch64", "armv7", "riscv64", "ppc64le", "s390x", "other"]},
+            "microarchitecture": {"type": ["string", "null"], "minLength": 1},
+            "bit_width": {"enum": [32, 64]},
+            "endianness": {"enum": ["little", "big", "bi"]},
+            "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+          }
+        },
+        "stepping": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "stepping_status",
+            "label",
+            "stage",
+            "cpuid_signature",
+            "conditions",
+            "verification_state"
+          ],
+          "properties": {
+            "stepping_status": {"enum": ["evidenced", "unresolved"]},
+            "label": {"type": ["string", "null"], "minLength": 1},
+            "stage": {"enum": ["production", "preproduction", "unresolved", "unknown"]},
+            "cpuid_signature": {"type": ["string", "null"], "minLength": 1},
+            "conditions": {
+              "type": "array",
+              "items": {"type": "string", "minLength": 1}
+            },
+            "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+          }
+        },
+        "topology": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "topology_type",
+            "is_hybrid",
+            "total_cores",
+            "total_threads",
+            "smt_supported",
+            "core_clusters",
+            "cache_l3"
+          ],
+          "properties": {
+            "topology_type": {"enum": ["homogeneous", "hybrid"]},
+            "is_hybrid": {"type": "boolean"},
+            "total_cores": {"$ref": "#/$defs/count_spec"},
+            "total_threads": {"$ref": "#/$defs/count_spec"},
+            "smt_supported": {"type": ["boolean", "null"]},
+            "core_clusters": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "cluster_id",
+                  "core_type",
+                  "core_count",
+                  "threads_per_core",
+                  "smt_capable",
+                  "base_frequency",
+                  "max_frequency",
+                  "cache_l2",
+                  "supported_features",
+                  "unsupported_features",
+                  "conditions"
+                ],
+                "properties": {
+                  "cluster_id": {"type": "string", "minLength": 1},
+                  "core_type": {
+                    "enum": ["performance", "efficiency", "low_power_efficiency", "homogeneous", "unknown"]
+                  },
+                  "core_count": {"type": "integer", "minimum": 1},
+                  "threads_per_core": {"type": "integer", "minimum": 1},
+                  "smt_capable": {"type": ["boolean", "null"]},
+                  "base_frequency": {"$ref": "#/$defs/frequency_spec"},
+                  "max_frequency": {"$ref": "#/$defs/frequency_spec"},
+                  "cache_l2": {"$ref": "#/$defs/cache_spec"},
+                  "supported_features": {
+                    "type": "array",
+                    "items": {"type": "string", "minLength": 1}
+                  },
+                  "unsupported_features": {
+                    "type": "array",
+                    "items": {"type": "string", "minLength": 1}
+                  },
+                  "conditions": {
+                    "type": "array",
+                    "items": {"type": "string", "minLength": 1}
+                  }
+                }
+              }
+            },
+            "cache_l3": {"$ref": "#/$defs/cache_spec"}
+          }
+        },
+        "feature_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "feature_id",
+              "supported",
+              "scope",
+              "target_core_types",
+              "target_cluster_ids",
+              "conditions",
+              "verification_state",
+              "source_id"
+            ],
+            "properties": {
+              "feature_id": {"type": "string", "minLength": 1},
+              "supported": {"type": ["boolean", "null"]},
+              "scope": {"enum": ["package", "core_type", "cluster"]},
+              "target_core_types": {
+                "type": "array",
+                "items": {"enum": ["performance", "efficiency", "low_power_efficiency", "homogeneous", "unknown"]}
+              },
+              "target_cluster_ids": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 1}
+              },
+              "conditions": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 1}
+              },
+              "verification_state": {"enum": ["verified", "unverified", "unknown"]},
+              "source_id": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "power_definitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "definition_type",
+              "value",
+              "unit",
+              "conditions",
+              "verification_state",
+              "source_id"
+            ],
+            "properties": {
+              "definition_type": {
+                "enum": [
+                  "base_tdp",
+                  "max_turbo_power",
+                  "configurable_tdp_up",
+                  "configurable_tdp_down",
+                  "sustained_power_limit",
+                  "package_power",
+                  "unknown"
+                ]
+              },
+              "value": {"type": ["number", "null"], "exclusiveMinimum": 0},
+              "unit": {"const": "W"},
+              "conditions": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 1}
+              },
+              "verification_state": {"enum": ["verified", "unverified", "unknown"]},
+              "source_id": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "cache_specs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["level", "value", "unit", "scope", "verification_state", "conditions"],
+            "properties": {
+              "level": {"enum": ["l1d", "l1i", "l2", "l3", "l4"]},
+              "value": {"type": ["integer", "null"], "minimum": 1},
+              "unit": {"const": "byte"},
+              "scope": {"enum": ["per_core", "per_cluster", "shared_package", "per_ccd", "unknown"]},
+              "verification_state": {"enum": ["verified", "unverified", "unknown"]},
+              "conditions": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source_id", "source_type", "recorded_at"],
+            "properties": {
+              "source_id": {"type": "string", "minLength": 1},
+              "source_type": {"type": "string", "minLength": 1},
+              "recorded_at": {"type": "string", "format": "date-time"}
+            }
+          }
+        },
+        "licensing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["license_state", "rights_cleared", "rights_basis", "source_bytes_published"],
+          "properties": {
+            "license_state": {
+              "enum": [
+                "rights_cleared_cc0",
+                "rights_cleared_mit",
+                "rights_cleared_open_spec",
+                "rights_cleared_synthetic",
+                "unapproved_proprietary",
+                "unknown_license",
+                "restricted_scrape"
+              ]
+            },
+            "rights_cleared": {"type": "boolean"},
+            "rights_basis": {"type": "string", "minLength": 1},
+            "source_bytes_published": {"const": false}
+          }
+        },
+        "published": {"type": "boolean"},
+        "published_as_production": {"type": "boolean"},
+        "curation": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["curated_by", "curation_status", "publication_scope", "curated_at"],
+          "properties": {
+            "curated_by": {"type": "string", "minLength": 1},
+            "curation_status": {"enum": ["curated", "disputed"]},
+            "publication_scope": {"enum": ["production", "preproduction_reference"]},
+            "curated_at": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "count_spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "verification_state"],
+      "properties": {
+        "value": {"type": ["integer", "null"], "minimum": 1},
+        "unit": {"const": "count"},
+        "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+      }
+    },
+    "frequency_spec": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["value", "unit", "verification_state", "conditions"],
+      "properties": {
+        "value": {"type": ["integer", "null"], "minimum": 1},
+        "unit": {"const": "Hz"},
+        "verification_state": {"enum": ["verified", "unverified", "unknown"]},
+        "conditions": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "cache_spec": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["value", "unit", "scope", "verification_state"],
+      "properties": {
+        "value": {"type": ["integer", "null"], "minimum": 1},
+        "unit": {"const": "byte"},
+        "scope": {"enum": ["per_core", "per_cluster", "shared_package", "per_ccd", "unknown"]},
+        "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+      }
+    }
+  }
+}
