@@ -1,0 +1,330 @@
+{
+  "fixture_id": "uad.product-family-catalog.v1",
+  "schema_version": "1.0.0",
+  "collection": "hardware_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "case_id": "PF-001-REGISTER-VALID-FAMILY",
+      "description": "A valid manufacturer-scoped family registers with a stable UUID and explicit unresolved revision.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_family",
+        "manufacturer_id": "mfr-synth-a",
+        "family_slug": "desktop-7000",
+        "effective_name": "Desktop 7000 Series",
+        "registered_at": "2026-01-10T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:family-registry", "recorded_at": "2026-01-10T00:00:00Z"}],
+        "spec_claims": [{"field": "tdp_w", "value": 65, "verification_state": "unverified"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "family_id_present": true,
+        "revision_status": "unresolved",
+        "spec_verification_states": ["unverified"]
+      }
+    },
+    {
+      "case_id": "PF-002-SAME-SLUG-TWO-MANUFACTURERS-DISTINCT-IDS",
+      "description": "The same family slug under two manufacturers yields two distinct family ids.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_family",
+        "manufacturer_id": "mfr-synth-b",
+        "family_slug": "desktop-7000",
+        "effective_name": "Desktop 7000 Series",
+        "registered_at": "2026-01-11T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:family-registry", "recorded_at": "2026-01-11T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "family_id_present": true,
+        "distinct_family_from_case": "PF-001-REGISTER-VALID-FAMILY"
+      }
+    },
+    {
+      "case_id": "PF-003-RENAME-KEEPS-STABLE-ID",
+      "description": "A rename appends an as-of versioned name and keeps the family id stable.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "rename_family",
+        "family_id_case": "PF-001-REGISTER-VALID-FAMILY",
+        "new_effective_name": "Desktop 7000 Pro Series",
+        "as_of": "2026-02-01T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "same_family_id_as_case": "PF-001-REGISTER-VALID-FAMILY",
+        "effective_names_count": 2
+      }
+    },
+    {
+      "case_id": "PF-004-AS-OF-LOOKUP-ACROSS-RENAME",
+      "description": "The as-of lookup returns the name effective at each point in time.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "family_as_of",
+        "family_id_case": "PF-001-REGISTER-VALID-FAMILY",
+        "at": "2026-01-15T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "effective_name": "Desktop 7000 Series"
+      }
+    },
+    {
+      "case_id": "PF-005-AS-OF-LOOKUP-AFTER-RENAME",
+      "description": "After the rename boundary the new name is effective.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "family_as_of",
+        "family_id_case": "PF-001-REGISTER-VALID-FAMILY",
+        "at": "2026-03-01T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "effective_name": "Desktop 7000 Pro Series"
+      }
+    },
+    {
+      "case_id": "PF-006-MARKETING-ALIAS-SEPARATE",
+      "description": "A marketing alias is attributed with a source and never changes the canonical name.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_alias",
+        "family_id_case": "PF-001-REGISTER-VALID-FAMILY",
+        "alias": "UltraSpeed 7K Marketing Name",
+        "alias_type": "marketing",
+        "source_id": "synthetic:marketing-site",
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "aliases_count": 1,
+        "alias_type": "marketing"
+      }
+    },
+    {
+      "case_id": "PF-007-MICROARCHITECTURE-SEPARATE-FIELD",
+      "description": "Microarchitecture stays its own field, apart from the marketing series name.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_family",
+        "manufacturer_id": "mfr-synth-c",
+        "family_slug": "ryzen-7000-series",
+        "effective_name": "Ryzen 7000 Series",
+        "microarchitecture": "zen4",
+        "revision_id": "rev-a0",
+        "registered_at": "2026-01-12T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:family-registry", "recorded_at": "2026-01-12T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "microarchitecture": "zen4",
+        "revision_status": "verified",
+        "effective_name": "Ryzen 7000 Series"
+      }
+    },
+    {
+      "case_id": "PF-008-REBRAND-LINK-TWO-FAMILIES",
+      "description": "A rebrand records an explicit relationship between two distinct families.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "link_families",
+        "family_id_case": "PF-001-REGISTER-VALID-FAMILY",
+        "other_family_id_case": "PF-002-SAME-SLUG-TWO-MANUFACTURERS-DISTINCT-IDS",
+        "relationship": "rebrand",
+        "recorded_at": "2026-02-05T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "relationship": "rebrand"
+      }
+    },
+    {
+      "case_id": "PF-009-REBRAND-SELF-REFUSED",
+      "description": "A family cannot rebrand itself.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "link_families",
+        "family_id_case": "PF-001-REGISTER-VALID-FAMILY",
+        "other_family_id_case": "PF-001-REGISTER-VALID-FAMILY",
+        "relationship": "rebrand",
+        "recorded_at": "2026-02-06T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "self_link_refused"
+      }
+    },
+    {
+      "case_id": "PF-010-TENANT-SERIAL-REFUSED",
+      "description": "Negative control: tenant, serial and device keys never enter the family catalog.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_family",
+        "manufacturer_id": "mfr-synth-d",
+        "family_slug": "leak-test",
+        "effective_name": "Leak Test Series",
+        "registered_at": "2026-01-13T00:00:00Z",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "serial_number": "SYNTH-SERIAL-NEGATIVE",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "evidence": [{"source_id": "synthetic:family-registry", "recorded_at": "2026-01-13T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["device_id", "serial_number", "tenant_id"]
+      }
+    },
+    {
+      "case_id": "PF-011-NESTED-UNIT-LEAK-REFUSED",
+      "description": "Unit keys nested inside evidence are refused at any depth.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_family",
+        "manufacturer_id": "mfr-synth-e",
+        "family_slug": "nested-leak",
+        "effective_name": "Nested Leak Series",
+        "registered_at": "2026-01-14T00:00:00Z",
+        "evidence": [
+          {
+            "source_id": "synthetic:family-registry",
+            "recorded_at": "2026-01-14T00:00:00Z",
+            "meta": {"installed_at": "2026-01-14T00:00:00Z"}
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["installed_at"]
+      }
+    },
+    {
+      "case_id": "PF-012-WRONG-COLLECTION-REFUSED",
+      "description": "A user_data target collection is refused.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "register_family",
+        "manufacturer_id": "mfr-synth-f",
+        "family_slug": "wrong-collection",
+        "effective_name": "Wrong Collection Series",
+        "registered_at": "2026-01-15T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:family-registry", "recorded_at": "2026-01-15T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "PF-013-MISSING-EVIDENCE-REFUSED",
+      "description": "A family without evidence is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_family",
+        "manufacturer_id": "mfr-synth-g",
+        "family_slug": "no-evidence",
+        "effective_name": "No Evidence Series",
+        "registered_at": "2026-01-16T00:00:00Z",
+        "evidence": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_evidence"
+      }
+    },
+    {
+      "case_id": "PF-014-DUPLICATE-FAMILY-REFUSED",
+      "description": "Re-registering the same manufacturer and slug is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_family",
+        "manufacturer_id": "mfr-synth-a",
+        "family_slug": "desktop-7000",
+        "effective_name": "Desktop 7000 Series Again",
+        "registered_at": "2026-01-17T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:family-registry", "recorded_at": "2026-01-17T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "duplicate_family"
+      }
+    },
+    {
+      "case_id": "PF-015-RENAME-UNKNOWN-FAMILY-REFUSED",
+      "description": "Renaming an unknown family id is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "rename_family",
+        "family_id": "00000000-0000-0000-0000-000000000000",
+        "new_effective_name": "Ghost Series",
+        "as_of": "2026-01-18T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_family"
+      }
+    },
+    {
+      "case_id": "PF-016-RENAME-TIME-MUST-ADVANCE",
+      "description": "A rename before the previous one is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "rename_family",
+        "family_id_case": "PF-001-REGISTER-VALID-FAMILY",
+        "new_effective_name": "Backwards Series",
+        "as_of": "2026-01-01T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "rename_time_must_advance"
+      }
+    },
+    {
+      "case_id": "PF-017-ALIAS-FOR-UNKNOWN-FAMILY-REFUSED",
+      "description": "An alias for an unknown family id is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_alias",
+        "family_id": "00000000-0000-0000-0000-000000000001",
+        "alias": "Ghost Alias",
+        "alias_type": "marketing",
+        "source_id": "synthetic:marketing-site",
+        "recorded_at": "2026-01-19T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_family"
+      }
+    },
+    {
+      "case_id": "PF-018-INVALID-ALIAS-TYPE-REFUSED",
+      "description": "An alias type outside the vocabulary is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_alias",
+        "family_id_case": "PF-001-REGISTER-VALID-FAMILY",
+        "alias": "Fake Alias",
+        "alias_type": "guessed",
+        "source_id": "synthetic:marketing-site",
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_alias_shape"
+      }
+    }
+  ]
+}
