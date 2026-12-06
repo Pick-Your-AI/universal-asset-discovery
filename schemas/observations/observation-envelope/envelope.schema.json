@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "observation-envelope/envelope.schema.json",
+  "title": "UAD observation envelope v2",
+  "description": "Tenant-qualified observation envelope (UAD-E02-WP10-T01, #251). Reuses the v1 field definitions by reference; v1.json is unchanged. Adds tenant, idempotency key, clock quality, consent, payload schema and a raw digest pointer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenant_id", "device_id", "observation_id", "idempotency_key", "source_id", "source_record_id",
+               "observed_at", "ingested_at", "clock", "collector_version", "schema_version", "consent",
+               "payload_schema", "normalized_value", "catalog_id", "match_confidence"],
+  "properties": {
+    "tenant_id": {"type": "string", "format": "uuid"},
+    "device_id": {"$ref": "../v1.json#/properties/device_id"},
+    "observation_id": {"$ref": "../v1.json#/properties/observation_id"},
+    "idempotency_key": {"type": "string", "pattern": "^uad-idem-v1/[0-9a-f-]{36}/[0-9a-f]{64}$"},
+    "source_id": {"$ref": "../v1.json#/properties/source_id"},
+    "source_record_id": {"$ref": "../v1.json#/properties/source_record_id"},
+    "observed_at": {"type": ["string", "null"], "format": "date-time"},
+    "ingested_at": {"$ref": "../v1.json#/properties/ingested_at"},
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "quality"],
+      "properties": {
+        "origin": {"enum": ["device", "collector", "source_record", "none"]},
+        "quality": {"enum": ["synchronized", "unsynchronized", "unknown", "missing"]},
+        "skew_ms": {"type": ["integer", "null"]}
+      }
+    },
+    "collector_version": {"$ref": "../v1.json#/properties/collector_version"},
+    "schema_version": {"const": "2.0.0"},
+    "consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["purpose", "consent_event_id"],
+      "properties": {
+        "purpose": {"enum": ["passive_discovery", "compute_participation"]},
+        "consent_event_id": {"type": "string", "format": "uuid"}
+      }
+    },
+    "payload_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^uad\\.payload(\\.[a-z0-9_]+)+$"},
+        "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"}
+      }
+    },
+    "raw_value": {"$ref": "../v1.json#/properties/raw_value"},
+    "raw_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest", "size_bytes", "media_type", "location"],
+      "properties": {
+        "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "size_bytes": {"type": "integer", "minimum": 1, "maximum": 16777216},
+        "media_type": {"type": "string", "minLength": 1, "maxLength": 128},
+        "location": {"type": "string", "pattern": "^raw-store://", "maxLength": 512}
+      }
+    },
+    "normalized_value": {"$ref": "../v1.json#/properties/normalized_value"},
+    "catalog_id": {"$ref": "../v1.json#/properties/catalog_id"},
+    "match_confidence": {"$ref": "../v1.json#/properties/match_confidence"},
+    "quality": {"$ref": "../v1.json#/properties/quality"}
+  },
+  "if": {"properties": {"catalog_id": {"type": "null"}}},
+  "then": {"properties": {"match_confidence": {"type": "null"}}}
+}

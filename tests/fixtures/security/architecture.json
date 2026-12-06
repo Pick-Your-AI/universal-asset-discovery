@@ -1,0 +1,279 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": ["UAD-E16-WP02-T01", "UAD-E16-WP02-T01-ST01", "UAD-E16-WP02-T01-ST02"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "schemas": {
+    "user_data": {
+      "tenant_isolated_rls": true,
+      "accepts_device_uuid": true,
+      "accepts_unit_serial_with_lawful_policy": true,
+      "forbidden_fields": []
+    },
+    "hardware_catalog": {
+      "tenant_isolated_rls": false,
+      "accepts_device_uuid": false,
+      "accepts_unit_serial": false,
+      "forbidden_fields": ["device_id", "unit_serial", "serial_number", "tenant_id", "user_id", "raw_value"]
+    },
+    "software_catalog": {
+      "tenant_isolated_rls": false,
+      "accepts_device_uuid": false,
+      "accepts_unit_serial": false,
+      "forbidden_fields": ["device_id", "unit_serial", "serial_number", "tenant_id", "user_id", "raw_value"]
+    }
+  },
+  "only_allowed_collector_to_tenant_path": [
+    "role_collector_client",
+    "interface_ingest_submit",
+    "role_collector_ingest",
+    "user_data"
+  ],
+  "schema_role_matrix": {
+    "role_collector_client": {
+      "user_data": [],
+      "hardware_catalog": [],
+      "software_catalog": [],
+      "catalog_promotion": false
+    },
+    "role_collector_ingest": {
+      "user_data": ["insert"],
+      "hardware_catalog": [],
+      "software_catalog": [],
+      "catalog_promotion": false
+    },
+    "role_normalization_matcher": {
+      "user_data": ["read", "update_projection"],
+      "hardware_catalog": ["read"],
+      "software_catalog": ["read"],
+      "catalog_promotion": false
+    },
+    "role_catalog_maintainer": {
+      "user_data": [],
+      "hardware_catalog": ["read", "insert", "update"],
+      "software_catalog": ["read", "insert", "update"],
+      "catalog_promotion": true
+    },
+    "role_user_api": {
+      "user_data": ["read", "update", "delete"],
+      "hardware_catalog": ["read"],
+      "software_catalog": ["read"],
+      "catalog_promotion": false
+    },
+    "role_release_ops": {
+      "user_data": ["ddl_migration_only"],
+      "hardware_catalog": ["ddl_migration_only"],
+      "software_catalog": ["ddl_migration_only"],
+      "catalog_promotion": false
+    }
+  },
+  "declared_interfaces": [
+    {
+      "interface_id": "interface_enroll_device",
+      "service_role": "role_collector_client",
+      "data_classification": "tenant_confidential",
+      "allowed_read_actions": ["read_enrollment_policy"],
+      "allowed_write_actions": ["create_device_enrollment"],
+      "fail_closed_behavior": "reject_401_403_no_credential_issued"
+    },
+    {
+      "interface_id": "interface_ingest_submit",
+      "service_role": "role_collector_client",
+      "data_classification": "tenant_restricted",
+      "allowed_read_actions": [],
+      "allowed_write_actions": ["submit_observation_envelope_v1"],
+      "fail_closed_behavior": "reject_401_403_422_zero_writes"
+    },
+    {
+      "interface_id": "interface_user_data_ingest_write",
+      "service_role": "role_collector_ingest",
+      "data_classification": "tenant_restricted",
+      "allowed_read_actions": [],
+      "allowed_write_actions": ["insert_user_data_observation"],
+      "fail_closed_behavior": "reject_403_cross_tenant_or_catalog_write_denied"
+    },
+    {
+      "interface_id": "interface_match_lookup",
+      "service_role": "role_normalization_matcher",
+      "data_classification": "catalog_public_or_curated",
+      "allowed_read_actions": ["read_hardware_catalog", "read_software_catalog"],
+      "allowed_write_actions": [],
+      "fail_closed_behavior": "reject_write_return_unresolved_catalog_id_null"
+    },
+    {
+      "interface_id": "interface_catalog_promote",
+      "service_role": "role_catalog_maintainer",
+      "data_classification": "catalog_public_or_curated",
+      "allowed_read_actions": ["read_hardware_catalog", "read_software_catalog"],
+      "allowed_write_actions": ["insert_catalog_product", "promote_sanitized_catalog_definition"],
+      "fail_closed_behavior": "reject_400_403_if_unit_serial_or_device_id_present"
+    },
+    {
+      "interface_id": "interface_user_lifecycle",
+      "service_role": "role_user_api",
+      "data_classification": "tenant_restricted",
+      "allowed_read_actions": ["read_tenant_devices", "export_subject_observations"],
+      "allowed_write_actions": ["record_consent_revocation", "request_subject_deletion"],
+      "fail_closed_behavior": "reject_403_404_payload_free_audit"
+    },
+    {
+      "interface_id": "interface_release_gate",
+      "service_role": "role_release_ops",
+      "data_classification": "release_integrity",
+      "allowed_read_actions": ["read_sbom_and_license_attestations"],
+      "allowed_write_actions": ["publish_signed_release_manifest"],
+      "fail_closed_behavior": "block_release_412"
+    }
+  ],
+  "synthetic_operations": [
+    {
+      "case_id": "op_user_api_read_own_tenant",
+      "operation": "read",
+      "role": "role_user_api",
+      "target_schema": "user_data",
+      "interface_id": "interface_user_lifecycle",
+      "tenant_match": true,
+      "payload_fields": ["device_id", "observation_id", "catalog_id"],
+      "expected_allowed": true
+    },
+    {
+      "case_id": "op_collector_ingest_insert_user_data",
+      "operation": "insert",
+      "role": "role_collector_ingest",
+      "target_schema": "user_data",
+      "interface_id": "interface_user_data_ingest_write",
+      "tenant_match": true,
+      "payload_fields": ["source_id", "source_record_id", "device_id", "observation_id", "observed_at", "ingested_at"],
+      "expected_allowed": true
+    },
+    {
+      "case_id": "op_collector_direct_catalog_write_denied",
+      "operation": "insert",
+      "role": "role_collector_ingest",
+      "target_schema": "hardware_catalog",
+      "interface_id": "interface_user_data_ingest_write",
+      "tenant_match": true,
+      "payload_fields": ["model", "manufacturer"],
+      "expected_allowed": false,
+      "expected_reason": "role_not_permitted_on_catalog"
+    },
+    {
+      "case_id": "op_catalog_promotion_sanitized_allowed",
+      "operation": "catalog_promotion",
+      "role": "role_catalog_maintainer",
+      "target_schema": "hardware_catalog",
+      "interface_id": "interface_catalog_promote",
+      "tenant_match": null,
+      "payload_fields": ["manufacturer", "model", "revision", "pci_vendor_id", "pci_device_id"],
+      "expected_allowed": true
+    },
+    {
+      "case_id": "op_catalog_promotion_with_device_uuid_rejected",
+      "operation": "catalog_promotion",
+      "role": "role_catalog_maintainer",
+      "target_schema": "hardware_catalog",
+      "interface_id": "interface_catalog_promote",
+      "tenant_match": null,
+      "payload_fields": ["manufacturer", "model", "device_id"],
+      "expected_allowed": false,
+      "expected_reason": "forbidden_unit_identifier_in_catalog"
+    },
+    {
+      "case_id": "op_catalog_promotion_with_unit_serial_rejected",
+      "operation": "catalog_promotion",
+      "role": "role_catalog_maintainer",
+      "target_schema": "software_catalog",
+      "interface_id": "interface_catalog_promote",
+      "tenant_match": null,
+      "payload_fields": ["publisher", "product", "unit_serial"],
+      "expected_allowed": false,
+      "expected_reason": "forbidden_unit_identifier_in_catalog"
+    },
+    {
+      "case_id": "op_unclassified_interface_rejected",
+      "operation": "read",
+      "role": "role_user_api",
+      "target_schema": "user_data",
+      "interface_id": "interface_undocumented_debug_dump",
+      "tenant_match": true,
+      "payload_fields": ["device_id"],
+      "expected_allowed": false,
+      "expected_reason": "unclassified_interface_rejected"
+    }
+  ],
+  "defensive_defaults": {
+    "capabilities": {
+      "compute_participation": false,
+      "new_benchmark_execution": false,
+      "raw_serial_collection": false,
+      "remote_query_push": false,
+      "dormant_integrations": false
+    },
+    "limits": {
+      "max_cpu_percent": 5,
+      "max_payload_bytes": 262144,
+      "min_poll_interval_seconds": 300
+    },
+    "capability_status_distinction": {
+      "unavailable": "capability_unavailable",
+      "denied": "permission_denied",
+      "empty": "observed_empty",
+      "distinct": true
+    }
+  },
+  "negative_config_cases": [
+    {
+      "case_id": "absent_required_fields",
+      "config": {
+        "schema_version": "1.0.0"
+      },
+      "expected_valid": false,
+      "expected_reason": "missing_required_settings"
+    },
+    {
+      "case_id": "invalid_unbounded_limits",
+      "config": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "schema_version": "1.0.0",
+        "capabilities": {
+          "compute_participation": false,
+          "new_benchmark_execution": false,
+          "raw_serial_collection": false,
+          "remote_query_push": false,
+          "dormant_integrations": false
+        },
+        "limits": {
+          "max_cpu_percent": 150,
+          "max_payload_bytes": -1,
+          "min_poll_interval_seconds": 0
+        }
+      },
+      "expected_valid": false,
+      "expected_reason": "invalid_resource_limits"
+    },
+    {
+      "case_id": "optional_capability_enabled_without_explicit_approval",
+      "config": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "schema_version": "1.0.0",
+        "explicit_policy_approvals": [],
+        "capabilities": {
+          "compute_participation": true,
+          "new_benchmark_execution": false,
+          "raw_serial_collection": false,
+          "remote_query_push": false,
+          "dormant_integrations": false
+        },
+        "limits": {
+          "max_cpu_percent": 5,
+          "max_payload_bytes": 262144,
+          "min_poll_interval_seconds": 300
+        }
+      },
+      "expected_valid": false,
+      "expected_reason": "unapproved_capability_enablement"
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "contract": "uad.organization-and-tenant-model",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only. Runs against the reference row-policy model in schemas/user-data/organization-and-tenant-model/tenant_model.py, not PostgreSQL. The same device_id in two tenants is deliberate: isolation must not depend on globally unique IDs.",
+  "input_contract": {"seed": "relation -> rows; every row has tenant_id", "steps": "ops: checkout, checkin, begin, commit, set_local, set_session, select, insert, update, delete"},
+  "output_shape": {"select": "list of rows visible to the connection's tenant context", "insert/update/delete": "affected row count, or RowPolicyViolation", "expect_final": "all rows per relation after the case, ignoring policy"},
+  "pool": {"size": 1, "reset_on_checkin": true},
+  "seed": {
+    "tenant": [
+      {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "display_name": "Synthetic Tenant A"},
+      {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "display_name": "Synthetic Tenant B"}
+    ],
+    "tenant_organization": [
+      {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "organization_id": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "kind": "managed_service_provider", "display_name": "Synthetic MSP"}
+    ],
+    "tenant_membership": [
+      {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "member_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "organization_id": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "role": "member", "effective_from": "2026-01-01T00:00:00Z", "effective_to": null}
+    ],
+    "device": [
+      {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001"},
+      {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001"}
+    ],
+    "observation": [
+      {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "4521c405-f4f2-4337-860e-8249ea94fd89", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"},
+      {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "6abccc89-2561-4f03-b693-c3d289698f76", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"},
+      {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "observation_id": "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}
+    ]
+  },
+  "cases": [
+    {
+      "name": "same-logical-and-entity-ids-two-tenants",
+      "input": "Both tenants hold a device with the same device_id and the same logical_device_id 'asset-0001'.",
+      "expected_output": "Each tenant reads, updates and deletes only its own row; the other tenant's row is unchanged.",
+      "disposition": "isolated",
+      "steps": [
+        {"op": "checkout", "as": "c"},
+        {"op": "begin", "conn": "c"},
+        {"op": "set_local", "conn": "c", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"},
+        {"op": "select", "conn": "c", "relation": "device", "where": {"logical_device_id": "asset-0001"}, "expect_rows": [{"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001"}]},
+        {"op": "select", "conn": "c", "relation": "observation", "where": {"device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, "expect_rows": [{"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "4521c405-f4f2-4337-860e-8249ea94fd89", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "6abccc89-2561-4f03-b693-c3d289698f76", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}]},
+        {"op": "update", "conn": "c", "relation": "device", "where": {"device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, "set": {"logical_device_id": "asset-0001-renamed"}, "expect_count": 1},
+        {"op": "delete", "conn": "c", "relation": "observation", "where": {"device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, "expect_count": 2},
+        {"op": "commit", "conn": "c"},
+        {"op": "begin", "conn": "c"},
+        {"op": "set_local", "conn": "c", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726"},
+        {"op": "select", "conn": "c", "relation": "device", "where": {"device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, "expect_rows": [{"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001"}]},
+        {"op": "select", "conn": "c", "relation": "observation", "where": {"device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, "expect_rows": [{"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "observation_id": "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}]},
+        {"op": "commit", "conn": "c"},
+        {"op": "checkin", "conn": "c"}
+      ],
+      "expect_final": {"device": [{"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001-renamed"}, {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001"}], "observation": [{"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "observation_id": "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}]}
+    },
+    {
+      "name": "cross-tenant-write-rejected",
+      "input": "Tenant A context tries to insert a tenant B row and to move its own row to tenant B.",
+      "expected_output": "Both writes fail the WITH CHECK condition; no row changes.",
+      "disposition": "rejected",
+      "steps": [
+        {"op": "checkout", "as": "c"},
+        {"op": "begin", "conn": "c"},
+        {"op": "set_local", "conn": "c", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"},
+        {"op": "insert", "conn": "c", "relation": "device", "row": {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device_id": "9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978", "logical_device_id": "asset-0002"}, "expect_error": "RowPolicyViolation"},
+        {"op": "update", "conn": "c", "relation": "device", "where": {"device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, "set": {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726"}, "expect_error": "RowPolicyViolation"},
+        {"op": "commit", "conn": "c"},
+        {"op": "checkin", "conn": "c"}
+      ],
+      "expect_final": {"device": [{"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001"}, {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001"}]}
+    },
+    {
+      "name": "no-tenant-context-fails-closed",
+      "input": "A connection with no tenant context reads and writes.",
+      "expected_output": "Reads return no rows; writes are rejected.",
+      "disposition": "fail closed",
+      "steps": [
+        {"op": "checkout", "as": "c"},
+        {"op": "begin", "conn": "c"},
+        {"op": "select", "conn": "c", "relation": "device", "expect_rows": []},
+        {"op": "insert", "conn": "c", "relation": "device", "row": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001"}, "expect_error": "RowPolicyViolation"},
+        {"op": "commit", "conn": "c"},
+        {"op": "checkin", "conn": "c"}
+      ]
+    },
+    {
+      "name": "transaction-local-context-ends-at-commit",
+      "input": "Tenant A context set with set_config(..., true) inside a transaction, then read after commit on the same connection.",
+      "expected_output": "Rows visible inside the transaction; none after commit.",
+      "disposition": "context cleared",
+      "steps": [
+        {"op": "checkout", "as": "c"},
+        {"op": "begin", "conn": "c"},
+        {"op": "set_local", "conn": "c", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"},
+        {"op": "select", "conn": "c", "relation": "device", "expect_rows": [{"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001"}]},
+        {"op": "commit", "conn": "c"},
+        {"op": "select", "conn": "c", "relation": "device", "expect_rows": []},
+        {"op": "checkin", "conn": "c"}
+      ]
+    },
+    {
+      "name": "pooled-session-reset",
+      "input": "Pool of one connection. Request 1 sets tenant A at session level (the unsafe path) and returns the connection. Request 2 gets the same physical connection and sets no context.",
+      "expected_output": "Request 2 reads no rows and cannot write: the pool's DISCARD ALL on check-in cleared the session setting.",
+      "disposition": "reset on check-in",
+      "steps": [
+        {"op": "checkout", "as": "request1"},
+        {"op": "set_session", "conn": "request1", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"},
+        {"op": "select", "conn": "request1", "relation": "device", "expect_rows": [{"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "logical_device_id": "asset-0001"}]},
+        {"op": "checkin", "conn": "request1"},
+        {"op": "checkout", "as": "request2"},
+        {"op": "select", "conn": "request2", "relation": "device", "expect_rows": []},
+        {"op": "select", "conn": "request2", "relation": "observation", "expect_rows": []},
+        {"op": "insert", "conn": "request2", "relation": "observation", "row": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "0ff65684-8a0f-45bd-ab89-9d42a939e16a", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, "expect_error": "RowPolicyViolation"},
+        {"op": "checkin", "conn": "request2"}
+      ]
+    },
+    {
+      "name": "membership-change-keeps-observations",
+      "input": "Member M ends membership in tenant A and joins tenant B.",
+      "expected_output": "Tenant A still holds its 2 observations; tenant B gains none. Observations are owned by the tenant, not the member.",
+      "disposition": "observations stay in tenant",
+      "steps": [
+        {"op": "checkout", "as": "c"},
+        {"op": "begin", "conn": "c"},
+        {"op": "set_local", "conn": "c", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"},
+        {"op": "update", "conn": "c", "relation": "tenant_membership", "where": {"member_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169"}, "set": {"effective_to": "2026-02-01T00:00:00Z"}, "expect_count": 1},
+        {"op": "commit", "conn": "c"},
+        {"op": "begin", "conn": "c"},
+        {"op": "set_local", "conn": "c", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726"},
+        {"op": "insert", "conn": "c", "relation": "tenant_membership", "row": {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "member_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "organization_id": null, "role": "member", "effective_from": "2026-02-01T00:00:00Z", "effective_to": null}},
+        {"op": "select", "conn": "c", "relation": "observation", "expect_rows": [{"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "observation_id": "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}]},
+        {"op": "commit", "conn": "c"},
+        {"op": "begin", "conn": "c"},
+        {"op": "set_local", "conn": "c", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"},
+        {"op": "select", "conn": "c", "relation": "observation", "expect_rows": [{"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "4521c405-f4f2-4337-860e-8249ea94fd89", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "6abccc89-2561-4f03-b693-c3d289698f76", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}]},
+        {"op": "commit", "conn": "c"},
+        {"op": "checkin", "conn": "c"}
+      ],
+      "expect_final": {"observation": [{"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "4521c405-f4f2-4337-860e-8249ea94fd89", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "6abccc89-2561-4f03-b693-c3d289698f76", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}, {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "observation_id": "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}]}
+    }
+  ]
+}

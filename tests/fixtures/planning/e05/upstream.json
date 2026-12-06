@@ -1,0 +1,103 @@
+{
+  "source": "foldingathome",
+  "client_family": "bastet-v8.5",
+  "pinned_revisions": {
+    "fah_client_bastet": "7c4363ae7981ece320047e26200fc244442a91bf",
+    "cbang": "8c9468c1ed451bfc6d55499879646ac34090a711"
+  },
+  "guides_url": "https://foldingathome.org/guides/",
+  "documented_transport": {
+    "protocol": "websocket",
+    "endpoint": "ws://127.0.0.1:7396/api/websocket",
+    "mode": "read_initial_state_snapshot_then_close",
+    "origin_guard": {
+      "enforced_since": "v8.3.2",
+      "tightened_in": "v8.5",
+      "checks": "WebSocket upgrade Origin header against config.xml allowed-origin-exprs",
+      "default_allowed_origins": [
+        "*.foldingathome.org",
+        "http://((127.0.0.1)|(localhost))(:\\d+)?"
+      ],
+      "upgrade_rejection_http": 403,
+      "upgrade_rejection_outcome": "PERMISSION_DENIED",
+      "fail_closed": true,
+      "config_edit_bypass_forbidden": true
+    },
+    "legacy_v7_compatibility": "unverified",
+    "unselected_transports": [
+      "legacy_v7_tcp_36330"
+    ]
+  },
+  "allowlisted_read_surfaces": [
+    {
+      "surface": "initial_websocket_snapshot",
+      "policy": "ALLOW_PASSIVE_READ",
+      "constraint": "Disconnect after snapshot; send zero command frames"
+    },
+    {
+      "surface": "info",
+      "policy": "ALLOW_PASSIVE_READ",
+      "fields": ["version", "os", "os_version", "cpu", "cpu_brand", "cpus", "gpus"],
+      "constraint": "Missing GPU/API fields stay unknown; never fabricated"
+    },
+    {
+      "surface": "gpus",
+      "policy": "ALLOW_PASSIVE_READ",
+      "constraint": "Preserve raw JSON fragment in raw_value"
+    },
+    {
+      "surface": "groups",
+      "policy": "ALLOW_PASSIVE_READ",
+      "constraint": "Preserve raw JSON fragment in raw_value"
+    },
+    {
+      "surface": "config",
+      "policy": "ALLOW_PASSIVE_READ",
+      "constraint": "Non-secret keys only; redact account tokens/passkeys"
+    },
+    {
+      "surface": "units",
+      "policy": "ALLOW_PASSIVE_READ",
+      "constraint": "Consent-gated; never exposes private keys"
+    }
+  ],
+  "synthetic_state_snapshot": {
+    "info": {
+      "version": "8.5.7",
+      "os": "linux",
+      "os_version": 6,
+      "cpu": "amd64",
+      "cpu_brand": "Synthetic CPU Brand String",
+      "cpus": 16,
+      "gpus": {
+        "gpu": {}
+      }
+    }
+  },
+  "denied_commands": [
+    {"cmd": "state", "policy": "DENY_BY_DEFAULT", "reason": "Starts/pauses/finishes compute workloads"},
+    {"cmd": "config", "policy": "DENY_BY_DEFAULT", "reason": "Mutates client configuration and resource ceilings"},
+    {"cmd": "link", "policy": "DENY_BY_DEFAULT", "reason": "Implicit account enrollment prohibited"},
+    {"cmd": "dump", "policy": "DENY_BY_DEFAULT", "reason": "Mutates work units"},
+    {"cmd": "reset", "policy": "DENY_BY_DEFAULT", "reason": "Mutates client state"},
+    {"cmd": "viz", "policy": "DENY_BY_DEFAULT", "reason": "Visualization stream control unselected in passive read"},
+    {"cmd": "log", "policy": "DENY_BY_DEFAULT", "reason": "Log streaming control unselected in passive read"}
+  ],
+  "failure_cases": [
+    {
+      "case_id": "bastet_offline_no_legacy_fallback",
+      "condition": "ws://127.0.0.1:7396/api/websocket unreachable",
+      "expected_behavior": "Report offline; do not start fah-client and do not probe legacy port 36330"
+    },
+    {
+      "case_id": "bastet_origin_rejected",
+      "condition": "WebSocket upgrade rejected by corsCB / allowed-origin-exprs",
+      "expected_behavior": "Fail closed with PERMISSION_DENIED; never modify config.xml"
+    },
+    {
+      "case_id": "bastet_gpu_unknown",
+      "condition": "GPU object empty or acceleration capability absent",
+      "expected_behavior": "Emit quality.state='partial' or 'unknown'; never infer CUDA/OpenCL/HIP"
+    }
+  ]
+}
