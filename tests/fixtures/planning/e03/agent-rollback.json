@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Synthetic agent rollback cases for UAD-E03-WP14-T01 (#318): happy path, crash after install before commit with recovery without duplicate send, quarantine of incompatible records instead of deletion, and fail-closed transaction guards. All data is synthetic; zero secrets.",
+  "cases": [
+    {
+      "case_id": "rb-01-happy-path",
+      "active_version": "1.5.0",
+      "candidate_version": "2.0.0",
+      "records": [
+        {"record_id": "r1", "produced_by": "2.0.0", "payload": {"gpu": "synthetic"}, "provenance": ["bastet-v2"], "consent_event_id": "c1"},
+        {"record_id": "r2", "produced_by": "2.0.0", "payload": {"gpu": "synthetic"}, "provenance": ["bastet-v2"], "consent_event_id": "c1"}
+      ],
+      "expected": {
+        "outcomes": ["acked", "acked"],
+        "state": "committed",
+        "active": "2.0.0",
+        "sent": ["r1", "r2"]
+      }
+    },
+    {
+      "case_id": "rb-02-crash-recovery-no-duplicate-send",
+      "active_version": "1.5.0",
+      "candidate_version": "2.0.0",
+      "records": [
+        {"record_id": "r1", "produced_by": "2.0.0", "payload": {"gpu": "synthetic"}, "provenance": ["bastet-v2"], "consent_event_id": "c1"},
+        {"record_id": "r2", "produced_by": "2.0.0", "payload": {"gpu": "synthetic"}, "provenance": ["bastet-v2"], "consent_event_id": "c1"},
+        {"record_id": "r3", "produced_by": "1.4.0", "payload": {"gpu": "synthetic"}, "provenance": ["bastet-v1.4"], "consent_event_id": "c2"}
+      ],
+      "expected": {
+        "pre_crash_outcomes": ["acked", "transient"],
+        "post_recover_state": "rolled_back",
+        "post_recover_active": "1.5.0",
+        "quarantined_ids": ["r2"],
+        "quarantine_reason": "incompatible_with_agent:1.5.0",
+        "resume_outcomes": ["acked"],
+        "final_sent": ["r3"],
+        "no_duplicate_sends": true
+      }
+    },
+    {
+      "case_id": "rb-03-quarantine-preserves-provenance-and-consent",
+      "active_version": "1.5.0",
+      "candidate_version": "2.0.0",
+      "records": [
+        {"record_id": "r4", "produced_by": "2.1.0", "payload": {"gpu": "synthetic"}, "provenance": ["bastet-v2.1"], "consent_event_id": "c9"}
+      ],
+      "expected": {
+        "quarantined_ids": ["r4"],
+        "quarantine_provenance": ["bastet-v2.1"],
+        "quarantine_consent": "c9",
+        "conserved": true
+      }
+    },
+    {
+      "case_id": "rb-04-fail-closed-guards",
+      "active_version": "1.5.0",
+      "candidate_version": "2.0.0",
+      "records": [],
+      "expected": {
+        "install_unknown_rejected": true,
+        "commit_out_of_state_rejected": true,
+        "install_same_version_rejected": true,
+        "install_missing_active_rejected": true
+      }
+    }
+  ]
+}
