@@ -1,0 +1,697 @@
+{
+  "issue_refs": [
+    "UAD-E16-WP17",
+    "UAD-E16-WP17-T01",
+    "UAD-E16-WP17-T01-ST01",
+    "UAD-E16-WP17-T01-ST02"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "no_key_material_committed": true,
+  "schema_profile": "uad-sbom-spdx-2.3-v1",
+  "schema_version": "1.0.0",
+  "policy_version": "e16-wp17-v1",
+  "schema_fields": [
+    {
+      "field": "bom_ref",
+      "type_constraint": "Unique URI string",
+      "required": "true",
+      "purpose": "Collision-free identifier binding ecosystem, name, version, runtime_id, and sha256 prefix"
+    },
+    {
+      "field": "purl",
+      "type_constraint": "Package URL string",
+      "required": "true",
+      "purpose": "Canonical pkg:<ecosystem>/<name>@<version> package identity"
+    },
+    {
+      "field": "name",
+      "type_constraint": "Non-empty string",
+      "required": "true",
+      "purpose": "Artifact or package name"
+    },
+    {
+      "field": "version",
+      "type_constraint": "Non-empty string",
+      "required": "true",
+      "purpose": "Exact shipped package version"
+    },
+    {
+      "field": "ecosystem",
+      "type_constraint": "Allowed ecosystem enum",
+      "required": "true",
+      "purpose": "Package ecosystem (uad-first-party, pypi, system-lib, oci-layer, npm, go)"
+    },
+    {
+      "field": "runtime_id",
+      "type_constraint": "Non-empty string",
+      "required": "true",
+      "purpose": "Target shipped runtime distinguishing same-name packages across runtimes"
+    },
+    {
+      "field": "shipped_artifact_path",
+      "type_constraint": "Non-empty relative path",
+      "required": "true",
+      "purpose": "Exact path of the shipped artifact inside the release bundle"
+    },
+    {
+      "field": "hashes",
+      "type_constraint": "Object with sha256:<64hex>",
+      "required": "true",
+      "purpose": "Cryptographic artifact hash(es) bound to the shipped binary or archive"
+    },
+    {
+      "field": "scope",
+      "type_constraint": "required | optional | build_only | dev_excluded",
+      "required": "true",
+      "purpose": "Dependency inclusion scope in the shipped release"
+    },
+    {
+      "field": "capability_boundary",
+      "type_constraint": "passive_discovery | control_plane | compute_opt_in | build_time",
+      "required": "true",
+      "purpose": "Enforces separation of passive discovery from opt-in compute execution"
+    },
+    {
+      "field": "supplier",
+      "type_constraint": "{name, kind, source_url, verified}",
+      "required": "true",
+      "purpose": "Originating supplier identity and verification status"
+    },
+    {
+      "field": "license",
+      "type_constraint": "{declared, concluded, status, unknown_reason}",
+      "required": "true",
+      "purpose": "SPDX expression or explicit NOASSERTION with unknown_reason"
+    },
+    {
+      "field": "evidence",
+      "type_constraint": "{source_manifest, source_record_id, retrieval_date, unverified_fields}",
+      "required": "true",
+      "purpose": "Source manifest lineage and explicit unverified field list"
+    }
+  ],
+  "provenance_failure_codes": [
+    {
+      "failure_code": "schema_validation_failed",
+      "fail_closed": "true",
+      "trigger_condition": "SBOM document violates uad-sbom-spdx-2.3-v1 schema, ordering, or explicit unknown-license rules"
+    },
+    {
+      "failure_code": "collection_boundary_violation",
+      "fail_closed": "true",
+      "trigger_condition": "SBOM or inventory contains forbidden tenant_id, device_id, user_id, unit_serial, raw_value, or secret keys"
+    },
+    {
+      "failure_code": "release_digest_mismatch",
+      "fail_closed": "true",
+      "trigger_condition": "provenance_binding.release_digest or release_artifact.artifact_digest differs from expected release digest"
+    },
+    {
+      "failure_code": "artifact_bytes_digest_mismatch",
+      "fail_closed": "true",
+      "trigger_condition": "SHA-256 of supplied release artifact bytes does not match recorded artifact_digest"
+    },
+    {
+      "failure_code": "policy_version_mismatch",
+      "fail_closed": "true",
+      "trigger_condition": "SBOM or provenance_binding policy_version is missing or differs from expected active policy version"
+    },
+    {
+      "failure_code": "sbom_canonical_digest_mismatch",
+      "fail_closed": "true",
+      "trigger_condition": "Recomputed canonical SBOM SHA-256 differs from provenance_binding.sbom_canonical_sha256"
+    },
+    {
+      "failure_code": "manifest_digest_mismatch",
+      "fail_closed": "true",
+      "trigger_condition": "provenance_binding.manifest_digest does not match canonical digest of expected packaged manifest"
+    },
+    {
+      "failure_code": "dependency_graph_digest_mismatch",
+      "fail_closed": "true",
+      "trigger_condition": "provenance_binding.dependency_graph_digest does not match expected packaged dependency graph"
+    },
+    {
+      "failure_code": "missing_packaged_dependency",
+      "fail_closed": "true",
+      "trigger_condition": "A packaged dependency present in expected_manifest is omitted from sbom.packages"
+    },
+    {
+      "failure_code": "unexpected_sbom_package",
+      "fail_closed": "true",
+      "trigger_condition": "An extra package in sbom.packages is absent from the authoritative packaged manifest"
+    },
+    {
+      "failure_code": "package_digest_mismatch",
+      "fail_closed": "true",
+      "trigger_condition": "Recorded package hashes.sha256 disagrees with expected packaged manifest hash"
+    },
+    {
+      "failure_code": "package_version_or_runtime_mismatch",
+      "fail_closed": "true",
+      "trigger_condition": "Recorded package scope or shipped_artifact_path disagrees with expected packaged manifest"
+    },
+    {
+      "failure_code": "missing_dependency_edge",
+      "fail_closed": "true",
+      "trigger_condition": "An edge in the packaged dependency graph is omitted from sbom.dependency_graph"
+    },
+    {
+      "failure_code": "dangling_dependency_edge",
+      "fail_closed": "true",
+      "trigger_condition": "A dependency_graph edge references a parent_bom_ref or child_bom_ref absent from sbom.packages"
+    }
+  ],
+  "synthetic_release_inventory": {
+    "release_id": "uad-synthetic-release-0.1.0-alpha.1",
+    "collector_version": "0.1.0-alpha.1+synthetic",
+    "source_commit_sha": "0123456789abcdef0123456789abcdef01234567",
+    "source_date_epoch": 1780272000,
+    "build_timestamp_utc": "2026-06-01T00:00:00Z",
+    "build_identity": {
+      "builder": "uad-synthetic-repro-builder",
+      "mode": "offline-synthetic"
+    },
+    "slsa_provenance_ref": "https://slsa.dev/spec/v1.0/provenance#synthetic-example",
+    "release_artifact": {
+      "artifact_id": "uad-release-bundle-synthetic-0.1.0",
+      "artifact_name": "uad-release-bundle-synthetic",
+      "artifact_version": "0.1.0-alpha.1+synthetic",
+      "target_platform": "linux-x86_64",
+      "synthetic_payload_text": "synthetic-uad-release-bundle-v0.1.0-alpha.1-example-payload",
+      "artifact_digest": "sha256:e94d613d5de2879d561e5cd15cdfd8844b4ef16b4ab0eda9dd5cd4bfd1283cf1",
+      "artifact_size_bytes": 59
+    },
+    "packages": [
+      {
+        "name": "uad-passive-collector",
+        "version": "0.1.0-alpha.1",
+        "ecosystem": "uad-first-party",
+        "runtime_id": "runtime-collector-py312",
+        "shipped_artifact_path": "runtimes/collector-py312/uad_passive_collector-0.1.0a1.whl",
+        "hashes": {
+          "sha256": "sha256:9fb5dae25841b1e035fb49d5fd7e935c215418d6961c2f8fc12be65317126eb5"
+        },
+        "scope": "required",
+        "capability_boundary": "passive_discovery",
+        "supplier": {
+          "name": "Universal Asset Discovery Contributors (Example)",
+          "kind": "first_party",
+          "source_url": "https://github.com/Pick-Your-AI/universal-asset-discovery",
+          "verified": true
+        },
+        "license": {
+          "declared": "MIT",
+          "concluded": "MIT",
+          "status": "spdx_verified",
+          "unknown_reason": null
+        },
+        "evidence": {
+          "source_manifest": "release-manifest-synthetic.json",
+          "source_record_id": "src-pkg-collector-001",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": []
+        }
+      },
+      {
+        "name": "uad-ingest-api",
+        "version": "0.1.0-alpha.1",
+        "ecosystem": "uad-first-party",
+        "runtime_id": "runtime-api-py312",
+        "shipped_artifact_path": "runtimes/api-py312/uad_ingest_api-0.1.0a1.whl",
+        "hashes": {
+          "sha256": "sha256:59fac899c6e5ef739b36bca3fe2a5fc4eca2be8dc41b15cfe4e6e110ca75af85"
+        },
+        "scope": "required",
+        "capability_boundary": "control_plane",
+        "supplier": {
+          "name": "Universal Asset Discovery Contributors (Example)",
+          "kind": "first_party",
+          "source_url": "https://github.com/Pick-Your-AI/universal-asset-discovery",
+          "verified": true
+        },
+        "license": {
+          "declared": "MIT",
+          "concluded": "MIT",
+          "status": "spdx_verified",
+          "unknown_reason": null
+        },
+        "evidence": {
+          "source_manifest": "release-manifest-synthetic.json",
+          "source_record_id": "src-pkg-api-002",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": []
+        }
+      },
+      {
+        "name": "uad-shared-codec-example",
+        "version": "1.2.0",
+        "ecosystem": "pypi",
+        "runtime_id": "runtime-collector-py312",
+        "shipped_artifact_path": "runtimes/collector-py312/vendor/uad_shared_codec_example-1.2.0.whl",
+        "hashes": {
+          "sha256": "sha256:ddeb19427cdac519085626ac3cd451ee609faf9b5b7a3b38fcf06481a955f429"
+        },
+        "scope": "required",
+        "capability_boundary": "passive_discovery",
+        "supplier": {
+          "name": "Example Upstream Codec Maintainers",
+          "kind": "upstream_oss",
+          "source_url": "https://example.invalid/pypi/uad-shared-codec-example/1.2.0",
+          "verified": true
+        },
+        "license": {
+          "declared": "Apache-2.0",
+          "concluded": "Apache-2.0",
+          "status": "spdx_verified",
+          "unknown_reason": null
+        },
+        "evidence": {
+          "source_manifest": "collector-lock-synthetic.json",
+          "source_record_id": "src-pkg-codec-v1-003",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": []
+        }
+      },
+      {
+        "name": "uad-shared-codec-example",
+        "version": "2.0.1",
+        "ecosystem": "pypi",
+        "runtime_id": "runtime-api-py312",
+        "shipped_artifact_path": "runtimes/api-py312/vendor/uad_shared_codec_example-2.0.1.whl",
+        "hashes": {
+          "sha256": "sha256:962227e572e8092ab24787fbc1f4879a493f1ece8b2a462f0a2da81d2c37b654"
+        },
+        "scope": "required",
+        "capability_boundary": "control_plane",
+        "supplier": {
+          "name": "Example Upstream Codec Maintainers",
+          "kind": "upstream_oss",
+          "source_url": "https://example.invalid/pypi/uad-shared-codec-example/2.0.1",
+          "verified": true
+        },
+        "license": {
+          "declared": "Apache-2.0",
+          "concluded": "Apache-2.0",
+          "status": "spdx_verified",
+          "unknown_reason": null
+        },
+        "evidence": {
+          "source_manifest": "api-lock-synthetic.json",
+          "source_record_id": "src-pkg-codec-v2-004",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": []
+        }
+      },
+      {
+        "name": "libexample-telemetry-helper",
+        "version": "0.9.4",
+        "ecosystem": "system-lib",
+        "runtime_id": "runtime-collector-py312",
+        "shipped_artifact_path": "runtimes/collector-py312/lib/libexample-telemetry-helper.so.0",
+        "hashes": {
+          "sha256": "sha256:1ddd779a9a56b6bfbb102dd175bf0dacab14594a3d5dffa91f3e66fb375b5ebe"
+        },
+        "scope": "optional",
+        "capability_boundary": "passive_discovery",
+        "supplier": {
+          "name": "Unverified Upstream Packaging Source (Example)",
+          "kind": "unknown",
+          "source_url": "https://example.invalid/system/libexample-telemetry-helper",
+          "verified": false
+        },
+        "license": {
+          "declared": "NOASSERTION",
+          "concluded": "NOASSERTION",
+          "status": "unknown",
+          "unknown_reason": "upstream_manifest_omitted_license_field"
+        },
+        "evidence": {
+          "source_manifest": "collector-system-libs-synthetic.json",
+          "source_record_id": "src-pkg-helper-005",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": [
+            "license.concluded",
+            "license.declared",
+            "supplier.name"
+          ]
+        }
+      },
+      {
+        "name": "uad-compute-optin-runner-example",
+        "version": "0.1.0-alpha.1",
+        "ecosystem": "uad-first-party",
+        "runtime_id": "runtime-compute-optin-py312",
+        "shipped_artifact_path": "runtimes/compute-optin-py312/uad_compute_optin_runner-0.1.0a1.whl",
+        "hashes": {
+          "sha256": "sha256:96440ebddd2cf9a780a090ca3176ef72bbbbeae4660e2a3b0187b7b1b0e6767e"
+        },
+        "scope": "optional",
+        "capability_boundary": "compute_opt_in",
+        "supplier": {
+          "name": "Universal Asset Discovery Contributors (Example)",
+          "kind": "first_party",
+          "source_url": "https://github.com/Pick-Your-AI/universal-asset-discovery",
+          "verified": true
+        },
+        "license": {
+          "declared": "MIT",
+          "concluded": "MIT",
+          "status": "spdx_verified",
+          "unknown_reason": null
+        },
+        "evidence": {
+          "source_manifest": "release-manifest-synthetic.json",
+          "source_record_id": "src-pkg-compute-006",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": []
+        }
+      }
+    ],
+    "dependency_graph": [
+      {
+        "parent_bom_ref": "pkg:uad-first-party/uad-passive-collector@0.1.0-alpha.1?runtime=runtime-collector-py312&sha256=9fb5dae25841",
+        "child_bom_ref": "pkg:pypi/uad-shared-codec-example@1.2.0?runtime=runtime-collector-py312&sha256=ddeb19427cda",
+        "relationship": "DEPENDS_ON"
+      },
+      {
+        "parent_bom_ref": "pkg:uad-first-party/uad-passive-collector@0.1.0-alpha.1?runtime=runtime-collector-py312&sha256=9fb5dae25841",
+        "child_bom_ref": "pkg:system-lib/libexample-telemetry-helper@0.9.4?runtime=runtime-collector-py312&sha256=1ddd779a9a56",
+        "relationship": "OPTIONAL_DEPENDENCY"
+      },
+      {
+        "parent_bom_ref": "pkg:uad-first-party/uad-ingest-api@0.1.0-alpha.1?runtime=runtime-api-py312&sha256=59fac899c6e5",
+        "child_bom_ref": "pkg:pypi/uad-shared-codec-example@2.0.1?runtime=runtime-api-py312&sha256=962227e572e8",
+        "relationship": "DEPENDS_ON"
+      },
+      {
+        "parent_bom_ref": "pkg:uad-first-party/uad-compute-optin-runner-example@0.1.0-alpha.1?runtime=runtime-compute-optin-py312&sha256=96440ebddd2c",
+        "child_bom_ref": "pkg:pypi/uad-shared-codec-example@2.0.1?runtime=runtime-api-py312&sha256=962227e572e8",
+        "relationship": "DEPENDS_ON"
+      }
+    ]
+  },
+  "golden_sbom": {
+    "schema_profile": "uad-sbom-spdx-2.3-v1",
+    "schema_version": "1.0.0",
+    "sbom_id": "sbom-uad-synthetic-release-0.1.0-alpha.1-1a8fe10ffe785935",
+    "policy_version": "e16-wp17-v1",
+    "release": {
+      "release_id": "uad-synthetic-release-0.1.0-alpha.1",
+      "collector_version": "0.1.0-alpha.1+synthetic",
+      "source_commit_sha": "0123456789abcdef0123456789abcdef01234567",
+      "source_date_epoch": 1780272000,
+      "build_timestamp_utc": "2026-06-01T00:00:00Z",
+      "build_identity": {
+        "builder": "uad-synthetic-repro-builder",
+        "mode": "offline-synthetic"
+      }
+    },
+    "release_artifact": {
+      "artifact_id": "uad-release-bundle-synthetic-0.1.0",
+      "artifact_name": "uad-release-bundle-synthetic",
+      "artifact_version": "0.1.0-alpha.1+synthetic",
+      "target_platform": "linux-x86_64",
+      "digest_algorithm": "sha256",
+      "artifact_digest": "sha256:e94d613d5de2879d561e5cd15cdfd8844b4ef16b4ab0eda9dd5cd4bfd1283cf1",
+      "artifact_size_bytes": 59
+    },
+    "provenance_binding": {
+      "policy_version": "e16-wp17-v1",
+      "release_digest": "sha256:e94d613d5de2879d561e5cd15cdfd8844b4ef16b4ab0eda9dd5cd4bfd1283cf1",
+      "manifest_digest": "sha256:55821198b6aad0e30b0422b306f7add7e593ef3407caeb00b4c9e2f01592adbf",
+      "dependency_graph_digest": "sha256:de0c8e8e67bd7d30f3c672db11dd1010b4307fcd6ff90b67ba86f069f25fe305",
+      "slsa_provenance_ref": "https://slsa.dev/spec/v1.0/provenance#synthetic-example",
+      "sbom_canonical_sha256": "sha256:7a6b594598aa9bb65e21813c5b1c5f4bafccd1624f4b29789eacdad955419384"
+    },
+    "packages": [
+      {
+        "bom_ref": "pkg:system-lib/libexample-telemetry-helper@0.9.4?runtime=runtime-collector-py312&sha256=1ddd779a9a56",
+        "purl": "pkg:system-lib/libexample-telemetry-helper@0.9.4",
+        "name": "libexample-telemetry-helper",
+        "version": "0.9.4",
+        "ecosystem": "system-lib",
+        "runtime_id": "runtime-collector-py312",
+        "shipped_artifact_path": "runtimes/collector-py312/lib/libexample-telemetry-helper.so.0",
+        "hashes": {
+          "sha256": "sha256:1ddd779a9a56b6bfbb102dd175bf0dacab14594a3d5dffa91f3e66fb375b5ebe"
+        },
+        "scope": "optional",
+        "capability_boundary": "passive_discovery",
+        "supplier": {
+          "name": "Unverified Upstream Packaging Source (Example)",
+          "kind": "unknown",
+          "source_url": "https://example.invalid/system/libexample-telemetry-helper",
+          "verified": false
+        },
+        "license": {
+          "declared": "NOASSERTION",
+          "concluded": "NOASSERTION",
+          "status": "unknown",
+          "unknown_reason": "upstream_manifest_omitted_license_field"
+        },
+        "evidence": {
+          "source_manifest": "collector-system-libs-synthetic.json",
+          "source_record_id": "src-pkg-helper-005",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": [
+            "license.concluded",
+            "license.declared",
+            "supplier.name"
+          ]
+        }
+      },
+      {
+        "bom_ref": "pkg:uad-first-party/uad-compute-optin-runner-example@0.1.0-alpha.1?runtime=runtime-compute-optin-py312&sha256=96440ebddd2c",
+        "purl": "pkg:uad-first-party/uad-compute-optin-runner-example@0.1.0-alpha.1",
+        "name": "uad-compute-optin-runner-example",
+        "version": "0.1.0-alpha.1",
+        "ecosystem": "uad-first-party",
+        "runtime_id": "runtime-compute-optin-py312",
+        "shipped_artifact_path": "runtimes/compute-optin-py312/uad_compute_optin_runner-0.1.0a1.whl",
+        "hashes": {
+          "sha256": "sha256:96440ebddd2cf9a780a090ca3176ef72bbbbeae4660e2a3b0187b7b1b0e6767e"
+        },
+        "scope": "optional",
+        "capability_boundary": "compute_opt_in",
+        "supplier": {
+          "name": "Universal Asset Discovery Contributors (Example)",
+          "kind": "first_party",
+          "source_url": "https://github.com/Pick-Your-AI/universal-asset-discovery",
+          "verified": true
+        },
+        "license": {
+          "declared": "MIT",
+          "concluded": "MIT",
+          "status": "spdx_verified",
+          "unknown_reason": null
+        },
+        "evidence": {
+          "source_manifest": "release-manifest-synthetic.json",
+          "source_record_id": "src-pkg-compute-006",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": []
+        }
+      },
+      {
+        "bom_ref": "pkg:uad-first-party/uad-ingest-api@0.1.0-alpha.1?runtime=runtime-api-py312&sha256=59fac899c6e5",
+        "purl": "pkg:uad-first-party/uad-ingest-api@0.1.0-alpha.1",
+        "name": "uad-ingest-api",
+        "version": "0.1.0-alpha.1",
+        "ecosystem": "uad-first-party",
+        "runtime_id": "runtime-api-py312",
+        "shipped_artifact_path": "runtimes/api-py312/uad_ingest_api-0.1.0a1.whl",
+        "hashes": {
+          "sha256": "sha256:59fac899c6e5ef739b36bca3fe2a5fc4eca2be8dc41b15cfe4e6e110ca75af85"
+        },
+        "scope": "required",
+        "capability_boundary": "control_plane",
+        "supplier": {
+          "name": "Universal Asset Discovery Contributors (Example)",
+          "kind": "first_party",
+          "source_url": "https://github.com/Pick-Your-AI/universal-asset-discovery",
+          "verified": true
+        },
+        "license": {
+          "declared": "MIT",
+          "concluded": "MIT",
+          "status": "spdx_verified",
+          "unknown_reason": null
+        },
+        "evidence": {
+          "source_manifest": "release-manifest-synthetic.json",
+          "source_record_id": "src-pkg-api-002",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": []
+        }
+      },
+      {
+        "bom_ref": "pkg:uad-first-party/uad-passive-collector@0.1.0-alpha.1?runtime=runtime-collector-py312&sha256=9fb5dae25841",
+        "purl": "pkg:uad-first-party/uad-passive-collector@0.1.0-alpha.1",
+        "name": "uad-passive-collector",
+        "version": "0.1.0-alpha.1",
+        "ecosystem": "uad-first-party",
+        "runtime_id": "runtime-collector-py312",
+        "shipped_artifact_path": "runtimes/collector-py312/uad_passive_collector-0.1.0a1.whl",
+        "hashes": {
+          "sha256": "sha256:9fb5dae25841b1e035fb49d5fd7e935c215418d6961c2f8fc12be65317126eb5"
+        },
+        "scope": "required",
+        "capability_boundary": "passive_discovery",
+        "supplier": {
+          "name": "Universal Asset Discovery Contributors (Example)",
+          "kind": "first_party",
+          "source_url": "https://github.com/Pick-Your-AI/universal-asset-discovery",
+          "verified": true
+        },
+        "license": {
+          "declared": "MIT",
+          "concluded": "MIT",
+          "status": "spdx_verified",
+          "unknown_reason": null
+        },
+        "evidence": {
+          "source_manifest": "release-manifest-synthetic.json",
+          "source_record_id": "src-pkg-collector-001",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": []
+        }
+      },
+      {
+        "bom_ref": "pkg:pypi/uad-shared-codec-example@1.2.0?runtime=runtime-collector-py312&sha256=ddeb19427cda",
+        "purl": "pkg:pypi/uad-shared-codec-example@1.2.0",
+        "name": "uad-shared-codec-example",
+        "version": "1.2.0",
+        "ecosystem": "pypi",
+        "runtime_id": "runtime-collector-py312",
+        "shipped_artifact_path": "runtimes/collector-py312/vendor/uad_shared_codec_example-1.2.0.whl",
+        "hashes": {
+          "sha256": "sha256:ddeb19427cdac519085626ac3cd451ee609faf9b5b7a3b38fcf06481a955f429"
+        },
+        "scope": "required",
+        "capability_boundary": "passive_discovery",
+        "supplier": {
+          "name": "Example Upstream Codec Maintainers",
+          "kind": "upstream_oss",
+          "source_url": "https://example.invalid/pypi/uad-shared-codec-example/1.2.0",
+          "verified": true
+        },
+        "license": {
+          "declared": "Apache-2.0",
+          "concluded": "Apache-2.0",
+          "status": "spdx_verified",
+          "unknown_reason": null
+        },
+        "evidence": {
+          "source_manifest": "collector-lock-synthetic.json",
+          "source_record_id": "src-pkg-codec-v1-003",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": []
+        }
+      },
+      {
+        "bom_ref": "pkg:pypi/uad-shared-codec-example@2.0.1?runtime=runtime-api-py312&sha256=962227e572e8",
+        "purl": "pkg:pypi/uad-shared-codec-example@2.0.1",
+        "name": "uad-shared-codec-example",
+        "version": "2.0.1",
+        "ecosystem": "pypi",
+        "runtime_id": "runtime-api-py312",
+        "shipped_artifact_path": "runtimes/api-py312/vendor/uad_shared_codec_example-2.0.1.whl",
+        "hashes": {
+          "sha256": "sha256:962227e572e8092ab24787fbc1f4879a493f1ece8b2a462f0a2da81d2c37b654"
+        },
+        "scope": "required",
+        "capability_boundary": "control_plane",
+        "supplier": {
+          "name": "Example Upstream Codec Maintainers",
+          "kind": "upstream_oss",
+          "source_url": "https://example.invalid/pypi/uad-shared-codec-example/2.0.1",
+          "verified": true
+        },
+        "license": {
+          "declared": "Apache-2.0",
+          "concluded": "Apache-2.0",
+          "status": "spdx_verified",
+          "unknown_reason": null
+        },
+        "evidence": {
+          "source_manifest": "api-lock-synthetic.json",
+          "source_record_id": "src-pkg-codec-v2-004",
+          "retrieval_date": "2026-06-01T00:00:00Z",
+          "unverified_fields": []
+        }
+      }
+    ],
+    "dependency_graph": [
+      {
+        "parent_bom_ref": "pkg:uad-first-party/uad-compute-optin-runner-example@0.1.0-alpha.1?runtime=runtime-compute-optin-py312&sha256=96440ebddd2c",
+        "child_bom_ref": "pkg:pypi/uad-shared-codec-example@2.0.1?runtime=runtime-api-py312&sha256=962227e572e8",
+        "relationship": "DEPENDS_ON"
+      },
+      {
+        "parent_bom_ref": "pkg:uad-first-party/uad-ingest-api@0.1.0-alpha.1?runtime=runtime-api-py312&sha256=59fac899c6e5",
+        "child_bom_ref": "pkg:pypi/uad-shared-codec-example@2.0.1?runtime=runtime-api-py312&sha256=962227e572e8",
+        "relationship": "DEPENDS_ON"
+      },
+      {
+        "parent_bom_ref": "pkg:uad-first-party/uad-passive-collector@0.1.0-alpha.1?runtime=runtime-collector-py312&sha256=9fb5dae25841",
+        "child_bom_ref": "pkg:pypi/uad-shared-codec-example@1.2.0?runtime=runtime-collector-py312&sha256=ddeb19427cda",
+        "relationship": "DEPENDS_ON"
+      },
+      {
+        "parent_bom_ref": "pkg:uad-first-party/uad-passive-collector@0.1.0-alpha.1?runtime=runtime-collector-py312&sha256=9fb5dae25841",
+        "child_bom_ref": "pkg:system-lib/libexample-telemetry-helper@0.9.4?runtime=runtime-collector-py312&sha256=1ddd779a9a56",
+        "relationship": "OPTIONAL_DEPENDENCY"
+      }
+    ],
+    "evidence_metadata": {
+      "source_manifests": [
+        "api-lock-synthetic.json",
+        "collector-lock-synthetic.json",
+        "collector-system-libs-synthetic.json",
+        "release-manifest-synthetic.json"
+      ],
+      "generator_name": "uad-sbom-generator",
+      "generator_version": "1.0.0",
+      "source_date_epoch": 1780272000,
+      "reproducibility_mode": "deterministic_canonical_json",
+      "package_count": 6,
+      "edge_count": 4,
+      "license_unknown_count": 1,
+      "unverified_field_count": 3
+    }
+  },
+  "negative_controls": [
+    {
+      "id": "neg-fictional-missing-inventory-item",
+      "expected_failure_code": "missing_packaged_dependency",
+      "description": "Inject a fictional packaged dependency into expected_manifest that is missing from SBOM"
+    },
+    {
+      "id": "neg-omitted-packaged-dependency",
+      "expected_failure_code": "missing_packaged_dependency",
+      "description": "Omit an existing packaged dependency from sbom.packages"
+    },
+    {
+      "id": "neg-wrong-release-artifact-digest",
+      "expected_failure_code": "release_digest_mismatch",
+      "description": "Supply wrong release artifact digest in provenance check or tampered artifact bytes"
+    },
+    {
+      "id": "neg-wrong-package-digest",
+      "expected_failure_code": "package_digest_mismatch",
+      "description": "Mutate package hashes.sha256 in SBOM relative to packaged manifest"
+    },
+    {
+      "id": "neg-policy-version-mismatch",
+      "expected_failure_code": "policy_version_mismatch",
+      "description": "Bind SBOM to stale or mismatched policy_version"
+    },
+    {
+      "id": "neg-collection-boundary-leak",
+      "expected_failure_code": "collection_boundary_violation",
+      "description": "Reject tenant_id, device_id, unit_serial, serial_number, or raw_value inside SBOM"
+    }
+  ]
+}
