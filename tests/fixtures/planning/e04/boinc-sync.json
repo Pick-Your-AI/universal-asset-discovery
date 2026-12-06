@@ -1,0 +1,75 @@
+{
+  "contract_version": "1.0.0",
+  "source": "boinc",
+  "namespace": "boinc",
+  "default_max_batch": 100,
+  "forbidden_operations": ["contact_project", "project_attach", "sync_client_state", "run_benchmarks", "set_run_mode"],
+  "cases": [
+    {
+      "case_id": "duplicated_reply",
+      "description": "The same observation replied twice is synced once (idempotent).",
+      "observations": [
+        { "observation_id": "obs-1" },
+        { "observation_id": "obs-1" }
+      ],
+      "consent": { "obs-1": true },
+      "checkpoint_acked": [],
+      "expected": {
+        "synced": ["obs-1"],
+        "skipped": [],
+        "duplicates": ["obs-1"],
+        "bounded": false
+      }
+    },
+    {
+      "case_id": "late_offline_data",
+      "description": "An observation arriving after a prior checkpoint is synced when un-ACKed.",
+      "observations": [
+        { "observation_id": "obs-1" },
+        { "observation_id": "obs-2" }
+      ],
+      "consent": { "obs-1": true, "obs-2": true },
+      "checkpoint_acked": ["obs-1"],
+      "expected": {
+        "synced": ["obs-2"],
+        "skipped": [],
+        "duplicates": ["obs-1"],
+        "bounded": false
+      }
+    },
+    {
+      "case_id": "opt_out_before_upload",
+      "description": "An observation whose consent was revoked is skipped before upload.",
+      "observations": [
+        { "observation_id": "obs-1" },
+        { "observation_id": "obs-2" }
+      ],
+      "consent": { "obs-1": true, "obs-2": false },
+      "checkpoint_acked": [],
+      "expected": {
+        "synced": ["obs-1"],
+        "skipped": ["obs-2"],
+        "duplicates": [],
+        "bounded": false
+      }
+    },
+    {
+      "case_id": "bounded_batch",
+      "description": "A batch ceiling truncates the pass and reports bounded=true.",
+      "observations": [
+        { "observation_id": "obs-1" },
+        { "observation_id": "obs-2" },
+        { "observation_id": "obs-3" }
+      ],
+      "consent": { "obs-1": true, "obs-2": true, "obs-3": true },
+      "checkpoint_acked": [],
+      "max_batch": 2,
+      "expected": {
+        "synced": ["obs-1", "obs-2"],
+        "skipped": [],
+        "duplicates": [],
+        "bounded": true
+      }
+    }
+  ]
+}
