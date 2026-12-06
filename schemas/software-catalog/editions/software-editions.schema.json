@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/software-catalog/editions/software-editions.schema.json",
+  "title": "UAD Software Editions Contract v1",
+  "description": "Editions under #668 software products, backed by publisher evidence and applicability, and release variants whose three qualifiers (UI edition, package flavor, contractual license rights) are kept separate; unknown stays unknown; zero device installation state.",
+  "oneOf": [{"$ref": "#/$defs/edition_record"}, {"$ref": "#/$defs/variant"}],
+  "$defs": {
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_id", "source_type", "recorded_at"],
+        "properties": {
+          "source_id": {"type": "string", "minLength": 1},
+          "source_type": {"type": "string", "minLength": 1},
+          "recorded_at": {"type": "string", "format": "date-time"}
+        }
+      }
+    },
+    "edition_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_version", "collection", "edition"],
+      "properties": {
+        "contract_version": {"const": "1.0.0"},
+        "collection": {"const": "software_catalog"},
+        "edition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["edition_id", "product_id", "edition_slug", "current_name", "names", "applicability", "license_rights_offered", "evidence"],
+          "properties": {
+            "edition_id": {"type": "string", "format": "uuid"},
+            "product_id": {"type": "string", "format": "uuid"},
+            "edition_slug": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+            "current_name": {"type": "string", "minLength": 1},
+            "names": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "valid_from", "valid_to", "evidence"],
+                "properties": {
+                  "name": {"type": "string", "minLength": 1},
+                  "valid_from": {"type": "string", "format": "date-time"},
+                  "valid_to": {"type": ["string", "null"], "format": "date-time"},
+                  "evidence": {"$ref": "#/$defs/evidence"}
+                }
+              }
+            },
+            "applicability": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["versions", "platforms"],
+              "properties": {
+                "versions": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+                "platforms": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+              }
+            },
+            "license_rights_offered": {"type": "array", "items": {"enum": ["free", "commercial", "subscription", "evaluation", "academic"]}},
+            "evidence": {"$ref": "#/$defs/evidence"}
+          }
+        }
+      }
+    },
+    "qualifier": {
+      "type": "object",
+      "required": ["value", "status", "sources"],
+      "properties": {
+        "value": {"type": "string", "minLength": 1, "description": "an edition id, a package flavor, a license rights tier, or 'unknown'"},
+        "status": {"enum": ["evidenced", "no_claim", "inferred_only", "conflicting", "unregistered_name", "not_applicable"]},
+        "sources": {"type": "array"}
+      }
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["variant_id", "product_id", "version", "platform", "qualifiers", "rights_offered_by_edition"],
+      "properties": {
+        "variant_id": {"type": "string", "format": "uuid"},
+        "product_id": {"type": "string", "format": "uuid"},
+        "version": {"type": "string", "minLength": 1},
+        "platform": {"type": ["string", "null"]},
+        "qualifiers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ui_edition", "package_flavor", "license_rights"],
+          "properties": {
+            "ui_edition": {"$ref": "#/$defs/qualifier"},
+            "package_flavor": {"$ref": "#/$defs/qualifier"},
+            "license_rights": {"$ref": "#/$defs/qualifier"}
+          }
+        },
+        "rights_offered_by_edition": {"type": ["boolean", "null"]}
+      }
+    }
+  }
+}
