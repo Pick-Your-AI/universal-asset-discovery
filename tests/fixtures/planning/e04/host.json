@@ -1,0 +1,95 @@
+{
+  "contract_version": "1.0.0",
+  "source": "boinc",
+  "rpc": "get_host_info",
+  "privacy_gated_fields": ["host_cpid", "domain_name", "ip_addr"],
+  "redaction_sentinels": ["REDACTED", "[REDACTED]", "REDACT", "<REDACTED/>", "N/A"],
+  "allowlisted_claims": [
+    "os_name",
+    "os_version",
+    "cpu_vendor",
+    "cpu_model",
+    "cpu_features",
+    "logical_processors",
+    "cpu_fpops",
+    "cpu_iops",
+    "benchmark_calculated",
+    "memory_bytes",
+    "swap_bytes",
+    "cache_bytes",
+    "disk_total_bytes",
+    "disk_free_bytes",
+    "coprocessors"
+  ],
+  "cases": [
+    {
+      "case_id": "host_info_normal",
+      "description": "Full synthetic host_info including privacy-gated fields that must be excluded.",
+      "host_info": "<host_info><os_name>Linux</os_name><os_version>6.8.0-synthetic</os_version><p_vendor>AuthenticAMD</p_vendor><p_model>Synthetic EPYC-Class Model [Stepping 0]</p_model><p_features>fpu vme de pse tsc msr</p_features><p_ncpus>16</p_ncpus><p_fpops>5200000000.0</p_fpops><p_iops>2500000000.0</p_iops><p_calculated>1735689600.0</p_calculated><m_nbytes>34359738368.0</m_nbytes><m_swap>8589934592.0</m_swap><m_cache>33554432.0</m_cache><d_total>1099511627776.0</d_total><d_free>549755813888.0</d_free><host_cpid>redacted-for-fixture</host_cpid><domain_name>synthetic-host.example.invalid</domain_name><ip_addr>192.0.2.1</ip_addr><coprocs><coproc_cuda><name>NVIDIA A100</name></coproc_cuda></coprocs></host_info>",
+      "expected": {
+        "values": {
+          "os_name": "Linux",
+          "os_version": "6.8.0-synthetic",
+          "cpu_vendor": "AuthenticAMD",
+          "logical_processors": 16,
+          "memory_bytes": 34359738368,
+          "disk_total_bytes": 1099511627776
+        },
+        "units": {
+          "logical_processors": "count",
+          "memory_bytes": "bytes",
+          "cpu_fpops": "flops",
+          "cpu_iops": "iops"
+        },
+        "null_fields": [],
+        "redacted_fields": [],
+        "excluded_fields": ["domain_name", "host_cpid", "ip_addr"],
+        "coprocessors_contains": ["coproc_cuda"]
+      }
+    },
+    {
+      "case_id": "missing_os_version_and_large_bytes",
+      "description": "os_version absent (must be null) and byte values beyond 32-bit preserved exactly.",
+      "host_info": "<host_info><os_name>Linux</os_name><p_vendor>AuthenticAMD</p_vendor><p_model>Synthetic EPYC-Class Model</p_model><p_ncpus>128</p_ncpus><m_nbytes>1099511627776.0</m_nbytes><m_swap>0.0</m_swap><m_cache>134217728.0</m_cache><d_total>5497558138880.0</d_total><d_free>1099511627776.0</d_free><coprocs></coprocs></host_info>",
+      "expected": {
+        "values": {
+          "os_name": "Linux",
+          "logical_processors": 128,
+          "memory_bytes": 1099511627776,
+          "swap_bytes": 0,
+          "disk_total_bytes": 5497558138880,
+          "disk_free_bytes": 1099511627776
+        },
+        "units": {
+          "logical_processors": "count",
+          "memory_bytes": "bytes",
+          "disk_total_bytes": "bytes"
+        },
+        "null_fields": ["os_version", "cpu_features", "cpu_fpops", "cpu_iops", "benchmark_calculated"],
+        "redacted_fields": [],
+        "excluded_fields": [],
+        "coprocessors_contains": []
+      }
+    },
+    {
+      "case_id": "redaction_sentinels_and_privacy_gated",
+      "description": "Redaction sentinels become null and privacy-gated identifiers are excluded.",
+      "host_info": "<host_info><os_name>REDACTED</os_name><os_version>[REDACTED]</os_version><p_vendor>AuthenticAMD</p_vendor><p_model>Synthetic EPYC-Class Model</p_model><p_ncpus>8</p_ncpus><m_nbytes>17179869184.0</m_nbytes><m_swap>0.0</m_swap><m_cache>16777216.0</m_cache><d_total>1099511627776.0</d_total><d_free>1099511627776.0</d_free><host_cpid>actual-cpid-value</host_cpid><ip_addr>10.0.0.42</ip_addr><coprocs></coprocs></host_info>",
+      "expected": {
+        "values": {
+          "cpu_vendor": "AuthenticAMD",
+          "logical_processors": 8,
+          "memory_bytes": 17179869184
+        },
+        "units": {
+          "logical_processors": "count",
+          "memory_bytes": "bytes"
+        },
+        "null_fields": ["os_name", "os_version"],
+        "redacted_fields": ["os_name", "os_version"],
+        "excluded_fields": ["host_cpid", "ip_addr"],
+        "coprocessors_contains": []
+      }
+    }
+  ]
+}

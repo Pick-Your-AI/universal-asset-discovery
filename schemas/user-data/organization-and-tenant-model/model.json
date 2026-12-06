@@ -1,0 +1,55 @@
+{
+  "contract": "uad.organization-and-tenant-model",
+  "version": "1.0.0",
+  "status": "proposed",
+  "schema": "user_data",
+  "sources": ["docs/architecture/three-collections.md", "docs/adrs/0001-separate-collections.md"],
+  "tenant_setting": "uad.tenant_id",
+  "tenant_context": "per transaction only: set_config('uad.tenant_id', <tenant>, true); pools run DISCARD ALL on check-in",
+  "relations": {
+    "tenant": {
+      "role": "data boundary",
+      "primary_key": ["tenant_id"],
+      "foreign_keys": [],
+      "owner_service": "tenant-admin-api",
+      "writers": ["tenant-admin-api"],
+      "readers": ["tenant-admin-api", "uad-api"]
+    },
+    "tenant_organization": {
+      "role": "relationship: an organization known inside one tenant",
+      "primary_key": ["tenant_id", "organization_id"],
+      "foreign_keys": [{"columns": ["tenant_id"], "references": "tenant", "ref_columns": ["tenant_id"]}],
+      "owner_service": "tenant-admin-api",
+      "writers": ["tenant-admin-api"],
+      "readers": ["tenant-admin-api", "uad-api"]
+    },
+    "tenant_membership": {
+      "role": "relationship: a member's access to one tenant, optionally through an organization",
+      "primary_key": ["tenant_id", "member_id"],
+      "foreign_keys": [
+        {"columns": ["tenant_id"], "references": "tenant", "ref_columns": ["tenant_id"]},
+        {"columns": ["tenant_id", "organization_id"], "references": "tenant_organization", "ref_columns": ["tenant_id", "organization_id"]}
+      ],
+      "owner_service": "tenant-admin-api",
+      "writers": ["tenant-admin-api"],
+      "readers": ["tenant-admin-api", "uad-api"]
+    },
+    "device": {
+      "role": "tenant-owned data (policy-test columns only; full definition in #237)",
+      "primary_key": ["tenant_id", "device_id"],
+      "unique": [["tenant_id", "logical_device_id"]],
+      "foreign_keys": [{"columns": ["tenant_id"], "references": "tenant", "ref_columns": ["tenant_id"]}],
+      "owner_service": "enrollment-service",
+      "writers": ["enrollment-service"],
+      "readers": ["uad-api", "ingest-service"]
+    },
+    "observation": {
+      "role": "tenant-owned data (policy-test columns only; full definition in #251)",
+      "primary_key": ["tenant_id", "observation_id"],
+      "foreign_keys": [{"columns": ["tenant_id", "device_id"], "references": "device", "ref_columns": ["tenant_id", "device_id"]}],
+      "owner_service": "ingest-service",
+      "writers": ["ingest-service"],
+      "readers": ["uad-api"]
+    }
+  }
+}

@@ -1,0 +1,291 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": ["UAD-E07-WP13-T01", "UAD-E07-WP13-T01-ST01"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "input_contract": {
+    "grant": {
+      "grant_id": "uuid (synthetic)",
+      "schema_version": "1.0.0",
+      "tenant_id": "uuid (synthetic)",
+      "actor": "subject or organization reference (synthetic)",
+      "purpose": "passive_discovery | compute_participation",
+      "category": "hardware | software | compute",
+      "policy_version": "notice version the grant records",
+      "effective_at": "ISO 8601 timestamp (UTC)",
+      "device_id": "uuid | null (null = tenant-wide)",
+      "expires_at": "ISO 8601 timestamp | null",
+      "withdrawn_at": "ISO 8601 timestamp | null"
+    },
+    "evaluation_request": {
+      "tenant_id": "uuid (synthetic)",
+      "purpose": "passive_discovery | compute_participation",
+      "category": "hardware | software | compute",
+      "policy_version": "notice version the request references",
+      "at": "ISO 8601 timestamp (UTC, evaluation instant)",
+      "device_id": "uuid | null"
+    }
+  },
+  "output_contract": {
+    "decision": "allowed | denied",
+    "reason": "disposition code (see purpose_rules and cases below)",
+    "evidence": {
+      "tenant_id": "uuid",
+      "purpose": "string",
+      "category": "string",
+      "policy_version": "string",
+      "matching_grant_ids": ["grant ids consulted for this tenant only"],
+      "history_retained": "bool (grant records are never deleted)"
+    }
+  },
+  "purpose_rules": {
+    "passive_discovery": {
+      "categories": ["hardware", "software"],
+      "authorizes_work_execution": false,
+      "requires_explicit_opt_in": false
+    },
+    "compute_participation": {
+      "categories": ["compute"],
+      "authorizes_work_execution": true,
+      "requires_explicit_opt_in": true
+    }
+  },
+  "grants": [
+    {
+      "grant_id": "g-active-hardware-d1",
+      "schema_version": "1.0.0",
+      "tenant_id": "a1111111-1111-4111-8111-111111111111",
+      "actor": "subject-synthetic-1",
+      "purpose": "passive_discovery",
+      "category": "hardware",
+      "policy_version": "notice-2026-01",
+      "effective_at": "2026-01-01T00:00:00Z",
+      "device_id": "d1d1d1d1-1111-4111-8111-111111111111",
+      "expires_at": null,
+      "withdrawn_at": null
+    },
+    {
+      "grant_id": "g-expired-hardware-d3",
+      "schema_version": "1.0.0",
+      "tenant_id": "a1111111-1111-4111-8111-111111111111",
+      "actor": "subject-synthetic-1",
+      "purpose": "passive_discovery",
+      "category": "hardware",
+      "policy_version": "notice-2026-01",
+      "effective_at": "2026-01-01T00:00:00Z",
+      "device_id": "d3d3d3d3-3333-4333-8333-333333333333",
+      "expires_at": "2026-01-15T00:00:00Z",
+      "withdrawn_at": null
+    },
+    {
+      "grant_id": "g-withdrawn-software-t1",
+      "schema_version": "1.0.0",
+      "tenant_id": "a1111111-1111-4111-8111-111111111111",
+      "actor": "subject-synthetic-1",
+      "purpose": "passive_discovery",
+      "category": "software",
+      "policy_version": "notice-2026-01",
+      "effective_at": "2026-01-01T00:00:00Z",
+      "device_id": null,
+      "expires_at": null,
+      "withdrawn_at": "2026-02-01T00:00:00Z"
+    },
+    {
+      "grant_id": "g-compute-optin-d1",
+      "schema_version": "1.0.0",
+      "tenant_id": "a1111111-1111-4111-8111-111111111111",
+      "actor": "subject-synthetic-1",
+      "purpose": "compute_participation",
+      "category": "compute",
+      "policy_version": "notice-2026-01",
+      "effective_at": "2026-01-05T00:00:00Z",
+      "device_id": "d1d1d1d1-1111-4111-8111-111111111111",
+      "expires_at": null,
+      "withdrawn_at": null
+    },
+    {
+      "grant_id": "g-old-notice-hardware-d2",
+      "schema_version": "1.0.0",
+      "tenant_id": "a1111111-1111-4111-8111-111111111111",
+      "actor": "subject-synthetic-1",
+      "purpose": "passive_discovery",
+      "category": "hardware",
+      "policy_version": "notice-2025-12",
+      "effective_at": "2025-12-15T00:00:00Z",
+      "device_id": "d2d2d2d2-2222-4222-8222-222222222222",
+      "expires_at": null,
+      "withdrawn_at": null
+    },
+    {
+      "grant_id": "g-tenant2-software",
+      "schema_version": "1.0.0",
+      "tenant_id": "b2222222-2222-4222-8222-222222222222",
+      "actor": "subject-synthetic-2",
+      "purpose": "passive_discovery",
+      "category": "software",
+      "policy_version": "notice-2026-01",
+      "effective_at": "2026-01-01T00:00:00Z",
+      "device_id": null,
+      "expires_at": null,
+      "withdrawn_at": null
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "case_active_grant_allows_scoped_collection",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "passive_discovery",
+        "category": "hardware",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d1d1d1d1-1111-4111-8111-111111111111"
+      },
+      "expected": {"decision": "allowed", "reason": "consent_active"}
+    },
+    {
+      "case_id": "case_missing_consent_denied",
+      "request": {
+        "tenant_id": "d4444444-4444-4444-8444-444444444444",
+        "purpose": "passive_discovery",
+        "category": "hardware",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d1d1d1d1-1111-4111-8111-111111111111"
+      },
+      "expected": {"decision": "denied", "reason": "missing_consent"}
+    },
+    {
+      "case_id": "case_expired_consent_denied",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "passive_discovery",
+        "category": "hardware",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d3d3d3d3-3333-4333-8333-333333333333"
+      },
+      "expected": {"decision": "denied", "reason": "expired_consent"}
+    },
+    {
+      "case_id": "case_withdrawn_consent_denied",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "passive_discovery",
+        "category": "software",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d1d1d1d1-1111-4111-8111-111111111111"
+      },
+      "expected": {"decision": "denied", "reason": "withdrawn_consent"}
+    },
+    {
+      "case_id": "case_withdrawal_boundary_race_fails_closed",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "passive_discovery",
+        "category": "software",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-01T00:00:00Z",
+        "device_id": "d1d1d1d1-1111-4111-8111-111111111111"
+      },
+      "expected": {"decision": "denied", "reason": "withdrawn_consent"}
+    },
+    {
+      "case_id": "case_device_scope_mismatch_denied",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "passive_discovery",
+        "category": "hardware",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d5d5d5d5-5555-4555-8555-555555555555"
+      },
+      "expected": {"decision": "denied", "reason": "scope_mismatch"}
+    },
+    {
+      "case_id": "case_compute_category_denied_for_passive_purpose",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "passive_discovery",
+        "category": "compute",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d1d1d1d1-1111-4111-8111-111111111111"
+      },
+      "expected": {"decision": "denied", "reason": "category_not_authorized_for_purpose"}
+    },
+    {
+      "case_id": "case_inventory_grant_does_not_authorize_work_execution",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "compute_participation",
+        "category": "compute",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d2d2d2d2-2222-4222-8222-222222222222"
+      },
+      "expected": {"decision": "denied", "reason": "no_inventory_grant_authorizes_work_execution"}
+    },
+    {
+      "case_id": "case_compute_opt_in_allows_work_execution",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "compute_participation",
+        "category": "compute",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d1d1d1d1-1111-4111-8111-111111111111"
+      },
+      "expected": {"decision": "allowed", "reason": "explicit_opt_in_active"}
+    },
+    {
+      "case_id": "case_revised_notice_denied_until_reconsent",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "passive_discovery",
+        "category": "hardware",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d2d2d2d2-2222-4222-8222-222222222222"
+      },
+      "expected": {"decision": "denied", "reason": "revised_notice_requires_reconsent"}
+    },
+    {
+      "case_id": "case_unknown_purpose_denied",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "remote_benchmark",
+        "category": "hardware",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d1d1d1d1-1111-4111-8111-111111111111"
+      },
+      "expected": {"decision": "denied", "reason": "unknown_purpose"}
+    },
+    {
+      "case_id": "case_cross_tenant_scope_never_matches",
+      "request": {
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "purpose": "passive_discovery",
+        "category": "software",
+        "policy_version": "notice-2026-01",
+        "at": "2026-02-10T12:00:00Z",
+        "device_id": "d1d1d1d1-1111-4111-8111-111111111111"
+      },
+      "expected": {"decision": "denied", "reason": "withdrawn_consent"},
+      "evidence_constraint": {
+        "forbidden_grant_ids": ["g-tenant2-software"]
+      }
+    },
+    {
+      "case_id": "case_withdrawal_retains_historical_grant_record",
+      "kind": "history_retention",
+      "grant_id": "g-withdrawn-software-t1",
+      "expected": {
+        "retained": true,
+        "withdrawn_at": "2026-02-01T00:00:00Z"
+      }
+    }
+  ]
+}

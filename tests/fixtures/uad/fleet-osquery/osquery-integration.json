@@ -1,0 +1,609 @@
+{
+  "schema_version": "1.0.0",
+  "osquery": {
+    "pin": "5.14.1",
+    "schema_url": "https://osquery.io/schema/"
+  },
+  "license": {
+    "expression": "Apache-2.0 OR GPL-2.0-only",
+    "selected_route": null,
+    "vendored_upstream_source": false
+  },
+  "capabilities": {
+    "read_only": true,
+    "statements": [
+      "SELECT"
+    ],
+    "max_rows": 1000,
+    "max_limit": 1000,
+    "tables": [
+      {
+        "table": "system_info",
+        "spec_path": "specs/system_info.table",
+        "platforms": [
+          "linux",
+          "macos",
+          "windows"
+        ],
+        "permission": "unprivileged",
+        "columns": [
+          "board_model",
+          "board_vendor",
+          "board_version",
+          "computer_name",
+          "cpu_brand",
+          "cpu_logical_cores",
+          "cpu_microcode",
+          "cpu_physical_cores",
+          "cpu_sockets",
+          "cpu_subtype",
+          "cpu_type",
+          "hardware_model",
+          "hardware_vendor",
+          "hardware_version",
+          "hostname",
+          "local_hostname",
+          "physical_memory",
+          "uuid"
+        ],
+        "restricted": [
+          "board_serial",
+          "hardware_serial"
+        ]
+      },
+      {
+        "table": "cpu_info",
+        "spec_path": "specs/cpu_info.table",
+        "platforms": [
+          "linux",
+          "macos",
+          "windows"
+        ],
+        "permission": "unprivileged",
+        "columns": [
+          "address_width",
+          "device_id",
+          "logical_processors",
+          "manufacturer",
+          "max_clock_speed",
+          "model",
+          "number_of_cores",
+          "processor_type",
+          "socket_designation"
+        ],
+        "restricted": []
+      },
+      {
+        "table": "pci_devices",
+        "spec_path": "specs/posix/pci_devices.table",
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "permission": "unprivileged",
+        "columns": [
+          "driver",
+          "model",
+          "model_id",
+          "pci_class",
+          "pci_class_id",
+          "pci_slot",
+          "pci_subclass",
+          "pci_subclass_id",
+          "subsystem_model",
+          "subsystem_model_id",
+          "subsystem_vendor",
+          "subsystem_vendor_id",
+          "vendor",
+          "vendor_id"
+        ],
+        "restricted": []
+      },
+      {
+        "table": "deb_packages",
+        "spec_path": "specs/linux/deb_packages.table",
+        "platforms": [
+          "linux"
+        ],
+        "permission": "unprivileged",
+        "columns": [
+          "arch",
+          "name",
+          "revision",
+          "size",
+          "source",
+          "status",
+          "version"
+        ],
+        "restricted": []
+      },
+      {
+        "table": "rpm_packages",
+        "spec_path": "specs/linux/rpm_packages.table",
+        "platforms": [
+          "linux"
+        ],
+        "permission": "unprivileged",
+        "columns": [
+          "arch",
+          "epoch",
+          "install_time",
+          "name",
+          "release",
+          "size",
+          "source",
+          "vendor",
+          "version"
+        ],
+        "restricted": []
+      },
+      {
+        "table": "apps",
+        "spec_path": "specs/darwin/apps.table",
+        "platforms": [
+          "macos"
+        ],
+        "permission": "unprivileged",
+        "columns": [
+          "bundle_executable",
+          "bundle_identifier",
+          "bundle_name",
+          "bundle_package_type",
+          "bundle_short_version",
+          "bundle_version",
+          "category",
+          "development_region",
+          "display_name",
+          "minimum_system_version",
+          "name",
+          "path"
+        ],
+        "restricted": [
+          "environment"
+        ]
+      },
+      {
+        "table": "programs",
+        "spec_path": "specs/windows/programs.table",
+        "platforms": [
+          "windows"
+        ],
+        "permission": "unprivileged",
+        "columns": [
+          "install_date",
+          "install_location",
+          "install_source",
+          "language",
+          "name",
+          "publisher",
+          "version"
+        ],
+        "restricted": [
+          "identifying_number",
+          "uninstall_string"
+        ]
+      }
+    ],
+    "deferred_tables": [
+      {
+        "table": "alf",
+        "reason": "privileged macOS firewall state, outside inventory scope"
+      },
+      {
+        "table": "listening_ports",
+        "reason": "process attribution needs root or SYSTEM"
+      },
+      {
+        "table": "processes",
+        "reason": "privileged and outside static inventory scope"
+      },
+      {
+        "table": "suid_bin",
+        "reason": "privileged file scan, outside inventory scope"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "allowed-system-info",
+      "kind": "recorded-log",
+      "os": "macos",
+      "query": "SELECT hostname, uuid, cpu_brand, physical_memory FROM system_info;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "hostname": "synthetic-mac",
+            "uuid": "00000000-0000-4000-8000-000000000001",
+            "cpu_brand": "Synthetic CPU",
+            "physical_memory": 17179869184
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "table": "system_info",
+        "columns": ["hostname", "uuid", "cpu_brand", "physical_memory"],
+        "dropped_columns": [],
+        "rows": [
+          {
+            "hostname": "synthetic-mac",
+            "uuid": "00000000-0000-4000-8000-000000000001",
+            "cpu_brand": "Synthetic CPU",
+            "physical_memory": 17179869184
+          }
+        ]
+      },
+      "tags": ["allowed"],
+      "notes": ["Recorded osqueryd result log shape with an explicit status."]
+    },
+    {
+      "id": "allowed-deb-packages",
+      "kind": "sandbox-json",
+      "os": "linux",
+      "query": "SELECT name, version, arch FROM deb_packages;",
+      "recorded": [
+        {"name": "synthetic-pkg", "version": "1.0.0", "arch": "amd64"},
+        {"name": "synthetic-lib", "version": "2.1.0", "arch": "arm64"}
+      ],
+      "expected": {
+        "disposition": "accepted",
+        "table": "deb_packages",
+        "columns": ["name", "version", "arch"],
+        "dropped_columns": [],
+        "rows": [
+          {"name": "synthetic-pkg", "version": "1.0.0", "arch": "amd64"},
+          {"name": "synthetic-lib", "version": "2.1.0", "arch": "arm64"}
+        ]
+      },
+      "tags": ["allowed"],
+      "notes": ["osqueryi --json snapshot shape taken inside an isolated sandbox."]
+    },
+    {
+      "id": "allowed-pci-devices",
+      "kind": "recorded-log",
+      "os": "macos",
+      "query": "SELECT pci_slot, vendor, model, vendor_id, model_id FROM pci_devices;",
+      "recorded": {
+        "columns": {
+          "pci_slot": "0000:00:02.0",
+          "vendor": "Synthetic Vendor",
+          "model": "Synthetic Model",
+          "vendor_id": "1234",
+          "model_id": "5678"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "table": "pci_devices",
+        "columns": ["pci_slot", "vendor", "model", "vendor_id", "model_id"],
+        "dropped_columns": [],
+        "rows": [
+          {
+            "pci_slot": "0000:00:02.0",
+            "vendor": "Synthetic Vendor",
+            "model": "Synthetic Model",
+            "vendor_id": "1234",
+            "model_id": "5678"
+          }
+        ]
+      },
+      "tags": ["allowed"],
+      "notes": ["pci_devices is built for Linux and macOS at 5.14.1 (specs/CMakeLists.txt L238)."]
+    },
+    {
+      "id": "empty-result",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT name, version FROM rpm_packages;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "accepted_empty",
+        "table": "rpm_packages",
+        "columns": ["name", "version"],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["allowed", "empty"],
+      "notes": ["An empty result is valid data and never evidence that software is uninstalled."]
+    },
+    {
+      "id": "table-absent",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT name, version FROM deb_packages;",
+      "recorded": {"status": 1, "message": "no such table: deb_packages"},
+      "expected": {
+        "disposition": "unsupported_for_os",
+        "table": "deb_packages",
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["table-absent"],
+      "notes": ["deb_packages is behind OSQUERY_BUILD_DPKG; the raw message is preserved."]
+    },
+    {
+      "id": "permission-denied",
+      "kind": "recorded-log",
+      "os": "macos",
+      "query": "SELECT name, bundle_identifier FROM apps;",
+      "recorded": {"status": 1, "message": "Operation not permitted: TCC denied access"},
+      "expected": {
+        "disposition": "os_permission_limited",
+        "table": "apps",
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["permission-denied"],
+      "notes": ["Full Disk Access may be required for user-home applications."]
+    },
+    {
+      "id": "disallowed-write",
+      "kind": "recorded-log",
+      "os": "macos",
+      "query": "DELETE FROM system_info;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["disallowed-shape"],
+      "notes": ["Only a single SELECT statement is allowed."]
+    },
+    {
+      "id": "disallowed-star",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT * FROM system_info;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "table": "system_info",
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["disallowed-shape"],
+      "notes": ["Wildcards hide which fields leave the host."]
+    },
+    {
+      "id": "disallowed-union",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT hostname FROM system_info UNION SELECT name FROM apps;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["disallowed-shape"],
+      "notes": ["One table per statement; no set operations."]
+    },
+    {
+      "id": "disallowed-multi-statement",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT hostname FROM system_info; SELECT name FROM apps;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["disallowed-shape"],
+      "notes": ["Exactly one statement is allowed."]
+    },
+    {
+      "id": "disallowed-comment",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT hostname FROM system_info -- trailing",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["disallowed-shape"],
+      "notes": ["Comments are rejected so the policy sees the whole statement."]
+    },
+    {
+      "id": "disallowed-pragma",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "PRAGMA table_info(system_info);",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["disallowed-shape"],
+      "notes": ["PRAGMA and other non-SELECT statements are rejected."]
+    },
+    {
+      "id": "disallowed-unlisted-table",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT name FROM osquery_info;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "table": "osquery_info",
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["disallowed-shape"],
+      "notes": ["Only tables in the allowlist are addressable."]
+    },
+    {
+      "id": "disallowed-restricted-column",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT hardware_serial FROM system_info;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "rejected_restricted_column",
+        "table": "system_info",
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["disallowed-column"],
+      "notes": ["Serials are unit-specific and never collected by this adapter."]
+    },
+    {
+      "id": "disallowed-where",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT hostname FROM system_info WHERE hostname LIKE '%';",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["disallowed-shape"],
+      "notes": ["Filters belong to separately approved queries, not arbitrary SQL."]
+    },
+    {
+      "id": "disallowed-limit",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT hostname FROM system_info LIMIT 5000;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "table": "system_info",
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["disallowed-shape"],
+      "notes": ["LIMIT must stay within the capability ceiling."]
+    },
+    {
+      "id": "privileged-deferred",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT pid, name FROM processes;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "not_collected",
+        "table": "processes",
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["privileged"],
+      "notes": ["Privileged tables are represented as not collected."]
+    },
+    {
+      "id": "restricted-column-dropped",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT hostname, cpu_brand FROM system_info;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "hostname": "synthetic-linux",
+            "cpu_brand": "Synthetic CPU",
+            "hardware_serial": "SYNTHETIC-SERIAL",
+            "board_serial": "SYNTHETIC-BOARD"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted_partial",
+        "table": "system_info",
+        "columns": ["hostname", "cpu_brand"],
+        "dropped_columns": ["board_serial", "hardware_serial"],
+        "rows": [{"hostname": "synthetic-linux", "cpu_brand": "Synthetic CPU"}]
+      },
+      "tags": ["allowed", "restricted-column-dropped"],
+      "notes": ["Unexpected restricted columns are dropped before any output is built."]
+    },
+    {
+      "id": "malformed-recorded",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT hostname FROM system_info;",
+      "recorded": "not-a-result",
+      "expected": {
+        "disposition": "rejected_unexpected_result",
+        "table": "system_info",
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["malformed"],
+      "notes": ["Unrecognized payloads fail closed."]
+    },
+    {
+      "id": "unknown-os",
+      "kind": "recorded-log",
+      "os": "freebsd",
+      "query": "SELECT hostname FROM system_info;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "not-yet-verified",
+        "table": "system_info",
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["os-gate"],
+      "notes": ["FreeBSD has no pinned osquery 5.14.1 evidence; it stays unknown."]
+    },
+    {
+      "id": "unsupported-os",
+      "kind": "recorded-log",
+      "os": "macos",
+      "query": "SELECT name, version FROM rpm_packages;",
+      "recorded": {"status": 0, "rows": []},
+      "expected": {
+        "disposition": "unsupported_for_os",
+        "table": "rpm_packages",
+        "columns": [],
+        "dropped_columns": [],
+        "rows": []
+      },
+      "tags": ["os-gate"],
+      "notes": ["rpm_packages is Linux-only at 5.14.1."]
+    },
+    {
+      "id": "allowed-limit",
+      "kind": "recorded-log",
+      "os": "linux",
+      "query": "SELECT hostname FROM system_info LIMIT 100;",
+      "recorded": {"status": 0, "rows": [{"hostname": "synthetic-linux"}]},
+      "expected": {
+        "disposition": "accepted",
+        "table": "system_info",
+        "columns": ["hostname"],
+        "dropped_columns": [],
+        "rows": [{"hostname": "synthetic-linux"}]
+      },
+      "tags": ["allowed"],
+      "notes": ["A LIMIT inside the ceiling is accepted."]
+    }
+  ]
+}

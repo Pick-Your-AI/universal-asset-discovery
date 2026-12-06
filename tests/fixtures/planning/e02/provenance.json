@@ -1,0 +1,93 @@
+{
+  "contract": "uad.source-provenance",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only: invented GPU record, host name, UUIDs and URIs. Runs against the in-memory ProvenanceStore in packages/uad_provenance.",
+  "cases": [
+    {
+      "name": "trace-gpu-record-to-raw-hash",
+      "description": "A normalized GPU model traces back through its projection to the SHA-256 of the raw original; the hostname is redacted in the projection.",
+      "steps": [
+        {"op": "sha256_of", "text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "as": "rawhash"},
+        {"op": "put_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-gpu-record-1", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}, "raw_text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "retain": true, "as": "raw"},
+        {"op": "project", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "raw": "$raw", "parser": {"id": "fixture-boinc-gpu", "version": "1.0.0"}, "parser_output": {"gpu": {"model": "Example GPU X", "memory_bytes": 8589934592}, "host": {"hostname": "synthetic-host-a"}}, "redact": ["host.hostname"], "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "as": "p"},
+        {"op": "claim", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "projection": "$p.projection_id", "field": "gpu.model", "as": "c"},
+        {"op": "trace", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claim": "$c", "expect": {"value": "Example GPU X", "raw_digest": "$rawhash", "match_id": "$raw.match_id", "parser": {"id": "fixture-boinc-gpu", "version": "1.0.0"}, "raw_retained": true, "projection_digest": "$p.projection_digest"}},
+        {"op": "get_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "role": "provenance_auditor", "blob": "$raw.blob_id", "expect": {"result": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>"}}
+      ]
+    },
+    {
+      "name": "negative-cross-tenant-evidence-rejected",
+      "description": "Tenant B cannot read tenant A's raw blob, projection or claim; the error is the same as for a missing record.",
+      "steps": [
+        {"op": "put_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-gpu-record-1", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}, "raw_text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "retain": true, "as": "raw"},
+        {"op": "project", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "raw": "$raw", "parser": {"id": "fixture-boinc-gpu", "version": "1.0.0"}, "parser_output": {"gpu": {"model": "Example GPU X", "memory_bytes": 8589934592}, "host": {"hostname": "synthetic-host-a"}}, "redact": ["host.hostname"], "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "as": "p"},
+        {"op": "claim", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "projection": "$p.projection_id", "field": "gpu.model", "as": "c"},
+        {"op": "get_raw", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "role": "provenance_auditor", "blob": "$raw.blob_id", "expect_error": "EvidenceInaccessible"},
+        {"op": "trace", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "claim": "$c", "expect_error": "EvidenceInaccessible"},
+        {"op": "claim", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "projection": "$p.projection_id", "field": "gpu.model", "expect_error": "EvidenceInaccessible"},
+        {"op": "get_raw", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "role": "provenance_auditor", "blob": "blob/does-not-exist", "expect_error": "EvidenceInaccessible"}
+      ]
+    },
+    {
+      "name": "negative-role-not-allowed",
+      "steps": [
+        {"op": "put_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-gpu-record-1", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}, "raw_text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "retain": true, "as": "raw"},
+        {"op": "get_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "role": "analyst", "blob": "$raw.blob_id", "expect_error": "EvidenceInaccessible"}
+      ]
+    },
+    {
+      "name": "raw-not-retained-keeps-digest-only",
+      "description": "The source does not allow raw retention: the digest stays traceable, the bytes are never released.",
+      "steps": [
+        {"op": "sha256_of", "text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "as": "rawhash"},
+        {"op": "put_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-gpu-record-1", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}, "raw_text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "retain": false, "as": "raw"},
+        {"op": "project", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "raw": "$raw", "parser": {"id": "fixture-boinc-gpu", "version": "1.0.0"}, "parser_output": {"gpu": {"model": "Example GPU X", "memory_bytes": 8589934592}, "host": {"hostname": "synthetic-host-a"}}, "redact": ["host.hostname"], "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "as": "p"},
+        {"op": "claim", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "projection": "$p.projection_id", "field": "gpu.memory_bytes", "as": "c"},
+        {"op": "trace", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claim": "$c", "expect": {"raw_digest": "$rawhash", "raw_retained": false, "value": 8589934592}},
+        {"op": "get_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "role": "provenance_auditor", "blob": "$raw.blob_id", "expect_error": "EvidenceInaccessible"}
+      ]
+    },
+    {
+      "name": "reparse-keeps-match-id",
+      "description": "A new parser version gives a new projection with the same immutable match ID and raw digest.",
+      "steps": [
+        {"op": "put_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-gpu-record-1", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}, "raw_text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "retain": true, "as": "raw"},
+        {"op": "project", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "raw": "$raw", "parser": {"id": "fixture-boinc-gpu", "version": "1.0.0"}, "parser_output": {"gpu": {"model": "Example GPU X", "memory_bytes": 8589934592}, "host": {"hostname": "synthetic-host-a"}}, "redact": ["host.hostname"], "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "as": "p1"},
+        {"op": "project", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "raw": "$raw", "parser": {"id": "fixture-boinc-gpu", "version": "1.1.0"}, "parser_output": {"gpu": {"model": "Example GPU X", "memory_bytes": 8589934592}, "host": {"hostname": "synthetic-host-a"}}, "redact": ["host.hostname"], "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "as": "p2"},
+        {"op": "claim", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "projection": "$p2.projection_id", "field": "gpu.model", "as": "c2"},
+        {"op": "trace", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claim": "$c2", "expect": {"match_id": "$p1.match_id", "raw_digest": "$p1.raw_digest", "parser": {"id": "fixture-boinc-gpu", "version": "1.1.0"}, "projection_digest": "$p2.projection_digest"}}
+      ]
+    },
+    {
+      "name": "negative-redacted-field-cannot-be-claimed",
+      "steps": [
+        {"op": "put_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-gpu-record-1", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}, "raw_text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "retain": true, "as": "raw"},
+        {"op": "project", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "raw": "$raw", "parser": {"id": "fixture-boinc-gpu", "version": "1.0.0"}, "parser_output": {"gpu": {"model": "Example GPU X", "memory_bytes": 8589934592}, "host": {"hostname": "synthetic-host-a"}}, "redact": ["host.hostname"], "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "as": "p"},
+        {"op": "claim", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "projection": "$p.projection_id", "field": "host.hostname", "expect_error": "ProvenanceError"}
+      ]
+    },
+    {
+      "name": "negative-tampered-projection-detected",
+      "steps": [
+        {"op": "put_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-gpu-record-1", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}, "raw_text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "retain": true, "as": "raw"},
+        {"op": "project", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "raw": "$raw", "parser": {"id": "fixture-boinc-gpu", "version": "1.0.0"}, "parser_output": {"gpu": {"model": "Example GPU X", "memory_bytes": 8589934592}, "host": {"hostname": "synthetic-host-a"}}, "redact": ["host.hostname"], "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "as": "p"},
+        {"op": "claim", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "projection": "$p.projection_id", "field": "gpu.model", "as": "c"},
+        {"op": "tamper_projection", "projection": "$p.projection_id", "field": "gpu", "value": {"model": "Tampered GPU", "memory_bytes": 1}},
+        {"op": "trace", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claim": "$c", "expect_error": "LineageMismatch"}
+      ]
+    },
+    {
+      "name": "origin-rules",
+      "steps": [
+        {"op": "check_origin", "origin": {"kind": "source_uri", "uri": "fah://synthetic-client/slots/0"}},
+        {"op": "check_origin", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}},
+        {"op": "check_origin", "origin": {"kind": "source_uri", "uri": "https://user:pass@example.invalid/x"}, "expect_error": "InvalidOrigin"},
+        {"op": "check_origin", "origin": {"kind": "source_uri", "uri": "https://example.invalid/x?token=abc"}, "expect_error": "InvalidOrigin"},
+        {"op": "check_origin", "origin": {"kind": "source_uri", "uri": "file:///etc/hosts"}, "expect_error": "InvalidOrigin"},
+        {"op": "check_origin", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "/Users/synthetic/Library/BOINC/client_state.xml"}, "expect_error": "InvalidOrigin"},
+        {"op": "check_origin", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/../../secrets"}, "expect_error": "InvalidOrigin"}
+      ]
+    }
+  ]
+}
