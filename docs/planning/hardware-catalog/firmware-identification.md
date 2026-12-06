@@ -1,0 +1,73 @@
+# Firmware Identification Specification (`UAD-E08-WP15-T01`)
+
+- **Issue**: `#593` (`UAD-E08-WP15-T01`), Parent `#571` (`UAD-E08-WP15`), Subtask `#615` (`UAD-E08-WP15-T01-ST01`)
+- **Role**: `HARDWARE_CATALOG_ENGINEER`
+- **Dependencies**: Hardware revisions (`#532` / `UAD-E08-WP07-T01`) and alignment with [`docs/architecture/three-collections.md`](../../architecture/three-collections.md)
+- **Schema Contract**: [`schemas/hardware-catalog/firmware-identification/schema.v1.json`](../../../schemas/hardware-catalog/firmware-identification/schema.v1.json)
+- **Reference Implementation**: [`schemas/hardware-catalog/firmware-identification/e08_wp15_firmware_identification.py`](../../../schemas/hardware-catalog/firmware-identification/e08_wp15_firmware_identification.py)
+- **Test Suite**: [`schemas/hardware-catalog/firmware-identification/test_e08_wp15_firmware_identification.py`](../../../schemas/hardware-catalog/firmware-identification/test_e08_wp15_firmware_identification.py)
+- **Fixture**: [`tests/fixtures/uad/hardware-catalog/firmware-identification.json`](../../../tests/fixtures/uad/hardware-catalog/firmware-identification.json)
+
+## Core Invariants
+
+1. **Collection Boundary (`hardware_catalog` vs `user_data`)**: `hardware_catalog` stores only product-level `firmware_family`, `firmware_version`, `applicable_hardware_revisions`, `incompatible_hardware_revisions`, unproven `spec_claims`, and Decision 5A provenance. Device-installed firmware (`installed_version`, `installed_firmware_version`, etc.) belongs strictly in `user_data` and is refused on `hardware_catalog` operations with `forbidden_device_installed_firmware`. Unit serials, host asset tags, and raw observation payloads are rejected at any nesting depth with `forbidden_unit_or_tenant_identifier`.
+2. **No Cross-Model Version Collision**: `firmware_release_id` derives deterministically (`uuid5`) from `(manufacturer_id, board_model_slug, firmware_family, version_normalized)`. Identical version text (such as `"1.2"`) across two manufacturers or distinct board models produces distinct catalog IDs and never collides. Unscoped version lookups across multiple board models return `resolution_status: "ambiguous_board_model"` with `collided: false` and `resolved_release_id: null`.
+3. **Explicit Board Revision Applicability**: Firmware releases record explicit `applicable_hardware_revisions` and optional `incompatible_hardware_revisions`. Generic revision tokens (`"any"`, `"all"`, `"*"`, `"latest"`) are refused with `invalid_applicable_revisions`, overlapping applicable/incompatible revisions are refused with `conflicting_revision_applicability`, and unlisted or incompatible revisions resolve as `incompatible_board_revision` (`applicable: false`, `resolved_release_id: null`).
+4. **No Automatic Flash or Upgrade Instructions**: Discovery and identification remain strictly passive. Every accepted and refused output guarantees `flash_instruction_issued: false`, `auto_upgrade_recommended: false`, and `upgrade_action: "none"`. Operations or keys requesting automatic flashing or upgrades (`issue_flash_instruction`, `auto_flash`, `auto_upgrade`, `flash_command`, `upgrade_command`, `flash_firmware`) are refused with `forbidden_flash_or_upgrade_instruction`.
+5. **Nullable Installed Version & Overflow Protection (`user_data`)**: Passive identification (`identify_device_firmware`, `target_collection: "user_data"`) never mutates `hardware_catalog` (`hardware_catalog_mutated: false`). `installed_version: null` is preserved explicitly as `installed_version_state: "unknown"` (`identification_status: "unknown_installed_version"`). Version strings exceeding `64` characters, `8` segments, or 32-bit signed segment bounds (`2147483647`) are refused with `installed_version_overflow` (`installed_version_persisted: false`), and valid installed versions newer than any cataloged release yield `unmatched_installed_version` with `installed_exceeds_catalog: true` and `upgrade_action: "none"`.
+6. **Decision 5A Provenance & Source Bytes**: Every `spec_claims` entry and `revision_applicability_state` carries `verification_state` in `{"verified", "unverified", "unknown"}` (`"unknown"` requires `value: null` and empty `applicable_hardware_revisions`). Catalog mutations require rights-cleared `licensing` (`rights_cleared: true` and an approved `license_state`) and non-empty `evidence` (`rights` in `{"cleared", "synthetic"}`, with non-empty `terms` when `"cleared"`). Unapproved source bytes (`raw_source_bytes`, `source_bytes`, `firmware_bytes`, `publish_source_bytes: true`) and unapproved license states are refused with `unapproved_source_bytes_or_license`, and `source_bytes_published` is always `false`.
+
+## Input Contract
+
+`FirmwareCatalogStore.apply(operation)` accepts JSON objects and dispatches on `operation`:
+
+- `register_firmware_release` (`target_collection: "hardware_catalog"`): `{manufacturer_id, board_model_slug, firmware_family, firmware_version, applicable_hardware_revisions?, incompatible_hardware_revisions?, revision_applicability_state?, spec_claims?, licensing, evidence, recorded_at}`
+- `append_firmware_evidence` (`target_collection: "hardware_catalog"`): `{firmware_release_id, applicable_hardware_revisions?, incompatible_hardware_revisions?, revision_applicability_state?, spec_claims?, licensing, evidence}`
+- `lookup_firmware_release` (`target_collection: "hardware_catalog"`): `{firmware_version, firmware_family?, manufacturer_id?, board_model_slug?, board_revision?}`
+- `identify_device_firmware` (`target_collection: "user_data"`): `{manufacturer_id, board_model_slug, firmware_family, installed_version (str | null), observed_at, board_revision?, tenant_id?, device_id?}`
+
+Refusal codes: `invalid_operation_shape`, `forbidden_flash_or_upgrade_instruction`, `unapproved_source_bytes_or_license`, `forbidden_target_collection`, `forbidden_device_installed_firmware`, `forbidden_unit_or_tenant_identifier`, `missing_licensing`, `missing_evidence`, `invalid_evidence_shape`, `cleared_rights_require_terms`, `invalid_firmware_release_shape`, `invalid_firmware_version`, `firmware_version_overflow`, `invalid_applicable_revisions`, `conflicting_revision_applicability`, `duplicate_firmware_release`, `unknown_firmware_release`, `invalid_lookup_query`, `invalid_observation_shape`, `invalid_installed_version`, `installed_version_overflow`, `unknown_operation`.
+
+## Expected Output Shape
+
+- **Accepted (`register_firmware_release` / `append_firmware_evidence`)**: `{disposition: "accepted", reason: "ok", collection: "hardware_catalog", flash_instruction_issued: false, auto_upgrade_recommended: false, upgrade_action: "none", record: <conforms to schema.v1.json>}`
+- **Accepted (`lookup_firmware_release`)**: `{disposition: "accepted", reason: "ok", collection: "hardware_catalog", flash_instruction_issued: false, auto_upgrade_recommended: false, upgrade_action: "none", lookup: {firmware_version, board_revision?, resolution_status, collided: false, applicable, resolved_release_id, candidate_count, candidates: [...], flash_instruction_issued: false, auto_upgrade_recommended: false, upgrade_action: "none"}}`
+- **Accepted (`identify_device_firmware`)**: `{disposition: "accepted", reason: "ok", collection: "user_data", hardware_catalog_mutated: false, flash_instruction_issued: false, auto_upgrade_recommended: false, upgrade_action: "none", observation: <conforms to $defs/userDataFirmwareObservation>}`
+- **Refused**: `{disposition: "refused", reason: <refusal_code>, flash_instruction_issued: false, auto_upgrade_recommended: false, upgrade_action: "none", [forbidden_fields], [conflicting_revisions], [license_state], [hardware_catalog_mutated], [installed_version_persisted]}`
+
+## Fixture Case Evidence and Dispositions (`firmware-identification.json`)
+
+| Case ID | Input Summary | Expected Disposition & Reason | Evidence / Invariant Verified |
+| --- | --- | --- | --- |
+| `FW-001-REGISTER-MFR-A-VERSION-1-2` | Manufacturer A `synthboard-alpha`, `uefi_bios`, `"1.2"`, applicable `["1.0", "1.1"]`, incompatible `["2.0"]` | `accepted` / `ok` | Registers product-level release with mixed `verified`/`unverified` claims and `source_bytes_published: false`. |
+| `FW-002-REGISTER-MFR-B-VERSION-1-2` | Manufacturer B `betaboard-z1`, `uefi_bios`, `"1.2"`, applicable `["A0"]`, `CC0-1.0` | `accepted` / `ok` | Distinct `firmware_release_id` from `FW-001`; no version collision across manufacturers. |
+| `FW-003-REGISTER-MFR-A-SECOND-BOARD-VERSION-1-2` | Manufacturer A `synthboard-pro`, `uefi_bios`, `"1.2"`, `revision_applicability_state: "unknown"` | `accepted` / `ok` | Distinct `firmware_release_id` from `FW-001`; unknown revision applicability and unknown claim preserved explicitly. |
+| `FW-004-LOOKUP-VERSION-1-2-AMBIGUOUS-NO-COLLISION` | Lookup `"1.2"` without manufacturer or board model | `accepted` / `ok` | `ambiguous_board_model`, `collided: false`, `candidate_count: 3`, `resolved_release_id: null`, `upgrade_action: "none"`. |
+| `FW-005-LOOKUP-MFR-A-COMPATIBLE-REV-1-0` | Scoped lookup for `mfr-synth-acme` `synthboard-alpha` `"1.2"` at rev `"1.0"` | `accepted` / `ok` | `resolution_status: "matched"`, `applicable: true`, resolves to `FW-001`. |
+| `FW-006-LOOKUP-MFR-B-VERSION-1-2-ISOLATED` | Scoped lookup for `mfr-synth-beta` `betaboard-z1` `"1.2"` at rev `"A0"` | `accepted` / `ok` | `resolution_status: "matched"`, `applicable: true`, resolves strictly to `FW-002`. |
+| `FW-007-LOOKUP-INCOMPATIBLE-BOARD-REVISION` | Scoped lookup for `synthboard-alpha` `"1.2"` at incompatible rev `"2.0"` | `accepted` / `ok` | `incompatible_board_revision`, `applicable: false`, `resolved_release_id: null`, `flash_instruction_issued: false`. |
+| `FW-008-LOOKUP-UNLISTED-BOARD-REVISION` | Scoped lookup for `synthboard-alpha` `"1.2"` at unlisted rev `"3.0"` | `accepted` / `ok` | `incompatible_board_revision`, `applicable: false`, unlisted revision never silently allowed. |
+| `FW-009-USER-DATA-IDENTIFY-COMPATIBLE-INSTALLED` | `user_data` identification for `synthboard-alpha` rev `"1.1"`, `installed_version: "1.2"` | `accepted` / `ok` | `matched` to `FW-001` read-only (`hardware_catalog_mutated: false`, `flash_instruction_issued: false`). |
+| `FW-010-USER-DATA-IDENTIFY-INCOMPATIBLE-BOARD-REV` | `user_data` identification for `synthboard-alpha` rev `"2.0"`, `installed_version: "1.2"` | `accepted` / `ok` | `incompatible_board_revision`, `catalog_firmware_release_id: null`, `upgrade_action: "none"`. |
+| `FW-011-USER-DATA-NULLABLE-INSTALLED-VERSION-NULL` | `user_data` identification with `installed_version: null` | `accepted` / `ok` | `unknown_installed_version`, `installed_version: null`, `installed_version_state: "unknown"`, `hardware_catalog_mutated: false`. |
+| `FW-012-USER-DATA-INSTALLED-VERSION-LENGTH-OVERFLOW-REFUSED` | `user_data` identification with 96-char `installed_version` | `refused` / `installed_version_overflow` | Length overflow (> 64 chars) refused cleanly (`installed_version_persisted: false`). |
+| `FW-013-USER-DATA-INSTALLED-VERSION-NUMERIC-OVERFLOW-REFUSED` | `user_data` identification with segment `99999999999999` | `refused` / `installed_version_overflow` | 32-bit integer segment overflow refused (`installed_version_persisted: false`). |
+| `FW-014-USER-DATA-INSTALLED-VERSION-EXCEEDS-CATALOG` | `user_data` identification with `installed_version: "2.5"` (> `"1.2"`) | `accepted` / `ok` | `unmatched_installed_version`, `installed_exceeds_catalog: true`, `catalog_firmware_release_id: null`, no downgrade/flash instruction. |
+| `FW-015-REFUSE-INSTALLED-VERSION-IN-HARDWARE-CATALOG` | `register_firmware_release` with `installed_version: "1.2"` | `refused` / `forbidden_device_installed_firmware` | Device-installed firmware kept strictly out of `hardware_catalog`. |
+| `FW-016-REFUSE-USER-DATA-TARGET-FOR-CATALOG-REGISTER` | `register_firmware_release` with `target_collection: "user_data"` | `refused` / `forbidden_target_collection` | Collection boundary enforced. |
+| `FW-017-REFUSE-UNIT-SERIAL-AND-TENANT-ID` | `register_firmware_release` with `serial_number` and nested `tenant_id` | `refused` / `forbidden_unit_or_tenant_identifier` | Unit serials and tenant IDs rejected at any depth. |
+| `FW-018-REFUSE-GENERIC-APPLICABLE-REVISIONS` | `register_firmware_release` with `applicable_hardware_revisions: ["all"]` | `refused` / `invalid_applicable_revisions` | Generic wildcard revision claims refused. |
+| `FW-019-REFUSE-CONFLICTING-REVISION-APPLICABILITY` | Overlapping `"1.0"` in applicable and incompatible lists | `refused` / `conflicting_revision_applicability` | Contradictory revision applicability refused. |
+| `FW-020-REFUSE-UNAPPROVED-SOURCE-BYTES` | `raw_source_bytes` and `publish_source_bytes: true` | `refused` / `unapproved_source_bytes_or_license` | Unapproved source bytes never published. |
+| `FW-021-REFUSE-UNAPPROVED-LICENSE` | `license_state: "unapproved_proprietary"`, `rights_cleared: false` | `refused` / `unapproved_source_bytes_or_license` | Decision 5A licensing gate enforced. |
+| `FW-022-REFUSE-CLEARED-WITHOUT-TERMS` | Evidence `rights: "cleared"` with `terms: null` | `refused` / `cleared_rights_require_terms` | Cleared rights require explicit terms. |
+| `FW-023-REFUSE-FLASH-OR-UPGRADE-INSTRUCTION` | Request with `issue_flash_instruction: true` | `refused` / `forbidden_flash_or_upgrade_instruction` | Automatic flash or upgrade instructions always refused (`upgrade_action: "none"`). |
+
+## Traceability to Acceptance Criteria
+
+| Acceptance Criterion / Testing Requirement | Artifact Evidence | Verification |
+| --- | --- | --- |
+| Same version text from distinct board model never collides; no automatic flash or upgrade instructions issued | `FW-001`..`FW-006`, `FW-023`; `test_two_manufacturers_version_1_2_never_collides`, `test_collection_boundaries_and_flash_prohibition` | `test_e08_wp15_firmware_identification.py` |
+| Spec names exact input contract, expected output shape, and evidence or disposition for `firmware-identification.json` | Input Contract, Expected Output Shape, and 23-row Fixture Case Evidence table above | Spec review against `firmware-identification.json` |
+| Implementation or versioned contract passes named fixture cases | `tests/fixtures/uad/hardware-catalog/firmware-identification.json` (23 cases) | `test_fixture_cases_replay_and_retain_digest` |
+| Two manufacturers with version `1.2`, incompatible board revision, and nullable installed version overflow | `FW-001`..`FW-008`, `FW-010`..`FW-014`; `test_incompatible_and_unknown_board_revisions`, `test_nullable_installed_version_and_overflow_boundaries` | `PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q schemas/hardware-catalog/firmware-identification/` |
