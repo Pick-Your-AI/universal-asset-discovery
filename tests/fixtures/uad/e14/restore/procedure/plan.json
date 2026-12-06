@@ -1,0 +1,18 @@
+{
+  "contract": "uad.e14.restore.procedure",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Restore plan for the disposable drill. The recovery targets are synthetic drill values, not an agreed production target; the operations owner sets those (contract section 8). expected_grants for the live drill are read from the backed-up source database at drill time; the offline list is synthetic.",
+  "expected_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+  "required_roles": ["uad_migrator", "uad_ingest_writer", "uad_tenant_reader", "uad_raw_envelope_reader",
+                     "uad_hw_catalog_writer", "uad_sw_catalog_writer", "uad_catalog_reader", "uad_backup_reader"],
+  "required_extensions": ["plpgsql"],
+  "post_load_objects": ["event_trigger:hardware_catalog_no_unit_columns"],
+  "post_load_sql": "CREATE EVENT TRIGGER hardware_catalog_no_unit_columns ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE', 'CREATE TABLE AS', 'SELECT INTO', 'CREATE VIEW') EXECUTE FUNCTION hardware_catalog.reject_unit_columns();",
+  "recovery_targets": {"rto_seconds": 120, "rpo_seconds": 86400},
+  "expected_grants": [
+    ["uad_tenant_reader", "user_data.devices", "SELECT"],
+    ["uad_catalog_reader", "hardware_catalog.products", "SELECT"],
+    ["uad_backup_reader", "user_data.devices", "SELECT"]
+  ]
+}

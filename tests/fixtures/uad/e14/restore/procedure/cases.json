@@ -1,0 +1,26 @@
+{
+  "contract": "uad.e14.restore.procedure",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Offline drill scenarios on the #1082 SQLite dummy backup. Each names the first gate that must fail (null = promotable) and a problem the report must contain. The setup of each scenario is in test_db_restore_procedure.py, keyed by name.",
+  "scenarios": [
+    {"name": "clean-drill", "failed_gate": null, "expect": null},
+    {"name": "corrupt-archive", "failed_gate": "artifact_checksum", "expect": "artifact sha256 mismatch"},
+    {"name": "invalid-manifest", "failed_gate": "manifest_valid", "expect": "staging backups must be encrypted"},
+    {"name": "plan-without-recovery-targets", "failed_gate": "manifest_valid", "expect": "recovery_targets.rto_seconds"},
+    {"name": "target-not-empty", "failed_gate": "isolated_target", "expect": "is not empty"},
+    {"name": "target-not-disposable", "failed_gate": "isolated_target", "expect": "refused"},
+    {"name": "missing-migration-roles", "failed_gate": "prerequisites_pre_load", "expect": "missing role: uad_migrator"},
+    {"name": "missing-migration-post-load", "failed_gate": "prerequisites_post_load", "expect": "missing post-load migration object"},
+    {"name": "row-lost-after-load", "failed_gate": "schema_counts", "expect": "rows restored, manifest has"},
+    {"name": "row-changed-after-load", "failed_gate": "integrity", "expect": "sha256 mismatch after restore"},
+    {"name": "grant-drift", "failed_gate": "role_mappings", "expect": "unexpected grant"},
+    {"name": "held-record-lost", "failed_gate": "reconciliation", "expect": "held record missing"},
+    {"name": "recovery-time-exceeded", "failed_gate": "recovery_targets", "expect": "agreed RTO"},
+    {"name": "recovery-point-too-old", "failed_gate": "recovery_targets", "expect": "agreed RPO"}
+  ],
+  "reconciliation": {
+    "note": "Dummy devices-0..4 as raw_data records. Backup at 2026-02-01; 30-day TTL. devices-0 and devices-1 (created 2026-01-20) are tombstoned on 2026-02-20; devices-1 is then held; devices-2 (created 2026-02-01) expires before the restore on 2026-03-05; devices-3 and devices-4 (created 2026-03-01) are kept.",
+    "expect": {"removed": ["devices-0", "devices-2"], "held": ["devices-1"], "kept": ["devices-3", "devices-4"]}
+  }
+}
