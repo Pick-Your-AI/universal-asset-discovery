@@ -1,0 +1,327 @@
+{
+  "fixture_id": "uad.product-model-catalog.v1",
+  "schema_version": "1.0.0",
+  "collection": "hardware_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "case_id": "PM-001-REGISTER-VALID-MODEL",
+      "description": "A valid model registers under manufacturer and family with unverified specs and unpublished status.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_model",
+        "manufacturer_id": "mfr-synth-a",
+        "family_id": "family-synth-a1",
+        "model_slug": "gtx-7600-super",
+        "effective_name": "GTX 7600 Super",
+        "registered_at": "2026-01-10T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:model-registry", "recorded_at": "2026-01-10T00:00:00Z"}],
+        "spec_claims": [{"field": "vram_gb", "value": 16, "verification_state": "unverified"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "model_id_present": true,
+        "published": false,
+        "spec_verification_states": ["unverified"]
+      }
+    },
+    {
+      "case_id": "PM-002-SAME-PLAIN-LABEL-ACROSS-FAMILIES-STAYS-SEPARATE",
+      "description": "The same plain label under another family yields a distinct model id.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_model",
+        "manufacturer_id": "mfr-synth-a",
+        "family_id": "family-synth-b2",
+        "model_slug": "gtx-7600-super",
+        "effective_name": "GTX 7600 Super",
+        "registered_at": "2026-01-11T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:model-registry", "recorded_at": "2026-01-11T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "model_id_present": true,
+        "distinct_model_from_case": "PM-001-REGISTER-VALID-MODEL"
+      }
+    },
+    {
+      "case_id": "PM-003-SAME-LABEL-OTHER-MANUFACTURER-STAYS-SEPARATE",
+      "description": "The same plain label under another manufacturer yields a distinct model id.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_model",
+        "manufacturer_id": "mfr-synth-z",
+        "family_id": "family-synth-a1",
+        "model_slug": "gtx-7600-super",
+        "effective_name": "GTX 7600 Super",
+        "registered_at": "2026-01-12T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:model-registry", "recorded_at": "2026-01-12T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "distinct_model_from_case": "PM-001-REGISTER-VALID-MODEL"
+      }
+    },
+    {
+      "case_id": "PM-004-PUBLISH-REQUIRES-CURATION",
+      "description": "Publishing without a curated source or status is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_model",
+        "model_id_case": "PM-001-REGISTER-VALID-MODEL"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "curation_required"
+      }
+    },
+    {
+      "case_id": "PM-005-PUBLISH-WITH-CURATED-SOURCE",
+      "description": "A curated publication records the curator, status and time.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_model",
+        "model_id_case": "PM-001-REGISTER-VALID-MODEL",
+        "curated_by": "synthetic:curator-team",
+        "curation_status": "curated",
+        "curated_at": "2026-02-01T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "published": true,
+        "curation_status": "curated"
+      }
+    },
+    {
+      "case_id": "PM-006-PART-REFERENCE-EVIDENCE-BACKED",
+      "description": "A part reference records the part number with its source and time.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_part_reference",
+        "model_id_case": "PM-001-REGISTER-VALID-MODEL",
+        "part_number": "SYNTH-MPN-7600-16G",
+        "source_id": "synthetic:vendor-datasheet",
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "part_references_count": 1
+      }
+    },
+    {
+      "case_id": "PM-007-REGIONAL-NAMES-DO-NOT-SPLIT-IDENTITY",
+      "description": "Two regional names on one model stay labels on the same identity.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_regional_name",
+        "model_id_case": "PM-001-REGISTER-VALID-MODEL",
+        "name": "GTX 7600 Super (Nordic Edition)",
+        "region": "nordic",
+        "source_id": "synthetic:regional-listing",
+        "recorded_at": "2026-01-21T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "regional_names_count": 1,
+        "same_model_id_as_case": "PM-001-REGISTER-VALID-MODEL"
+      }
+    },
+    {
+      "case_id": "PM-008-OEM-RELABEL-ALIAS",
+      "description": "An OEM relabel is an evidence-backed alias that never creates a new identity.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_alias",
+        "model_id_case": "PM-001-REGISTER-VALID-MODEL",
+        "alias": "OEM Brand 7600X Variant",
+        "alias_type": "oem",
+        "source_id": "synthetic:oem-catalog",
+        "recorded_at": "2026-01-22T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "aliases_count": 1,
+        "alias_type": "oem",
+        "same_model_id_as_case": "PM-001-REGISTER-VALID-MODEL"
+      }
+    },
+    {
+      "case_id": "PM-009-TENANT-SERIAL-REFUSED",
+      "description": "Negative control: tenant, serial and device keys never enter the model catalog.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_model",
+        "manufacturer_id": "mfr-synth-a",
+        "family_id": "family-synth-a1",
+        "model_slug": "leak-model",
+        "effective_name": "Leak Model",
+        "registered_at": "2026-01-13T00:00:00Z",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "serial_number": "SYNTH-SERIAL-NEGATIVE",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "evidence": [{"source_id": "synthetic:model-registry", "recorded_at": "2026-01-13T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["device_id", "serial_number", "tenant_id"]
+      }
+    },
+    {
+      "case_id": "PM-010-NESTED-UNIT-LEAK-REFUSED",
+      "description": "Unit keys nested inside evidence are refused at any depth.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_model",
+        "manufacturer_id": "mfr-synth-a",
+        "family_id": "family-synth-a1",
+        "model_slug": "nested-leak-model",
+        "effective_name": "Nested Leak Model",
+        "registered_at": "2026-01-14T00:00:00Z",
+        "evidence": [
+          {
+            "source_id": "synthetic:model-registry",
+            "recorded_at": "2026-01-14T00:00:00Z",
+            "meta": {"installed_at": "2026-01-14T00:00:00Z"}
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["installed_at"]
+      }
+    },
+    {
+      "case_id": "PM-011-SOURCE-BYTES-REFUSED",
+      "description": "Publishing unapproved source bytes is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_model",
+        "manufacturer_id": "mfr-synth-a",
+        "family_id": "family-synth-a1",
+        "model_slug": "bytes-model",
+        "effective_name": "Bytes Model",
+        "registered_at": "2026-01-15T00:00:00Z",
+        "raw_source_bytes": "c3ludGhldGljIGJ5dGVz",
+        "evidence": [{"source_id": "synthetic:model-registry", "recorded_at": "2026-01-15T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["raw_source_bytes"]
+      }
+    },
+    {
+      "case_id": "PM-012-WRONG-COLLECTION-REFUSED",
+      "description": "A user_data target collection is refused.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "register_model",
+        "manufacturer_id": "mfr-synth-a",
+        "family_id": "family-synth-a1",
+        "model_slug": "wrong-collection-model",
+        "effective_name": "Wrong Collection Model",
+        "registered_at": "2026-01-16T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:model-registry", "recorded_at": "2026-01-16T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "PM-013-MISSING-EVIDENCE-REFUSED",
+      "description": "A model without evidence is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_model",
+        "manufacturer_id": "mfr-synth-a",
+        "family_id": "family-synth-a1",
+        "model_slug": "no-evidence-model",
+        "effective_name": "No Evidence Model",
+        "registered_at": "2026-01-17T00:00:00Z",
+        "evidence": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_evidence"
+      }
+    },
+    {
+      "case_id": "PM-014-DUPLICATE-MODEL-REFUSED",
+      "description": "Re-registering the same manufacturer, family and slug is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_model",
+        "manufacturer_id": "mfr-synth-a",
+        "family_id": "family-synth-a1",
+        "model_slug": "gtx-7600-super",
+        "effective_name": "GTX 7600 Super Again",
+        "registered_at": "2026-01-18T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:model-registry", "recorded_at": "2026-01-18T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "duplicate_model"
+      }
+    },
+    {
+      "case_id": "PM-015-PUBLISH-UNKNOWN-MODEL-REFUSED",
+      "description": "Publishing an unknown model id is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_model",
+        "model_id": "00000000-0000-0000-0000-000000000000",
+        "curated_by": "synthetic:curator-team",
+        "curation_status": "curated",
+        "curated_at": "2026-02-01T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_model"
+      }
+    },
+    {
+      "case_id": "PM-016-INVALID-ALIAS-TYPE-REFUSED",
+      "description": "An alias type outside the vocabulary is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_alias",
+        "model_id_case": "PM-001-REGISTER-VALID-MODEL",
+        "alias": "Guessed Alias",
+        "alias_type": "guessed",
+        "source_id": "synthetic:oem-catalog",
+        "recorded_at": "2026-01-23T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_alias_shape"
+      }
+    },
+    {
+      "case_id": "PM-017-PART-REFERENCE-UNKNOWN-MODEL-REFUSED",
+      "description": "A part reference for an unknown model id is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_part_reference",
+        "model_id": "00000000-0000-0000-0000-000000000001",
+        "part_number": "SYNTH-MPN-X",
+        "source_id": "synthetic:vendor-datasheet",
+        "recorded_at": "2026-01-24T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_model"
+      }
+    }
+  ]
+}
