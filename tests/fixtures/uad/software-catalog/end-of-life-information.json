@@ -1,0 +1,2193 @@
+{
+ "contract_version": "1.0.0",
+ "collection": "software_catalog",
+ "synthetic": true,
+ "note": "Synthetic only: invented product, release, contracts, sources and dates; example.invalid URLs. No device, installation or tenant data. Expected results were written by hand from docs/planning/software-catalog/end-of-life-information.md.",
+ "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+ "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+ "input_contract": {
+  "register_contract": "contract {contract_id, kind (standard|extended|long_term), name, offering (required for extended)}",
+  "register_claim": "claim {claim_id, product_id, version_id, edition|'*'|null, platform|'*'|null, contract_id, date_type, availability (published|unknown), date {value, granularity (year|month|day|instant), timezone}|null, claim_origin (submitted|observed|inferred), inference_basis (inferred only), source {source_id, url, published_at}, recorded_at}",
+  "correct_claim": "corrects (claim_id) + claim with the same key, recorded no earlier",
+  "resolve": "query {product_id, version_id, edition, platform, contract_id, date_type}"
+ },
+ "output_contract": {
+  "accepted": "{disposition: accepted, reason: ok, record: {contract_version, collection, contract | claim | resolution}}",
+  "refused": "{disposition: refused, reason[, forbidden_fields]}",
+  "resolution": "{status: known|unknown|disputed|inferred_only, date, decided_by, claims[], disagreements[[id, id]], inferred[], general_claims[], contract, query}"
+ },
+ "cases": [
+  {
+   "case_id": "year_only_date_stays_a_year",
+   "description": "A year-only end-of-life date is kept as the year 2027, never padded to a day.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-year",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027",
+       "granularity": "year",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2027",
+        "granularity": "year",
+        "timezone": null
+       },
+       "claims": [
+        "eol-year"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [],
+       "decided_by": "eol-year"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "year_and_day_in_that_year_agree",
+   "description": "A day inside the published year agrees with it; the narrowest date is reported.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-year",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027",
+       "granularity": "year",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-day",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027-06-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "observed",
+      "source": {
+       "source_id": "synthetic-release-notes",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2027-06-30",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "eol-day",
+        "eol-year"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [],
+       "decided_by": "eol-day"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "year_and_day_outside_it_disagree",
+   "description": "A day outside the published year is a disagreement; both claims are shown and no date is chosen.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-year",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027",
+       "granularity": "year",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-day",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2028-01-15",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "observed",
+      "source": {
+       "source_id": "synthetic-release-notes",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "disputed",
+       "date": null,
+       "claims": [
+        "eol-day",
+        "eol-year"
+       ],
+       "disagreements": [
+        [
+         "eol-day",
+         "eol-year"
+        ]
+       ],
+       "inferred": [],
+       "general_claims": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "extended_offering_is_not_standard_support",
+   "description": "Extended support is its own contract and date type; it never answers a standard-support question.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "std-eol",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-04-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "esu-end",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-esu",
+      "date_type": "end_of_extended_support",
+      "availability": "published",
+      "date": {
+       "value": "2029-04-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2026-04-30",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "std-eol"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [],
+       "decided_by": "std-eol"
+      }
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-esu",
+      "date_type": "end_of_extended_support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2029-04-30",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "esu-end"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [],
+       "decided_by": "esu-end"
+      }
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_extended_support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "unknown",
+       "date": null,
+       "claims": [],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": []
+      }
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "bad-esu-on-standard",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_extended_support",
+      "availability": "published",
+      "date": {
+       "value": "2029-04-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "date_type_not_for_contract"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu-unnamed",
+      "kind": "extended",
+      "name": "Extended support"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "extended_support_needs_offering"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "late_correction_keeps_history",
+   "description": "A correction recorded after the published date replaces it in resolution; the original stays in the history. A correction must come from the same source with the same origin; another source's date is its own claim and surfaces as a disagreement.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-first",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-03-31",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "correct_claim",
+     "target_collection": "software_catalog",
+     "corrects": "eol-first",
+     "claim": {
+      "claim_id": "eol-corrected",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-04-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-06-01T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2026-04-30",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "eol-corrected"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [],
+       "decided_by": "eol-corrected"
+      }
+     }
+    },
+    {
+     "operation": "correct_claim",
+     "target_collection": "software_catalog",
+     "corrects": "eol-first",
+     "claim": {
+      "claim_id": "eol-again",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-05-31",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-07-01T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "claim_already_corrected"
+     }
+    },
+    {
+     "operation": "correct_claim",
+     "target_collection": "software_catalog",
+     "corrects": "eol-corrected",
+     "claim": {
+      "claim_id": "eol-other-contract",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-lts",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-05-31",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-07-01T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "correction_changes_key"
+     }
+    },
+    {
+     "operation": "correct_claim",
+     "target_collection": "software_catalog",
+     "corrects": "eol-corrected",
+     "claim": {
+      "claim_id": "eol-backdated",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-05-31",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-05-01T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "correction_predates_claim"
+     }
+    },
+    {
+     "operation": "correct_claim",
+     "target_collection": "software_catalog",
+     "corrects": "eol-corrected",
+     "claim": {
+      "claim_id": "eol-other-source",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-09-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-third-party-tracker",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-07-01T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "correction_from_other_source"
+     }
+    },
+    {
+     "operation": "correct_claim",
+     "target_collection": "software_catalog",
+     "corrects": "eol-corrected",
+     "claim": {
+      "claim_id": "eol-as-inferred",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-09-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "inferred",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-07-01T00:00:00Z",
+      "inference_basis": "tracker pattern"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "correction_changes_origin"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-third-party",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-09-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "observed",
+      "source": {
+       "source_id": "synthetic-third-party-tracker",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-07-01T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "disputed",
+       "date": null,
+       "claims": [
+        "eol-corrected",
+        "eol-third-party"
+       ],
+       "disagreements": [
+        [
+         "eol-corrected",
+         "eol-third-party"
+        ]
+       ],
+       "inferred": [],
+       "general_claims": []
+      }
+     }
+    }
+   ],
+   "expect_history": {
+    "eol-corrected": [
+     "eol-first",
+     "eol-corrected"
+    ]
+   }
+  },
+  {
+   "case_id": "same_release_distinct_support_contracts",
+   "description": "One release carries a standard and a long-term contract with different end-of-life dates; each resolves on its own.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "std-eol",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-04-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "lts-eol",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-lts",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2031-04-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2026-04-30",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "std-eol"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [],
+       "decided_by": "std-eol"
+      }
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-lts",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2031-04-30",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "lts-eol"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [],
+       "decided_by": "lts-eol"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "unavailable_date_is_unknown",
+   "description": "No claim, or a claim that the date is not published, resolves to unknown.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "unknown",
+       "date": null,
+       "claims": [],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": []
+      }
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-unpublished",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "unknown",
+      "date": null,
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "unknown",
+       "date": null,
+       "claims": [
+        "eol-unpublished"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": []
+      }
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-unknown-with-value",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "unknown",
+      "date": {
+       "value": "2027",
+       "granularity": "year",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "unknown_date_has_value"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "inferred_claims_stay_separate",
+   "description": "A published claim decides; an inferred claim is listed beside it. With only an inferred claim the status says so.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-inferred",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027-12-31",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "inferred",
+      "source": {
+       "source_id": "synthetic-cadence-model",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z",
+      "inference_basis": "previous releases ended after 24 months"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "inferred_only",
+       "date": {
+        "value": "2027-12-31",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "eol-inferred"
+       ],
+       "disagreements": [],
+       "inferred": [
+        "eol-inferred"
+       ],
+       "general_claims": [],
+       "decided_by": "eol-inferred"
+      }
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-published",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027-06-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2027-06-30",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "eol-published"
+       ],
+       "disagreements": [],
+       "inferred": [
+        "eol-inferred"
+       ],
+       "general_claims": [],
+       "decided_by": "eol-published"
+      }
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-inferred-no-basis",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027-12-31",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "inferred",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "inferred_claim_needs_basis"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "edition_and_platform_scope",
+   "description": "A claim for every edition answers a specific edition; a claim for one edition never answers another; for that edition, its own published claim decides and the all-editions claim is listed.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-enterprise",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "enterprise",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2028-01-31",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "unknown",
+       "date": null,
+       "claims": [],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": []
+      }
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "enterprise",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2028-01-31",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "eol-enterprise"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [],
+       "decided_by": "eol-enterprise"
+      }
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-all-editions",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027-01-31",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2027-01-31",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "eol-all-editions"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [],
+       "decided_by": "eol-all-editions"
+      }
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "enterprise",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2028-01-31",
+        "granularity": "day",
+        "timezone": null
+       },
+       "claims": [
+        "eol-enterprise"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [
+        "eol-all-editions"
+       ],
+       "decided_by": "eol-enterprise"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "timezone_and_instant",
+   "description": "A date-only value keeps its stated time zone; an instant carries its offset and agrees with the same local day.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-day-pacific",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-04-30",
+       "granularity": "day",
+       "timezone": "America/Los_Angeles"
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-instant",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2026-04-30T23:59:59-07:00",
+       "granularity": "instant",
+       "timezone": null
+      },
+      "claim_origin": "observed",
+      "source": {
+       "source_id": "synthetic-release-notes",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "resolve",
+     "target_collection": "software_catalog",
+     "query": {
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "pro",
+      "platform": "windows",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok",
+      "resolution": {
+       "status": "known",
+       "date": {
+        "value": "2026-04-30T23:59:59-07:00",
+        "granularity": "instant",
+        "timezone": null
+       },
+       "claims": [
+        "eol-day-pacific",
+        "eol-instant"
+       ],
+       "disagreements": [],
+       "inferred": [],
+       "general_claims": [],
+       "decided_by": "eol-instant"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "malformed_dates_refused",
+   "description": "Granularity and value must match, an instant needs an offset, impossible dates are refused.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "bad-1",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027-06",
+       "granularity": "year",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "granularity_mismatch"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "bad-2",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027-06-30T23:59:59",
+       "granularity": "instant",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "granularity_mismatch"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "bad-3",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027-06-30T23:59:59Z",
+       "granularity": "instant",
+       "timezone": "UTC"
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "instant_carries_its_offset"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "bad-4",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027-02-30",
+       "granularity": "day",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "invalid_date"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "bad-5",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027-06-30",
+       "granularity": "day",
+       "timezone": "Pacific Time"
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "invalid_timezone"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "bad-6",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-unknown",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027",
+       "granularity": "year",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "unknown_contract"
+     }
+    }
+   ]
+  },
+  {
+   "case_id": "installation_data_refused",
+   "description": "Device installation keys are refused at any depth: the catalog stores release claims only.",
+   "operations": [
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-standard",
+      "kind": "standard",
+      "name": "Standard support"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-esu",
+      "kind": "extended",
+      "name": "Extended support",
+      "offering": "Synthetic Extended Security Updates, years 1-3"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_contract",
+     "target_collection": "software_catalog",
+     "contract": {
+      "contract_id": "c-lts",
+      "kind": "long_term",
+      "name": "Long-term servicing channel"
+     },
+     "expect": {
+      "disposition": "accepted",
+      "reason": "ok"
+     }
+    },
+    {
+     "operation": "register_claim",
+     "target_collection": "software_catalog",
+     "claim": {
+      "claim_id": "eol-with-install",
+      "product_id": "7c1a2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "version_id": "5e7c2a9b-3d4f-4b6a-8e1d-9c3f5a7b2e64",
+      "edition": "*",
+      "platform": "*",
+      "contract_id": "c-standard",
+      "date_type": "end_of_life",
+      "availability": "published",
+      "date": {
+       "value": "2027",
+       "granularity": "year",
+       "timezone": null
+      },
+      "claim_origin": "submitted",
+      "source": {
+       "source_id": "synthetic-vendor-lifecycle-page",
+       "url": "https://example.invalid/lifecycle",
+       "published_at": "2026-01-01"
+      },
+      "recorded_at": "2026-01-10T00:00:00Z",
+      "installed_on": "synthetic-host"
+     },
+     "expect": {
+      "disposition": "refused",
+      "reason": "forbidden_installation_or_tenant_data",
+      "forbidden_fields": [
+       "installed_on"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

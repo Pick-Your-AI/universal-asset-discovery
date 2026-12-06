@@ -1,0 +1,443 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/software-catalog/end-of-life-information/end-of-life-information.schema.json",
+  "title": "UAD Software End-of-Life Information Contract v1",
+  "description": "Every accepted output of the end-of-life store: a record carrying the contract version, the collection and exactly one of a contract, a claim or a resolution. Published end-of-support and end-of-life dates for a product release by product, version, edition, platform and support contract, with date type, granularity, time zone, source and correction history; submitted, observed and inferred claims distinct; unknown when unavailable; zero device installation state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "collection"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "collection": {
+      "const": "software_catalog"
+    },
+    "contract": {
+      "$ref": "#/$defs/contract"
+    },
+    "claim": {
+      "$ref": "#/$defs/claim"
+    },
+    "resolution": {
+      "$ref": "#/$defs/resolution"
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "scope": {
+      "description": "\"*\" when the source states every edition or platform; null when not stated.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_id",
+        "kind",
+        "name",
+        "offering"
+      ],
+      "properties": {
+        "contract_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "standard",
+            "extended",
+            "long_term"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "offering": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Required for kind extended."
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "extended"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "offering": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "date": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "granularity",
+        "timezone"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "description": "YYYY, YYYY-MM, YYYY-MM-DD, or an instant with an offset, as published."
+        },
+        "granularity": {
+          "enum": [
+            "year",
+            "month",
+            "day",
+            "instant"
+          ]
+        },
+        "timezone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The source's stated zone for date-only values; null when unstated; always null for an instant (it carries its offset)."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "granularity": {
+                "const": "year"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^\\d{4}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "granularity": {
+                "const": "month"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "granularity": {
+                "const": "day"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "granularity": {
+                "const": "instant"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "timezone": {
+                "const": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "product_id",
+        "version_id",
+        "edition",
+        "platform",
+        "contract_id",
+        "date_type",
+        "availability",
+        "date",
+        "claim_origin",
+        "source",
+        "recorded_at",
+        "corrects",
+        "superseded_by"
+      ],
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "product_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "version_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "edition": {
+          "$ref": "#/$defs/scope"
+        },
+        "platform": {
+          "$ref": "#/$defs/scope"
+        },
+        "contract_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "date_type": {
+          "enum": [
+            "end_of_active_support",
+            "end_of_security_support",
+            "end_of_extended_support",
+            "end_of_life"
+          ]
+        },
+        "availability": {
+          "enum": [
+            "published",
+            "unknown"
+          ]
+        },
+        "date": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "claim_origin": {
+          "enum": [
+            "submitted",
+            "observed",
+            "inferred"
+          ]
+        },
+        "inference_basis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "source_id"
+          ],
+          "properties": {
+            "source_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "published_at": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "recorded_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "corrects": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "superseded_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "date": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "published"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "date": {
+                "$ref": "#/$defs/date"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "claim_origin": {
+                "const": "inferred"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "inference_basis"
+            ],
+            "properties": {
+              "inference_basis": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "resolution": {
+      "type": "object",
+      "required": [
+        "status",
+        "date",
+        "claims",
+        "disagreements",
+        "inferred",
+        "general_claims",
+        "contract",
+        "query"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "known",
+            "unknown",
+            "disputed",
+            "inferred_only"
+          ]
+        },
+        "date": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decided_by": {
+          "type": "string"
+        },
+        "claims": {
+          "type": "array"
+        },
+        "disagreements": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "inferred": {
+          "type": "array"
+        },
+        "contract": {},
+        "query": {
+          "type": "object"
+        },
+        "general_claims": {
+          "type": "array",
+          "description": "All-editions or all-platforms claims set aside because claims for the exact edition and platform decide."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "contract"
+      ]
+    },
+    {
+      "required": [
+        "claim"
+      ]
+    },
+    {
+      "required": [
+        "resolution"
+      ]
+    }
+  ]
+}
