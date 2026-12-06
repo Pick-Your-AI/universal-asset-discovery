@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.universal-asset-discovery.example/config/environment.schema.json",
+  "title": "UAD Environment Overlay Configuration v1",
+  "description": "Startup configuration schema for Universal Asset Discovery dev, staging, and production environment overlays. Enforces typed endpoints, explicit environment names, tenant isolation defaults, bounded timeouts, three-collection PostgreSQL schema separation, TLS policy, and restricted secret references without inline secrets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "environment",
+    "endpoints",
+    "tls",
+    "tenant_defaults",
+    "timeouts",
+    "secret_refs",
+    "collections"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "environment": {
+      "type": "string",
+      "enum": ["dev", "staging", "production"]
+    },
+    "endpoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["api_url", "ingest_url", "dashboard_url", "database_url"],
+      "properties": {
+        "api_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://[^\\s/@]+(?::[0-9]{1,5})?(?:/[^\\s]*)?$"
+        },
+        "ingest_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://[^\\s/@]+(?::[0-9]{1,5})?(?:/[^\\s]*)?$"
+        },
+        "dashboard_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://[^\\s/@]+(?::[0-9]{1,5})?(?:/[^\\s]*)?$"
+        },
+        "database_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^postgresql(?:\\+tls)?://[^\\s/@]+(?::[0-9]{1,5})?/[A-Za-z0-9_.-]+$"
+        }
+      }
+    },
+    "tls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "min_version",
+        "verify_certificates",
+        "allow_self_signed",
+        "require_mtls_for_collectors",
+        "allow_insecure_fallback"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "min_version": {
+          "type": "string",
+          "enum": ["TLSv1.3", "TLSv1.2", "none"]
+        },
+        "verify_certificates": {
+          "type": "boolean"
+        },
+        "allow_self_signed": {
+          "type": "boolean"
+        },
+        "require_mtls_for_collectors": {
+          "type": "boolean"
+        },
+        "allow_insecure_fallback": {
+          "type": "boolean"
+        }
+      }
+    },
+    "tenant_defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isolation_mode",
+        "require_tenant_context",
+        "allow_fallback_tenant",
+        "default_tenant_id",
+        "max_tenants_per_query",
+        "default_retention_days",
+        "passive_discovery_only",
+        "compute_opt_in_default"
+      ],
+      "properties": {
+        "isolation_mode": {
+          "type": "string",
+          "enum": ["strict", "dev_explicit"]
+        },
+        "require_tenant_context": {
+          "type": "boolean"
+        },
+        "allow_fallback_tenant": {
+          "type": "boolean"
+        },
+        "default_tenant_id": {
+          "type": ["string", "null"],
+          "pattern": "^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$"
+        },
+        "max_tenants_per_query": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "default_retention_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "passive_discovery_only": {
+          "const": true
+        },
+        "compute_opt_in_default": {
+          "const": false
+        }
+      }
+    },
+    "timeouts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "startup_check_timeout_ms",
+        "db_connect_timeout_ms",
+        "db_query_timeout_ms",
+        "http_request_timeout_ms",
+        "secret_resolve_timeout_ms",
+        "graceful_shutdown_timeout_ms"
+      ],
+      "properties": {
+        "startup_check_timeout_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 30000
+        },
+        "db_connect_timeout_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 30000
+        },
+        "db_query_timeout_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 60000
+        },
+        "http_request_timeout_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 60000
+        },
+        "secret_resolve_timeout_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 15000
+        },
+        "graceful_shutdown_timeout_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 120000
+        }
+      }
+    },
+    "secret_refs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "postgres_user_data_dsn_ref",
+        "postgres_hardware_catalog_dsn_ref",
+        "postgres_software_catalog_dsn_ref",
+        "api_signing_key_ref",
+        "collector_ca_bundle_ref"
+      ],
+      "properties": {
+        "postgres_user_data_dsn_ref": {
+          "$ref": "#/$defs/secret_reference"
+        },
+        "postgres_hardware_catalog_dsn_ref": {
+          "$ref": "#/$defs/secret_reference"
+        },
+        "postgres_software_catalog_dsn_ref": {
+          "$ref": "#/$defs/secret_reference"
+        },
+        "api_signing_key_ref": {
+          "$ref": "#/$defs/secret_reference"
+        },
+        "collector_ca_bundle_ref": {
+          "$ref": "#/$defs/secret_reference"
+        }
+      }
+    },
+    "collections": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user_data_schema",
+        "hardware_catalog_schema",
+        "software_catalog_schema"
+      ],
+      "properties": {
+        "user_data_schema": {
+          "const": "user_data"
+        },
+        "hardware_catalog_schema": {
+          "const": "hardware_catalog"
+        },
+        "software_catalog_schema": {
+          "const": "software_catalog"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "secret_reference": {
+      "type": "string",
+      "pattern": "^secretref://[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+(?:#[A-Za-z0-9._-]+)?$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "environment": {
+            "const": "production"
+          }
+        },
+        "required": ["environment"]
+      },
+      "then": {
+        "properties": {
+          "endpoints": {
+            "properties": {
+              "api_url": {
+                "pattern": "^https://(?!localhost\\b|127\\.|0\\.0\\.0\\.0\\b|\\[::1\\])[^\\s/@]+(?::[0-9]{1,5})?(?:/[^\\s]*)?$"
+              },
+              "ingest_url": {
+                "pattern": "^https://(?!localhost\\b|127\\.|0\\.0\\.0\\.0\\b|\\[::1\\])[^\\s/@]+(?::[0-9]{1,5})?(?:/[^\\s]*)?$"
+              },
+              "dashboard_url": {
+                "pattern": "^https://(?!localhost\\b|127\\.|0\\.0\\.0\\.0\\b|\\[::1\\])[^\\s/@]+(?::[0-9]{1,5})?(?:/[^\\s]*)?$"
+              },
+              "database_url": {
+                "pattern": "^postgresql\\+tls://(?!localhost\\b|127\\.|0\\.0\\.0\\.0\\b|\\[::1\\])[^\\s/@]+(?::[0-9]{1,5})?/[A-Za-z0-9_.-]+$"
+              }
+            }
+          },
+          "tls": {
+            "properties": {
+              "enabled": {"const": true},
+              "min_version": {"const": "TLSv1.3"},
+              "verify_certificates": {"const": true},
+              "allow_self_signed": {"const": false},
+              "require_mtls_for_collectors": {"const": true},
+              "allow_insecure_fallback": {"const": false}
+            }
+          },
+          "tenant_defaults": {
+            "properties": {
+              "isolation_mode": {"const": "strict"},
+              "require_tenant_context": {"const": true},
+              "allow_fallback_tenant": {"const": false},
+              "default_tenant_id": {"type": "null"},
+              "max_tenants_per_query": {"const": 1}
+            }
+          },
+          "secret_refs": {
+            "properties": {
+              "postgres_user_data_dsn_ref": {"pattern": "^secretref://production/"},
+              "postgres_hardware_catalog_dsn_ref": {"pattern": "^secretref://production/"},
+              "postgres_software_catalog_dsn_ref": {"pattern": "^secretref://production/"},
+              "api_signing_key_ref": {"pattern": "^secretref://production/"},
+              "collector_ca_bundle_ref": {"pattern": "^secretref://production/"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "environment": {
+            "const": "staging"
+          }
+        },
+        "required": ["environment"]
+      },
+      "then": {
+        "properties": {
+          "endpoints": {
+            "properties": {
+              "api_url": {
+                "pattern": "^https://(?!localhost\\b|127\\.|0\\.0\\.0\\.0\\b|\\[::1\\])[^\\s/@]+(?::[0-9]{1,5})?(?:/[^\\s]*)?$"
+              },
+              "ingest_url": {
+                "pattern": "^https://(?!localhost\\b|127\\.|0\\.0\\.0\\.0\\b|\\[::1\\])[^\\s/@]+(?::[0-9]{1,5})?(?:/[^\\s]*)?$"
+              },
+              "dashboard_url": {
+                "pattern": "^https://(?!localhost\\b|127\\.|0\\.0\\.0\\.0\\b|\\[::1\\])[^\\s/@]+(?::[0-9]{1,5})?(?:/[^\\s]*)?$"
+              },
+              "database_url": {
+                "pattern": "^postgresql\\+tls://(?!localhost\\b|127\\.|0\\.0\\.0\\.0\\b|\\[::1\\])[^\\s/@]+(?::[0-9]{1,5})?/[A-Za-z0-9_.-]+$"
+              }
+            }
+          },
+          "tls": {
+            "properties": {
+              "enabled": {"const": true},
+              "min_version": {"enum": ["TLSv1.3", "TLSv1.2"]},
+              "verify_certificates": {"const": true},
+              "allow_self_signed": {"const": false},
+              "require_mtls_for_collectors": {"const": true},
+              "allow_insecure_fallback": {"const": false}
+            }
+          },
+          "tenant_defaults": {
+            "properties": {
+              "isolation_mode": {"const": "strict"},
+              "require_tenant_context": {"const": true},
+              "allow_fallback_tenant": {"const": false},
+              "default_tenant_id": {"type": "null"},
+              "max_tenants_per_query": {"const": 1}
+            }
+          },
+          "secret_refs": {
+            "properties": {
+              "postgres_user_data_dsn_ref": {"pattern": "^secretref://staging/"},
+              "postgres_hardware_catalog_dsn_ref": {"pattern": "^secretref://staging/"},
+              "postgres_software_catalog_dsn_ref": {"pattern": "^secretref://staging/"},
+              "api_signing_key_ref": {"pattern": "^secretref://staging/"},
+              "collector_ca_bundle_ref": {"pattern": "^secretref://staging/"}
+            }
+          }
+        }
+      }
+    }
+  ]
+}
