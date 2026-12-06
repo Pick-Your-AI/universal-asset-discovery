@@ -1,0 +1,191 @@
+{
+  "fixture_id": "gpu-capability-normalization.v1",
+  "schema_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "passive_phase": "1-only",
+  "cases": [
+    {
+      "case_id": "E06G-001-TWO-SAME-MODEL-GPUS-NOT-COLLAPSED",
+      "kind": "positive",
+      "driver_api_available": true,
+      "entries": [
+        {
+          "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "synthetic:boinc",
+          "source_record_id": "gpu-1",
+          "observed_at": "2026-06-15T12:00:00Z",
+          "ingested_at": "2026-06-15T12:01:00Z",
+          "vendor_id": "10de",
+          "device_id": "2684",
+          "model": "Synthetic RTX",
+          "backend": "boinc:cuda",
+          "memory": {"value": 24, "unit": "GB", "type": "dedicated"},
+          "adapter_kind": "discrete"
+        },
+        {
+          "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "synthetic:boinc",
+          "source_record_id": "gpu-2",
+          "observed_at": "2026-06-15T12:00:00Z",
+          "ingested_at": "2026-06-15T12:01:00Z",
+          "vendor_id": "10de",
+          "device_id": "2684",
+          "model": "Synthetic RTX",
+          "backend": "boinc:cuda",
+          "memory": {"value": 24, "unit": "GB", "type": "dedicated"},
+          "adapter_kind": "discrete"
+        }
+      ],
+      "expected": {"record_count": 2, "distinct_slot_keys": 2, "distinct_source_records": ["gpu-1", "gpu-2"]}
+    },
+    {
+      "case_id": "E06G-002-IGPU-SHARED-NOT-DEDICATED",
+      "kind": "negative",
+      "driver_api_available": true,
+      "entries": [
+        {
+          "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "synthetic:fah",
+          "source_record_id": "gpu-3",
+          "observed_at": "2026-06-15T12:02:00Z",
+          "ingested_at": "2026-06-15T12:03:00Z",
+          "vendor_id": "8086",
+          "device_id": "46a6",
+          "model": "Synthetic Iris",
+          "backend": "fah:opencl",
+          "memory": {"value": 16, "unit": "GB", "type": "shared"},
+          "adapter_kind": "integrated"
+        }
+      ],
+      "expected": {"adapter_kind": "integrated", "memory_type": "shared", "memory_unit": "GB"}
+    },
+    {
+      "case_id": "E06G-003-DECIMAL-GB-VS-GIB-PRESERVED",
+      "kind": "positive",
+      "driver_api_available": true,
+      "entries": [
+        {
+          "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "synthetic:boinc",
+          "source_record_id": "gpu-4",
+          "observed_at": "2026-06-15T12:04:00Z",
+          "ingested_at": "2026-06-15T12:05:00Z",
+          "vendor_id": "1002",
+          "device_id": "73bf",
+          "model": "Synthetic Navi",
+          "backend": "boinc:opencl",
+          "memory": {"value": 8, "unit": "GB", "type": "dedicated"},
+          "adapter_kind": "discrete"
+        },
+        {
+          "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "synthetic:fah",
+          "source_record_id": "gpu-5",
+          "observed_at": "2026-06-15T12:04:00Z",
+          "ingested_at": "2026-06-15T12:05:00Z",
+          "vendor_id": "10de",
+          "device_id": "2216",
+          "model": "Synthetic Pascal",
+          "backend": "fah:cuda",
+          "memory": {"value": 8, "unit": "GiB", "type": "dedicated"},
+          "adapter_kind": "discrete"
+        }
+      ],
+      "expected": {"units": ["GB", "GiB"], "values": [8.0, 8.0]}
+    },
+    {
+      "case_id": "E06G-004-MISSING-VENDOR-ID-EXPLICIT-UNKNOWN",
+      "kind": "negative",
+      "driver_api_available": true,
+      "entries": [
+        {
+          "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "synthetic:boinc",
+          "source_record_id": "gpu-6",
+          "observed_at": "2026-06-15T12:06:00Z",
+          "ingested_at": "2026-06-15T12:07:00Z",
+          "vendor_id": "",
+          "device_id": "1234",
+          "model": "Synthetic Unknown",
+          "backend": "boinc:cuda",
+          "memory": {"value": 4, "unit": "GB", "type": "dedicated"},
+          "adapter_kind": "discrete"
+        }
+      ],
+      "expected": {"vendor_id": "unknown", "slot_key_prefix": "enum:"}
+    },
+    {
+      "case_id": "E06G-005-BACKEND-WITHOUT-DEVICE-LINK",
+      "kind": "negative",
+      "driver_api_available": false,
+      "entries": [
+        {
+          "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "synthetic:boinc",
+          "source_record_id": "gpu-7",
+          "observed_at": "2026-06-15T12:08:00Z",
+          "ingested_at": "2026-06-15T12:09:00Z",
+          "backend": "boinc:cuda"
+        }
+      ],
+      "expected": {"vendor_id": "unknown", "device_id": "unknown", "memory_value": null, "driver_api_available": false}
+    },
+    {
+      "case_id": "E06G-006-UNSUPPORTED-BACKEND-STAYS-UNKNOWN",
+      "kind": "negative",
+      "driver_api_available": true,
+      "entries": [
+        {
+          "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "synthetic:boinc",
+          "source_record_id": "gpu-8",
+          "observed_at": "2026-06-15T12:10:00Z",
+          "ingested_at": "2026-06-15T12:11:00Z",
+          "vendor_id": "10de",
+          "device_id": "2684",
+          "model": "Synthetic RTX",
+          "backend": "vendor:proprietary",
+          "memory": {"value": 24, "unit": "GB", "type": "dedicated"},
+          "adapter_kind": "discrete"
+        }
+      ],
+      "expected": {"backend": "unknown"}
+    },
+    {
+      "case_id": "E06G-007-INTEGRATED-DISCRETE-DISTINCT",
+      "kind": "positive",
+      "driver_api_available": true,
+      "entries": [
+        {
+          "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "synthetic:fah",
+          "source_record_id": "gpu-9",
+          "observed_at": "2026-06-15T12:12:00Z",
+          "ingested_at": "2026-06-15T12:13:00Z",
+          "vendor_id": "8086",
+          "device_id": "46a6",
+          "model": "Synthetic Iris",
+          "backend": "fah:opencl",
+          "memory": {"value": 16, "unit": "GB", "type": "shared"},
+          "adapter_kind": "integrated"
+        },
+        {
+          "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "source_id": "synthetic:fah",
+          "source_record_id": "gpu-10",
+          "observed_at": "2026-06-15T12:12:00Z",
+          "ingested_at": "2026-06-15T12:13:00Z",
+          "vendor_id": "10de",
+          "device_id": "2684",
+          "model": "Synthetic RTX",
+          "backend": "fah:cuda",
+          "memory": {"value": 24, "unit": "GB", "type": "dedicated"},
+          "adapter_kind": "discrete"
+        }
+      ],
+      "expected": {"adapter_kinds": ["integrated", "discrete"]}
+    }
+  ]
+}
