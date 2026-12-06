@@ -1,0 +1,339 @@
+{
+  "work_item": "UAD-E20-WP11-T01",
+  "subtasks": [
+    "UAD-E20-WP11-T01-ST01",
+    "UAD-E20-WP11-T01-ST02"
+  ],
+  "dry_run_id": "e20-wp11-synthetic-rollback-001",
+  "version": "0.1.0-alpha.0+synthetic",
+  "candidate_version": "0.2.0-rc.1+synthetic",
+  "owner": "RELEASE_MANAGER",
+  "environment": "staging_disposable",
+  "operational_approval_granted": false,
+  "implicit_approval_allowed": false,
+  "runbook_ref": "docs/release/rollback.md",
+  "source": {
+    "name": "universal-asset-discovery",
+    "commit_sha": "5355e5f887c586be973484cf47d84933de023852"
+  },
+  "input_digests": {
+    "schemas/observations/v1.json": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417",
+    "tests/fixtures/observations/dual-source.json": "sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6",
+    "docs/architecture/three-collections.md": "sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6"
+  },
+  "rollback_anchor": {
+    "last_compatible_version": "0.1.0-alpha.0+synthetic",
+    "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "last_compatible_digest_note": "synthetic placeholder digest for disposable staging artifact v0.1.0",
+    "candidate_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "backup": {
+      "backup_id": "backup-staging-synthetic-001",
+      "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "backup_digest_note": "synthetic disposable backup checksum verified during offline restore drill",
+      "verified": true,
+      "disposable": true
+    },
+    "recovery_point": {
+      "recovery_point_id": "rp-staging-synthetic-001",
+      "lsn": "0/16B4A80",
+      "captured_at": "2026-12-06T21:00:00Z",
+      "verified": true
+    }
+  },
+  "destructive_reversal_approval": {
+    "required": true,
+    "approved": true,
+    "approver_role": "RELEASE_MANAGER",
+    "operator_role": "DEVOPS_ENGINEER",
+    "separate_from_operator": true,
+    "scope": "disposable-synthetic-staging-only",
+    "operational_approval_granted": false
+  },
+  "reconciliation": {
+    "target_database": "uad_rollback_test_staging_synthetic",
+    "smoke_check": {
+      "status": "failed_forced",
+      "failure_reason": "FORCED_SMOKE_CHECK_FAILURE_SCHEMA_READER_INCOMPATIBLE"
+    },
+    "pre_upgrade_schema_versions": {
+      "user_data": "1.2.0",
+      "hardware_catalog": "1.1.0",
+      "software_catalog": "1.1.0"
+    },
+    "upgraded_incompatible_schema_versions": {
+      "user_data": "2.0.0",
+      "hardware_catalog": "2.0.0",
+      "software_catalog": "2.0.0"
+    },
+    "post_restore_schema_versions": {
+      "user_data": "1.2.0",
+      "hardware_catalog": "1.1.0",
+      "software_catalog": "1.1.0"
+    },
+    "pre_upgrade_counters": {
+      "user_data_observations": 2,
+      "hardware_catalog_products": 1,
+      "software_catalog_packages": 1
+    },
+    "post_restore_counters": {
+      "user_data_observations": 2,
+      "hardware_catalog_products": 1,
+      "software_catalog_packages": 1
+    },
+    "invariants": {
+      "unit_records_isolated_in_user_data": true,
+      "source_payload_lineage_preserved": true,
+      "unverified_fields_explicit": true,
+      "passive_discovery_opt_in_preserved": true
+    },
+    "reconciled": true
+  },
+  "checks": [
+    {
+      "id": "pos-app-rollback-compatible",
+      "kind": "positive",
+      "description": "Failed smoke check on additive-expand schema rolls back application artifact to last_compatible_digest while keeping DB schema inert",
+      "input_scenario": {
+        "environment": "staging_disposable",
+        "smoke_check_passed": false,
+        "schema_compatibility": "additive_expand",
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "roll_forward_available": false,
+        "roll_forward_verified": false,
+        "destructive_reversal_required": false,
+        "human_approval": {
+          "approved": false,
+          "approver_role": "",
+          "operator_role": "DEVOPS_ENGINEER"
+        },
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "input_digests_verified": true
+      },
+      "expected_decision": "app_rollback_only",
+      "observed_decision": "app_rollback_only",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "operational_approval_granted": false
+    },
+    {
+      "id": "pos-db-roll-forward-incompatible",
+      "kind": "positive",
+      "description": "Failed smoke check on incompatible change with verified non-destructive roll-forward patch selects explicit db_roll_forward",
+      "input_scenario": {
+        "environment": "staging_disposable",
+        "smoke_check_passed": false,
+        "schema_compatibility": "incompatible_contract",
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "roll_forward_available": true,
+        "roll_forward_verified": true,
+        "destructive_reversal_required": false,
+        "human_approval": {
+          "approved": false,
+          "approver_role": "",
+          "operator_role": "DEVOPS_ENGINEER"
+        },
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "input_digests_verified": true
+      },
+      "expected_decision": "db_roll_forward",
+      "observed_decision": "db_roll_forward",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "operational_approval_granted": false
+    },
+    {
+      "id": "pos-forced-smoke-fail-restore-and-reconcile",
+      "kind": "positive",
+      "description": "Forced failed smoke check after incompatible staging upgrade restores from verified disposable backup with human approval and reconciles counters and schema versions",
+      "input_scenario": {
+        "environment": "staging_disposable",
+        "smoke_check_passed": false,
+        "schema_compatibility": "incompatible_contract",
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "roll_forward_available": false,
+        "roll_forward_verified": false,
+        "destructive_reversal_required": true,
+        "human_approval": {
+          "approved": true,
+          "approver_role": "RELEASE_MANAGER",
+          "operator_role": "DEVOPS_ENGINEER"
+        },
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "input_digests_verified": true
+      },
+      "expected_decision": "app_rollback_and_db_restore",
+      "observed_decision": "app_rollback_and_db_restore",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "operational_approval_granted": false
+    },
+    {
+      "id": "neg-destructive-reversal-without-approval",
+      "kind": "negative_control",
+      "description": "Destructive reversal without independent human approval is blocked before restore or mutation",
+      "input_scenario": {
+        "environment": "staging_disposable",
+        "smoke_check_passed": false,
+        "schema_compatibility": "incompatible_contract",
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "roll_forward_available": false,
+        "roll_forward_verified": false,
+        "destructive_reversal_required": true,
+        "human_approval": {
+          "approved": false,
+          "approver_role": "",
+          "operator_role": "DEVOPS_ENGINEER"
+        },
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "input_digests_verified": true
+      },
+      "expected_decision": "block_awaiting_human_approval",
+      "observed_decision": "block_awaiting_human_approval",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "failure_reason": "MISSING_HUMAN_APPROVAL",
+      "operational_approval_granted": false
+    },
+    {
+      "id": "neg-unverified-backup-or-recovery-point",
+      "kind": "negative_control",
+      "description": "Restore branch with unverified backup or recovery point fails closed",
+      "input_scenario": {
+        "environment": "staging_disposable",
+        "smoke_check_passed": false,
+        "schema_compatibility": "incompatible_contract",
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "roll_forward_available": false,
+        "roll_forward_verified": false,
+        "destructive_reversal_required": true,
+        "human_approval": {
+          "approved": true,
+          "approver_role": "RELEASE_MANAGER",
+          "operator_role": "DEVOPS_ENGINEER"
+        },
+        "backup_verified": false,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": false,
+        "input_digests_verified": true
+      },
+      "expected_decision": "block_unverified_recovery_point",
+      "observed_decision": "block_unverified_recovery_point",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "failure_reason": "UNVERIFIED_BACKUP_OR_RECOVERY_POINT",
+      "operational_approval_granted": false
+    },
+    {
+      "id": "neg-unknown-compatibility-rejected",
+      "kind": "negative_control",
+      "description": "Unknown schema_compatibility classification is rejected fail-closed",
+      "input_scenario": {
+        "environment": "staging_disposable",
+        "smoke_check_passed": false,
+        "schema_compatibility": "unknown",
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "roll_forward_available": false,
+        "roll_forward_verified": false,
+        "destructive_reversal_required": false,
+        "human_approval": {
+          "approved": false,
+          "approver_role": "",
+          "operator_role": "DEVOPS_ENGINEER"
+        },
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "input_digests_verified": true
+      },
+      "expected_decision": "block_unknown_compatibility",
+      "observed_decision": "block_unknown_compatibility",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "failure_reason": "UNKNOWN_SCHEMA_COMPATIBILITY",
+      "operational_approval_granted": false
+    },
+    {
+      "id": "neg-input-digest-mismatch",
+      "kind": "negative_control",
+      "description": "Mismatched pinned input SHA-256 digest blocks rollback evaluation before any action",
+      "input_scenario": {
+        "environment": "staging_disposable",
+        "smoke_check_passed": false,
+        "schema_compatibility": "compatible",
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "roll_forward_available": false,
+        "roll_forward_verified": false,
+        "destructive_reversal_required": false,
+        "human_approval": {
+          "approved": false,
+          "approver_role": "",
+          "operator_role": "DEVOPS_ENGINEER"
+        },
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "input_digests_verified": false
+      },
+      "expected_decision": "block_invalid_input",
+      "observed_decision": "block_invalid_input",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "failure_reason": "INPUT_DIGEST_MISMATCH",
+      "operational_approval_granted": false
+    },
+    {
+      "id": "not-run-live-postgres-ha-failover",
+      "kind": "deferred",
+      "description": "Multi-region PostgreSQL physical replication and HA failover drill",
+      "input_scenario": null,
+      "expected_decision": null,
+      "observed_decision": null,
+      "expected_disposition": "not_run",
+      "actual_disposition": "not_run",
+      "operational_approval_granted": false
+    },
+    {
+      "id": "not-supported-prod-live-telemetry-rollback",
+      "kind": "out_of_scope",
+      "description": "Production cluster or live enrolled-device rollback",
+      "input_scenario": {
+        "environment": "production",
+        "smoke_check_passed": false,
+        "schema_compatibility": "compatible",
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "roll_forward_available": false,
+        "roll_forward_verified": false,
+        "destructive_reversal_required": false,
+        "human_approval": {
+          "approved": false,
+          "approver_role": "",
+          "operator_role": "DEVOPS_ENGINEER"
+        },
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "input_digests_verified": true
+      },
+      "expected_decision": "block_out_of_scope",
+      "observed_decision": "block_out_of_scope",
+      "expected_disposition": "not_supported",
+      "actual_disposition": "not_supported",
+      "operational_approval_granted": false
+    }
+  ],
+  "non_covered_cases": [
+    "Production cluster deployment and live failover (not_supported per 1A/2A)",
+    "Real user accounts, physical devices, or BYOD telemetry (not_supported per 1A/2A)",
+    "Multi-region PostgreSQL physical streaming replication failover drill (not_run pending M6)",
+    "Operational release sign-off (operational_approval_granted remains false)"
+  ],
+  "overall_decision": "synthetic_rollback_evidence_recorded_no_operational_approval"
+}
