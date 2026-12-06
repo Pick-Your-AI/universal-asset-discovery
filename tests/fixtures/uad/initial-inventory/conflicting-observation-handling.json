@@ -1,0 +1,74 @@
+{
+  "fixture_id": "conflicting-observation-handling.v1",
+  "schema_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "passive_phase": "1-only",
+  "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+  "cases": [
+    {
+      "case_id": "CONF-001-CONFLICTING-QUANTITIES-NEWER-WINS",
+      "kind": "positive",
+      "arrivals": [
+        {"field": "cpu_cores", "value": 8, "confidence": 0.9, "observed_at": "2026-06-15T12:00:00Z", "ingested_at": "2026-06-15T12:01:00Z", "source_id": "synthetic:boinc", "source_record_id": "src-1", "adapter_version": "1.0.0", "schema_version": "1.0.0"},
+        {"field": "cpu_cores", "value": 4, "confidence": 0.9, "observed_at": "2026-06-15T13:00:00Z", "ingested_at": "2026-06-15T13:01:00Z", "source_id": "synthetic:fah", "source_record_id": "src-2", "adapter_version": "1.0.0", "schema_version": "1.0.0"}
+      ],
+      "expected": {"resolution": "resolved", "value": 4, "reason": "newer_evidence", "facts_retained": 2}
+    },
+    {
+      "case_id": "CONF-002-STALE-VS-CURRENT-EVIDENCE",
+      "kind": "positive",
+      "arrivals": [
+        {"field": "gpu_vram_gb", "value": 8, "confidence": 0.9, "observed_at": "2026-06-01T09:00:00Z", "ingested_at": "2026-06-01T09:01:00Z", "source_id": "synthetic:boinc", "source_record_id": "src-3", "adapter_version": "1.0.0", "schema_version": "1.0.0"},
+        {"field": "gpu_vram_gb", "value": 16, "confidence": 0.9, "observed_at": "2026-06-15T09:00:00Z", "ingested_at": "2026-06-15T09:01:00Z", "source_id": "synthetic:fah", "source_record_id": "src-4", "adapter_version": "1.0.0", "schema_version": "1.0.0"}
+      ],
+      "expected": {"resolution": "resolved", "value": 16, "reason": "newer_evidence"}
+    },
+    {
+      "case_id": "CONF-003-ARRIVAL-ORDER-REVERSAL-DETERMINISTIC",
+      "kind": "positive",
+      "arrivals": [
+        {"field": "cpu_cores", "value": 4, "confidence": 0.9, "observed_at": "2026-06-15T13:00:00Z", "ingested_at": "2026-06-15T13:01:00Z", "source_id": "synthetic:fah", "source_record_id": "src-2", "adapter_version": "1.0.0", "schema_version": "1.0.0"},
+        {"field": "cpu_cores", "value": 8, "confidence": 0.9, "observed_at": "2026-06-15T12:00:00Z", "ingested_at": "2026-06-15T12:01:00Z", "source_id": "synthetic:boinc", "source_record_id": "src-1", "adapter_version": "1.0.0", "schema_version": "1.0.0"}
+      ],
+      "expected": {"resolution": "resolved", "value": 4, "reason": "newer_evidence", "same_as_forward_order": true}
+    },
+    {
+      "case_id": "CONF-004-EQUALLY-CREDIBLE-STAYS-UNRESOLVED",
+      "kind": "negative",
+      "arrivals": [
+        {"field": "cpu_cores", "value": 8, "confidence": 0.9, "observed_at": "2026-06-15T12:00:00Z", "ingested_at": "2026-06-15T12:01:00Z", "source_id": "synthetic:boinc", "source_record_id": "src-1", "adapter_version": "1.0.0", "schema_version": "1.0.0"},
+        {"field": "cpu_cores", "value": 4, "confidence": 0.9, "observed_at": "2026-06-15T12:00:00Z", "ingested_at": "2026-06-15T12:02:00Z", "source_id": "synthetic:fah", "source_record_id": "src-2", "adapter_version": "1.0.0", "schema_version": "1.0.0"}
+      ],
+      "expected": {"resolution": "unresolved", "reason": "equal_credibility", "candidate_values": [8, 4], "facts_retained": 2}
+    },
+    {
+      "case_id": "CONF-005-DIFFERENT-FIELDS-NEVER-COMPARED",
+      "kind": "positive",
+      "arrivals": [
+        {"field": "cpu_cores", "value": 8, "confidence": 0.9, "observed_at": "2026-06-15T12:00:00Z", "ingested_at": "2026-06-15T12:01:00Z", "source_id": "synthetic:boinc", "source_record_id": "src-1", "adapter_version": "1.0.0", "schema_version": "1.0.0"},
+        {"field": "memory_bytes", "value": 34359738368, "confidence": 0.9, "observed_at": "2026-06-15T12:00:00Z", "ingested_at": "2026-06-15T12:01:00Z", "source_id": "synthetic:fah", "source_record_id": "src-5", "adapter_version": "1.0.0", "schema_version": "1.0.0"}
+      ],
+      "expected": {"cpu_resolution": "resolved", "cpu_reason": "single_fact", "memory_resolution": "resolved", "memory_reason": "single_fact"}
+    },
+    {
+      "case_id": "CONF-006-HIGHER-CONFIDENCE-WINS-EQUAL-TIME",
+      "kind": "positive",
+      "arrivals": [
+        {"field": "gpu_vram_gb", "value": 8, "confidence": 0.6, "observed_at": "2026-06-15T12:00:00Z", "ingested_at": "2026-06-15T12:01:00Z", "source_id": "synthetic:boinc", "source_record_id": "src-6", "adapter_version": "1.0.0", "schema_version": "1.0.0"},
+        {"field": "gpu_vram_gb", "value": 12, "confidence": 0.95, "observed_at": "2026-06-15T12:00:00Z", "ingested_at": "2026-06-15T12:02:00Z", "source_id": "synthetic:fah", "source_record_id": "src-7", "adapter_version": "1.0.0", "schema_version": "1.0.0"}
+      ],
+      "expected": {"resolution": "resolved", "value": 12, "reason": "higher_confidence"}
+    },
+    {
+      "case_id": "CONF-007-LATE-STALE-EVIDENCE-CANNOT-ERASE-NEWER",
+      "kind": "negative",
+      "arrivals": [
+        {"field": "cpu_cores", "value": 4, "confidence": 0.9, "observed_at": "2026-06-15T13:00:00Z", "ingested_at": "2026-06-15T13:01:00Z", "source_id": "synthetic:fah", "source_record_id": "src-2", "adapter_version": "1.0.0", "schema_version": "1.0.0"},
+        {"field": "cpu_cores", "value": 8, "confidence": 0.9, "observed_at": "2026-06-15T12:00:00Z", "ingested_at": "2026-06-15T14:00:00Z", "source_id": "synthetic:boinc", "source_record_id": "src-1", "adapter_version": "1.0.0", "schema_version": "1.0.0"}
+      ],
+      "expected": {"resolution": "resolved", "value": 4, "reason": "newer_evidence", "late_fact_retained": true}
+    }
+  ]
+}
