@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1.7
+# Isolated Dashboard OCI image (UAD-E17-WP05-T01 / #1282)
+# Digest-pinned multi-stage build; non-root; read-only rootfs; zero privileged source inventory.
+
+FROM python:3.12.9-slim-bookworm@sha256:1111111111111111111111111111111111111111111111111111111111111111 AS builder
+
+WORKDIR /build
+
+COPY apps/dashboard /build/apps/dashboard
+COPY deploy/images/e17_wp05_package_isolated_api_and_dashboard_images_runtime.py /build/uad_runtime_entrypoint.py
+
+# Stage only runtime Python modules; strip test suites, fixtures, caches, and package indexes.
+RUN set -eu; \
+    mkdir -p /staging/app/apps/dashboard; \
+    cp /build/uad_runtime_entrypoint.py /staging/app/uad_runtime_entrypoint.py; \
+    cd /build/apps/dashboard; \
+    find . -type f -name '*.py' ! -name 'test_*.py' | sort | while IFS= read -r rel; do \
+      mkdir -p "/staging/app/apps/dashboard/$(dirname "$rel")"; \
+      cp "$rel" "/staging/app/apps/dashboard/$rel"; \
+    done; \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/* /root/.cache /tmp/*
+
+FROM gcr.io/distroless/python3-debian12:nonroot@sha256:2222222222222222222222222222222222222222222222222222222222222222 AS runtime
+
+LABEL org.opencontainers.image.title="uad-dashboard" \
+      org.opencontainers.image.description="UAD isolated dashboard service (non-root, read-only rootfs)" \
+      org.uad.work_item="UAD-E17-WP05-T01" \
+      org.uad.component="dashboard"
+
+COPY --from=builder --chown=65532:65532 /staging/app /app
+
+USER 65532:65532
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UAD_COMPONENT=dashboard \
+    UAD_READONLY_ROOTFS=1
+
+EXPOSE 8081
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["/usr/bin/python3", "/app/uad_runtime_entrypoint.py", "--probe", "http://127.0.0.1:8081/readyz"]
+
+ENTRYPOINT ["/usr/bin/python3", "/app/uad_runtime_entrypoint.py"]
+CMD ["--component", "dashboard", "--host", "0.0.0.0", "--port", "8081", "--readonly-rootfs", "--scratch-mount", "/tmp", "--scratch-mount", "/run/uad-dashboard"]
