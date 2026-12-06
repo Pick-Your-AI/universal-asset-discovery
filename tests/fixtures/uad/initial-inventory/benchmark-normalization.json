@@ -1,0 +1,131 @@
+{
+  "fixture_id": "uad.benchmark-normalization.v1",
+  "contract_version": "1.0.0",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "BN-001-GFLOPS-SCALE-FACTOR",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": 2.5, "unit": "GFLOPS", "workload": "synthetic-linpack", "device_uuid": "dev-syn-1", "conditions": {"cooling": "synthetic"}, "observed_at": "2026-03-01T00:00:00Z", "ingested_at": "2026-03-01T00:01:00Z", "source": {"name": "synthetic-adapter", "version": "1.0.0"}, "source_record": "rec-syn-1", "adapter_version": "1.0.0", "schema_version": "1.0.0"}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "kind": "flop_rate_normalized", "normalized_value": 2500000000.0, "normalized_unit": "FLOPS", "scale_factor": 1000000000.0}
+      ]
+    },
+    {
+      "name": "BN-002-TFLOPS-SCALE-FACTOR",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": 1.2, "unit": "TFLOPS", "workload": "synthetic-linpack", "device_uuid": "dev-syn-1", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "synthetic-adapter", "version": "1.0.0"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "kind": "flop_rate_normalized", "normalized_value": 1200000000000.0, "normalized_unit": "FLOPS", "scale_factor": 1000000000000.0}
+      ]
+    },
+    {
+      "name": "BN-003-MFLOPS-SCALE-FACTOR",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": 500, "unit": "MFLOPS", "workload": "synthetic-linpack", "device_uuid": "dev-syn-1", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "synthetic-adapter", "version": "1.0.0"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "kind": "flop_rate_normalized", "normalized_value": 500000000.0, "normalized_unit": "FLOPS", "scale_factor": 1000000.0}
+      ]
+    },
+    {
+      "name": "BN-004-COMPARABLE-READINGS-SHARE-SEMANTICS",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": 2.0, "unit": "GFLOPS", "workload": "synthetic-linpack", "device_uuid": "dev-syn-1", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "synthetic-adapter", "version": "1.0.0"}}},
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": 3.0, "unit": "GFLOPS", "workload": "synthetic-linpack", "device_uuid": "dev-syn-2", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "synthetic-adapter", "version": "1.0.0"}}},
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": 3.0, "unit": "GFLOPS", "workload": "other-workload", "device_uuid": "dev-syn-2", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "synthetic-adapter", "version": "1.0.0"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"}
+      ]
+    },
+    {
+      "name": "BN-005-FAH-CREDIT-PRESERVED",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "fah-credit-syn", "value": 12345, "unit": "credit", "workload": "fah-wu-syn", "device_uuid": "dev-syn-1", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "fah-synthetic", "version": "2.0.0"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "kind": "credit_preserved", "raw_value": 12345, "normalized_unit": "credit", "comparable_key": "fah-credit-syn|fah-wu-syn|credit"}
+      ]
+    },
+    {
+      "name": "BN-006-BOINC-THROUGHPUT-NOT-INTERCHANGEABLE",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "fah-credit-syn", "value": 12345, "unit": "credit", "workload": "fah-wu-syn", "device_uuid": "dev-syn-1", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "fah-synthetic", "version": "2.0.0"}}},
+        {"operation": "normalize", "measurement": {"metric_id": "boinc-throughput-syn", "value": 400, "unit": "tasks per day", "workload": "boinc-wu-syn", "device_uuid": "dev-syn-1", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "boinc-synthetic", "version": "3.0.0"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "kind": "credit_preserved"},
+        {"disposition": "accepted", "kind": "throughput_preserved", "distinct_from_credit": true}
+      ]
+    },
+    {
+      "name": "BN-007-UNRECOGNIZED-UNIT-RAW-EVIDENCE",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "mystery-metric-syn", "value": 7, "unit": "widgets", "workload": "unknown", "device_uuid": "dev-syn-1", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "synthetic-adapter", "version": "1.0.0"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "kind": "unit_unrecognized", "raw_value": 7, "raw_unit": "widgets", "normalized_unit": "widgets"}
+      ]
+    },
+    {
+      "name": "BN-008-NEGATIVE-REFUSED",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": -1.5, "unit": "GFLOPS", "workload": "synthetic-linpack", "device_uuid": "dev-syn-1", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "synthetic-adapter", "version": "1.0.0"}}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "invalid_measurement_value"}
+      ]
+    },
+    {
+      "name": "BN-009-NAN-REFUSED",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": "NaN", "unit": "GFLOPS", "workload": "synthetic-linpack", "device_uuid": "dev-syn-1", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "synthetic-adapter", "version": "1.0.0"}}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "invalid_measurement_value"}
+      ]
+    },
+    {
+      "name": "BN-010-UNDATED-PRESERVED",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": 2.0, "unit": "GFLOPS", "workload": "synthetic-linpack", "device_uuid": "dev-syn-1", "observed_at": "", "source": {"name": "legacy-adapter", "version": "0.9.0"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "kind": "undated_preserved", "observed_at": "", "raw_evidence_kept": true}
+      ]
+    },
+    {
+      "name": "BN-011-PASSIVE-PRESERVATION",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": 4.0, "unit": "TFLOPS", "workload": "synthetic-linpack", "device_uuid": "dev-syn-9", "conditions": {"room": "lab-syn"}, "observed_at": "2026-03-02T10:00:00Z", "ingested_at": "2026-03-02T10:05:00Z", "source": {"name": "synthetic-adapter", "version": "1.0.0"}, "source_record": "rec-syn-9", "adapter_version": "1.0.0", "schema_version": "1.0.0"}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "preserves_observed_at": "2026-03-02T10:00:00Z", "preserves_ingested_at": "2026-03-02T10:05:00Z", "preserves_device_uuid": "dev-syn-9", "preserves_source_record": "rec-syn-9", "preserves_adapter_version": "1.0.0", "preserves_schema_version": "1.0.0"}
+      ]
+    },
+    {
+      "name": "BN-012-MEASURE-OP-REFUSED",
+      "ops": [
+        {"operation": "measure", "metric_id": "flop-rate-syn"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_operation"}
+      ]
+    },
+    {
+      "name": "BN-013-SOURCE-VERSION-CAPTURED",
+      "ops": [
+        {"operation": "normalize", "measurement": {"metric_id": "flop-rate-syn", "value": 1.0, "unit": "FLOPS", "workload": "synthetic-linpack", "device_uuid": "dev-syn-1", "observed_at": "2026-03-01T00:00:00Z", "source": {"name": "synthetic-adapter", "version": "1.4.2"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "source_name": "synthetic-adapter", "source_version": "1.4.2"}
+      ]
+    }
+  ]
+}
