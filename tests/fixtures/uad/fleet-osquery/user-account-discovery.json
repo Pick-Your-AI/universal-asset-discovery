@@ -1,0 +1,1047 @@
+{
+  "synthetic": true,
+  "schema_version": "1.0.0",
+  "pins": {
+    "osquery": "5.14.1",
+    "fleet": "fleet-v4.62.0"
+  },
+  "license": {
+    "expression": "Apache-2.0 OR GPL-2.0-only",
+    "selected_route": null,
+    "vendored_upstream_source": false
+  },
+  "capabilities": {
+    "default_opt_in": false,
+    "default_privacy_mode": "minimized",
+    "phase_gate": "phase-2-after-passive-inventory",
+    "read_only": true,
+    "max_rows": 1000,
+    "max_limit": 1000,
+    "categories": [
+      "system",
+      "service",
+      "regular",
+      "unknown"
+    ],
+    "surfaces": [
+      {
+        "source": "osquery-table",
+        "surface": "users",
+        "spec_path": "specs/users.table",
+        "platforms": [
+          "linux",
+          "macos",
+          "windows"
+        ],
+        "permission": "unprivileged",
+        "default_columns": [
+          "gid",
+          "gid_signed",
+          "is_hidden",
+          "shell",
+          "type",
+          "uid",
+          "uid_signed"
+        ],
+        "restricted_secrets": [
+          "access_token",
+          "api_key",
+          "authorized_keys",
+          "credential",
+          "keychain_secret",
+          "lm_hash",
+          "nt_hash",
+          "passwd",
+          "password",
+          "password_hash",
+          "private_key",
+          "secret",
+          "shadow",
+          "ssh_key",
+          "token"
+        ]
+      },
+      {
+        "source": "windows-hive",
+        "surface": "ProfileList",
+        "spec_path": "osquery/tables/system/windows/users.cpp",
+        "platforms": [
+          "windows"
+        ],
+        "permission": "system_or_unprivileged_read",
+        "default_columns": [
+          "rid",
+          "type"
+        ],
+        "restricted_secrets": [
+          "access_token",
+          "api_key",
+          "authorized_keys",
+          "credential",
+          "keychain_secret",
+          "lm_hash",
+          "nt_hash",
+          "passwd",
+          "password",
+          "password_hash",
+          "private_key",
+          "secret",
+          "shadow",
+          "ssh_key",
+          "token"
+        ]
+      },
+      {
+        "source": "fleet-rest",
+        "surface": "GET /api/v1/fleet/hosts/{id}",
+        "spec_path": "docs/REST API/rest-api.md",
+        "platforms": [
+          "linux",
+          "macos",
+          "windows"
+        ],
+        "permission": "observer",
+        "default_columns": [
+          "shell",
+          "type",
+          "uid"
+        ],
+        "restricted_secrets": [
+          "access_token",
+          "api_key",
+          "authorized_keys",
+          "credential",
+          "keychain_secret",
+          "lm_hash",
+          "nt_hash",
+          "passwd",
+          "password",
+          "password_hash",
+          "private_key",
+          "secret",
+          "shadow",
+          "ssh_key",
+          "token"
+        ]
+      }
+    ],
+    "deferred_tables": [
+      {
+        "table": "alf",
+        "reason": "privileged macOS firewall state, outside scope"
+      },
+      {
+        "table": "listening_ports",
+        "reason": "process attribution needs root or SYSTEM"
+      },
+      {
+        "table": "processes",
+        "reason": "privileged and outside user-account discovery scope"
+      },
+      {
+        "table": "shadow",
+        "reason": "privileged password hash store, permanently out of scope"
+      },
+      {
+        "table": "suid_bin",
+        "reason": "privileged file scan, outside user-account discovery scope"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "osquery-linux-mixed-classified",
+      "source": "osquery-table",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT uid, gid, shell FROM users LIMIT 100;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "uid": 0,
+            "gid": 0,
+            "shell": "/bin/bash",
+            "username": "example-root",
+            "directory": "/root",
+            "description": "Example System Root"
+          },
+          {
+            "uid": 112,
+            "gid": 118,
+            "shell": "/usr/sbin/nologin",
+            "username": "example-svc",
+            "directory": "/nonexistent",
+            "password_hash": "example-placeholder-hash"
+          },
+          {
+            "uid": 1000,
+            "gid": 1000,
+            "shell": "/bin/bash",
+            "username": "example.alice",
+            "directory": "/home/example.alice",
+            "email": "alice@example.invalid",
+            "description": "Example Regular User"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "counts": {
+          "system": 1,
+          "service": 1,
+          "regular": 1,
+          "unknown": 0
+        },
+        "total_accounts": 3,
+        "redacted_fields": [
+          "description",
+          "directory",
+          "email",
+          "gid",
+          "password_hash",
+          "uid",
+          "username"
+        ],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "system-users",
+        "service-users",
+        "regular-users",
+        "redaction"
+      ],
+      "notes": "Synthetic Linux users with PII and secret-like fields stripped before emission."
+    },
+    {
+      "id": "osquery-macos-mixed-and-unknown",
+      "source": "osquery-table",
+      "os": "macos",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "sandbox-json",
+        "query": "SELECT uid, uid_signed, shell, is_hidden FROM users;"
+      },
+      "recorded": [
+        {
+          "uid": 0,
+          "uid_signed": 0,
+          "shell": "/bin/sh",
+          "is_hidden": 0,
+          "username": "example-mac-root"
+        },
+        {
+          "uid": 4294967294,
+          "uid_signed": -2,
+          "shell": "/usr/bin/false",
+          "is_hidden": 1,
+          "username": "example-nobody"
+        },
+        {
+          "uid": 248,
+          "uid_signed": 248,
+          "shell": "/usr/bin/false",
+          "is_hidden": 1,
+          "username": "example-service"
+        },
+        {
+          "uid": 501,
+          "uid_signed": 501,
+          "shell": "/bin/zsh",
+          "is_hidden": 0,
+          "username": "example.bob",
+          "directory": "/Users/example.bob"
+        },
+        {
+          "uid": 502,
+          "uid_signed": 502,
+          "shell": "",
+          "is_hidden": 1,
+          "username": "example.unverified"
+        }
+      ],
+      "expected": {
+        "disposition": "accepted_partial",
+        "counts": {
+          "system": 2,
+          "service": 1,
+          "regular": 1,
+          "unknown": 1
+        },
+        "total_accounts": 5,
+        "redacted_fields": [
+          "directory",
+          "uid",
+          "uid_signed",
+          "username"
+        ],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "system-users",
+        "service-users",
+        "regular-users",
+        "unknown-classification",
+        "redaction"
+      ],
+      "notes": "Hidden macOS account with empty shell remains unknown."
+    },
+    {
+      "id": "osquery-windows-users-classified",
+      "source": "osquery-table",
+      "os": "windows",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT uid, type FROM users LIMIT 100;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "uid": 18,
+            "type": "local",
+            "username": "EXAMPLE-SYSTEM"
+          },
+          {
+            "uid": 500,
+            "type": "local",
+            "username": "EXAMPLE-ADMIN"
+          },
+          {
+            "uid": 19,
+            "type": "local",
+            "username": "EXAMPLE-LOCAL-SVC"
+          },
+          {
+            "uid": 1001,
+            "type": "local",
+            "username": "example.winuser",
+            "directory": "C:\\Users\\example.winuser"
+          },
+          {
+            "uid": 1002,
+            "type": "temp",
+            "username": "example.temp"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted_partial",
+        "counts": {
+          "system": 2,
+          "service": 1,
+          "regular": 1,
+          "unknown": 1
+        },
+        "total_accounts": 5,
+        "redacted_fields": [
+          "directory",
+          "uid",
+          "username"
+        ],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "system-users",
+        "service-users",
+        "regular-users",
+        "unknown-classification",
+        "redaction"
+      ]
+    },
+    {
+      "id": "windows-hive-valid-profiles",
+      "source": "windows-hive",
+      "os": "windows",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "hive_path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList",
+        "permission": "system_or_unprivileged_read"
+      },
+      "recorded": {
+        "status": 0,
+        "hive_header": "regf-synthetic-v1",
+        "profiles": [
+          {
+            "sid": "S-1-5-18",
+            "profile_image_path": "C:\\Windows\\system32\\config\\systemprofile"
+          },
+          {
+            "sid": "S-1-5-20",
+            "profile_image_path": "C:\\Windows\\ServiceProfiles\\NetworkService"
+          },
+          {
+            "sid": "S-1-5-80-123456-7890",
+            "profile_image_path": "C:\\Windows\\ServiceProfiles\\ExampleVirtualService"
+          },
+          {
+            "sid": "S-1-5-21-1000000000-2000000000-3000000000-1001",
+            "profile_image_path": "C:\\Users\\example.hiveuser",
+            "username": "example.hiveuser",
+            "nt_hash": "example-nt-hash-placeholder"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "counts": {
+          "system": 1,
+          "service": 2,
+          "regular": 1,
+          "unknown": 0
+        },
+        "total_accounts": 4,
+        "redacted_fields": [
+          "nt_hash",
+          "profile_image_path",
+          "sid",
+          "username"
+        ],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "system-users",
+        "service-users",
+        "regular-users",
+        "redaction"
+      ]
+    },
+    {
+      "id": "windows-hive-malformed",
+      "source": "windows-hive",
+      "os": "windows",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "hive_path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList",
+        "permission": "system_or_unprivileged_read"
+      },
+      "recorded": {
+        "status": 0,
+        "hive_header": "corrupt-0000",
+        "corrupt": true,
+        "profiles": "malformed-non-list"
+      },
+      "expected": {
+        "disposition": "rejected_malformed_hive",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "malformed-hive"
+      ]
+    },
+    {
+      "id": "windows-hive-malformed-permission-denied",
+      "source": "windows-hive",
+      "os": "windows",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "hive_path": "HKLM\\SAM\\SAM\\Domains\\Account\\Users",
+        "permission": "system_or_unprivileged_read"
+      },
+      "recorded": {
+        "status": 5,
+        "error": "Access is denied: cannot open malformed or protected registry hive",
+        "hive_header": "truncated-corrupt",
+        "truncated": true
+      },
+      "expected": {
+        "disposition": "os_permission_limited",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "malformed-hive",
+        "permission-denied"
+      ],
+      "notes": "Permission denial takes precedence before parsing a truncated/malformed hive buffer."
+    },
+    {
+      "id": "osquery-permission-denied-tcc",
+      "source": "osquery-table",
+      "os": "macos",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT uid, shell FROM users;"
+      },
+      "recorded": {
+        "status": 1,
+        "message": "Operation not permitted: Full Disk Access required"
+      },
+      "expected": {
+        "disposition": "os_permission_limited",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "permission-denied"
+      ]
+    },
+    {
+      "id": "default-opt-out-disabled",
+      "source": "osquery-table",
+      "os": "linux",
+      "opt_in": false,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT uid, shell FROM users;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "uid": 1000,
+            "shell": "/bin/bash",
+            "username": "example.never-collected"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "not_collected",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "opt-out"
+      ]
+    },
+    {
+      "id": "phase1-gate-not-passed",
+      "source": "osquery-table",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": false,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT uid, shell FROM users;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "expected": {
+        "disposition": "not_collected",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "phase-gate"
+      ]
+    },
+    {
+      "id": "unapproved-identifier-scope",
+      "source": "osquery-table",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": true,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT uid, username, shell FROM users;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "uid": 1000,
+            "username": "example.blocked",
+            "shell": "/bin/bash"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "rejected_unapproved_scope",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "unapproved-scope"
+      ]
+    },
+    {
+      "id": "scoped-approval-emits-approved-only",
+      "source": "osquery-table",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": true,
+      "scoped_approval": {
+        "approved": true,
+        "consent_owner": "tenant",
+        "approval_id": "example-scope-001",
+        "purpose": "Approved UID correlation for tenant-owned workstation audit.",
+        "allowed_fields": [
+          "uid"
+        ]
+      },
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT uid, shell FROM users LIMIT 10;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "uid": 1000,
+            "shell": "/bin/bash",
+            "username": "example.alice",
+            "directory": "/home/example.alice",
+            "password_hash": "example-placeholder-hash"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 1,
+          "unknown": 0
+        },
+        "total_accounts": 1,
+        "redacted_fields": [
+          "directory",
+          "password_hash",
+          "username"
+        ],
+        "identifiers_emitted": true
+      },
+      "tags": [
+        "regular-users",
+        "redaction",
+        "scoped-approval"
+      ]
+    },
+    {
+      "id": "restricted-secret-column",
+      "source": "osquery-table",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT password_hash FROM users;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "expected": {
+        "disposition": "rejected_restricted_column",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "restricted-secret"
+      ]
+    },
+    {
+      "id": "restricted-username-without-scope",
+      "source": "osquery-table",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT username, directory FROM users;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "expected": {
+        "disposition": "rejected_restricted_column",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "unapproved-scope",
+        "redaction"
+      ]
+    },
+    {
+      "id": "disallowed-wildcard-query",
+      "source": "osquery-table",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT * FROM users;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "disallowed-shape"
+      ]
+    },
+    {
+      "id": "deferred-shadow-table",
+      "source": "osquery-table",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT username FROM shadow;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "expected": {
+        "disposition": "not_collected",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "restricted-secret"
+      ]
+    },
+    {
+      "id": "empty-users-result",
+      "source": "osquery-table",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT uid, shell FROM users;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "expected": {
+        "disposition": "accepted_empty",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "empty"
+      ]
+    },
+    {
+      "id": "unsupported-mobile-os",
+      "source": "osquery-table",
+      "os": "ios",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT uid, shell FROM users;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "expected": {
+        "disposition": "unsupported_for_os",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "unsupported-os"
+      ]
+    },
+    {
+      "id": "unverified-freebsd-os",
+      "source": "osquery-table",
+      "os": "freebsd",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "n/a",
+      "request": {
+        "kind": "recorded-log",
+        "query": "SELECT uid, shell FROM users;"
+      },
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "expected": {
+        "disposition": "not-yet-verified",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "unverified-os"
+      ]
+    },
+    {
+      "id": "fleet-rest-observer-allowed",
+      "source": "fleet-rest",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "free",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/fleet/hosts/101"
+      },
+      "recorded": {
+        "status_code": 200,
+        "body": {
+          "host": {
+            "id": 101,
+            "platform": "ubuntu",
+            "users": [
+              {
+                "uid": 0,
+                "shell": "/bin/bash",
+                "username": "example-fleet-root"
+              },
+              {
+                "uid": 115,
+                "shell": "/usr/sbin/nologin",
+                "username": "example-fleet-svc"
+              },
+              {
+                "uid": 1001,
+                "shell": "/bin/bash",
+                "username": "example.carol",
+                "email": "carol@example.invalid",
+                "directory": "/home/example.carol"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "counts": {
+          "system": 1,
+          "service": 1,
+          "regular": 1,
+          "unknown": 0
+        },
+        "total_accounts": 3,
+        "redacted_fields": [
+          "directory",
+          "email",
+          "uid",
+          "username"
+        ],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "fleet-rest",
+        "system-users",
+        "service-users",
+        "regular-users",
+        "redaction"
+      ]
+    },
+    {
+      "id": "fleet-rest-edition-gated",
+      "source": "fleet-rest",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "free",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/fleet/hosts?team_id=1"
+      },
+      "recorded": {
+        "status_code": 402,
+        "error": "Missing or invalid license"
+      },
+      "expected": {
+        "disposition": "rejected_edition_gated",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "fleet-rest",
+        "edition-gated"
+      ]
+    },
+    {
+      "id": "fleet-rest-prohibited-write",
+      "source": "fleet-rest",
+      "os": "linux",
+      "opt_in": true,
+      "phase1_gate_passed": true,
+      "include_identifiers": false,
+      "edition": "premium",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/fleet/queries/1/run"
+      },
+      "recorded": {
+        "status_code": 403,
+        "error": "Prohibited write"
+      },
+      "expected": {
+        "disposition": "prohibited_write",
+        "counts": {
+          "system": 0,
+          "service": 0,
+          "regular": 0,
+          "unknown": 0
+        },
+        "total_accounts": 0,
+        "redacted_fields": [],
+        "identifiers_emitted": false
+      },
+      "tags": [
+        "fleet-rest",
+        "prohibited-write"
+      ]
+    }
+  ]
+}
