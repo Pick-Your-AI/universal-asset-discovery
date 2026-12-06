@@ -1,0 +1,1564 @@
+{
+  "fixture_id": "uad.software-editions.v1",
+  "contract_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic edition cases for UAD-E10-WP04-T01 (#670): free and commercial editions of one version, a portable package, a renamed edition, unknown editions, separate qualifiers and refusals. Publishers, products and sources are invented.",
+  "references": {
+    "note": "Steps with save_as store the result id (product_id, edition_id or variant_id) under a name; a later value '$name' is replaced by that id."
+  },
+  "input_contract": {
+    "register_product": "#668 register_product",
+    "register_edition": "{operation, product_id, edition_slug, display_name, effective_at, license_rights_offered [free|commercial|subscription|evaluation|academic], applicability {versions, platforms} ('*' allowed), evidence [{source_id, source_type, recorded_at}] with at least one publisher_doc|publisher_feed|publisher_site}",
+    "rename_edition": "{operation, edition_id, new_name, effective_at (after the current name's valid_from), evidence (publisher)}",
+    "qualify_release": "{operation, product_id, version, platform (optional), claims [{claim_id, axis (ui_edition|package_flavor|license_rights), value, claim_origin, source_id, recorded_at}]}",
+    "compare_variants": "{operation, variant_a, variant_b}"
+  },
+  "output_shape": {
+    "register_edition / rename_edition": "{disposition, reason, record {contract_version, collection, edition {edition_id, product_id, edition_slug, current_name, names [{name, valid_from, valid_to, evidence}], applicability, license_rights_offered, evidence}}}",
+    "qualify_release": "{disposition, reason, variant {variant_id, product_id, version, platform, qualifiers {ui_edition, package_flavor, license_rights: {value or 'unknown', status (evidenced|no_claim|inferred_only|conflicting|unregistered_name|not_applicable), sources, ...}}, rights_offered_by_edition (true|false|null)}}",
+    "compare_variants": "{disposition, reason, same_variant, same_version, differing_axes, unknown_axes, consolidation (same_variant|not_automatic)}",
+    "refusal": "{disposition: refused, reason}"
+  },
+  "cases": [
+    {
+      "case_id": "free_and_commercial_same_version",
+      "description": "Version 5.0.0 ships as Community (free) and Professional (commercial).",
+      "disposition": "two variants with separate qualifiers; not consolidated",
+      "operations": [
+        {
+          "operation": "register_product",
+          "target_collection": "software_catalog",
+          "publisher_id": "pub-syn-editorworks",
+          "product_slug": "synthetic-editor",
+          "title": "Synthetic Editor",
+          "product_kind": "upstream_project",
+          "registered_at": "2026-01-01T00:00:00Z",
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-product-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "product",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "community",
+          "display_name": "Community",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "free"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "community",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "professional",
+          "display_name": "Professional",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "commercial",
+            "evaluation"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "professional",
+          "expect": "accepted"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c1",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c2",
+              "axis": "license_rights",
+              "value": "free",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c3",
+              "axis": "package_flavor",
+              "value": "setup_program",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-community",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "$community",
+              "evidenced"
+            ],
+            "license_rights": [
+              "free",
+              "evidenced"
+            ],
+            "package_flavor": [
+              "setup_program",
+              "evidenced"
+            ]
+          },
+          "expect_fields": {
+            "rights_offered_by_edition": true
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c4",
+              "axis": "ui_edition",
+              "value": "Professional",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c5",
+              "axis": "license_rights",
+              "value": "commercial",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c6",
+              "axis": "package_flavor",
+              "value": "setup_program",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-pro",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "$professional",
+              "evidenced"
+            ],
+            "license_rights": [
+              "commercial",
+              "evidenced"
+            ],
+            "package_flavor": [
+              "setup_program",
+              "evidenced"
+            ]
+          }
+        },
+        {
+          "operation": "compare_variants",
+          "variant_a": "$v-community",
+          "variant_b": "$v-pro",
+          "expect": "accepted",
+          "expect_fields": {
+            "same_variant": false,
+            "same_version": true,
+            "differing_axes": [
+              "ui_edition",
+              "license_rights"
+            ],
+            "unknown_axes": [],
+            "consolidation": "not_automatic"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "portable_package",
+      "description": "Community 5.0.0 as a setup program and as a portable package.",
+      "disposition": "package flavor is its own qualifier; variants differ only in package_flavor",
+      "operations": [
+        {
+          "operation": "register_product",
+          "target_collection": "software_catalog",
+          "publisher_id": "pub-syn-editorworks",
+          "product_slug": "synthetic-editor",
+          "title": "Synthetic Editor",
+          "product_kind": "upstream_project",
+          "registered_at": "2026-01-01T00:00:00Z",
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-product-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "product",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "community",
+          "display_name": "Community",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "free"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "community",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "professional",
+          "display_name": "Professional",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "commercial",
+            "evaluation"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "professional",
+          "expect": "accepted"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c1",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c2",
+              "axis": "license_rights",
+              "value": "free",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c3",
+              "axis": "package_flavor",
+              "value": "setup_program",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-setup",
+          "expect": "accepted"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c4",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c5",
+              "axis": "license_rights",
+              "value": "free",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c6",
+              "axis": "package_flavor",
+              "value": "portable",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-portable",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "$community",
+              "evidenced"
+            ],
+            "package_flavor": [
+              "portable",
+              "evidenced"
+            ]
+          }
+        },
+        {
+          "operation": "compare_variants",
+          "variant_a": "$v-setup",
+          "variant_b": "$v-portable",
+          "expect": "accepted",
+          "expect_fields": {
+            "same_variant": false,
+            "differing_axes": [
+              "package_flavor"
+            ],
+            "consolidation": "not_automatic"
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c7",
+              "axis": "ui_edition",
+              "value": "community",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c8",
+              "axis": "license_rights",
+              "value": "free",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c9",
+              "axis": "package_flavor",
+              "value": "setup_program",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-setup-again",
+          "expect": "accepted"
+        },
+        {
+          "operation": "compare_variants",
+          "variant_a": "$v-setup",
+          "variant_b": "$v-setup-again",
+          "expect": "accepted",
+          "expect_fields": {
+            "same_variant": true,
+            "differing_axes": [],
+            "consolidation": "same_variant"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "renamed_edition",
+      "description": "Professional is renamed Studio from version 6.0.0 on; claims with either name resolve to the same edition.",
+      "disposition": "same edition id; name history kept; name conflicts refused",
+      "operations": [
+        {
+          "operation": "register_product",
+          "target_collection": "software_catalog",
+          "publisher_id": "pub-syn-editorworks",
+          "product_slug": "synthetic-editor",
+          "title": "Synthetic Editor",
+          "product_kind": "upstream_project",
+          "registered_at": "2026-01-01T00:00:00Z",
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-product-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "product",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "community",
+          "display_name": "Community",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "free"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "community",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "professional",
+          "display_name": "Professional",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "commercial",
+            "evaluation"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "professional",
+          "expect": "accepted"
+        },
+        {
+          "operation": "rename_edition",
+          "edition_id": "$professional",
+          "new_name": "Studio",
+          "effective_at": "2026-03-01T00:00:00Z",
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-rename-notice",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "expect": "accepted",
+          "expect_fields": {
+            "current_name": "Studio",
+            "name_history": [
+              "Professional",
+              "Studio"
+            ]
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c1",
+              "axis": "ui_edition",
+              "value": "Professional",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-old-name",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "$professional",
+              "evidenced"
+            ],
+            "license_rights": [
+              "unknown",
+              "no_claim"
+            ]
+          },
+          "expect_edition": {
+            "current_name": "Studio",
+            "matched_names": [
+              "former_name"
+            ]
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "6.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c2",
+              "axis": "ui_edition",
+              "value": "Studio",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-new-name",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "$professional",
+              "evidenced"
+            ]
+          },
+          "expect_edition": {
+            "current_name": "Studio",
+            "matched_names": [
+              "current_name"
+            ]
+          }
+        },
+        {
+          "operation": "compare_variants",
+          "variant_a": "$v-old-name",
+          "variant_b": "$v-new-name",
+          "expect": "accepted",
+          "expect_fields": {
+            "same_version": false,
+            "differing_axes": []
+          }
+        },
+        {
+          "operation": "rename_edition",
+          "edition_id": "$professional",
+          "new_name": "Community",
+          "effective_at": "2026-04-01T00:00:00Z",
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "expect": "refused",
+          "expect_reason": "name_conflict"
+        },
+        {
+          "operation": "rename_edition",
+          "edition_id": "$professional",
+          "new_name": "Studio Max",
+          "effective_at": "2026-02-01T00:00:00Z",
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "expect": "refused",
+          "expect_reason": "invalid_rename"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "professional",
+          "display_name": "Pro Again",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "commercial"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "duplicate_edition"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "studio-two",
+          "display_name": "Professional",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "commercial"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "name_conflict"
+        }
+      ]
+    },
+    {
+      "case_id": "unknown_edition_remains_unknown",
+      "description": "No edition claim, an unregistered name, an inferred-only claim, conflicting claims and an edition outside its applicability.",
+      "disposition": "ui_edition stays unknown with an explicit status; unknown is never consolidated with a known edition",
+      "operations": [
+        {
+          "operation": "register_product",
+          "target_collection": "software_catalog",
+          "publisher_id": "pub-syn-editorworks",
+          "product_slug": "synthetic-editor",
+          "title": "Synthetic Editor",
+          "product_kind": "upstream_project",
+          "registered_at": "2026-01-01T00:00:00Z",
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-product-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "product",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "community",
+          "display_name": "Community",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "free"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "community",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "professional",
+          "display_name": "Professional",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "commercial",
+            "evaluation"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "professional",
+          "expect": "accepted"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c1",
+              "axis": "license_rights",
+              "value": "free",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-none",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "unknown",
+              "no_claim"
+            ],
+            "package_flavor": [
+              "unknown",
+              "no_claim"
+            ],
+            "license_rights": [
+              "free",
+              "evidenced"
+            ]
+          },
+          "expect_fields": {
+            "rights_offered_by_edition": null
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c2",
+              "axis": "ui_edition",
+              "value": "Ultimate",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-unregistered",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "unknown",
+              "unregistered_name"
+            ]
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c3",
+              "axis": "ui_edition",
+              "value": "Professional",
+              "claim_origin": "inferred",
+              "source_id": "synthetic-heuristic",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-inferred",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "unknown",
+              "inferred_only"
+            ]
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c4",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c5",
+              "axis": "ui_edition",
+              "value": "Professional",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-conflict",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "unknown",
+              "conflicting"
+            ]
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "4.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c6",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-na-version",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "unknown",
+              "not_applicable"
+            ]
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": "macos",
+          "claims": [
+            {
+              "claim_id": "c7",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-na-platform",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "unknown",
+              "not_applicable"
+            ]
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c8",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c9",
+              "axis": "license_rights",
+              "value": "free",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-known",
+          "expect": "accepted"
+        },
+        {
+          "operation": "compare_variants",
+          "variant_a": "$v-none",
+          "variant_b": "$v-known",
+          "expect": "accepted",
+          "expect_fields": {
+            "same_variant": false,
+            "differing_axes": [
+              "ui_edition"
+            ],
+            "unknown_axes": [
+              "package_flavor",
+              "ui_edition"
+            ],
+            "consolidation": "not_automatic"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "separate_qualifiers",
+      "description": "Community edition used under a commercial license claim; an evaluation license on Professional; a generic 'edition' axis; values outside the vocabularies.",
+      "disposition": "license rights never coerced from the edition; mismatch flagged; invalid axes and values refused",
+      "operations": [
+        {
+          "operation": "register_product",
+          "target_collection": "software_catalog",
+          "publisher_id": "pub-syn-editorworks",
+          "product_slug": "synthetic-editor",
+          "title": "Synthetic Editor",
+          "product_kind": "upstream_project",
+          "registered_at": "2026-01-01T00:00:00Z",
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-product-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "product",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "community",
+          "display_name": "Community",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "free"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "community",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "professional",
+          "display_name": "Professional",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "commercial",
+            "evaluation"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "professional",
+          "expect": "accepted"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c1",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c2",
+              "axis": "license_rights",
+              "value": "commercial",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-mixed",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "ui_edition": [
+              "$community",
+              "evidenced"
+            ],
+            "license_rights": [
+              "commercial",
+              "evidenced"
+            ]
+          },
+          "expect_fields": {
+            "rights_offered_by_edition": false
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c3",
+              "axis": "ui_edition",
+              "value": "Professional",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c4",
+              "axis": "license_rights",
+              "value": "evaluation",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-eval",
+          "expect": "accepted",
+          "expect_fields": {
+            "rights_offered_by_edition": true
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c5",
+              "axis": "license_rights",
+              "value": "free",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c6",
+              "axis": "license_rights",
+              "value": "commercial",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "v-rights-conflict",
+          "expect": "accepted",
+          "expect_qualifiers": {
+            "license_rights": [
+              "unknown",
+              "conflicting"
+            ]
+          }
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c7",
+              "axis": "edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "invalid_axis"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c8",
+              "axis": "package_flavor",
+              "value": "self_extracting_blob",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "invalid_package_flavor"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c9",
+              "axis": "license_rights",
+              "value": "lifetime",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "invalid_license_rights"
+        }
+      ]
+    },
+    {
+      "case_id": "claim_origins_and_refusals",
+      "description": "Editions need publisher evidence; installation, tenant and device keys, another collection, unknown products and invalid origins are refused.",
+      "disposition": "fail closed",
+      "operations": [
+        {
+          "operation": "register_product",
+          "target_collection": "software_catalog",
+          "publisher_id": "pub-syn-editorworks",
+          "product_slug": "synthetic-editor",
+          "title": "Synthetic Editor",
+          "product_kind": "upstream_project",
+          "registered_at": "2026-01-01T00:00:00Z",
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-product-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "product",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "community",
+          "display_name": "Community",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "free"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "community",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "professional",
+          "display_name": "Professional",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "commercial",
+            "evaluation"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "professional",
+          "expect": "accepted"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "enterprise",
+          "display_name": "Enterprise",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "subscription"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-review-blog",
+              "source_type": "third_party_article",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "publisher_evidence_required"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "enterprise",
+          "display_name": "Enterprise",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "subscription"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "missing_evidence"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "enterprise",
+          "display_name": "Enterprise",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "lifetime"
+          ],
+          "applicability": {
+            "versions": [
+              "5.0.0",
+              "6.0.0"
+            ],
+            "platforms": [
+              "linux",
+              "windows"
+            ]
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "invalid_license_rights"
+        },
+        {
+          "operation": "register_edition",
+          "product_id": "$product",
+          "edition_slug": "enterprise",
+          "display_name": "Enterprise",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "license_rights_offered": [
+            "subscription"
+          ],
+          "applicability": {
+            "versions": []
+          },
+          "evidence": [
+            {
+              "source_id": "synthetic-publisher-editions-page",
+              "source_type": "publisher_doc",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "invalid_applicability"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c1",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "installed_on": "synthetic-host"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "forbidden_installation_or_tenant_data"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c2",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "tenant_name": "synthetic-tenant",
+          "expect": "refused",
+          "expect_reason": "forbidden_installation_or_tenant_data"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c3",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "extra": {
+            "device_label": "synthetic"
+          },
+          "expect": "refused",
+          "expect_reason": "forbidden_installation_or_tenant_data"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c4",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "target_collection": "user_data",
+          "expect": "refused",
+          "expect_reason": "forbidden_target_collection"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "00000000-0000-4000-8000-000000000000",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c5",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "unknown_product"
+        },
+        {
+          "operation": "qualify_release",
+          "product_id": "$product",
+          "version": "5.0.0",
+          "platform": null,
+          "claims": [
+            {
+              "claim_id": "c6",
+              "axis": "ui_edition",
+              "value": "Community",
+              "claim_origin": "guessed",
+              "source_id": "synthetic-publisher-release-notes",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "save_as": "x",
+          "expect": "refused",
+          "expect_reason": "invalid_claim_origin"
+        },
+        {
+          "operation": "compare_variants",
+          "variant_a": "$community",
+          "variant_b": "$missing",
+          "expect": "refused",
+          "expect_reason": "unknown_variant"
+        }
+      ],
+      "expect_edition_count": 2
+    }
+  ]
+}
