@@ -23,3 +23,7 @@ Live mode needs a superuser on a disposable PostgreSQL 16+ server: it works in a
 ## Retention
 
 `retention/` holds the retention engine, its SQL schema snippet and tests for UAD-E14-WP14-T01. Contract: `docs/architecture/contracts/e14-14-retention-policy.md`. Run `pytest -q database/retention/`; set `UAD_TEST_PG_CONTAINER` to a disposable PostgreSQL 16 container to also apply the SQL.
+
+## Raw observations
+
+`raw_observations/` holds the append-only raw envelope store, its SQL and tests for UAD-E14-WP12-T01 (the work item's `db/raw/observations/` maps here). Contract: `docs/architecture/contracts/e14-12-raw-observations.md`. Run `pytest -q database/raw_observations/`; set `UAD_TEST_PG_CONTAINER` (docker exec) or `UAD_TEST_PG_DSN` (host psql, superuser) to also run the live PostgreSQL 16 test.
