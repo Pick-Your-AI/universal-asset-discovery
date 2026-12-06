@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/hardware-catalog/memory-catalog/schema.v1.json",
+  "title": "UAD Memory Catalog Contract v1",
+  "description": "Product-level memory catalog contract for hardware_catalog. Captures memory technology, module family, explicit byte-unit capacity, distinct MT/s transfer rate and MHz I/O clock frequency, form factor, and explicit ECC claim without stick serials, user/device observations, or unapproved source bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "collection", "memory_product"],
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "collection": {"const": "hardware_catalog"},
+    "memory_product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memory_product_id",
+        "canonical_class_id",
+        "entity_role",
+        "manufacturer_id",
+        "module_family",
+        "model_slug",
+        "model_name",
+        "revision_status",
+        "revision_id",
+        "memory_technology",
+        "form_factor",
+        "mounting_type",
+        "capacity",
+        "speed",
+        "ecc_claim",
+        "part_references",
+        "spec_claims",
+        "evidence",
+        "licensing",
+        "published",
+        "curation"
+      ],
+      "properties": {
+        "memory_product_id": {"type": "string", "format": "uuid"},
+        "canonical_class_id": {"const": "hw.class.memory.dram"},
+        "entity_role": {"const": "constituent_component"},
+        "manufacturer_id": {"type": "string", "minLength": 1},
+        "module_family": {"type": "string", "minLength": 1},
+        "model_slug": {"type": "string", "minLength": 1},
+        "model_name": {"type": "string", "minLength": 1},
+        "revision_status": {"enum": ["verified", "unresolved"]},
+        "revision_id": {"type": ["string", "null"]},
+        "memory_technology": {
+          "enum": [
+            "DDR3",
+            "DDR4",
+            "DDR5",
+            "LPDDR4",
+            "LPDDR4X",
+            "LPDDR5",
+            "LPDDR5X",
+            "GDDR6",
+            "GDDR6X",
+            "HBM2",
+            "HBM2E",
+            "HBM3",
+            "SDRAM",
+            "SRAM",
+            "unknown"
+          ]
+        },
+        "form_factor": {
+          "enum": [
+            "DIMM",
+            "UDIMM",
+            "RDIMM",
+            "LRDIMM",
+            "SODIMM",
+            "CAMM2",
+            "LPCAMM2",
+            "MRDIMM",
+            "soldered_on_board",
+            "soldered_on_package",
+            "unknown"
+          ]
+        },
+        "mounting_type": {"enum": ["socketed", "soldered", "unknown"]},
+        "capacity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "unit",
+            "unit_standard",
+            "byte_base",
+            "capacity_bytes",
+            "verification_state"
+          ],
+          "properties": {
+            "value": {"type": ["integer", "number", "null"], "exclusiveMinimum": 0},
+            "unit": {
+              "type": ["string", "null"],
+              "enum": ["B", "KiB", "MiB", "GiB", "TiB", "KB", "MB", "GB", "TB", null]
+            },
+            "unit_standard": {"enum": ["IEC_binary", "SI_decimal", "unknown"]},
+            "byte_base": {"enum": [2, 10, null]},
+            "capacity_bytes": {"type": ["integer", "null"], "minimum": 1},
+            "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+          }
+        },
+        "speed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["transfer_rate", "clock_frequency", "speed_grade_label"],
+          "properties": {
+            "transfer_rate": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value", "unit", "verification_state"],
+              "properties": {
+                "value": {"type": ["integer", "number", "null"], "exclusiveMinimum": 0},
+                "unit": {"const": "MT/s"},
+                "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+              }
+            },
+            "clock_frequency": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value", "unit", "clock_domain", "verification_state"],
+              "properties": {
+                "value": {"type": ["integer", "number", "null"], "exclusiveMinimum": 0},
+                "unit": {"const": "MHz"},
+                "clock_domain": {"const": "io_bus_clock"},
+                "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+              }
+            },
+            "speed_grade_label": {"type": ["string", "null"]}
+          }
+        },
+        "ecc_claim": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["support", "asserted", "verification_state"],
+          "properties": {
+            "support": {"enum": ["ecc", "non_ecc", "on_die_ecc_only", "unknown"]},
+            "asserted": {"type": "boolean"},
+            "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+          }
+        },
+        "part_references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["part_number", "source_id", "recorded_at"],
+            "properties": {
+              "part_number": {"type": "string", "minLength": 1},
+              "source_id": {"type": "string", "minLength": 1},
+              "recorded_at": {"type": "string", "format": "date-time"}
+            }
+          }
+        },
+        "spec_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field", "value", "verification_state"],
+            "properties": {
+              "field": {"type": "string", "minLength": 1},
+              "value": {},
+              "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source_id", "source_type", "recorded_at"],
+            "properties": {
+              "source_id": {"type": "string", "minLength": 1},
+              "source_type": {"type": "string", "minLength": 1},
+              "recorded_at": {"type": "string", "format": "date-time"}
+            }
+          }
+        },
+        "licensing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "license_state",
+            "rights_cleared",
+            "source_bytes_published",
+            "provenance"
+          ],
+          "properties": {
+            "license_state": {
+              "enum": [
+                "rights_cleared_cc0",
+                "rights_cleared_mit",
+                "rights_cleared_open_spec",
+                "rights_cleared_synthetic",
+                "unknown_license"
+              ]
+            },
+            "rights_cleared": {"type": "boolean"},
+            "source_bytes_published": {"const": false},
+            "provenance": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source_id", "source_type", "rights_basis", "recorded_at"],
+              "properties": {
+                "source_id": {"type": "string", "minLength": 1},
+                "source_type": {"type": "string", "minLength": 1},
+                "rights_basis": {"type": "string", "minLength": 1},
+                "recorded_at": {"type": "string", "format": "date-time"}
+              }
+            }
+          }
+        },
+        "published": {"type": "boolean"},
+        "curation": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["curated_by", "curation_status", "curated_at"],
+          "properties": {
+            "curated_by": {"type": "string", "minLength": 1},
+            "curation_status": {"enum": ["curated", "disputed"]},
+            "curated_at": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    }
+  }
+}
