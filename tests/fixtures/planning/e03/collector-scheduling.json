@@ -1,0 +1,144 @@
+{
+  "fixture_id": "collector-scheduling.v1",
+  "schema_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "bounds": {
+    "min_cadence_seconds": 60,
+    "max_cadence_seconds": 86400,
+    "default_quiet_hours": ["22:00", "06:00"]
+  },
+  "collectors": [
+    {
+      "source_id": "boinc",
+      "cadence_seconds": 3600,
+      "enabled": true,
+      "opt_out": false,
+      "consent_state": "active",
+      "quiet_hours": ["22:00", "06:00"],
+      "jitter_fraction": 0.1
+    },
+    {
+      "source_id": "foldingathome",
+      "cadence_seconds": 1800,
+      "enabled": true,
+      "opt_out": false,
+      "consent_state": "active",
+      "quiet_hours": ["23:00", "07:00"],
+      "jitter_fraction": 0.1
+    },
+    {
+      "source_id": "optout-source",
+      "cadence_seconds": 600,
+      "enabled": true,
+      "opt_out": true,
+      "consent_state": "active",
+      "quiet_hours": ["22:00", "06:00"],
+      "jitter_fraction": 0.1
+    },
+    {
+      "source_id": "disabled-source",
+      "cadence_seconds": 600,
+      "enabled": false,
+      "opt_out": false,
+      "consent_state": "active",
+      "quiet_hours": ["22:00", "06:00"],
+      "jitter_fraction": 0.1
+    },
+    {
+      "source_id": "revoked-source",
+      "cadence_seconds": 600,
+      "enabled": true,
+      "opt_out": false,
+      "consent_state": "revoked",
+      "quiet_hours": ["22:00", "06:00"],
+      "jitter_fraction": 0.1
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "SCHED-001-NORMAL-RUN-WHEN-DUE",
+      "kind": "positive",
+      "source_id": "boinc",
+      "now": "2026-06-15T12:00:00Z",
+      "offset_seconds": 0,
+      "expected": {"action": "run", "reason": "ok"}
+    },
+    {
+      "case_id": "SCHED-002-CADENCE-NOT-DUE-WAITS",
+      "kind": "negative",
+      "source_id": "boinc",
+      "now": "2026-06-15T12:00:00Z",
+      "offset_seconds": 0,
+      "last_run": "2026-06-15T11:30:00Z",
+      "expected": {"action": "wait", "reason": "cadence_not_due", "delay_seconds": 1800.0}
+    },
+    {
+      "case_id": "SCHED-003-QUIET-HOURS-WAIT",
+      "kind": "negative",
+      "source_id": "boinc",
+      "now": "2026-06-15T23:30:00Z",
+      "offset_seconds": 0,
+      "expected": {"action": "wait", "reason": "quiet_hours"}
+    },
+    {
+      "case_id": "SCHED-004-DST-SHIFT-CHANGES-QUIET-EVALUATION",
+      "kind": "positive",
+      "source_id": "boinc",
+      "now": "2026-06-15T21:00:00Z",
+      "offset_seconds": 7200,
+      "expected": {"action": "wait", "reason": "quiet_hours"}
+    },
+    {
+      "case_id": "SCHED-005-TIME-JUMP-FORWARD-RUNS-WHEN-DUE",
+      "kind": "positive",
+      "source_id": "boinc",
+      "now": "2026-06-15T12:00:00Z",
+      "offset_seconds": 0,
+      "last_run": "2026-06-15T08:00:00Z",
+      "expected": {"action": "run", "reason": "ok"}
+    },
+    {
+      "case_id": "SCHED-006-TIME-JUMP-BACKWARD-NEVER-NEGATIVE-DELAY",
+      "kind": "negative",
+      "source_id": "boinc",
+      "now": "2026-06-15T12:00:00Z",
+      "offset_seconds": 0,
+      "last_run": "2026-06-15T13:00:00Z",
+      "expected": {"action": "wait", "reason": "cadence_not_due", "delay_non_negative": true}
+    },
+    {
+      "case_id": "SCHED-007-DISABLED-COLLECTOR-SKIPPED",
+      "kind": "negative",
+      "source_id": "disabled-source",
+      "now": "2026-06-15T12:00:00Z",
+      "offset_seconds": 0,
+      "expected": {"action": "skip", "reason": "collector_disabled"}
+    },
+    {
+      "case_id": "SCHED-008-OPT-OUT-PRECEDENCE",
+      "kind": "negative",
+      "source_id": "optout-source",
+      "now": "2026-06-15T12:00:00Z",
+      "offset_seconds": 0,
+      "expected": {"action": "skip", "reason": "opt_out_precedence"}
+    },
+    {
+      "case_id": "SCHED-009-REVOKED-CONSENT-NEVER-RUNS",
+      "kind": "negative",
+      "source_id": "revoked-source",
+      "now": "2026-06-15T12:00:00Z",
+      "offset_seconds": 0,
+      "expected": {"action": "skip", "reason": "consent_revoked"}
+    },
+    {
+      "case_id": "SCHED-010-RETRY-BACKOFF-BOUNDED",
+      "kind": "positive",
+      "source_id": "boinc",
+      "now": "2026-06-15T12:00:00Z",
+      "offset_seconds": 0,
+      "expected": {"retry_attempts": [5.0, 10.0, 20.0], "retry_budget_exhausted_after": 3}
+    }
+  ]
+}
