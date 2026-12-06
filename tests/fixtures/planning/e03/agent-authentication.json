@@ -1,0 +1,186 @@
+{
+  "fixture_id": "uad.agent-authentication.v1",
+  "contract_version": "1.0.0",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "AA-001-ENROLL-ISSUES-SHORT-LIVED-FAKE-TOKEN",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-1", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-1", "issued_at": "2026-01-10T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "token_fake": true, "ttl_seconds": 3600}
+      ]
+    },
+    {
+      "name": "AA-002-SUBMIT-VALID",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-2", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-2", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "submit", "agent_id": "agent-syn-2", "tenant_id": "tenant-syn-a", "at": "2026-01-10T00:10:00Z", "envelope": {"observation": "synthetic"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "no_secret_in_diagnostic": true}
+      ]
+    },
+    {
+      "name": "AA-003-CROSS-TENANT-TOKEN-REFUSED",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-b", "account_id": "admin-syn-b"},
+        {"operation": "enroll", "agent_id": "agent-syn-3", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-3", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "submit", "agent_id": "agent-syn-3", "tenant_id": "tenant-syn-b", "at": "2026-01-10T00:10:00Z", "envelope": {"observation": "synthetic"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "cross_tenant_credential"}
+      ]
+    },
+    {
+      "name": "AA-004-EXPIRED-CREDENTIAL-REFUSED",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-4", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-4", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "submit", "agent_id": "agent-syn-4", "tenant_id": "tenant-syn-a", "at": "2026-01-10T05:00:00Z", "envelope": {"observation": "synthetic"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "expired_credential"}
+      ]
+    },
+    {
+      "name": "AA-005-REVOKED-AGENT-REFUSED",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-5", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-5", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "revoke", "agent_id": "agent-syn-5", "tenant_id": "tenant-syn-a", "actor": "admin-syn-a"},
+        {"operation": "submit", "agent_id": "agent-syn-5", "tenant_id": "tenant-syn-a", "at": "2026-01-10T00:10:00Z", "envelope": {"observation": "synthetic"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "revoked_agent"}
+      ]
+    },
+    {
+      "name": "AA-006-REVOKE-THEN-RENEW-REFUSED",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-6", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-6", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "revoke", "agent_id": "agent-syn-6", "tenant_id": "tenant-syn-a", "actor": "admin-syn-a"},
+        {"operation": "renew", "agent_id": "agent-syn-6", "tenant_id": "tenant-syn-a", "at": "2026-01-10T00:10:00Z", "nonce": "renew-6"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "revoked_agent"}
+      ]
+    },
+    {
+      "name": "AA-007-RENEWAL-ROTATES-OLD-TOKEN-INVALID",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-7", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-7", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "renew", "agent_id": "agent-syn-7", "tenant_id": "tenant-syn-a", "at": "2026-01-10T00:30:00Z", "nonce": "renew-7"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "token_fake": true}
+      ]
+    },
+    {
+      "name": "AA-008-SECRET-IN-ENVELOPE-REFUSED",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-8", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-8", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "submit", "agent_id": "agent-syn-8", "tenant_id": "tenant-syn-a", "at": "2026-01-10T00:10:00Z", "envelope": {"observation": "synthetic", "credential": "leaked"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "secret_in_envelope"}
+      ]
+    },
+    {
+      "name": "AA-009-UNKNOWN-AGENT-REFUSED",
+      "ops": [
+        {"operation": "submit", "agent_id": "agent-ghost", "tenant_id": "tenant-syn-a", "at": "2026-01-10T00:10:00Z", "envelope": {"observation": "synthetic"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "cross_tenant_credential"}
+      ]
+    },
+    {
+      "name": "AA-010-LEAST-PRIVILEGE-ROLE-ONLY",
+      "ops": [
+        {"operation": "enroll", "agent_id": "agent-syn-10", "tenant_id": "tenant-syn-a", "role": "platform_admin", "nonce": "enroll-10", "issued_at": "2026-01-10T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "invalid_role"}
+      ]
+    },
+    {
+      "name": "AA-011-REVOKE-UNAUTHORIZED",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-11", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-11", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "revoke", "agent_id": "agent-syn-11", "tenant_id": "tenant-syn-a", "actor": "random-account"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "unauthorized_revoker"}
+      ]
+    },
+    {
+      "name": "AA-012-OS-CREDENTIAL-STORAGE-REFERENCE",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-12", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-12", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "store_os_credential", "agent_id": "agent-syn-12", "backend": "system_keychain"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "backend": "system_keychain", "no_token_in_reference": true}
+      ]
+    },
+    {
+      "name": "AA-013-DUPLICATE-ENROLL-REFUSED",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-13", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-13a", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "enroll", "agent_id": "agent-syn-13", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-13b", "issued_at": "2026-01-10T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "duplicate_enrollment"}
+      ]
+    },
+    {
+      "name": "AA-014-INVALID-CREDENTIAL-REFUSED",
+      "ops": [
+        {"operation": "register_tenant_admin", "tenant_id": "tenant-syn-a", "account_id": "admin-syn-a"},
+        {"operation": "enroll", "agent_id": "agent-syn-14", "tenant_id": "tenant-syn-a", "role": "collector", "nonce": "enroll-14", "issued_at": "2026-01-10T00:00:00Z"},
+        {"operation": "submit", "agent_id": "agent-syn-14", "tenant_id": "tenant-syn-a", "token": "fake-token-wrong-value", "at": "2026-01-10T00:10:00Z", "envelope": {"observation": "synthetic"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "invalid_credential"}
+      ]
+    }
+  ]
+}
