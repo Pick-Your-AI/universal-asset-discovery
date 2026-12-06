@@ -1,0 +1,120 @@
+{
+  "fixture_id": "hardware-observations.v1",
+  "schema_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "catalog": {
+    "rev-001": {"revision_id": "rev-001", "fact_field": "cpu.model", "value": "Synthetic 8600X", "match_confidence": 0.99},
+    "rev-002a": {"revision_id": "rev-002a", "fact_field": "gpu.model", "value": "Synthetic RX 7800", "match_confidence": 0.8},
+    "rev-002b": {"revision_id": "rev-002b", "fact_field": "gpu.model", "value": "Synthetic RX 7800", "match_confidence": 0.8}
+  },
+  "cases": [
+    {
+      "case_id": "HW-001-EXACT-CATALOG-MATCH",
+      "kind": "positive",
+      "input": {
+        "observation_id": "hw-obs-001",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "facts": [
+          {"field": "cpu.model", "value": "Synthetic 8600X", "verification_state": "verified", "source_id": "synthetic:boinc", "source_record_id": "src-1", "observed_at": "2026-06-01T10:00:00Z", "match_confidence": 0.99, "slot": {"slot_id": "cpu0", "component": "cpu"}}
+        ]
+      },
+      "expected": {"admission": "accepted", "match_status": "exact", "catalog_revision_id": "rev-001", "match_confidence": 0.99, "slot_preserved": {"slot_id": "cpu0", "component": "cpu"}}
+    },
+    {
+      "case_id": "HW-002-NO-MATCH-SURVIVES-WITH-NULL-POINTER",
+      "kind": "positive",
+      "input": {
+        "observation_id": "hw-obs-002",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "facts": [
+          {"field": "cpu.model", "value": "Synthetic Unknown Model X", "verification_state": "unverified", "source_id": "synthetic:boinc", "source_record_id": "src-2", "observed_at": "2026-06-01T10:05:00Z"}
+        ]
+      },
+      "expected": {"admission": "accepted", "match_status": "no_match", "catalog_revision_id": null, "observation_survives": true, "verification_state": "unverified"}
+    },
+    {
+      "case_id": "HW-003-AMBIGUOUS-MATCH-KEEPS-NULL-POINTER",
+      "kind": "negative",
+      "input": {
+        "observation_id": "hw-obs-003",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "facts": [
+          {"field": "gpu.model", "value": "Synthetic RX 7800", "verification_state": "verified", "source_id": "synthetic:fah", "source_record_id": "src-3", "observed_at": "2026-06-01T10:10:00Z"}
+        ]
+      },
+      "expected": {"admission": "accepted", "match_status": "ambiguous", "catalog_revision_id": null, "match_confidence": null}
+    },
+    {
+      "case_id": "HW-004-MISSING-MODEL-FACT-KEPT-UNKNOWN",
+      "kind": "positive",
+      "input": {
+        "observation_id": "hw-obs-004",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "facts": [
+          {"field": "gpu.model", "value": null, "verification_state": "unknown", "source_id": "synthetic:fah", "source_record_id": "src-4", "observed_at": "2026-06-01T10:15:00Z"}
+        ]
+      },
+      "expected": {"admission": "accepted", "match_status": "no_match", "catalog_revision_id": null, "value_null": true, "verification_state": "unknown"}
+    },
+    {
+      "case_id": "HW-005-SERIAL-REDACTED-AT-CATALOG-BOUNDARY",
+      "kind": "negative",
+      "input": {
+        "observation_id": "hw-obs-005",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "facts": [
+          {"field": "cpu.model", "value": "Synthetic 8600X", "verification_state": "verified", "source_id": "synthetic:boinc", "source_record_id": "src-5", "observed_at": "2026-06-01T10:20:00Z"},
+          {"field": "serial_number", "value": "synthetic-serial-01", "verification_state": "verified", "source_id": "synthetic:boinc", "source_record_id": "src-5", "observed_at": "2026-06-01T10:20:00Z"}
+        ]
+      },
+      "expected": {"admission": "refused", "reason": "serial_like_field_excluded"}
+    },
+    {
+      "case_id": "HW-006-PER-FIELD-PROVENANCE-AND-CONFIDENCE",
+      "kind": "positive",
+      "input": {
+        "observation_id": "hw-obs-006",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "facts": [
+          {"field": "cpu.logical_processors", "value": 8, "verification_state": "verified", "source_id": "synthetic:boinc", "source_record_id": "src-6", "observed_at": "2026-06-01T10:25:00Z", "match_confidence": 1.0},
+          {"field": "memory.bytes", "value": 17179869184, "verification_state": "unverified", "source_id": "synthetic:boinc", "source_record_id": "src-6", "observed_at": "2026-06-01T10:25:00Z"}
+        ]
+      },
+      "expected": {"admission": "accepted", "fact_count": 2, "provenance_source_ids": ["synthetic:boinc"], "confidence_present": true}
+    },
+    {
+      "case_id": "HW-007-TYPE-MISMATCH-REFUSED",
+      "kind": "negative",
+      "input": {
+        "observation_id": "hw-obs-007",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "facts": [
+          {"field": "cpu.logical_processors", "value": "eight", "verification_state": "verified", "source_id": "synthetic:boinc", "source_record_id": "src-7", "observed_at": "2026-06-01T10:30:00Z"}
+        ]
+      },
+      "expected": {"admission": "refused", "reason": "fact_type_mismatch"}
+    },
+    {
+      "case_id": "HW-008-CROSS-TENANT-READ-ISOLATED",
+      "kind": "negative",
+      "input": {
+        "observation_id": "hw-obs-008",
+        "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "device_uuid": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        "facts": [
+          {"field": "cpu.model", "value": "Synthetic Other CPU", "verification_state": "verified", "source_id": "synthetic:boinc", "source_record_id": "src-8", "observed_at": "2026-06-01T10:35:00Z"}
+        ]
+      },
+      "expected": {"admission": "accepted", "tenant_a_visible_count": 0, "tenant_b_visible_count": 1}
+    }
+  ]
+}
