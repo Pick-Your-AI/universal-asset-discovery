@@ -1,0 +1,762 @@
+{
+ "fixture_id": "uad.e06.cpu-capability-normalization",
+ "schema_version": "1.0.0",
+ "collection": "user_data",
+ "synthetic_only": true,
+ "contains_real_pii_or_serials": false,
+ "note": "Synthetic only: invented devices, sources, models and values; no workload, credentials or live endpoints. Scenarios are replayed through the #440 offline replay, then normalized. Expected results were written by hand from docs/planning/initial-inventory/cpu-capability-normalization.md.",
+ "input_contract": {
+  "scenario": "#440 replay scenario {device_uuid, source_id, source_record_id, observed_at, ingested_at, ops, payload} plus payload_format",
+  "payload_format": {
+   "uad_cpu_report_v1": "{architecture, vendor, model, sockets, physical_cores, cores_per_socket, logical_threads, flags (list or space-separated), flags_partial, advertised_frequency {value, unit}, observed_frequency {value, unit}}",
+   "boinc_host_info": "{p_vendor, p_model, p_ncpus, p_features}"
+  }
+ },
+ "output_contract": {
+  "record": "{normalizer_version, schema_version, provenance {device_uuid, source_id, source_record_id, observed_at, ingested_at, adapter_version, schema_version}, payload_format, architecture {status, value, reported}, vendor, model, topology {status complete|partial|unknown|contradictory|invalid, sockets, physical_cores, logical_threads, cores_per_socket, contradictions}, instructions {status listed|partial|not_reported|invalid, reported_flags, capabilities {cap: reported|unknown}}, frequency {advertised, observed} each {status reported|unknown|invalid, hz, reason}}"
+ },
+ "cases": [
+  {
+   "case_id": "E06-CPU-001-INTEL-8C16T-FULL",
+   "kind": "positive",
+   "description": "Intel x86_64, 1 socket, 8 cores, 16 threads, a full flag list, advertised 3.6 GHz and observed frequency given in kHz.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-1",
+    "observed_at": "2026-06-15T12:01:00Z",
+    "ingested_at": "2026-06-15T12:01:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64",
+     "vendor": "GenuineIntel",
+     "model": "Synthetic Intel Core i7 8C/16T",
+     "sockets": 1,
+     "physical_cores": 8,
+     "cores_per_socket": 8,
+     "logical_threads": 16,
+     "flags": [
+      "fpu",
+      "sse",
+      "sse2",
+      "sse4_2",
+      "avx",
+      "avx2",
+      "fma",
+      "aes"
+     ],
+     "advertised_frequency": {
+      "value": 3.6,
+      "unit": "GHz"
+     },
+     "observed_frequency": {
+      "value": 4200000,
+      "unit": "kHz"
+     }
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "x86_64",
+    "topology": {
+     "status": "complete",
+     "sockets": 1,
+     "physical_cores": 8,
+     "logical_threads": 16,
+     "contradictions": []
+    },
+    "capabilities": {
+     "sse2": "reported",
+     "avx2": "reported",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "listed",
+    "advertised_hz": 3600000000,
+    "observed_hz": 4200000000
+   }
+  },
+  {
+   "case_id": "E06-CPU-002-AMD-8C16T-PARTIAL-FLAGS",
+   "kind": "positive",
+   "description": "AMD amd64 (normalized to x86_64), 8 cores, 16 threads, a partial flag list: unlisted flags stay unknown, never absent.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000002",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-2",
+    "observed_at": "2026-06-15T12:02:00Z",
+    "ingested_at": "2026-06-15T12:02:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "amd64",
+     "vendor": "AuthenticAMD",
+     "model": "Synthetic AMD Ryzen 7 8C/16T with AVX-512",
+     "sockets": 1,
+     "physical_cores": 8,
+     "logical_threads": 16,
+     "flags": [
+      "sse2",
+      "avx2"
+     ],
+     "flags_partial": true,
+     "advertised_frequency": {
+      "value": 3800,
+      "unit": "MHz"
+     }
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "x86_64",
+    "topology": {
+     "status": "complete",
+     "sockets": 1,
+     "physical_cores": 8,
+     "logical_threads": 16,
+     "contradictions": []
+    },
+    "capabilities": {
+     "sse2": "reported",
+     "avx2": "reported",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "partial",
+    "advertised_hz": 3800000000,
+    "observed_hz": null
+   }
+  },
+  {
+   "case_id": "E06-CPU-003-ARM-8C8T-ASIMD-KHZ",
+   "kind": "positive",
+   "description": "ARM aarch64, 8 cores, 8 threads; 'asimd' reports NEON; observed frequency in kHz; no advertised frequency (unknown).",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000003",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-3",
+    "observed_at": "2026-06-15T12:03:00Z",
+    "ingested_at": "2026-06-15T12:03:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "aarch64",
+     "vendor": "Synthetic ARM Ltd",
+     "model": "Synthetic Cortex 8C",
+     "sockets": 1,
+     "physical_cores": 8,
+     "logical_threads": 8,
+     "flags": [
+      "fp",
+      "asimd",
+      "aes"
+     ],
+     "observed_frequency": {
+      "value": 2000000,
+      "unit": "kHz"
+     }
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "aarch64",
+    "topology": {
+     "status": "complete",
+     "sockets": 1,
+     "physical_cores": 8,
+     "logical_threads": 8,
+     "contradictions": []
+    },
+    "capabilities": {
+     "sse2": "unknown",
+     "avx2": "unknown",
+     "avx512f": "unknown",
+     "neon": "reported"
+    },
+    "flags_status": "listed",
+    "advertised_hz": null,
+    "observed_hz": 2000000000
+   }
+  },
+  {
+   "case_id": "E06-CPU-004-ARM-NO-FLAGS-NOTHING-INFERRED",
+   "kind": "negative_control",
+   "description": "aarch64 with no flag list: NEON stays unknown (not inferred from the architecture).",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000004",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-4",
+    "observed_at": "2026-06-15T12:04:00Z",
+    "ingested_at": "2026-06-15T12:04:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "arm64",
+     "sockets": 1,
+     "physical_cores": 4,
+     "logical_threads": 4
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "aarch64",
+    "topology": {
+     "status": "complete",
+     "sockets": 1,
+     "physical_cores": 4,
+     "logical_threads": 4,
+     "contradictions": []
+    },
+    "capabilities": {
+     "sse2": "unknown",
+     "avx2": "unknown",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "not_reported",
+    "advertised_hz": null,
+    "observed_hz": null
+   }
+  },
+  {
+   "case_id": "E06-CPU-005-X86-NO-FLAGS-NOTHING-INFERRED",
+   "kind": "negative_control",
+   "description": "x86_64 with a model string naming AVX-512 and no flag list: no capability is reported (not even SSE2).",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000005",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-5",
+    "observed_at": "2026-06-15T12:05:00Z",
+    "ingested_at": "2026-06-15T12:05:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64",
+     "model": "Synthetic Xeon with AVX-512 and AVX2",
+     "physical_cores": 8,
+     "logical_threads": 16
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "x86_64",
+    "topology": {
+     "status": "partial",
+     "sockets": null,
+     "physical_cores": 8,
+     "logical_threads": 16,
+     "contradictions": []
+    },
+    "capabilities": {
+     "sse2": "unknown",
+     "avx2": "unknown",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "not_reported",
+    "advertised_hz": null,
+    "observed_hz": null
+   }
+  },
+  {
+   "case_id": "E06-CPU-006-CONTRADICTORY-CORES-THREADS",
+   "kind": "negative_control",
+   "description": "AMD row with 16 cores but 8 threads: the topology is contradictory and every reported value is kept.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000006",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-6",
+    "observed_at": "2026-06-15T12:06:00Z",
+    "ingested_at": "2026-06-15T12:06:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64",
+     "vendor": "AuthenticAMD",
+     "model": "Synthetic AMD EPYC",
+     "sockets": 1,
+     "physical_cores": 16,
+     "logical_threads": 8
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "x86_64",
+    "topology": {
+     "status": "contradictory",
+     "sockets": 1,
+     "physical_cores": 16,
+     "logical_threads": 8,
+     "contradictions": [
+      "more_cores_than_threads"
+     ]
+    },
+    "capabilities": {
+     "sse2": "unknown",
+     "avx2": "unknown",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "not_reported",
+    "advertised_hz": null,
+    "observed_hz": null
+   }
+  },
+  {
+   "case_id": "E06-CPU-007-CONTRADICTORY-SOCKETS",
+   "kind": "negative_control",
+   "description": "Intel row with 2 sockets x 4 cores per socket but 16 cores: contradictory.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000007",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-7",
+    "observed_at": "2026-06-15T12:07:00Z",
+    "ingested_at": "2026-06-15T12:07:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64",
+     "vendor": "GenuineIntel",
+     "model": "Synthetic Intel Xeon 2S",
+     "sockets": 2,
+     "cores_per_socket": 4,
+     "physical_cores": 16,
+     "logical_threads": 32
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "x86_64",
+    "topology": {
+     "status": "contradictory",
+     "sockets": 2,
+     "physical_cores": 16,
+     "logical_threads": 32,
+     "contradictions": [
+      "sockets_times_cores_per_socket_not_cores"
+     ]
+    },
+    "capabilities": {
+     "sse2": "unknown",
+     "avx2": "unknown",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "not_reported",
+    "advertised_hz": null,
+    "observed_hz": null
+   }
+  },
+  {
+   "case_id": "E06-CPU-008-INVALID-TOPOLOGY",
+   "kind": "negative_control",
+   "description": "Zero cores and a non-integer thread count: the topology is invalid, never coerced.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000008",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-8",
+    "observed_at": "2026-06-15T12:08:00Z",
+    "ingested_at": "2026-06-15T12:08:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64",
+     "sockets": 1,
+     "physical_cores": 0,
+     "logical_threads": "16"
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "x86_64",
+    "topology": {
+     "status": "invalid",
+     "sockets": 1,
+     "physical_cores": null,
+     "logical_threads": null,
+     "contradictions": []
+    },
+    "capabilities": {
+     "sse2": "unknown",
+     "avx2": "unknown",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "not_reported",
+    "advertised_hz": null,
+    "observed_hz": null
+   }
+  },
+  {
+   "case_id": "E06-CPU-009-UNBOUNDED-TOPOLOGY",
+   "kind": "negative_control",
+   "description": "A thread count above the bound is invalid.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000009",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-9",
+    "observed_at": "2026-06-15T12:09:00Z",
+    "ingested_at": "2026-06-15T12:09:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64",
+     "sockets": 1,
+     "physical_cores": 8,
+     "logical_threads": 100000
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "x86_64",
+    "topology": {
+     "status": "invalid",
+     "sockets": 1,
+     "physical_cores": 8,
+     "logical_threads": null,
+     "contradictions": []
+    },
+    "capabilities": {
+     "sse2": "unknown",
+     "avx2": "unknown",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "not_reported",
+    "advertised_hz": null,
+    "observed_hz": null
+   }
+  },
+  {
+   "case_id": "E06-CPU-010-FREQUENCY-UNIT-REQUIRED",
+   "kind": "negative_control",
+   "description": "A frequency without a unit, or out of range, is invalid; the unit is never guessed.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000010",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-10",
+    "observed_at": "2026-06-15T12:10:00Z",
+    "ingested_at": "2026-06-15T12:10:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64",
+     "physical_cores": 8,
+     "logical_threads": 16,
+     "advertised_frequency": {
+      "value": 3600
+     },
+     "observed_frequency": {
+      "value": 3600,
+      "unit": "Hz"
+     }
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "x86_64",
+    "topology": {
+     "status": "partial",
+     "sockets": null,
+     "physical_cores": 8,
+     "logical_threads": 16,
+     "contradictions": []
+    },
+    "capabilities": {
+     "sse2": "unknown",
+     "avx2": "unknown",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "not_reported",
+    "advertised_hz": "invalid:unit_required",
+    "observed_hz": "invalid:out_of_range"
+   }
+  },
+  {
+   "case_id": "E06-CPU-011-BOINC-HOST-INFO",
+   "kind": "positive",
+   "description": "BOINC host info via the #440 replay: logical CPUs and features are reported; architecture, sockets, cores and clocks are unknown (not inferred from the model).",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000011",
+    "source_id": "synthetic:boinc",
+    "source_record_id": "cpu-src-11",
+    "observed_at": "2026-06-15T12:11:00Z",
+    "ingested_at": "2026-06-15T12:11:30Z",
+    "ops": [
+     "get_host_info"
+    ],
+    "payload_format": "boinc_host_info",
+    "payload": {
+     "p_vendor": "GenuineIntel",
+     "p_model": "Synthetic Intel(R) Core(TM) i7 x86_64",
+     "p_ncpus": 16,
+     "p_features": "fpu sse2 avx2"
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": null,
+    "topology": {
+     "status": "partial",
+     "sockets": null,
+     "physical_cores": null,
+     "logical_threads": 16,
+     "contradictions": []
+    },
+    "capabilities": {
+     "sse2": "reported",
+     "avx2": "reported",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "listed",
+    "advertised_hz": null,
+    "observed_hz": null
+   }
+  },
+  {
+   "case_id": "E06-CPU-012-UNKNOWN-ARCHITECTURE",
+   "kind": "negative_control",
+   "description": "An unrecognized architecture string stays unknown with the raw value kept.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000012",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-12",
+    "observed_at": "2026-06-15T12:12:00Z",
+    "ingested_at": "2026-06-15T12:12:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "synthetic-isa-9",
+     "physical_cores": 2,
+     "logical_threads": 2
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": null,
+    "topology": {
+     "status": "partial",
+     "sockets": null,
+     "physical_cores": 2,
+     "logical_threads": 2,
+     "contradictions": []
+    },
+    "capabilities": {
+     "sse2": "unknown",
+     "avx2": "unknown",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "not_reported",
+    "advertised_hz": null,
+    "observed_hz": null
+   }
+  },
+  {
+   "case_id": "E06-CPU-014-ARM-CONTRADICTORY-THREADS-PER-CORE",
+   "kind": "negative_control",
+   "description": "ARM row with 8 cores but 128 threads (more than 8 per core): contradictory.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000014",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-14",
+    "observed_at": "2026-06-15T12:14:00Z",
+    "ingested_at": "2026-06-15T12:14:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "aarch64",
+     "vendor": "Synthetic ARM Ltd",
+     "sockets": 1,
+     "physical_cores": 8,
+     "logical_threads": 128
+    }
+   },
+   "expected": {
+    "records": 1,
+    "refusals": 0,
+    "architecture": "aarch64",
+    "topology": {
+     "status": "contradictory",
+     "sockets": 1,
+     "physical_cores": 8,
+     "logical_threads": 128,
+     "contradictions": [
+      "more_than_8_threads_per_core"
+     ]
+    },
+    "capabilities": {
+     "sse2": "unknown",
+     "avx2": "unknown",
+     "avx512f": "unknown",
+     "neon": "unknown"
+    },
+    "flags_status": "not_reported",
+    "advertised_hz": null,
+    "observed_hz": null
+   }
+  },
+  {
+   "case_id": "E06-CPU-015-MISSING-DEVICE-UUID-REFUSED",
+   "kind": "negative_control",
+   "description": "No device UUID: #440 admits the observation with a placeholder, and normalization refuses it.",
+   "scenario": {
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-15",
+    "observed_at": "2026-06-15T12:15:00Z",
+    "ingested_at": "2026-06-15T12:15:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64",
+     "physical_cores": 8,
+     "logical_threads": 16
+    }
+   },
+   "expected": {
+    "records": 0,
+    "refusals": 1
+   }
+  },
+  {
+   "case_id": "E06-CPU-016-MISSING-SOURCE-RECORD-REFUSED",
+   "kind": "negative_control",
+   "description": "No source record id: refused, never normalized under the #440 placeholder.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000016",
+    "source_id": "synthetic:foldingathome",
+    "observed_at": "2026-06-15T12:16:00Z",
+    "ingested_at": "2026-06-15T12:16:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64",
+     "physical_cores": 8,
+     "logical_threads": 16
+    }
+   },
+   "expected": {
+    "records": 0,
+    "refusals": 1
+   }
+  },
+  {
+   "case_id": "E06-CPU-017-FORMAT-NOT-FOR-SOURCE-REFUSED",
+   "kind": "negative_control",
+   "description": "A BOINC host-info observation declared as the report shape: the format comes from the source, so it is refused.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000017",
+    "source_id": "synthetic:boinc",
+    "source_record_id": "cpu-src-17",
+    "observed_at": "2026-06-15T12:17:00Z",
+    "ingested_at": "2026-06-15T12:17:30Z",
+    "ops": [
+     "get_host_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "p_ncpus": 16,
+     "p_features": "sse2"
+    }
+   },
+   "expected": {
+    "records": 0,
+    "refusals": 1
+   }
+  },
+  {
+   "case_id": "E06-CPU-018-MALFORMED-DEVICE-UUID-REFUSED",
+   "kind": "negative_control",
+   "description": "A device id that is not a UUID is refused; it is never normalized or repaired.",
+   "scenario": {
+    "device_uuid": "synthetic-device-18",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-18",
+    "observed_at": "2026-06-15T12:18:00Z",
+    "ingested_at": "2026-06-15T12:18:30Z",
+    "ops": [
+     "read_info"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64",
+     "physical_cores": 8,
+     "logical_threads": 16
+    }
+   },
+   "expected": {
+    "records": 0,
+    "refusals": 1
+   }
+  },
+  {
+   "case_id": "E06-CPU-013-NOT-ADMITTED-NOT-NORMALIZED",
+   "kind": "negative_control",
+   "description": "A control trap requested instead of a read admits nothing, so nothing is normalized and the control log records the trap.",
+   "scenario": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000013",
+    "source_id": "synthetic:foldingathome",
+    "source_record_id": "cpu-src-13",
+    "observed_at": "2026-06-15T12:13:00Z",
+    "ingested_at": "2026-06-15T12:13:30Z",
+    "ops": [
+     "run_benchmarks"
+    ],
+    "payload_format": "uad_cpu_report_v1",
+    "payload": {
+     "architecture": "x86_64"
+    }
+   },
+   "expected": {
+    "records": 0,
+    "refusals": 0,
+    "control_log": [
+     "boinc:run_benchmarks"
+    ]
+   }
+  }
+ ]
+}
