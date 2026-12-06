@@ -1,0 +1,622 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": [
+    "UAD-E16-WP09-T01",
+    "UAD-E16-WP09-T01-ST01",
+    "UAD-E16-WP09-T01-ST02"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "policy_environment": "nonprod-example-policy",
+  "data_classes": {
+    "user_data_restricted": {
+      "collection": "user_data",
+      "unit_specific_allowed": true,
+      "tenant_scoped": true,
+      "passive_discovery_isolated_from_compute": true,
+      "requires_encryption_or_explicit_disposition": true
+    },
+    "catalog_public_curated": {
+      "collection": "hardware_catalog_or_software_catalog",
+      "unit_specific_allowed": false,
+      "tenant_scoped": false,
+      "forbidden_fields": [
+        "device_id",
+        "unit_serial",
+        "tenant_id",
+        "user_id",
+        "raw_value"
+      ],
+      "requires_encryption_or_explicit_disposition": true
+    },
+    "platform_backup_snapshot": {
+      "collection": "all_collections_platform_artifact",
+      "unit_specific_allowed": true,
+      "tenant_scoped": false,
+      "restore_tombstone_reconciliation_required": true,
+      "requires_encryption_or_explicit_disposition": true
+    },
+    "platform_backup_wal": {
+      "collection": "all_collections_platform_artifact",
+      "unit_specific_allowed": true,
+      "tenant_scoped": false,
+      "restore_tombstone_reconciliation_required": true,
+      "requires_encryption_or_explicit_disposition": true
+    },
+    "collector_local_queue": {
+      "collection": "user_data",
+      "unit_specific_allowed": true,
+      "tenant_scoped": true,
+      "preserves_source_payload_lineage": true,
+      "passive_discovery_isolated_from_compute": true,
+      "requires_encryption_or_explicit_disposition": true
+    },
+    "user_data_export_staging": {
+      "collection": "user_data",
+      "unit_specific_allowed": true,
+      "tenant_scoped": true,
+      "requires_encryption_or_explicit_disposition": true
+    }
+  },
+  "platform_responsibilities": {
+    "server_managed_pg": {
+      "platform_owns": [
+        "block_and_tablespace_encryption",
+        "kms_iam_boundary",
+        "backup_sse_kms_and_object_lock"
+      ],
+      "application_owns": [
+        "three_collection_schema_isolation",
+        "rls_tenant_scope",
+        "optional_tenant_cmek_wrapping",
+        "startup_custody_verification"
+      ],
+      "missing_facility_disposition": "fail_closed_refuse_mount"
+    },
+    "macos": {
+      "platform_owns": [
+        "filevault_apfs_volume_encryption",
+        "macos_keychain_secure_enclave_sealing"
+      ],
+      "application_owns": [
+        "aead_side_store_encryption_for_local_queue",
+        "keychain_seal_posture_verification"
+      ],
+      "missing_facility_disposition": "unsupported"
+    },
+    "linux": {
+      "platform_owns": [
+        "luks2_volume_encryption",
+        "tpm2_or_kernel_keyring_sealing"
+      ],
+      "application_owns": [
+        "aead_side_store_encryption_for_local_queue",
+        "tpm2_or_luks2_posture_verification"
+      ],
+      "missing_facility_disposition": "unsupported"
+    },
+    "windows": {
+      "platform_owns": [
+        "bitlocker_volume_encryption",
+        "dpapi_cng_tpm_key_protection"
+      ],
+      "application_owns": [
+        "aead_side_store_encryption_for_local_queue",
+        "bitlocker_and_dpapi_posture_verification"
+      ],
+      "missing_facility_disposition": "unsupported"
+    },
+    "unmanaged_no_hw_keystore": {
+      "platform_owns": [],
+      "application_owns": [
+        "emit_explicit_unsupported_disposition",
+        "refuse_durable_disk_spool_fail_closed"
+      ],
+      "missing_facility_disposition": "not_admitted"
+    }
+  },
+  "stores": [
+    {
+      "store_id": "pg_user_data",
+      "data_class": "user_data_restricted",
+      "store_kind": "database",
+      "collection": "user_data",
+      "platform": "server_managed_pg",
+      "disposition": "encrypted_controlled",
+      "encrypted": true,
+      "cipher": "aes-256-gcm",
+      "key_owner": "platform_kms_operator",
+      "key_ref": "kms://synthetic-example/uad-user-data-primary",
+      "key_version": "v2026-06-01",
+      "custody_verified": true,
+      "admitted_for_rollout": true,
+      "failure_behavior": "fail_closed_refuse_mount_and_queries",
+      "evidence": "kms_attestation_and_pg_tablespace_metadata"
+    },
+    {
+      "store_id": "pg_hardware_catalog",
+      "data_class": "catalog_public_curated",
+      "store_kind": "database",
+      "collection": "hardware_catalog",
+      "platform": "server_managed_pg",
+      "disposition": "encrypted_controlled",
+      "encrypted": true,
+      "cipher": "aes-256-gcm",
+      "key_owner": "platform_kms_operator",
+      "key_ref": "kms://synthetic-example/uad-catalog-shared",
+      "key_version": "v2026-06-01",
+      "custody_verified": true,
+      "admitted_for_rollout": true,
+      "failure_behavior": "fail_closed_refuse_catalog_writes_and_unverified_reads",
+      "evidence": "kms_attestation_and_pg_tablespace_metadata"
+    },
+    {
+      "store_id": "pg_software_catalog",
+      "data_class": "catalog_public_curated",
+      "store_kind": "database",
+      "collection": "software_catalog",
+      "platform": "server_managed_pg",
+      "disposition": "encrypted_controlled",
+      "encrypted": true,
+      "cipher": "aes-256-gcm",
+      "key_owner": "platform_kms_operator",
+      "key_ref": "kms://synthetic-example/uad-catalog-shared",
+      "key_version": "v2026-06-01",
+      "custody_verified": true,
+      "admitted_for_rollout": true,
+      "failure_behavior": "fail_closed_refuse_catalog_writes_and_unverified_reads",
+      "evidence": "kms_attestation_and_pg_tablespace_metadata"
+    },
+    {
+      "store_id": "backup_object_storage",
+      "data_class": "platform_backup_snapshot",
+      "store_kind": "backup_storage",
+      "collection": "all_collections_platform_artifact",
+      "platform": "server_managed_pg",
+      "disposition": "encrypted_controlled",
+      "encrypted": true,
+      "cipher": "aes-256-gcm",
+      "key_owner": "backup_kms_custodian",
+      "key_ref": "kms://synthetic-example/uad-backup-archive",
+      "key_version": "v2026-06-01",
+      "custody_verified": true,
+      "admitted_for_rollout": true,
+      "failure_behavior": "fail_closed_block_backup_and_restore",
+      "evidence": "signed_backup_manifest_ciphertext_sha256_and_kms_audit"
+    },
+    {
+      "store_id": "backup_wal_archive",
+      "data_class": "platform_backup_wal",
+      "store_kind": "backup_storage",
+      "collection": "all_collections_platform_artifact",
+      "platform": "server_managed_pg",
+      "disposition": "encrypted_controlled",
+      "encrypted": true,
+      "cipher": "aes-256-gcm",
+      "key_owner": "backup_kms_custodian",
+      "key_ref": "kms://synthetic-example/uad-backup-wal",
+      "key_version": "v2026-06-01",
+      "custody_verified": true,
+      "admitted_for_rollout": true,
+      "failure_behavior": "fail_closed_halt_wal_archiving_and_pitr",
+      "evidence": "wal_segment_aead_header_and_kms_audit"
+    },
+    {
+      "store_id": "collector_queue_macos",
+      "data_class": "collector_local_queue",
+      "store_kind": "local_durable_queue",
+      "collection": "user_data",
+      "platform": "macos",
+      "disposition": "encrypted_controlled",
+      "encrypted": true,
+      "cipher": "aes-256-gcm",
+      "key_owner": "endpoint_os_keychain_custodian",
+      "key_ref": "keychain://synthetic-example/uad-collector-queue-macos",
+      "key_version": "v2026-06-01",
+      "custody_verified": true,
+      "admitted_for_rollout": true,
+      "failure_behavior": "fail_closed_stop_buffering_preserve_prior_records",
+      "evidence": "filevault_posture_and_keychain_seal_status"
+    },
+    {
+      "store_id": "collector_queue_linux",
+      "data_class": "collector_local_queue",
+      "store_kind": "local_durable_queue",
+      "collection": "user_data",
+      "platform": "linux",
+      "disposition": "encrypted_controlled",
+      "encrypted": true,
+      "cipher": "aes-256-gcm",
+      "key_owner": "endpoint_tpm_or_keyring_custodian",
+      "key_ref": "tpm2://synthetic-example/uad-collector-queue-linux",
+      "key_version": "v2026-06-01",
+      "custody_verified": true,
+      "admitted_for_rollout": true,
+      "failure_behavior": "fail_closed_stop_buffering_no_plaintext_spool",
+      "evidence": "luks2_or_tpm2_seal_attestation"
+    },
+    {
+      "store_id": "collector_queue_windows",
+      "data_class": "collector_local_queue",
+      "store_kind": "local_durable_queue",
+      "collection": "user_data",
+      "platform": "windows",
+      "disposition": "encrypted_controlled",
+      "encrypted": true,
+      "cipher": "aes-256-gcm",
+      "key_owner": "endpoint_dpapi_tpm_custodian",
+      "key_ref": "dpapi://synthetic-example/uad-collector-queue-windows",
+      "key_version": "v2026-06-01",
+      "custody_verified": true,
+      "admitted_for_rollout": true,
+      "failure_behavior": "fail_closed_stop_buffering_no_plaintext_spool",
+      "evidence": "bitlocker_and_dpapi_seal_status"
+    },
+    {
+      "store_id": "collector_queue_unmanaged_host",
+      "data_class": "collector_local_queue",
+      "store_kind": "local_durable_queue",
+      "collection": "user_data",
+      "platform": "unmanaged_no_hw_keystore",
+      "disposition": "unsupported",
+      "encrypted": false,
+      "cipher": "none",
+      "key_owner": "none_untrusted_host",
+      "key_ref": "none",
+      "key_version": "none",
+      "custody_verified": false,
+      "admitted_for_rollout": false,
+      "failure_behavior": "not_admitted_fail_closed_refuse_durable_spool",
+      "evidence": "explicit_unsupported_disposition_record"
+    },
+    {
+      "store_id": "export_staging_encrypted",
+      "data_class": "user_data_export_staging",
+      "store_kind": "object_staging",
+      "collection": "user_data",
+      "platform": "server_managed_pg",
+      "disposition": "encrypted_controlled",
+      "encrypted": true,
+      "cipher": "aes-256-gcm",
+      "key_owner": "platform_kms_operator",
+      "key_ref": "kms://synthetic-example/uad-export-staging",
+      "key_version": "v2026-06-01",
+      "custody_verified": true,
+      "admitted_for_rollout": true,
+      "failure_behavior": "fail_closed_block_export_download",
+      "evidence": "kms_wrapped_object_metadata_and_ttl_policy"
+    },
+    {
+      "store_id": "scratch_unencrypted_spool",
+      "data_class": "user_data_restricted",
+      "store_kind": "local_durable_queue",
+      "collection": "user_data",
+      "platform": "unmanaged_no_hw_keystore",
+      "disposition": "not_admitted",
+      "encrypted": false,
+      "cipher": "none",
+      "key_owner": "none_disallowed",
+      "key_ref": "none",
+      "key_version": "none",
+      "custody_verified": false,
+      "admitted_for_rollout": false,
+      "failure_behavior": "not_admitted_fail_closed_block_rollout",
+      "evidence": "explicit_not_admitted_disposition_record"
+    }
+  ],
+  "inventory_cases": [
+    {
+      "case_id": "inv_pos_baseline_all_controlled_or_dispositioned",
+      "kind": "positive",
+      "description": "All durable sensitive stores are encrypted_controlled or explicitly unsupported/not_admitted with admitted_for_rollout=false",
+      "mutation": null,
+      "expected": {
+        "rollout_allowed": true,
+        "blocking_reasons": []
+      }
+    },
+    {
+      "case_id": "inv_neg_missing_backup_encryption_claim_blocks_rollout",
+      "kind": "negative",
+      "description": "Backup object storage drops its encryption claim (encrypted=null)",
+      "mutation": {
+        "target_store_id": "backup_object_storage",
+        "patch": {
+          "encrypted": null,
+          "disposition": "unverified"
+        }
+      },
+      "expected": {
+        "rollout_allowed": false,
+        "blocking_reasons": [
+          "missing_backup_encryption_claim"
+        ]
+      }
+    },
+    {
+      "case_id": "inv_neg_missing_wal_backup_encryption_claim_blocks_rollout",
+      "kind": "negative",
+      "description": "WAL archive backup drops its encryption claim",
+      "mutation": {
+        "target_store_id": "backup_wal_archive",
+        "patch": {
+          "encrypted": null,
+          "custody_verified": false
+        }
+      },
+      "expected": {
+        "rollout_allowed": false,
+        "blocking_reasons": [
+          "missing_backup_encryption_claim"
+        ]
+      }
+    },
+    {
+      "case_id": "inv_neg_missing_local_queue_encryption_claim_blocks_rollout",
+      "kind": "negative",
+      "description": "Linux local durable collector queue omits its encryption claim",
+      "mutation": {
+        "target_store_id": "collector_queue_linux",
+        "patch": {
+          "encrypted": null,
+          "disposition": "unverified"
+        }
+      },
+      "expected": {
+        "rollout_allowed": false,
+        "blocking_reasons": [
+          "missing_local_queue_encryption_claim"
+        ]
+      }
+    },
+    {
+      "case_id": "inv_neg_unencrypted_backup_without_disposition_blocks_rollout",
+      "kind": "negative",
+      "description": "Backup marked encrypted=false while claiming encrypted_controlled",
+      "mutation": {
+        "target_store_id": "backup_object_storage",
+        "patch": {
+          "encrypted": false
+        }
+      },
+      "expected": {
+        "rollout_allowed": false,
+        "blocking_reasons": [
+          "unprotected_sensitive_store"
+        ]
+      }
+    },
+    {
+      "case_id": "inv_neg_unsupported_local_queue_admitted_blocks_rollout",
+      "kind": "negative",
+      "description": "Unmanaged local queue marked unsupported yet admitted_for_rollout=true",
+      "mutation": {
+        "target_store_id": "collector_queue_unmanaged_host",
+        "patch": {
+          "admitted_for_rollout": true
+        }
+      },
+      "expected": {
+        "rollout_allowed": false,
+        "blocking_reasons": [
+          "unsupported_store_admitted"
+        ]
+      }
+    },
+    {
+      "case_id": "inv_neg_missing_key_custody_metadata_blocks_rollout",
+      "kind": "negative",
+      "description": "User data DB claims encrypted=true without key_owner or key_ref",
+      "mutation": {
+        "target_store_id": "pg_user_data",
+        "patch": {
+          "key_owner": "",
+          "key_ref": ""
+        }
+      },
+      "expected": {
+        "rollout_allowed": false,
+        "blocking_reasons": [
+          "missing_key_custody_metadata"
+        ]
+      }
+    },
+    {
+      "case_id": "inv_boundary_unverified_custody_on_controlled_store_blocks",
+      "kind": "boundary",
+      "description": "Key custody verification status is false/unverified on macOS queue",
+      "mutation": {
+        "target_store_id": "collector_queue_macos",
+        "patch": {
+          "custody_verified": false
+        }
+      },
+      "expected": {
+        "rollout_allowed": false,
+        "blocking_reasons": [
+          "unverified_encryption_claim"
+        ]
+      }
+    },
+    {
+      "case_id": "inv_neg_catalog_with_unit_specific_field_blocked",
+      "kind": "negative",
+      "description": "Hardware catalog store attempts to retain unit_serial field",
+      "mutation": {
+        "target_store_id": "pg_hardware_catalog",
+        "patch": {
+          "declared_fields": [
+            "catalog_id",
+            "unit_serial"
+          ]
+        }
+      },
+      "expected": {
+        "rollout_allowed": false,
+        "blocking_reasons": [
+          "catalog_boundary_violation"
+        ]
+      }
+    }
+  ],
+  "provider_status_cases": [
+    {
+      "case_id": "prov_pos_reports_encryption_state_without_key_material",
+      "kind": "positive",
+      "store_id": "pg_user_data",
+      "expected": {
+        "decision": "reported",
+        "encrypted": true,
+        "disposition": "encrypted_controlled",
+        "key_material_exposed": false
+      }
+    },
+    {
+      "case_id": "prov_pos_unsupported_store_reports_disposition_clearly",
+      "kind": "positive",
+      "store_id": "collector_queue_unmanaged_host",
+      "expected": {
+        "decision": "reported",
+        "encrypted": false,
+        "disposition": "unsupported",
+        "key_material_exposed": false
+      }
+    },
+    {
+      "case_id": "prov_neg_raw_material_in_provider_payload_rejected",
+      "kind": "negative",
+      "store_id": "pg_user_data",
+      "simulate_material_leak": true,
+      "expected": {
+        "decision": "rejected",
+        "reason": "key_material_exposure_detected"
+      }
+    },
+    {
+      "case_id": "prov_boundary_unavailable_provider_fails_closed",
+      "kind": "boundary",
+      "store_id": "backup_object_storage",
+      "simulate_provider_unavailable": true,
+      "expected": {
+        "decision": "failed_closed",
+        "reason": "custody_unverified"
+      }
+    }
+  ],
+  "rotation_recovery_cases": [
+    {
+      "case_id": "rot_pos_active_key_snapshot_restores",
+      "kind": "positive",
+      "snapshot_id": "snap-synthetic-active-01",
+      "key_ref": "kms://synthetic-example/uad-backup-archive",
+      "key_version": "v2026-06-01",
+      "tombstoned_records": 1,
+      "expected": {
+        "decision": "restored",
+        "reason": "ok",
+        "plaintext_fallback_used": false,
+        "tombstones_reconciled": true
+      }
+    },
+    {
+      "case_id": "rot_pos_two_key_authorized_old_key_restores_during_rotation",
+      "kind": "positive",
+      "snapshot_id": "snap-synthetic-prior-01",
+      "key_ref": "kms://synthetic-example/uad-backup-archive",
+      "key_version": "v2026-05-01",
+      "tombstoned_records": 2,
+      "expected": {
+        "decision": "restored",
+        "reason": "ok_authorized_old_key",
+        "plaintext_fallback_used": false,
+        "tombstones_reconciled": true
+      }
+    },
+    {
+      "case_id": "rot_neg_missing_old_key_fails_closed",
+      "kind": "negative",
+      "snapshot_id": "snap-synthetic-missing-key-01",
+      "key_ref": "kms://synthetic-example/uad-backup-archive",
+      "key_version": "v2025-12-01",
+      "expected": {
+        "decision": "failed_closed",
+        "reason": "restore_failed_missing_key",
+        "plaintext_fallback_used": false
+      }
+    },
+    {
+      "case_id": "rot_neg_revoked_key_fails_closed",
+      "kind": "negative",
+      "snapshot_id": "snap-synthetic-revoked-key-01",
+      "key_ref": "kms://synthetic-example/uad-backup-archive",
+      "key_version": "v2026-01-01-revoked",
+      "expected": {
+        "decision": "failed_closed",
+        "reason": "restore_failed_key_revoked",
+        "plaintext_fallback_used": false
+      }
+    },
+    {
+      "case_id": "rot_neg_unreadable_corrupted_ciphertext_fails_closed",
+      "kind": "negative",
+      "snapshot_id": "snap-synthetic-corrupt-01",
+      "key_ref": "kms://synthetic-example/uad-backup-archive",
+      "key_version": "v2026-06-01",
+      "corrupt_ciphertext": true,
+      "expected": {
+        "decision": "failed_closed",
+        "reason": "restore_failed_unreadable_ciphertext",
+        "plaintext_fallback_used": false
+      }
+    },
+    {
+      "case_id": "rot_neg_plaintext_fallback_forbidden",
+      "kind": "negative",
+      "snapshot_id": "snap-synthetic-plaintext-fallback-01",
+      "key_ref": "kms://synthetic-example/uad-backup-archive",
+      "key_version": "v2025-12-01",
+      "allow_plaintext_fallback": true,
+      "expected": {
+        "decision": "failed_closed",
+        "reason": "plaintext_fallback_forbidden",
+        "plaintext_fallback_used": false
+      }
+    },
+    {
+      "case_id": "rot_boundary_aad_key_version_mismatch_fails_closed",
+      "kind": "boundary",
+      "snapshot_id": "snap-synthetic-aad-mismatch-01",
+      "key_ref": "kms://synthetic-example/uad-backup-archive",
+      "key_version": "v2026-06-01",
+      "encrypt_with_version": "v2026-05-01",
+      "expected": {
+        "decision": "failed_closed",
+        "reason": "restore_failed_unreadable_ciphertext",
+        "plaintext_fallback_used": false
+      }
+    }
+  ],
+  "key_ring_metadata": {
+    "policy": "nonprod-example-two-key-rotation",
+    "keys": [
+      {
+        "key_ref": "kms://synthetic-example/uad-backup-archive",
+        "key_version": "v2026-06-01",
+        "state": "active",
+        "custodian": "backup_kms_custodian"
+      },
+      {
+        "key_ref": "kms://synthetic-example/uad-backup-archive",
+        "key_version": "v2026-05-01",
+        "state": "decrypt_only_authorized",
+        "custodian": "backup_kms_custodian"
+      },
+      {
+        "key_ref": "kms://synthetic-example/uad-backup-archive",
+        "key_version": "v2026-01-01-revoked",
+        "state": "revoked_unavailable",
+        "custodian": "backup_kms_custodian"
+      }
+    ]
+  }
+}
