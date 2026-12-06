@@ -1,0 +1,383 @@
+{
+  "fixture_id": "uad.software-versions.v1",
+  "schema_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "case_id": "SV-001-REGISTER-SEMVER-WITH-BUILD-METADATA",
+      "description": "A SemVer with build metadata registers comparable with the raw string preserved exactly.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_version",
+        "product_id": "product-synth-a",
+        "raw_version": "1.2.3+build.5",
+        "ecosystem": "semver",
+        "registered_at": "2026-01-10T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:version-registry", "recorded_at": "2026-01-10T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_id_present": true,
+        "version_state": "comparable",
+        "raw_version": "1.2.3+build.5"
+      }
+    },
+    {
+      "case_id": "SV-002-SEMVER-BUILD-METADATA-IGNORED-IN-PRECEDENCE",
+      "description": "Build metadata does not change SemVer precedence.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "semver",
+        "version_a": "1.2.3+build.5",
+        "version_b": "1.2.3"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "comparison_state": "comparable",
+        "result": 0
+      }
+    },
+    {
+      "case_id": "SV-003-SEMVER-PRERELEASE-ORDERS-BELOW-RELEASE",
+      "description": "A prerelease orders below the release; alpha below beta.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "semver",
+        "version_a": "1.2.3-alpha.1",
+        "version_b": "1.2.3"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "comparison_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "SV-004-SEMVER-ALPHA-BELOW-BETA",
+      "description": "alpha.1 orders below beta.1.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "semver",
+        "version_a": "1.2.3-alpha.1",
+        "version_b": "1.2.3-beta.1"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "comparison_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "SV-005-SEMVER-LEADING-ZERO-UNPARSEABLE-NOT-COERCED",
+      "description": "A SemVer with a leading zero stays unparseable; the raw string is preserved, never coerced.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_version",
+        "product_id": "product-synth-a",
+        "raw_version": "01.2.3",
+        "ecosystem": "semver",
+        "registered_at": "2026-01-11T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:version-registry", "recorded_at": "2026-01-11T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "unparseable",
+        "raw_version": "01.2.3"
+      }
+    },
+    {
+      "case_id": "SV-006-DEBIAN-EPOCH-ORDERS-FIRST",
+      "description": "The Debian epoch decides precedence before the upstream version.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "deb",
+        "version_a": "1:1.2.3",
+        "version_b": "2.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "comparison_state": "comparable",
+        "result": 1
+      }
+    },
+    {
+      "case_id": "SV-007-DEBIAN-EPOCH-SAME-UPSTREAM-COMPARES",
+      "description": "With equal epochs the upstream version decides.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "deb",
+        "version_a": "1:1.2.3",
+        "version_b": "1:1.2.4"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "comparison_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "SV-008-DEBIAN-INVALID-EPOCH-UNPARSEABLE",
+      "description": "A non-numeric Debian epoch stays unparseable.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "classify_version",
+        "ecosystem": "deb",
+        "version": "x:1.2.3"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "classification_state": "unparseable"
+      }
+    },
+    {
+      "case_id": "SV-009-PEP440-POSTRELEASE-ORDERS-ABOVE-RELEASE",
+      "description": "A PEP 440 postrelease orders above the bare release.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "pep440",
+        "version_a": "1.0.post1",
+        "version_b": "1.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "comparison_state": "comparable",
+        "result": 1
+      }
+    },
+    {
+      "case_id": "SV-010-PEP440-PRERELEASE-ORDERS-BELOW-RELEASE",
+      "description": "A PEP 440 release candidate orders below the release.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "pep440",
+        "version_a": "1.0rc1",
+        "version_b": "1.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "comparison_state": "comparable",
+        "result": -1
+      }
+    },
+    {
+      "case_id": "SV-011-OPAQUE-BREW-EQUALITY-ONLY",
+      "description": "A brew version is opaque: equality only, no ordering between different strings.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "brew",
+        "version_a": "1.2.3-really",
+        "version_b": "1.2.3-different"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "comparison_state": "opaque",
+        "result": null
+      }
+    },
+    {
+      "case_id": "SV-012-OPAQUE-BREW-EQUAL-STRINGS-EQUAL",
+      "description": "Equal opaque strings compare equal.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "brew",
+        "version_a": "1.2.3-really",
+        "version_b": "1.2.3-really"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "comparison_state": "opaque",
+        "result": 0
+      }
+    },
+    {
+      "case_id": "SV-013-INVALID-OPAQUE-VERSION-UNPARSEABLE",
+      "description": "A calendar-style vendor string under SemVer stays unparseable with the raw preserved.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_version",
+        "product_id": "product-synth-a",
+        "raw_version": "2024.07.01-alpha-7e3f9c1",
+        "ecosystem": "semver",
+        "registered_at": "2026-01-12T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:version-registry", "recorded_at": "2026-01-12T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "version_state": "unparseable",
+        "raw_version": "2024.07.01-alpha-7e3f9c1"
+      }
+    },
+    {
+      "case_id": "SV-014-MSI-LEADING-ZERO-VENDOR-SEMANTICALLY-CORRECT",
+      "description": "MSI vendor versions with leading zeros compare numerically equal.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "compare_versions",
+        "ecosystem": "msi",
+        "version_a": "1.02.3",
+        "version_b": "1.2.3"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "comparison_state": "comparable",
+        "result": 0
+      }
+    },
+    {
+      "case_id": "SV-015-DUPLICATE-VERSION-REFUSED",
+      "description": "Re-registering the same product and raw version is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_version",
+        "product_id": "product-synth-a",
+        "raw_version": "1.2.3+build.5",
+        "ecosystem": "semver",
+        "registered_at": "2026-01-13T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:version-registry", "recorded_at": "2026-01-13T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "duplicate_version"
+      }
+    },
+    {
+      "case_id": "SV-016-INSTALL-STATE-REFUSED",
+      "description": "Negative control: installation and device state never enters software_catalog.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_version",
+        "product_id": "product-synth-a",
+        "raw_version": "9.9.9",
+        "ecosystem": "semver",
+        "registered_at": "2026-01-14T00:00:00Z",
+        "installed_at": "2026-01-14T00:00:00Z",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "evidence": [{"source_id": "synthetic:version-registry", "recorded_at": "2026-01-14T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_installation_or_tenant_data",
+        "forbidden_fields": ["device_id", "installed_at"]
+      }
+    },
+    {
+      "case_id": "SV-017-NESTED-INSTALL-REFUSED",
+      "description": "Install keys nested inside evidence are refused at any depth.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_version",
+        "product_id": "product-synth-a",
+        "raw_version": "9.9.8",
+        "ecosystem": "semver",
+        "registered_at": "2026-01-15T00:00:00Z",
+        "evidence": [
+          {
+            "source_id": "synthetic:version-registry",
+            "recorded_at": "2026-01-15T00:00:00Z",
+            "meta": {"installed_count": 2}
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_installation_or_tenant_data",
+        "forbidden_fields": ["installed_count"]
+      }
+    },
+    {
+      "case_id": "SV-018-WRONG-COLLECTION-REFUSED",
+      "description": "A user_data target collection is refused.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "register_version",
+        "product_id": "product-synth-a",
+        "raw_version": "9.9.7",
+        "ecosystem": "semver",
+        "registered_at": "2026-01-16T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:version-registry", "recorded_at": "2026-01-16T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "SV-019-INVALID-ECOSYSTEM-REFUSED",
+      "description": "An ecosystem outside the vocabulary is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_version",
+        "product_id": "product-synth-a",
+        "raw_version": "9.9.6",
+        "ecosystem": "nuget",
+        "registered_at": "2026-01-17T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:version-registry", "recorded_at": "2026-01-17T00:00:00Z"}]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_ecosystem"
+      }
+    },
+    {
+      "case_id": "SV-020-CLAIMS-DISTINCT-ORIGINS",
+      "description": "Submitted and observed claims stay distinct on the version record.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_version",
+        "product_id": "product-synth-b",
+        "raw_version": "2.0.0",
+        "ecosystem": "semver",
+        "registered_at": "2026-01-18T00:00:00Z",
+        "evidence": [{"source_id": "synthetic:version-registry", "recorded_at": "2026-01-18T00:00:00Z"}],
+        "claims": [
+          {
+            "claim_id": "clm-sv-1",
+            "field": "release_date",
+            "value": "2026-01-01",
+            "claim_origin": "submitted",
+            "source_id": "synthetic:publisher-portal",
+            "recorded_at": "2026-01-18T01:00:00Z"
+          },
+          {
+            "claim_id": "clm-sv-2",
+            "field": "release_date",
+            "value": "2026-01-02",
+            "claim_origin": "observed",
+            "source_id": "synthetic:package-index",
+            "recorded_at": "2026-01-18T02:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "claim_origins": ["submitted", "observed"]
+      }
+    }
+  ]
+}
