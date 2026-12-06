@@ -1,0 +1,190 @@
+{
+  "fixture_id": "uad.software-product-matching.v1",
+  "schema_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "PM-001-IDENTITY-EXACT-NPM",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-a", "publisher_id": "pub-synth-a", "title": "Synth Editor", "product_kind": "upstream_project", "identity_keys": [{"ecosystem": "npm", "key": "synth-editor"}]}},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Synth Editor", "ecosystem": "npm", "identity_keys": [{"ecosystem": "npm", "key": "synth-editor"}]}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "product_id": "prod-synth-a", "confidence": "high", "method": "identity_exact"}
+      ]
+    },
+    {
+      "name": "PM-002-IDENTITY-AMBIGUOUS",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-b1", "publisher_id": "pub-synth-b1", "title": "Shared Package", "identity_keys": [{"ecosystem": "npm", "key": "shared-pkg"}]}},
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-b2", "publisher_id": "pub-synth-b2", "title": "Shared Package", "identity_keys": [{"ecosystem": "npm", "key": "shared-pkg"}]}},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Shared Package", "ecosystem": "npm", "identity_keys": [{"ecosystem": "npm", "key": "shared-pkg"}]}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "ambiguous", "candidates": ["prod-synth-b1", "prod-synth-b2"]}
+      ]
+    },
+    {
+      "name": "PM-003-PUBLISHER-VERIFIED-NAME",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-c", "publisher_id": "pub-synth-c", "title": "Verified Tool"}},
+        {"operation": "register_publisher", "target_collection": "software_catalog", "publisher_id": "pub-synth-c", "verified": true},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "  verified   TOOL ", "ecosystem": "deb", "publisher_claim": "pub-synth-c"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "product_id": "prod-synth-c", "confidence": "medium", "method": "publisher_verified_name"}
+      ]
+    },
+    {
+      "name": "PM-004-BARE-COMMON-NAME-UNVERIFIED-PUBLISHER",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-d", "publisher_id": "pub-synth-d", "title": "Common Name Tool"}},
+        {"operation": "register_alias", "target_collection": "software_catalog", "product_id": "prod-synth-d", "alias": "common name tool", "ecosystem": "npm", "scope": "product", "claim_origin": "observed", "source_id": "synthetic:package-index", "recorded_at": "2026-01-10T00:00:00Z"},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Common Name Tool", "ecosystem": "npm", "publisher_claim": "pub-synth-unknown"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "product_id": "prod-synth-d", "confidence": "low", "method": "alias"}
+      ]
+    },
+    {
+      "name": "PM-005-SCOPED-NPM-ALIAS-VS-DEB",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-e", "publisher_id": "pub-synth-e", "title": "Scoped Alias Tool"}},
+        {"operation": "register_alias", "target_collection": "software_catalog", "product_id": "prod-synth-e", "alias": "Scoped Alias Tool", "ecosystem": "npm", "scope": "product", "claim_origin": "observed", "source_id": "synthetic:package-index", "recorded_at": "2026-01-10T00:00:00Z"},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Scoped Alias Tool", "ecosystem": "npm"}},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Scoped Alias Tool", "ecosystem": "deb"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "product_id": "prod-synth-e"},
+        {"disposition": "accepted", "outcome": "unmatched"}
+      ]
+    },
+    {
+      "name": "PM-006-CROSS-ECOSYSTEM-UNMAPPED",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-f", "publisher_id": "pub-synth-f", "title": "Cross Eco Tool", "identity_keys": [{"ecosystem": "npm", "key": "cross-eco"}]}},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Cross Eco Tool", "ecosystem": "deb", "identity_keys": [{"ecosystem": "npm", "key": "cross-eco"}]}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "cross_ecosystem_unmapped", "product_id": null}
+      ]
+    },
+    {
+      "name": "PM-007-CROSS-ECOSYSTEM-CURATED-MAPPING",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-g", "publisher_id": "pub-synth-g", "title": "Mapped Tool", "identity_keys": [{"ecosystem": "npm", "key": "mapped-tool"}]}},
+        {"operation": "register_curated_mapping", "target_collection": "software_catalog", "from_ecosystem": "npm", "to_ecosystem": "deb", "key": "mapped-tool", "product_id": "prod-synth-g", "source_id": "synthetic:curator-team"},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Mapped Tool", "ecosystem": "deb", "identity_keys": [{"ecosystem": "npm", "key": "mapped-tool"}]}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "product_id": "prod-synth-g", "method": "curated_mapping"}
+      ]
+    },
+    {
+      "name": "PM-008-MULTI-PLATFORM-BUNDLE",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-h", "publisher_id": "pub-synth-h", "title": "Bundle Tool", "identity_keys": [{"ecosystem": "npm", "key": "bundle-tool"}, {"ecosystem": "deb", "key": "bundle-tool"}]}},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Bundle Tool", "ecosystem": "deb", "identity_keys": [{"ecosystem": "deb", "key": "bundle-tool"}]}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "product_id": "prod-synth-h", "method": "identity_exact"}
+      ]
+    },
+    {
+      "name": "PM-009-FORK-AMBIGUOUS-VIA-ALIAS",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-upstream", "publisher_id": "pub-synth-up", "title": "Forkable Tool"}},
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-fork", "publisher_id": "pub-synth-fork", "title": "Forkable Tool"}},
+        {"operation": "register_alias", "target_collection": "software_catalog", "product_id": "prod-synth-upstream", "alias": "Forkable Tool", "scope": "product", "claim_origin": "observed", "source_id": "synthetic:package-index", "recorded_at": "2026-01-10T00:00:00Z"},
+        {"operation": "register_alias", "target_collection": "software_catalog", "product_id": "prod-synth-fork", "alias": "Forkable Tool", "scope": "product", "claim_origin": "observed", "source_id": "synthetic:package-index", "recorded_at": "2026-01-10T00:00:00Z"},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Forkable Tool"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "ambiguous", "candidates": ["prod-synth-upstream", "prod-synth-fork"]}
+      ]
+    },
+    {
+      "name": "PM-010-SPOOFED-NAME-MISMATCH",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-real", "publisher_id": "pub-synth-real", "title": "Real Tool"}},
+        {"operation": "register_publisher", "target_collection": "software_catalog", "publisher_id": "pub-synth-spoofer", "verified": false},
+        {"operation": "register_alias", "target_collection": "software_catalog", "product_id": "prod-synth-real", "alias": "real tool", "scope": "product", "claim_origin": "observed", "source_id": "synthetic:package-index", "recorded_at": "2026-01-10T00:00:00Z"},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Real Tool", "publisher_claim": "pub-synth-spoofer"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "spoofed_name_mismatch", "product_id": null}
+      ]
+    },
+    {
+      "name": "PM-011-INSTALLED-PACKAGE-NO-CATALOG-PRODUCT",
+      "ops": [
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Unlisted Tool", "ecosystem": "npm"}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "outcome": "unmatched", "product_id": null, "candidates": []}
+      ]
+    },
+    {
+      "name": "PM-012-INSTALL-STATE-REFUSED",
+      "ops": [
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Leak Tool", "installed_at": "2026-01-10T00:00:00Z", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "forbidden_installation_or_tenant_data"}
+      ]
+    },
+    {
+      "name": "PM-013-WRONG-COLLECTION-REFUSED",
+      "ops": [
+        {"operation": "resolve_installation", "target_collection": "user_data", "installation": {"title": "X Tool"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "forbidden_target_collection"}
+      ]
+    },
+    {
+      "name": "PM-014-UNKNOWN-OPERATION-REFUSED",
+      "ops": [
+        {"operation": "write_catalog_record", "target_collection": "software_catalog"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_operation"}
+      ]
+    },
+    {
+      "name": "PM-015-UNVERIFIED-PUBLISHER-CLAIM-FALLS-THROUGH",
+      "ops": [
+        {"operation": "register_product", "target_collection": "software_catalog", "product": {"product_id": "prod-synth-i", "publisher_id": "pub-synth-i", "title": "Unverified Tool"}},
+        {"operation": "register_publisher", "target_collection": "software_catalog", "publisher_id": "pub-synth-i", "verified": false},
+        {"operation": "resolve_installation", "target_collection": "software_catalog", "installation": {"title": "Unverified Tool", "publisher_claim": "pub-synth-i"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "unmatched"}
+      ]
+    }
+  ]
+}
