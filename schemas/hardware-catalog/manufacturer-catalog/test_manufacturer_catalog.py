@@ -2,14 +2,28 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_HERE = Path(__file__).resolve().parent
+ROOT = _HERE.parents[2]
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
 
-from resolver import ManufacturerCatalogStore  # noqa: E402
+
+def _load_resolver():
+    mod_name = "uad_manufacturer_catalog_resolver"
+    spec = importlib.util.spec_from_file_location(mod_name, _HERE / "resolver.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+ManufacturerCatalogStore = _load_resolver().ManufacturerCatalogStore
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.v1.json"
 FIXTURE_PATH = ROOT / "tests/fixtures/uad/hardware-catalog/manufacturer-catalog.json"
