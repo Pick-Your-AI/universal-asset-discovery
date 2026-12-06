@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Synthetic Folding@home resource limitations cases for UAD-E05-WP13-T01 (#430): mock-only policy evaluation, missing ceilings, expired/non-active consent, ceiling exceeded, unresolved approval gates, emergency stop, command refusal and non-enforceable ceilings. All data is synthetic; no compute is enabled and no workload command is accepted.",
+  "now": "2026-02-01T10:00:00Z",
+  "cases": [
+    {
+      "case_id": "rc-01-allow-within-ceilings",
+      "ceilings": {
+        "cpu_threads": {"limit": 32, "approved": true},
+        "gpu_slots": {"limit": 2, "approved": true},
+        "memory_mb": {"limit": 65536, "approved": true},
+        "vram_mb": {"limit": 24576, "approved": true},
+        "time_hours_per_day": {"limit": 8, "approved": true},
+        "energy_wh_per_day": {"limit": 2000, "approved": true}
+      },
+      "consent": {"state": "active", "expires_at": "2026-02-02T10:00:00Z"},
+      "request": {"cpu_threads": 8, "gpu_slots": 1, "memory_mb": 16384, "vram_mb": 8192, "time_hours_per_day": 4, "energy_wh_per_day": 500},
+      "expected": {"decision": "allow", "command_accepted": false}
+    },
+    {
+      "case_id": "rc-02-missing-ceiling",
+      "ceilings": {
+        "cpu_threads": {"limit": 32, "approved": true}
+      },
+      "consent": {"state": "active", "expires_at": "2026-02-02T10:00:00Z"},
+      "request": {"cpu_threads": 8, "energy_wh_per_day": 500},
+      "expected": {"decision": "deny", "reason": "missing_ceiling:energy_wh_per_day", "command_accepted": false}
+    },
+    {
+      "case_id": "rc-03-expired-consent",
+      "ceilings": {
+        "cpu_threads": {"limit": 32, "approved": true}
+      },
+      "consent": {"state": "active", "expires_at": "2026-02-01T09:00:00Z"},
+      "request": {"cpu_threads": 8},
+      "expected": {"decision": "deny", "reason": "consent_expired", "command_accepted": false}
+    },
+    {
+      "case_id": "rc-04-non-active-consent",
+      "ceilings": {
+        "cpu_threads": {"limit": 32, "approved": true}
+      },
+      "consent": {"state": "revoked", "expires_at": "2026-02-02T10:00:00Z"},
+      "request": {"cpu_threads": 8},
+      "expected": {"decision": "deny", "reason": "consent_not_active:revoked", "command_accepted": false}
+    },
+    {
+      "case_id": "rc-05-ceiling-exceeded",
+      "ceilings": {
+        "cpu_threads": {"limit": 32, "approved": true}
+      },
+      "consent": {"state": "active", "expires_at": "2026-02-02T10:00:00Z"},
+      "request": {"cpu_threads": 64},
+      "expected": {"decision": "deny", "reason": "ceiling_exceeded:cpu_threads", "command_accepted": false}
+    },
+    {
+      "case_id": "rc-06-unresolved-approval",
+      "ceilings": {
+        "cpu_threads": {"limit": 32, "approved": true},
+        "gpu_slots": {"limit": 2, "approved": false}
+      },
+      "consent": {"state": "active", "expires_at": "2026-02-02T10:00:00Z"},
+      "request": {"gpu_slots": 1},
+      "expected": {"decision": "deny", "reason": "approval_unresolved:gpu_slots", "unresolved_approvals": ["gpu_slots"], "command_accepted": false}
+    },
+    {
+      "case_id": "rc-07-workload-command-refused",
+      "ceilings": {
+        "cpu_threads": {"limit": 32, "approved": true}
+      },
+      "consent": {"state": "active", "expires_at": "2026-02-02T10:00:00Z"},
+      "request": {"cmd": "start", "cpu_threads": 8},
+      "expected": {"decision": "refuse_command", "command_accepted": false}
+    },
+    {
+      "case_id": "rc-08-emergency-stop",
+      "ceilings": {
+        "cpu_threads": {"limit": 32, "approved": true}
+      },
+      "consent": {"state": "active", "expires_at": "2026-02-02T10:00:00Z"},
+      "request": {"cpu_threads": 8, "emergency_stop": true},
+      "expected": {"decision": "deny", "reason": "emergency_stop_requested", "command_accepted": false}
+    },
+    {
+      "case_id": "rc-09-ceiling-above-platform",
+      "ceilings": {
+        "cpu_threads": {"limit": 999, "approved": true}
+      },
+      "consent": {"state": "active", "expires_at": "2026-02-02T10:00:00Z"},
+      "request": {"cpu_threads": 8},
+      "expected": {"decision": "deny", "reason": "ceiling_above_platform_limit:cpu_threads", "command_accepted": false}
+    }
+  ]
+}
