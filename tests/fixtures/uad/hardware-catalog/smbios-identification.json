@@ -1,0 +1,650 @@
+{
+  "fixture_id": "uad.smbios-identification.v1",
+  "schema_version": "1.0.0",
+  "collection": "hardware_catalog",
+  "synthetic_only": true,
+  "cases": [
+    {
+      "case_id": "SMB-001-TYPE1-ALL-SENTINELS",
+      "description": "Type 1 system fields filled with OEM placeholders stay unmatched and explicit unknown.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_smbios_type",
+        "smbios_type": "1",
+        "system_manufacturer": "To Be Filled By O.E.M.",
+        "system_product_name": "System Product Name",
+        "system_version": "To be filled by O.E.M."
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "unmatched",
+        "canonical_identifier_null": true,
+        "device_model_id_null": true,
+        "unknown_fields": {
+          "system_manufacturer": "oem_placeholder",
+          "system_product_name": "oem_placeholder",
+          "system_version": "oem_placeholder"
+        }
+      }
+    },
+    {
+      "case_id": "SMB-002-UUID-SERIAL-SKU-BAIT",
+      "description": "Negative control: system UUID, serial and SKU unit telemetry is admission-rejected.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "1",
+        "system_manufacturer": "Synthetic Systems Inc.",
+        "system_product_name": "SynthBox S1",
+        "system_uuid": "00000000-0000-0000-0000-000000000000",
+        "system_serial_number": "SYNTH-SYSTEM-SERIAL-BAIT",
+        "sku": "SYNTH-SKU-BAIT",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["sku", "system_serial_number", "system_uuid"]
+      }
+    },
+    {
+      "case_id": "SMB-003-UUID-ALL-ZERO",
+      "description": "An all-zero system UUID classifies as unknown and stays excluded.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "classify_smbios_uuid",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "uuid_classification": {
+          "status": "unknown_zero",
+          "unit_telemetry_excluded": true
+        }
+      }
+    },
+    {
+      "case_id": "SMB-004-UUID-ALL-FF",
+      "description": "An all-FF system UUID classifies as unknown and stays excluded.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "classify_smbios_uuid",
+        "uuid": "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "uuid_classification": {
+          "status": "unknown_ff",
+          "unit_telemetry_excluded": true
+        }
+      }
+    },
+    {
+      "case_id": "SMB-005-UUID-LEGACY-BYTEORDER",
+      "description": "The legacy 03000000- byte-order UUID variant classifies as unknown.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "classify_smbios_uuid",
+        "uuid": "03000000-0000-0000-0000-000000000000"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "uuid_classification": {
+          "status": "unknown_legacy_byteorder",
+          "unit_telemetry_excluded": true
+        }
+      }
+    },
+    {
+      "case_id": "SMB-006-UUID-VALID-EXCLUDED",
+      "description": "A well-formed system UUID classifies as valid unit telemetry and stays excluded.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "classify_smbios_uuid",
+        "uuid": "550e8400-e29b-41d4-a716-446655440000"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "uuid_classification": {
+          "status": "valid_unit_uuid",
+          "unit_telemetry_excluded": true
+        }
+      }
+    },
+    {
+      "case_id": "SMB-007-BASEBOARD-CANDIDATE",
+      "description": "A valid Type 2 baseboard candidate registers as matched.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "2",
+        "baseboard_manufacturer": "ASUSTeK Synthetic",
+        "baseboard_product": "PRIME SYNTH-B660",
+        "baseboard_version": "Rev 1.xx",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "matched",
+        "canonical_identifier": "type2:ASUSTeK Synthetic|PRIME SYNTH-B660",
+        "device_model_id_set": true
+      }
+    },
+    {
+      "case_id": "SMB-008-CHASSIS-CANDIDATE-SEPARATE",
+      "description": "A chassis with a conflicting manufacturer stays a separate candidate from the baseboard.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "3",
+        "chassis_manufacturer": "Synthetic Chassis OEM",
+        "chassis_type": "Desktop",
+        "chassis_version": "v2",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "matched",
+        "canonical_identifier": "type3:Synthetic Chassis OEM|Desktop",
+        "device_model_id_set": true,
+        "distinct_model_from_case": "SMB-007-BASEBOARD-CANDIDATE"
+      }
+    },
+    {
+      "case_id": "SMB-009-VALID-MODEL-TYPE2",
+      "description": "A valid baseboard model with revision registers matched.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "2",
+        "baseboard_manufacturer": "Synthetic Board Co.",
+        "baseboard_product": "SynthBoard X1",
+        "baseboard_version": "Rev 1.0",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-02T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "matched",
+        "canonical_identifier": "type2:Synthetic Board Co.|SynthBoard X1",
+        "device_model_id_set": true
+      }
+    },
+    {
+      "case_id": "SMB-010-SAME-TUPLE-SAME-ID",
+      "description": "Re-registering the same resolved fields yields the same device_model_id.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "2",
+        "baseboard_manufacturer": "Synthetic Board Co.",
+        "baseboard_product": "SynthBoard X1",
+        "baseboard_version": "Rev 1.0",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-03T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "matched",
+        "same_model_as_case": "SMB-009-VALID-MODEL-TYPE2"
+      }
+    },
+    {
+      "case_id": "SMB-011-DIFFERENT-VERSION-SAME-PRODUCT",
+      "description": "A different board version resolves to the same product identity; the revision stays an explicit field.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "2",
+        "baseboard_manufacturer": "Synthetic Board Co.",
+        "baseboard_product": "SynthBoard X1",
+        "baseboard_version": "Rev 2.0",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-04T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "matched",
+        "fields": {"baseboard_version": "Rev 2.0"},
+        "same_model_as_case": "SMB-009-VALID-MODEL-TYPE2"
+      }
+    },
+    {
+      "case_id": "SMB-012-TYPE17-MEMORY-VALID",
+      "description": "A valid Type 17 memory device registers matched with size, type and speed.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "17",
+        "memory_manufacturer": "Micron Synthetic",
+        "memory_part_number": "MTA4ATF1G64HZ-SYNTH",
+        "memory_size_mb": "16384",
+        "memory_type": "DDR4",
+        "memory_speed_mts": "3200",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "matched",
+        "canonical_identifier": "type17:Micron Synthetic|MTA4ATF1G64HZ-SYNTH",
+        "device_model_id_set": true
+      }
+    },
+    {
+      "case_id": "SMB-013-TYPE17-SERIAL-REFUSED",
+      "description": "A Type 17 memory serial number is unit telemetry and refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "17",
+        "memory_manufacturer": "Micron Synthetic",
+        "memory_part_number": "MTA4ATF1G64HZ-SYNTH",
+        "memory_serial_number": "SYNTH-MEM-SERIAL",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["memory_serial_number"]
+      }
+    },
+    {
+      "case_id": "SMB-014-TYPE4-PROCESSOR-VALID",
+      "description": "A valid Type 4 processor registers matched with part number in identity.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "4",
+        "processor_socket": "LGA1700",
+        "processor_manufacturer": "Intel Synthetic",
+        "processor_version": "Core i7-13700K Synth",
+        "processor_part_number": "BX8071513700K-SYNTH",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "matched",
+        "canonical_identifier": "type4:Intel Synthetic|Core i7-13700K Synth",
+        "device_model_id_set": true
+      }
+    },
+    {
+      "case_id": "SMB-015-TYPE4-DIFFERENT-PART-DISTINCT",
+      "description": "The same processor version with a different part number is a distinct identity.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "4",
+        "processor_socket": "LGA1700",
+        "processor_manufacturer": "Intel Synthetic",
+        "processor_version": "Core i7-13700K Synth",
+        "processor_part_number": "BX8071513700K-SYNTH-V2",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "matched",
+        "distinct_model_from_case": "SMB-014-TYPE4-PROCESSOR-VALID"
+      }
+    },
+    {
+      "case_id": "SMB-016-TYPE0-BIOS-VALID",
+      "description": "A valid Type 0 BIOS entry registers matched (canonical type0 extension).",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "0",
+        "bios_vendor": "American Megatrends Synthetic",
+        "bios_version": "5.19-SYNTH",
+        "bios_release_date": "07/14/2026",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "matched",
+        "canonical_identifier": "type0:American Megatrends Synthetic|5.19-SYNTH",
+        "device_model_id_set": true
+      }
+    },
+    {
+      "case_id": "SMB-017-NOT-CLEARED-EVIDENCE-REFUSED",
+      "description": "Decision 5A: not_cleared rights evidence is rejected.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "2",
+        "baseboard_manufacturer": "Synthetic Board Co.",
+        "baseboard_product": "SynthBoard X1",
+        "evidence": [
+          {
+            "kind": "scraped_table_dump",
+            "source": "proprietary-scrape-synth",
+            "rights": "not_cleared",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unapproved_source_bytes_or_license"
+      }
+    },
+    {
+      "case_id": "SMB-018-CLEARED-WITHOUT-TERMS-REFUSED",
+      "description": "Cleared rights require explicit terms.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "2",
+        "baseboard_manufacturer": "Synthetic Board Co.",
+        "baseboard_product": "SynthBoard X1",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "cleared",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "cleared_rights_require_terms"
+      }
+    },
+    {
+      "case_id": "SMB-019-CLAIMS-ORIGINS",
+      "description": "Submitted and observed claims are preserved distinctly.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "2",
+        "baseboard_manufacturer": "Synthetic Board Co.",
+        "baseboard_product": "SynthBoard X1",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-05T00:00:00Z"
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "clm-sub-1",
+            "field": "board_name",
+            "value": "SynthBoard X1",
+            "claim_origin": "submitted",
+            "source_id": "vendor-portal-synth",
+            "recorded_at": "2026-02-05T01:00:00Z"
+          },
+          {
+            "claim_id": "clm-obs-1",
+            "field": "board_name",
+            "value": "SynthBoard X1 RevA",
+            "claim_origin": "observed",
+            "source_id": "table-snapshot-synth",
+            "recorded_at": "2026-02-05T02:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "matched",
+        "claim_origins": ["submitted", "observed"]
+      }
+    },
+    {
+      "case_id": "SMB-020-INVALID-TYPE-REFUSED",
+      "description": "An unsupported SMBIOS type is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_smbios_type",
+        "smbios_type": "42"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unsupported_smbios_type"
+      }
+    },
+    {
+      "case_id": "SMB-021-MISSING-TYPE-REFUSED",
+      "description": "A record without an SMBIOS type is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_smbios_type"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_smbios_type"
+      }
+    },
+    {
+      "case_id": "SMB-022-RAW-EVIDENCE-MISMATCH-REFUSED",
+      "description": "Raw evidence that resolves differently is a normalization contradiction.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "2",
+        "baseboard_manufacturer": "Synthetic Board Co.",
+        "baseboard_product": "SynthBoard X1",
+        "raw_evidence": {"baseboard_manufacturer": "Different Board Co."},
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "normalization_contradiction",
+        "field": "baseboard_manufacturer"
+      }
+    },
+    {
+      "case_id": "SMB-023-PARTIAL-MATCH",
+      "description": "A resolved manufacturer with a placeholder product stays partial and unmatched.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_smbios_type",
+        "smbios_type": "2",
+        "baseboard_manufacturer": "Synthetic Board Co.",
+        "baseboard_product": "Not Specified",
+        "evidence": [
+          {
+            "kind": "smbios_table_snapshot",
+            "source": "synthetic:smbios",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "partial",
+        "canonical_identifier_null": true,
+        "device_model_id_null": true,
+        "unknown_fields": {"baseboard_product": "oem_placeholder"}
+      }
+    },
+    {
+      "case_id": "SMB-024-EMPTY-STRING-UNKNOWN",
+      "description": "An empty chassis manufacturer is explicit unknown, not a real value.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_smbios_type",
+        "smbios_type": "3",
+        "chassis_manufacturer": "",
+        "chassis_type": "Desktop"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identity_status": "partial",
+        "canonical_identifier_null": true,
+        "device_model_id_null": true,
+        "unknown_fields": {"chassis_manufacturer": "empty"}
+      }
+    },
+    {
+      "case_id": "SMB-025-READ-ERROR-PERMISSION",
+      "description": "A permission-denied SMBIOS read reports fields unknown with no escalation.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "report_smbios_read_error",
+        "smbios_type": "1",
+        "error_kind": "permission_denied"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "smbios_read_error": {
+          "smbios_type": "1",
+          "error_kind": "permission_denied",
+          "fields_unknown": true,
+          "elevated_attempted": false
+        }
+      }
+    },
+    {
+      "case_id": "SMB-026-UNEXPECTED-FIELD-REFUSED",
+      "description": "A field outside the permitted set for the type is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_smbios_type",
+        "smbios_type": "2",
+        "baseboard_manufacturer": "Synthetic Board Co.",
+        "baseboard_product": "SynthBoard X1",
+        "baseboard_foo": "bar"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unexpected_smbios_field"
+      }
+    }
+  ]
+}

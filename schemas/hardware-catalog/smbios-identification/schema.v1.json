@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/hardware-catalog/smbios-identification/v1.json",
+  "title": "UAD SMBIOS Identification Contract v1",
+  "description": "Normalized DMTF SMBIOS Type 0/1/2/3/4/17 fields for hardware_catalog with OEM placeholder suppression, explicit-unknown sentinel handling, and strict exclusion of system serial/UUID/SKU unit telemetry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "collection", "smbios_identity"],
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "collection": {"const": "hardware_catalog"},
+    "smbios_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "smbios_type",
+        "fields",
+        "unknown_fields",
+        "identity_status",
+        "device_model_id",
+        "canonical_identifier",
+        "raw_evidence",
+        "evidence",
+        "claims"
+      ],
+      "properties": {
+        "smbios_type": {"enum": ["0", "1", "2", "3", "4", "17"]},
+        "fields": {
+          "type": "object",
+          "additionalProperties": {"type": ["string", "null"]}
+        },
+        "unknown_fields": {
+          "type": "object",
+          "additionalProperties": {"enum": ["empty", "oem_placeholder", "not_a_string"]}
+        },
+        "identity_status": {"enum": ["matched", "partial", "unmatched"]},
+        "device_model_id": {"type": ["string", "null"], "format": "uuid"},
+        "canonical_identifier": {
+          "type": ["string", "null"],
+          "pattern": "^type[0-9]+:[^|]+\\|[^|]+$"
+        },
+        "raw_evidence": {
+          "type": "object",
+          "additionalProperties": {"type": "string"}
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "source", "rights", "terms", "retrieved_at"],
+            "properties": {
+              "kind": {"type": "string", "minLength": 1},
+              "source": {"type": "string", "minLength": 1},
+              "rights": {"enum": ["cleared", "synthetic"]},
+              "terms": {"type": ["string", "null"]},
+              "retrieved_at": {"type": "string", "format": "date-time"}
+            }
+          }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["claim_id", "field", "value", "claim_origin", "source_id", "recorded_at"],
+            "properties": {
+              "claim_id": {"type": "string", "minLength": 1},
+              "field": {"type": "string", "minLength": 1},
+              "value": {},
+              "claim_origin": {"enum": ["submitted", "observed", "inferred"]},
+              "source_id": {"type": "string", "minLength": 1},
+              "recorded_at": {"type": "string", "format": "date-time"}
+            }
+          }
+        }
+      }
+    }
+  }
+}
