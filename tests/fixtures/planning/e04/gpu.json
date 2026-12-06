@@ -1,0 +1,115 @@
+{
+  "contract_version": "1.0.0",
+  "source": "boinc",
+  "rpc": "get_host_info",
+  "vram_unit": "bytes",
+  "backend_map": {
+    "coproc_cuda": ["NVIDIA", "CUDA"],
+    "coproc_ati": ["AMD", "CAL/OpenCL"],
+    "coproc_intel_gpu": ["Intel", "OpenCL"],
+    "coproc_apple_gpu": ["Apple", "Metal"]
+  },
+  "privacy_gated_fields": ["host_cpid", "domain_name", "ip_addr", "device_id", "serial_number", "tenant_id", "uuid"],
+  "cases": [
+    {
+      "case_id": "nvidia_cuda_single",
+      "description": "Single NVIDIA CUDA coprocessor with VRAM in bytes.",
+      "host_info": "<host_info><coprocs><coproc_cuda><count>1</count><name>Synthetic CUDA Model X</name><available_ram>10485760000</available_ram><opencl_device_version>OpenCL 3.0 CUDA</opencl_device_version></coproc_cuda></coprocs></host_info>",
+      "expected": {
+        "claim_count": 1,
+        "unknown": false,
+        "partial": false,
+        "vendors": ["NVIDIA"],
+        "backends": ["CUDA"],
+        "vram_bytes": [10485760000],
+        "unmapped": [false]
+      }
+    },
+    {
+      "case_id": "two_same_model_gpus",
+      "description": "Two same-model GPUs are distinguished by ordinal, never merged.",
+      "host_info": "<host_info><coprocs><coproc_cuda><count>2</count><name>Synthetic CUDA Model X</name><available_ram>10485760000</available_ram><opencl_device_version>OpenCL 3.0 CUDA</opencl_device_version></coproc_cuda></coprocs></host_info>",
+      "expected": {
+        "claim_count": 2,
+        "unknown": false,
+        "partial": false,
+        "vendors": ["NVIDIA", "NVIDIA"],
+        "backends": ["CUDA", "CUDA"],
+        "ordinals": [0, 1],
+        "names": ["Synthetic CUDA Model X", "Synthetic CUDA Model X"],
+        "vram_bytes": [10485760000, 10485760000],
+        "unmapped": [false, false]
+      }
+    },
+    {
+      "case_id": "mixed_vendor",
+      "description": "NVIDIA CUDA and AMD CAL/OpenCL coprocessors in one host.",
+      "host_info": "<host_info><coprocs><coproc_cuda><count>1</count><name>Synthetic NVIDIA A</name><available_ram>10485760000</available_ram><opencl_device_version>OpenCL 3.0 CUDA</opencl_device_version></coproc_cuda><coproc_ati><count>1</count><name>Synthetic AMD B</name><available_ram>8589934592</available_ram><opencl_device_version>OpenCL 2.0 AMD-APP</opencl_device_version></coproc_ati></coprocs></host_info>",
+      "expected": {
+        "claim_count": 2,
+        "unknown": false,
+        "partial": false,
+        "vendors": ["NVIDIA", "AMD"],
+        "backends": ["CUDA", "CAL/OpenCL"],
+        "vram_bytes": [10485760000, 8589934592],
+        "unmapped": [false, false]
+      }
+    },
+    {
+      "case_id": "intel_gpu",
+      "description": "Intel integrated/discrete GPU coprocessor.",
+      "host_info": "<host_info><coprocs><coproc_intel_gpu><count>1</count><name>Synthetic Intel UHD</name><available_ram>2147483648</available_ram><opencl_device_version>OpenCL 3.0 NEO</opencl_device_version></coproc_intel_gpu></coprocs></host_info>",
+      "expected": {
+        "claim_count": 1,
+        "unknown": false,
+        "partial": false,
+        "vendors": ["Intel"],
+        "backends": ["OpenCL"],
+        "vram_bytes": [2147483648],
+        "unmapped": [false]
+      }
+    },
+    {
+      "case_id": "driver_hidden_accelerator",
+      "description": "Unmapped accelerator record is preserved, never assumed absent.",
+      "host_info": "<host_info><coprocs><coproc_hidden_accel><count>1</count><name>Synthetic Driver-Hidden Accelerator</name></coproc_hidden_accel></coprocs></host_info>",
+      "expected": {
+        "claim_count": 1,
+        "unknown": false,
+        "partial": false,
+        "vendors": [null],
+        "backends": [null],
+        "vram_bytes": [null],
+        "unmapped": [true]
+      }
+    },
+    {
+      "case_id": "absent_coprocs",
+      "description": "No <coprocs> element means unknown, never 'no GPU'.",
+      "host_info": "<host_info><p_vendor>AuthenticAMD</p_vendor><p_ncpus>16</p_ncpus></host_info>",
+      "expected": {
+        "claim_count": 0,
+        "unknown": true,
+        "partial": false,
+        "vendors": [],
+        "backends": [],
+        "vram_bytes": [],
+        "unmapped": []
+      }
+    },
+    {
+      "case_id": "unparseable_count",
+      "description": "Unparseable count yields a partial single-device claim with null count.",
+      "host_info": "<host_info><coprocs><coproc_cuda><count>abc</count><name>Synthetic CUDA Model X</name><available_ram>10485760000</available_ram></coproc_cuda></coprocs></host_info>",
+      "expected": {
+        "claim_count": 1,
+        "unknown": false,
+        "partial": true,
+        "vendors": ["NVIDIA"],
+        "backends": ["CUDA"],
+        "vram_bytes": [10485760000],
+        "unmapped": [false]
+      }
+    }
+  ]
+}
