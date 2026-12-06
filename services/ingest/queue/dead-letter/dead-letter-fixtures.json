@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue_refs": ["UAD-E12-WP14-T01"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "bounds": {
+    "max_payload_bytes": 262144,
+    "max_requeue_attempts": 3
+  },
+  "roles": {
+    "tenant_admin": ["review", "requeue"],
+    "operator": ["review"]
+  },
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "records": [
+    {
+      "record_id": "dl-a-001",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "source_namespace": "foldingathome",
+      "source_id": "synthetic-fah-01",
+      "source_record_id": "src-0001",
+      "reason": "budget_exhausted",
+      "last_error_code": "timeout",
+      "payload_digest": "d1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2",
+      "payload_size": 1024,
+      "attempts_used": 5,
+      "dead_lettered_at": "2026-06-01T10:00:00Z"
+    },
+    {
+      "record_id": "dl-a-002",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "source_namespace": "boinc",
+      "source_id": "synthetic-boinc-01",
+      "source_record_id": "src-0002",
+      "reason": "permanent_failure",
+      "last_error_code": "validation_error",
+      "payload_digest": "e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3",
+      "payload_size": 2048,
+      "attempts_used": 1,
+      "dead_lettered_at": "2026-06-01T11:00:00Z"
+    },
+    {
+      "record_id": "dl-b-001",
+      "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "device_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "source_namespace": "foldingathome",
+      "source_id": "synthetic-fah-02",
+      "source_record_id": "src-0001",
+      "reason": "permanent_failure",
+      "last_error_code": "digest_mismatch",
+      "payload_digest": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3",
+      "payload_size": 4096,
+      "attempts_used": 1,
+      "dead_lettered_at": "2026-06-01T12:00:00Z"
+    }
+  ],
+  "failure_cases": [
+    {
+      "case_id": "dead_letter_denied_access_fails_closed",
+      "kind": "negative",
+      "scenario": "role without review right attempts metadata review",
+      "expected_reason": "permission_denied"
+    },
+    {
+      "case_id": "dead_letter_replay_without_correction_denied",
+      "kind": "negative",
+      "scenario": "requeue with the unchanged payload digest",
+      "expected_reason": "replay_without_correction"
+    },
+    {
+      "case_id": "dead_letter_cross_tenant_requeue_denied",
+      "kind": "negative",
+      "scenario": "requeue a record under a different tenant",
+      "expected_reason": "not_found_or_cross_tenant"
+    },
+    {
+      "case_id": "dead_letter_authorized_requeue_creates_attempt_record",
+      "kind": "positive",
+      "scenario": "operator-approved correction digest requeues with attempt_number 1",
+      "expected_reason": "ok"
+    },
+    {
+      "case_id": "dead_letter_bounded_recovery_cap",
+      "kind": "negative",
+      "scenario": "fourth replay attempt exceeds the recovery bound",
+      "expected_reason": "bounded_recovery_exceeded"
+    }
+  ]
+}
