@@ -1,0 +1,178 @@
+{
+  "fixture_id": "uad.software-version-matching.v1",
+  "schema_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "VM-001-EXACT-VERSION-MATCH",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-1", "product_id": "prod-syn-a", "raw_version": "1.2.3", "ecosystem": "semver"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "1.2.3", "ecosystem": "semver"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "version_id": "ver-syn-1", "build_id": null, "candidate_builds": []}
+      ]
+    },
+    {
+      "name": "VM-002-TWO-BUILDS-ONE-VERSION",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-2", "product_id": "prod-syn-a", "raw_version": "2.0.0", "ecosystem": "semver"},
+        {"operation": "register_build", "target_collection": "software_catalog", "build_id": "build-syn-x64", "version_id": "ver-syn-2", "architecture": "x86_64"},
+        {"operation": "register_build", "target_collection": "software_catalog", "build_id": "build-syn-arm", "version_id": "ver-syn-2", "architecture": "arm64"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "2.0.0", "ecosystem": "semver"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "version_id": "ver-syn-2", "build_id": null, "candidate_builds": ["build-syn-arm", "build-syn-x64"]}
+      ]
+    },
+    {
+      "name": "VM-003-BUILD-NAMED-EXACT",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-3", "product_id": "prod-syn-a", "raw_version": "3.0.0", "ecosystem": "semver"},
+        {"operation": "register_build", "target_collection": "software_catalog", "build_id": "build-syn-3-arm", "version_id": "ver-syn-3", "architecture": "arm64"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "3.0.0", "ecosystem": "semver", "build_id": "build-syn-3-arm"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "version_id": "ver-syn-3", "build_id": "build-syn-3-arm"}
+      ]
+    },
+    {
+      "name": "VM-004-BUNDLED-OEM-BUILD-TEXT",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-4", "product_id": "prod-syn-a", "raw_version": "4.0.0", "ecosystem": "semver"},
+        {"operation": "register_build", "target_collection": "software_catalog", "build_id": "build-syn-oem", "version_id": "ver-syn-4", "architecture": "x86_64", "build_metadata": "OEM-ACME-build42"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "4.0.0-OEM-ACME-build42", "ecosystem": "semver"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "version_id": "ver-syn-4", "build_id": "build-syn-oem"}
+      ]
+    },
+    {
+      "name": "VM-005-TRUNCATED-DISPLAY-NO-EVIDENCE",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-5", "product_id": "prod-syn-a", "raw_version": "5.1.2", "ecosystem": "semver"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "5.1", "ecosystem": "semver"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "variant_unspecified"}
+      ]
+    },
+    {
+      "name": "VM-006-TRUNCATED-DISPLAY-WITH-EVIDENCE",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-6", "product_id": "prod-syn-a", "raw_version": "5.1.2", "ecosystem": "semver"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "5.1", "ecosystem": "semver", "evidence": [{"kind": "truncated_display", "source_id": "synthetic:display-ticket", "recorded_at": "2026-01-05T00:00:00Z"}]}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "version_id": "ver-syn-6", "method": "enriched_truncated_display"}
+      ]
+    },
+    {
+      "name": "VM-007-MISSING-EPOCH-NO-EVIDENCE",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-7", "product_id": "prod-syn-a", "raw_version": "1:6.0.0", "ecosystem": "deb"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "6.0.0", "ecosystem": "deb"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "variant_unspecified"}
+      ]
+    },
+    {
+      "name": "VM-008-MISSING-EPOCH-WITH-EVIDENCE",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-8", "product_id": "prod-syn-a", "raw_version": "1:6.0.0", "ecosystem": "deb"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "6.0.0", "ecosystem": "deb", "evidence": [{"kind": "epoch_omission", "source_id": "synthetic:package-manifest", "recorded_at": "2026-01-05T00:00:00Z"}]}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "version_id": "ver-syn-8", "method": "enriched_epoch_omission"}
+      ]
+    },
+    {
+      "name": "VM-009-OPAQUE-NEVER-COERCED",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-9", "product_id": "prod-syn-a", "raw_version": "1.2.3-really", "ecosystem": "brew"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "1.2.3-really", "ecosystem": "brew"}},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "1.2.3-different", "ecosystem": "brew"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched", "version_id": "ver-syn-9"},
+        {"disposition": "accepted", "outcome": "unmatched_opaque"}
+      ]
+    },
+    {
+      "name": "VM-010-UNPARSEABLE-NEVER-COERCED",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-10", "product_id": "prod-syn-a", "raw_version": "7.0.0", "ecosystem": "semver"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "2024.07.01-alpha-7e3f9c1", "ecosystem": "semver"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "unmatched"}
+      ]
+    },
+    {
+      "name": "VM-011-UNMATCHED-NO-INVENTION",
+      "ops": [
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "9.9.9", "ecosystem": "semver"}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "outcome": "unmatched", "version_id": null, "candidate_builds": []}
+      ]
+    },
+    {
+      "name": "VM-012-INSTALL-KEYS-REFUSED",
+      "ops": [
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "1.0.0", "ecosystem": "semver", "installed_at": "2026-01-05T00:00:00Z", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "forbidden_installation_or_tenant_data"}
+      ]
+    },
+    {
+      "name": "VM-013-WRONG-COLLECTION-REFUSED",
+      "ops": [
+        {"operation": "resolve_version", "target_collection": "user_data", "observation": {"observed_version": "1.0.0", "ecosystem": "semver"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "forbidden_target_collection"}
+      ]
+    },
+    {
+      "name": "VM-014-UNKNOWN-OPERATION-REFUSED",
+      "ops": [
+        {"operation": "invent_version", "target_collection": "software_catalog"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_operation"}
+      ]
+    },
+    {
+      "name": "VM-015-DETERMINISM",
+      "ops": [
+        {"operation": "register_version", "target_collection": "software_catalog", "version_id": "ver-syn-15", "product_id": "prod-syn-a", "raw_version": "8.0.0", "ecosystem": "semver"},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "8.0.0", "ecosystem": "semver"}},
+        {"operation": "resolve_version", "target_collection": "software_catalog", "observation": {"observed_version": "8.0.0", "ecosystem": "semver"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "matched"},
+        {"disposition": "accepted", "outcome": "matched", "same_explanation_as": 1}
+      ]
+    }
+  ]
+}
