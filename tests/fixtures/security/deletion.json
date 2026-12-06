@@ -1,0 +1,597 @@
+{
+  "schema_version": "1.0.0",
+  "receipt_version": "1.0.0",
+  "issue_refs": [
+    "UAD-E16-WP14",
+    "UAD-E16-WP14-T01",
+    "UAD-E16-WP14-T01-ST01",
+    "UAD-E16-WP14-T01-ST02"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "evidence_retention_days": 90,
+  "max_purge_retries": 3,
+  "tenants": {
+    "alpha": "11111111-1111-4111-8111-111111111111",
+    "beta": "22222222-2222-4222-8222-222222222222",
+    "fictional_gamma": "99999999-9999-4999-8999-999999999999"
+  },
+  "subjects": {
+    "alpha_user_1": "synth-subject-alpha-01",
+    "alpha_user_2": "synth-subject-alpha-02",
+    "beta_user_1": "synth-subject-beta-01",
+    "fictional_user": "synth-subject-fictional-99"
+  },
+  "devices": {
+    "alpha_dev_1": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    "alpha_dev_2": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+    "beta_dev_1": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1"
+  },
+  "catalog_ids": {
+    "hw_gpu_shared": "c1111111-1111-4111-8111-111111111101",
+    "hw_cpu_shared": "c1111111-1111-4111-8111-111111111102",
+    "sw_client_shared": "c2222222-2222-4222-8222-222222222201"
+  },
+  "state_machine_phases": [
+    {
+      "phase": "request_authentication",
+      "entry_state": "RECEIVED",
+      "success_state": "AUTHENTICATED",
+      "failure_state": "REJECTED_AUTH",
+      "rejection_codes": ["unauthenticated_request", "unauthorized_role", "step_up_required"],
+      "mutates_subject_data": false
+    },
+    {
+      "phase": "scope_verification",
+      "entry_state": "AUTHENTICATED",
+      "success_state": "SCOPE_VERIFIED",
+      "failure_state": "REJECTED_SCOPE",
+      "rejection_codes": ["tenant_mismatch", "unknown_subject_scope", "idempotency_key_conflict"],
+      "mutates_subject_data": false
+    },
+    {
+      "phase": "purge",
+      "entry_state": "SCOPE_VERIFIED",
+      "success_state": "PURGE_COMPLETE",
+      "failure_state": "PURGE_PARTIAL",
+      "rejection_codes": ["transient_copy_purge_failure", "audit_sink_unavailable"],
+      "mutates_subject_data": true
+    },
+    {
+      "phase": "retry",
+      "entry_state": "PURGE_PARTIAL",
+      "success_state": "PURGE_COMPLETE",
+      "failure_state": "FAILED_RETRY_EXHAUSTED",
+      "rejection_codes": ["retry_budget_exhausted"],
+      "mutates_subject_data": true
+    },
+    {
+      "phase": "final_acknowledgement",
+      "entry_state": "PURGE_COMPLETE",
+      "success_state": "ACKNOWLEDGED",
+      "failure_state": "FAILED_RECEIPT_GENERATION",
+      "rejection_codes": ["receipt_redaction_violation", "audit_sink_unavailable"],
+      "mutates_subject_data": false
+    }
+  ],
+  "storage_targets": [
+    {
+      "target_store": "user_data.raw_envelopes",
+      "collection": "user_data",
+      "kind": "primary_raw_lineage",
+      "action_on_subject_deletion": "purge_and_tombstone",
+      "preserves_on_deletion": "payload_free_tombstone_lineage"
+    },
+    {
+      "target_store": "user_data.observations",
+      "collection": "user_data",
+      "kind": "primary_normalized",
+      "action_on_subject_deletion": "purge_and_tombstone",
+      "preserves_on_deletion": "payload_free_tombstone_lineage"
+    },
+    {
+      "target_store": "user_data.installations",
+      "collection": "user_data",
+      "kind": "primary_normalized",
+      "action_on_subject_deletion": "purge_and_tombstone",
+      "preserves_on_deletion": "payload_free_tombstone_lineage"
+    },
+    {
+      "target_store": "user_data.telemetry",
+      "collection": "user_data",
+      "kind": "primary_compute_telemetry",
+      "action_on_subject_deletion": "purge_and_tombstone",
+      "preserves_on_deletion": "payload_free_tombstone_lineage"
+    },
+    {
+      "target_store": "user_data.devices",
+      "collection": "user_data",
+      "kind": "primary_device_registry",
+      "action_on_subject_deletion": "purge_and_tombstone",
+      "preserves_on_deletion": "payload_free_tombstone_lineage"
+    },
+    {
+      "target_store": "user_data.enrollments",
+      "collection": "user_data",
+      "kind": "primary_enrollment",
+      "action_on_subject_deletion": "revoke_and_purge",
+      "preserves_on_deletion": "payload_free_tombstone_lineage"
+    },
+    {
+      "target_store": "user_data.consents",
+      "collection": "user_data",
+      "kind": "primary_consent_history",
+      "action_on_subject_deletion": "withdraw_and_tombstone_scope",
+      "preserves_on_deletion": "payload_free_withdrawn_state"
+    },
+    {
+      "target_store": "user_data.deletion_tombstones",
+      "collection": "user_data",
+      "kind": "tombstone_lineage",
+      "action_on_subject_deletion": "append_time_bound_tombstone",
+      "preserves_on_deletion": "time_bound_restore_reconciliation_evidence"
+    },
+    {
+      "target_store": "user_data.audit_logs",
+      "collection": "user_data",
+      "kind": "immutable_audit_trail",
+      "action_on_subject_deletion": "append_payload_free_event",
+      "preserves_on_deletion": "immutable_audit_record_and_counts"
+    },
+    {
+      "target_store": "derived_views.device_inventory_view",
+      "collection": "user_data",
+      "kind": "permitted_derived_view",
+      "action_on_subject_deletion": "purge_derived_projection",
+      "preserves_on_deletion": "aggregate_count_only"
+    },
+    {
+      "target_store": "derived_views.search_index_docs",
+      "collection": "user_data",
+      "kind": "permitted_derived_view",
+      "action_on_subject_deletion": "purge_search_document",
+      "preserves_on_deletion": "none"
+    },
+    {
+      "target_store": "async_copies.export_staging",
+      "collection": "user_data",
+      "kind": "asynchronous_copy",
+      "action_on_subject_deletion": "purge_staged_artifact",
+      "preserves_on_deletion": "none"
+    },
+    {
+      "target_store": "async_copies.replication_queue",
+      "collection": "user_data",
+      "kind": "asynchronous_copy",
+      "action_on_subject_deletion": "drop_and_fence_inflight",
+      "preserves_on_deletion": "deletion_fence_until_ttl"
+    },
+    {
+      "target_store": "async_copies.cache_entries",
+      "collection": "user_data",
+      "kind": "asynchronous_copy",
+      "action_on_subject_deletion": "evict_cache_entry",
+      "preserves_on_deletion": "none"
+    },
+    {
+      "target_store": "hardware_catalog.products",
+      "collection": "hardware_catalog",
+      "kind": "independent_catalog_fact",
+      "action_on_subject_deletion": "never_delete_preserve_facts",
+      "preserves_on_deletion": "full_catalog_fact_and_provenance"
+    },
+    {
+      "target_store": "software_catalog.releases",
+      "collection": "software_catalog",
+      "kind": "independent_catalog_fact",
+      "action_on_subject_deletion": "never_delete_preserve_facts",
+      "preserves_on_deletion": "full_catalog_fact_and_provenance"
+    }
+  ],
+  "backup_hold_classes": [
+    {
+      "backup_class": "mutable_backup_index",
+      "in_place_purge_supported": true,
+      "receipt_reporting_status": "purged_from_index",
+      "restore_behavior": "excluded_before_restore_and_tombstone_checked",
+      "requires_explicit_receipt_flag": false
+    },
+    {
+      "backup_class": "immutable_worm_snapshot",
+      "in_place_purge_supported": false,
+      "receipt_reporting_status": "blocked_immutable_requires_restore_reconciliation",
+      "restore_behavior": "reapply_tombstones_before_promotion_until_ttl",
+      "requires_explicit_receipt_flag": true
+    },
+    {
+      "backup_class": "legal_hold_backup_archive",
+      "in_place_purge_supported": false,
+      "receipt_reporting_status": "blocked_active_legal_hold",
+      "restore_behavior": "retain_under_hold_isolation_until_hold_released",
+      "requires_explicit_receipt_flag": true
+    },
+    {
+      "backup_class": "active_legal_hold",
+      "in_place_purge_supported": false,
+      "receipt_reporting_status": "blocked_active_legal_hold",
+      "restore_behavior": "hold_wins_over_deletion_until_released_at",
+      "requires_explicit_receipt_flag": true
+    }
+  ],
+  "receipt_forbidden_keys": [
+    "tenant_id",
+    "subject_id",
+    "device_id",
+    "actor_id",
+    "unit_serial",
+    "username",
+    "email",
+    "raw_value",
+    "source_payload"
+  ],
+  "initial_dataset": {
+    "hardware_catalog": [
+      {
+        "catalog_id": "c1111111-1111-4111-8111-111111111101",
+        "manufacturer": "Synthetic Compute Corp",
+        "model": "SynthGPU X100",
+        "revision": "unknown",
+        "verification_state": "verified"
+      },
+      {
+        "catalog_id": "c1111111-1111-4111-8111-111111111102",
+        "manufacturer": "Synthetic Silicon Inc",
+        "model": "SynthCPU EPYC-Sim",
+        "revision": "rev-b1",
+        "verification_state": "unverified"
+      }
+    ],
+    "software_catalog": [
+      {
+        "catalog_id": "c2222222-2222-4222-8222-222222222201",
+        "publisher": "BOINC-Synthetic",
+        "product": "boinc-client-sim",
+        "version": "8.0.2-synthetic",
+        "spdx_license": "LGPL-3.0-or-later",
+        "verification_state": "verified"
+      }
+    ],
+    "devices": [
+      {
+        "record_id": "dev-rec-alpha-1",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-01",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+        "passive_discovery_opt_in": true,
+        "compute_participation_opt_in": false
+      },
+      {
+        "record_id": "dev-rec-alpha-2",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-02",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+        "passive_discovery_opt_in": true,
+        "compute_participation_opt_in": true
+      },
+      {
+        "record_id": "dev-rec-beta-1",
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "subject_id": "synth-subject-beta-01",
+        "device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        "passive_discovery_opt_in": true,
+        "compute_participation_opt_in": false
+      }
+    ],
+    "enrollments": [
+      {
+        "record_id": "enr-alpha-1",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-01",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+        "status": "active"
+      },
+      {
+        "record_id": "enr-alpha-2",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-02",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+        "status": "active"
+      },
+      {
+        "record_id": "enr-beta-1",
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "subject_id": "synth-subject-beta-01",
+        "device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        "status": "active"
+      }
+    ],
+    "consents": [
+      {
+        "record_id": "con-alpha-1-passive",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-01",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+        "capability": "passive_discovery",
+        "state": "active"
+      },
+      {
+        "record_id": "con-alpha-2-compute",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-02",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+        "capability": "compute_participation",
+        "state": "active"
+      },
+      {
+        "record_id": "con-beta-1-passive",
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "subject_id": "synth-subject-beta-01",
+        "device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        "capability": "passive_discovery",
+        "state": "active"
+      }
+    ],
+    "raw_envelopes": [
+      {
+        "record_id": "raw-alpha-1",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-01",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+        "source_id": "33333333-3333-4333-8333-333333333301",
+        "source_record_id": "boinc-host-synth-01",
+        "payload_sha256": "sha256-synth-raw-alpha-1",
+        "observed_at": "2026-05-15T10:00:00Z"
+      },
+      {
+        "record_id": "raw-alpha-2",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-02",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+        "source_id": "33333333-3333-4333-8333-333333333302",
+        "source_record_id": "fah-host-synth-02",
+        "payload_sha256": "sha256-synth-raw-alpha-2",
+        "observed_at": "2026-05-16T10:00:00Z"
+      },
+      {
+        "record_id": "raw-beta-1",
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "subject_id": "synth-subject-beta-01",
+        "device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        "source_id": "33333333-3333-4333-8333-333333333301",
+        "source_record_id": "boinc-host-synth-beta-01",
+        "payload_sha256": "sha256-synth-raw-beta-1",
+        "observed_at": "2026-05-17T10:00:00Z"
+      }
+    ],
+    "observations": [
+      {
+        "record_id": "obs-alpha-1",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-01",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+        "source_id": "33333333-3333-4333-8333-333333333301",
+        "source_record_id": "boinc-host-synth-01",
+        "catalog_id": "c1111111-1111-4111-8111-111111111101",
+        "catalog_collection": "hardware_catalog",
+        "payload_sha256": "sha256-synth-obs-alpha-1",
+        "unverified_fields": ["gpu_revision"],
+        "observed_at": "2026-05-15T10:00:00Z"
+      },
+      {
+        "record_id": "obs-alpha-2",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-02",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+        "source_id": "33333333-3333-4333-8333-333333333302",
+        "source_record_id": "fah-host-synth-02",
+        "catalog_id": "c1111111-1111-4111-8111-111111111102",
+        "catalog_collection": "hardware_catalog",
+        "payload_sha256": "sha256-synth-obs-alpha-2",
+        "unverified_fields": ["memory_timing"],
+        "observed_at": "2026-05-16T10:00:00Z"
+      },
+      {
+        "record_id": "obs-beta-1",
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "subject_id": "synth-subject-beta-01",
+        "device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        "source_id": "33333333-3333-4333-8333-333333333301",
+        "source_record_id": "boinc-host-synth-beta-01",
+        "catalog_id": "c1111111-1111-4111-8111-111111111101",
+        "catalog_collection": "hardware_catalog",
+        "payload_sha256": "sha256-synth-obs-beta-1",
+        "unverified_fields": ["gpu_revision"],
+        "observed_at": "2026-05-17T10:00:00Z"
+      }
+    ],
+    "installations": [
+      {
+        "record_id": "inst-alpha-1",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-01",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+        "catalog_id": "c2222222-2222-4222-8222-222222222201",
+        "catalog_collection": "software_catalog",
+        "payload_sha256": "sha256-synth-inst-alpha-1"
+      },
+      {
+        "record_id": "inst-beta-1",
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "subject_id": "synth-subject-beta-01",
+        "device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        "catalog_id": "c2222222-2222-4222-8222-222222222201",
+        "catalog_collection": "software_catalog",
+        "payload_sha256": "sha256-synth-inst-beta-1"
+      }
+    ],
+    "telemetry": [
+      {
+        "record_id": "tel-alpha-2",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "subject_id": "synth-subject-alpha-02",
+        "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+        "requires_compute_opt_in": true,
+        "payload_sha256": "sha256-synth-tel-alpha-2"
+      }
+    ],
+    "derived_views": {
+      "device_inventory_view": [
+        {
+          "record_id": "view-inv-alpha-1",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "subject_id": "synth-subject-alpha-01",
+          "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "catalog_id": "c1111111-1111-4111-8111-111111111101",
+          "payload_sha256": "sha256-synth-view-alpha-1"
+        },
+        {
+          "record_id": "view-inv-beta-1",
+          "tenant_id": "22222222-2222-4222-8222-222222222222",
+          "subject_id": "synth-subject-beta-01",
+          "device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+          "catalog_id": "c1111111-1111-4111-8111-111111111101",
+          "payload_sha256": "sha256-synth-view-beta-1"
+        }
+      ],
+      "search_index_docs": [
+        {
+          "record_id": "idx-alpha-1",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "subject_id": "synth-subject-alpha-01",
+          "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "payload_sha256": "sha256-synth-idx-alpha-1"
+        },
+        {
+          "record_id": "idx-beta-1",
+          "tenant_id": "22222222-2222-4222-8222-222222222222",
+          "subject_id": "synth-subject-beta-01",
+          "device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+          "payload_sha256": "sha256-synth-idx-beta-1"
+        }
+      ]
+    },
+    "async_copies": {
+      "export_staging": [
+        {
+          "record_id": "exp-alpha-1",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "subject_id": "synth-subject-alpha-01",
+          "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "payload_sha256": "sha256-synth-exp-alpha-1"
+        }
+      ],
+      "replication_queue": [
+        {
+          "record_id": "repl-alpha-1",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "subject_id": "synth-subject-alpha-01",
+          "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "payload_sha256": "sha256-synth-repl-alpha-1"
+        }
+      ],
+      "cache_entries": [
+        {
+          "record_id": "cache-alpha-1",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "subject_id": "synth-subject-alpha-01",
+          "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "payload_sha256": "sha256-synth-cache-alpha-1"
+        },
+        {
+          "record_id": "cache-beta-1",
+          "tenant_id": "22222222-2222-4222-8222-222222222222",
+          "subject_id": "synth-subject-beta-01",
+          "device_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+          "payload_sha256": "sha256-synth-cache-beta-1"
+        }
+      ]
+    },
+    "backups": [
+      {
+        "backup_id": "bkp-mutable-idx-2026-05-20",
+        "backup_class": "mutable_backup_index",
+        "snapshot_at": "2026-05-20T00:00:00Z",
+        "retention_expires_at": "2026-08-18T00:00:00Z",
+        "contains_tenants": ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]
+      },
+      {
+        "backup_id": "bkp-worm-snap-2026-05-20",
+        "backup_class": "immutable_worm_snapshot",
+        "snapshot_at": "2026-05-20T00:00:00Z",
+        "retention_expires_at": "2026-08-18T00:00:00Z",
+        "contains_tenants": ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]
+      },
+      {
+        "backup_id": "bkp-hold-archive-2026-05-21",
+        "backup_class": "legal_hold_backup_archive",
+        "snapshot_at": "2026-05-21T00:00:00Z",
+        "retention_expires_at": "2026-08-19T00:00:00Z",
+        "contains_tenants": ["11111111-1111-4111-8111-111111111111"]
+      }
+    ]
+  },
+  "scenarios": {
+    "happy_path_device_deletion": {
+      "description": "Delete alpha_dev_1 across user_data, derived_views, and async_copies while preserving alpha_dev_2, beta_dev_1, and shared catalog facts; report blocked WORM/hold backup classes without leaking identifiers in receipt.",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "scope_kind": "device",
+      "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "idempotency_key": "idem-synth-delete-alpha-dev1-01",
+      "requested_at": "2026-06-01T12:00:00Z"
+    },
+    "fictional_tenant_mismatch": {
+      "description": "Fictional or cross-tenant request fails scope_verification with zero mutations.",
+      "principal_tenant_id": "99999999-9999-4999-8999-999999999999",
+      "request_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "scope_kind": "device",
+      "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "idempotency_key": "idem-synth-mismatch-01",
+      "requested_at": "2026-06-01T12:05:00Z",
+      "expected_error": "tenant_mismatch"
+    },
+    "duplicate_idempotency_conflict": {
+      "description": "Reusing an idempotency_key for a different target fails closed without mutating state.",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "scope_kind": "device",
+      "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+      "idempotency_key": "idem-synth-delete-alpha-dev1-01",
+      "requested_at": "2026-06-01T12:10:00Z",
+      "expected_error": "idempotency_key_conflict"
+    },
+    "in_flight_ingestion_fenced": {
+      "description": "In-flight ingestion for deleted alpha_dev_1 arrives during/after purge and is fenced without re-populating user_data, derived_views, or async_copies.",
+      "record_id": "raw-alpha-1-inflight",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "subject_id": "synth-subject-alpha-01",
+      "device_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "source_id": "33333333-3333-4333-8333-333333333301",
+      "source_record_id": "boinc-host-synth-01-inflight",
+      "catalog_id": "c1111111-1111-4111-8111-111111111101",
+      "payload_sha256": "sha256-synth-inflight-1",
+      "observed_at": "2026-06-01T11:59:59Z",
+      "expected_outcome": "rejected_subject_deleted"
+    },
+    "legal_hold_partial_block": {
+      "description": "Active legal hold on alpha_dev_2 protects its records while alpha_dev_1 is purged and hold is explicitly reported.",
+      "hold_id": "hold-synth-alpha-dev2-01",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "hold_scope": "device",
+      "hold_target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+      "placed_at": "2026-05-25T00:00:00Z",
+      "released_at": null,
+      "delete_scope_kind": "tenant",
+      "delete_target_id": null,
+      "idempotency_key": "idem-synth-delete-alpha-tenant-hold-01",
+      "requested_at": "2026-06-01T12:15:00Z"
+    },
+    "restore_reapply": {
+      "description": "Restore snapshot bkp-worm-snap-2026-05-20 containing deleted alpha_dev_1, held alpha_dev_2, and active beta_dev_1; compare visibility before and after reconciliation.",
+      "backup_id": "bkp-worm-snap-2026-05-20",
+      "reconcile_at": "2026-06-02T00:00:00Z",
+      "expired_evidence_at": "2026-09-15T00:00:00Z",
+      "expected_removed_device_ids": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"],
+      "expected_held_device_ids": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"],
+      "expected_kept_device_ids": ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1"]
+    }
+  }
+}
