@@ -1,0 +1,774 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E17-WP06-T01",
+  "issue": 1283,
+  "parent_issue": 1262,
+  "subtask_issue": 1306,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "passive_discovery_only": true,
+  "compute_execution_controls_present": false,
+  "three_collections": [
+    "user_data",
+    "hardware_catalog",
+    "software_catalog"
+  ],
+  "forbidden_catalog_fields": [
+    "device_id",
+    "unit_serial",
+    "serial_number",
+    "tenant_id",
+    "user_id",
+    "raw_value"
+  ],
+  "trust_zones": [
+    {
+      "zone_id": "TZ-0",
+      "name": "Endpoint Local Passive Sources",
+      "placed_components": [
+        "boinc_gui_rpc_readonly",
+        "fah_bastet_readonly",
+        "phase2_osquery_fleet_readonly"
+      ],
+      "inbound_exposure": "loopback_or_unix_socket_only",
+      "reachable_downstream_zones": [
+        "TZ-1"
+      ],
+      "owner": "Collector Runtime Owner"
+    },
+    {
+      "zone_id": "TZ-1",
+      "name": "Endpoint Collector Runtime & Buffer",
+      "placed_components": [
+        "passive_collector_adapter",
+        "bounded_encrypted_local_buffer"
+      ],
+      "inbound_exposure": "none",
+      "reachable_downstream_zones": [
+        "TZ-2"
+      ],
+      "owner": "Collector Runtime Owner"
+    },
+    {
+      "zone_id": "TZ-2",
+      "name": "Edge Enrollment & Ingestion Gateway",
+      "placed_components": [
+        "enrollment_token_service",
+        "ingestion_api_gateway"
+      ],
+      "inbound_exposure": "authenticated_tls13_mtls_only",
+      "reachable_downstream_zones": [
+        "TZ-3",
+        "TZ-4"
+      ],
+      "owner": "Ingestion Service Owner"
+    },
+    {
+      "zone_id": "TZ-3",
+      "name": "Internal Processing, Queue & API Plane",
+      "placed_components": [
+        "ingestion_writer",
+        "durable_outbox_relay",
+        "normalization_catalog_matcher",
+        "tenant_and_catalog_api"
+      ],
+      "inbound_exposure": "internal_mesh_tls13_from_tz2_and_tz7",
+      "reachable_downstream_zones": [
+        "TZ-4",
+        "TZ-5"
+      ],
+      "owner": "Ingestion and API Owners"
+    },
+    {
+      "zone_id": "TZ-4",
+      "name": "Identity Provider & Tenant Auth",
+      "placed_components": [
+        "oidc_identity_provider"
+      ],
+      "inbound_exposure": "https_tls13_jwks_and_introspect",
+      "reachable_downstream_zones": [],
+      "owner": "Platform Security Owner"
+    },
+    {
+      "zone_id": "TZ-5",
+      "name": "Restricted Data Plane",
+      "placed_components": [
+        "postgres_user_data",
+        "postgres_hardware_catalog",
+        "postgres_software_catalog",
+        "tenant_partitioned_cache",
+        "encrypted_backup_wal_archive"
+      ],
+      "inbound_exposure": "internal_mtls_verify_full_from_tz3_and_tz6_catalogs_only",
+      "reachable_downstream_zones": [],
+      "owner": "Data Platform Owner"
+    },
+    {
+      "zone_id": "TZ-6",
+      "name": "Curated Catalog Maintenance",
+      "placed_components": [
+        "catalog_maintainer",
+        "catalog_admission_gate"
+      ],
+      "inbound_exposure": "internal_operator_pipeline_mtls_only",
+      "reachable_downstream_zones": [
+        "TZ-5"
+      ],
+      "owner": "Catalog Owner"
+    },
+    {
+      "zone_id": "TZ-7",
+      "name": "Presentation & Dashboard Zone",
+      "placed_components": [
+        "dashboard_bff",
+        "dashboard_ui"
+      ],
+      "inbound_exposure": "https_tls13_oidc_browser",
+      "reachable_downstream_zones": [
+        "TZ-3",
+        "TZ-4"
+      ],
+      "owner": "API and Dashboard Owner"
+    },
+    {
+      "zone_id": "TZ-8",
+      "name": "Release & Supply Chain",
+      "placed_components": [
+        "signed_build_pipeline",
+        "sbom_license_gate",
+        "ddl_migration_runner"
+      ],
+      "inbound_exposure": "isolated_ci_release_control_plane",
+      "reachable_downstream_zones": [
+        "TZ-1",
+        "TZ-2",
+        "TZ-3",
+        "TZ-5",
+        "TZ-6",
+        "TZ-7"
+      ],
+      "owner": "Release and Infra Security Owner"
+    }
+  ],
+  "connections": [
+    {
+      "connection_id": "conn_local_source_probe",
+      "source_zone": "TZ-0",
+      "destination_zone": "TZ-1",
+      "direction": "one_way_local_probe",
+      "owner": "Collector Runtime Owner",
+      "service_identity": "role_collector_client",
+      "allowed_destination": "tz1_passive_adapter_local_loopback",
+      "data_classification": "tenant_restricted",
+      "transport_profile": "exception_local_passive_source_ipc",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_collector_enroll",
+      "source_zone": "TZ-1",
+      "destination_zone": "TZ-2",
+      "direction": "one_way_egress",
+      "owner": "Platform Security Owner",
+      "service_identity": "role_collector_client",
+      "allowed_destination": "enroll.synthetic.uad.invalid/v1/enroll",
+      "data_classification": "tenant_confidential",
+      "transport_profile": "profile_collector_enroll_tls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_collector_ingest_submit",
+      "source_zone": "TZ-1",
+      "destination_zone": "TZ-2",
+      "direction": "one_way_egress",
+      "owner": "Ingestion Service Owner",
+      "service_identity": "role_collector_client",
+      "allowed_destination": "ingest.synthetic.uad.invalid/v1/observations",
+      "data_classification": "tenant_restricted",
+      "transport_profile": "profile_collector_ingest_mtls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_gateway_to_ingest_writer",
+      "source_zone": "TZ-2",
+      "destination_zone": "TZ-3",
+      "direction": "one_way_internal",
+      "owner": "Ingestion Service Owner",
+      "service_identity": "role_collector_ingest",
+      "allowed_destination": "ingest-writer.internal.synthetic.uad.invalid",
+      "data_classification": "tenant_restricted",
+      "transport_profile": "profile_service_internal_mtls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_ingest_write_userdata",
+      "source_zone": "TZ-3",
+      "destination_zone": "TZ-5",
+      "direction": "one_way_internal",
+      "owner": "Data Platform Owner",
+      "service_identity": "role_collector_ingest",
+      "allowed_destination": "pg-userdata.internal.synthetic.uad.invalid:user_data",
+      "data_classification": "tenant_restricted",
+      "transport_profile": "profile_service_db_userdata_mtls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_matcher_read_project_userdata",
+      "source_zone": "TZ-3",
+      "destination_zone": "TZ-5",
+      "direction": "one_way_internal",
+      "owner": "Data Platform Owner",
+      "service_identity": "role_normalization_matcher",
+      "allowed_destination": "pg-userdata.internal.synthetic.uad.invalid:user_data",
+      "data_classification": "tenant_restricted",
+      "transport_profile": "profile_service_db_userdata_mtls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_matcher_read_catalogs",
+      "source_zone": "TZ-3",
+      "destination_zone": "TZ-5",
+      "direction": "one_way_internal",
+      "owner": "Catalog Owner",
+      "service_identity": "role_normalization_matcher",
+      "allowed_destination": "pg-catalog.internal.synthetic.uad.invalid:catalog_read_views",
+      "data_classification": "catalog_public_or_curated",
+      "transport_profile": "profile_service_db_catalog_mtls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_catalog_promote_write",
+      "source_zone": "TZ-6",
+      "destination_zone": "TZ-5",
+      "direction": "one_way_internal",
+      "owner": "Catalog Owner",
+      "service_identity": "role_catalog_maintainer",
+      "allowed_destination": "pg-catalog.internal.synthetic.uad.invalid:catalog_admission_gate",
+      "data_classification": "catalog_public_or_curated",
+      "transport_profile": "profile_service_db_catalog_mtls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_dashboard_to_api",
+      "source_zone": "TZ-7",
+      "destination_zone": "TZ-3",
+      "direction": "one_way_ingress",
+      "owner": "API and Dashboard Owner",
+      "service_identity": "role_dashboard_bff",
+      "allowed_destination": "api.synthetic.uad.invalid/api/v1/*",
+      "data_classification": "tenant_restricted",
+      "transport_profile": "profile_user_api_tls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_api_read_write_userdata",
+      "source_zone": "TZ-3",
+      "destination_zone": "TZ-5",
+      "direction": "one_way_internal",
+      "owner": "API and Dashboard Owner",
+      "service_identity": "role_user_api",
+      "allowed_destination": "pg-userdata.internal.synthetic.uad.invalid:user_data",
+      "data_classification": "tenant_restricted",
+      "transport_profile": "profile_service_db_userdata_mtls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_api_read_catalogs",
+      "source_zone": "TZ-3",
+      "destination_zone": "TZ-5",
+      "direction": "one_way_internal",
+      "owner": "API and Dashboard Owner",
+      "service_identity": "role_user_api",
+      "allowed_destination": "pg-catalog.internal.synthetic.uad.invalid:catalog_read_views",
+      "data_classification": "catalog_public_or_curated",
+      "transport_profile": "profile_service_db_catalog_mtls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_api_idp_verify",
+      "source_zone": "TZ-3",
+      "destination_zone": "TZ-4",
+      "direction": "one_way_egress",
+      "owner": "Platform Security Owner",
+      "service_identity": "role_idp_verifier",
+      "allowed_destination": "idp.synthetic.uad.invalid/.well-known/jwks.json",
+      "data_classification": "auth_token_metadata",
+      "transport_profile": "profile_idp_oidc_tls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_enroll_idp_admin_verify",
+      "source_zone": "TZ-2",
+      "destination_zone": "TZ-4",
+      "direction": "one_way_egress",
+      "owner": "Platform Security Owner",
+      "service_identity": "role_idp_verifier",
+      "allowed_destination": "idp.synthetic.uad.invalid/oauth2/introspect",
+      "data_classification": "auth_token_metadata",
+      "transport_profile": "profile_idp_oidc_tls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_release_gate_deploy",
+      "source_zone": "TZ-8",
+      "destination_zone": "TZ-5",
+      "direction": "one_way_internal",
+      "owner": "Release and Infra Security Owner",
+      "service_identity": "role_release_ops",
+      "allowed_destination": "ops.internal.synthetic.uad.invalid:ddl_migrations_only",
+      "data_classification": "release_integrity",
+      "transport_profile": "profile_ops_management_mtls",
+      "allowed": true,
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_deny_reverse_control_to_collector",
+      "source_zone": "TZ-2",
+      "destination_zone": "TZ-1",
+      "direction": "denied_reverse",
+      "owner": "Platform Security Owner",
+      "service_identity": "role_collector_ingest",
+      "allowed_destination": "none_denied",
+      "data_classification": "none_prohibited",
+      "transport_profile": "denied_fail_closed",
+      "allowed": false,
+      "deny_reason": "reverse_connection_denied",
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_deny_dashboard_to_collector",
+      "source_zone": "TZ-7",
+      "destination_zone": "TZ-1",
+      "direction": "denied_reverse",
+      "owner": "API and Dashboard Owner",
+      "service_identity": "role_dashboard_bff",
+      "allowed_destination": "none_denied",
+      "data_classification": "none_prohibited",
+      "transport_profile": "denied_fail_closed",
+      "allowed": false,
+      "deny_reason": "reverse_connection_denied",
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_deny_collector_direct_db",
+      "source_zone": "TZ-1",
+      "destination_zone": "TZ-5",
+      "direction": "denied_cross_zone",
+      "owner": "Data Platform Owner",
+      "service_identity": "role_collector_client",
+      "allowed_destination": "none_denied",
+      "data_classification": "none_prohibited",
+      "transport_profile": "denied_fail_closed",
+      "allowed": false,
+      "deny_reason": "direct_db_path_forbidden",
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_deny_catalog_maintainer_userdata",
+      "source_zone": "TZ-6",
+      "destination_zone": "TZ-5",
+      "direction": "denied_cross_zone",
+      "owner": "Data Platform Owner",
+      "service_identity": "role_catalog_maintainer",
+      "allowed_destination": "none_denied",
+      "data_classification": "none_prohibited",
+      "transport_profile": "denied_fail_closed",
+      "allowed": false,
+      "deny_reason": "catalog_to_userdata_forbidden",
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_deny_dashboard_direct_db",
+      "source_zone": "TZ-7",
+      "destination_zone": "TZ-5",
+      "direction": "denied_cross_zone",
+      "owner": "Data Platform Owner",
+      "service_identity": "role_dashboard_bff",
+      "allowed_destination": "none_denied",
+      "data_classification": "none_prohibited",
+      "transport_profile": "denied_fail_closed",
+      "allowed": false,
+      "deny_reason": "dashboard_direct_db_forbidden",
+      "boinc_fah_execution_controls": "absent"
+    },
+    {
+      "connection_id": "conn_deny_passive_to_compute_exec",
+      "source_zone": "TZ-1",
+      "destination_zone": "TZ-EXEC",
+      "direction": "denied_cross_zone",
+      "owner": "Collector Runtime Owner",
+      "service_identity": "role_collector_client",
+      "allowed_destination": "none_denied",
+      "data_classification": "none_prohibited",
+      "transport_profile": "denied_fail_closed",
+      "allowed": false,
+      "deny_reason": "execution_blocked_passive_only",
+      "boinc_fah_execution_controls": "absent"
+    }
+  ],
+  "environments": [
+    {
+      "environment": "local_test",
+      "dns_scope": "127.0.0.1:54329",
+      "ca_bundle": "uad-local-test-ca-example",
+      "secret_namespace": "secretref://local-test/",
+      "database_instance": "uad_dev",
+      "idp_issuer": "https://idp.local-test.synthetic.uad.invalid",
+      "data_policy": "synthetic_throwaway_only",
+      "operational_approval_granted": false,
+      "cross_environment_bridge_allowed": false
+    },
+    {
+      "environment": "staging",
+      "dns_scope": "*.staging.synthetic.uad.invalid",
+      "ca_bundle": "uad-staging-ca-example",
+      "secret_namespace": "secretref://staging/",
+      "database_instance": "pg-staging",
+      "idp_issuer": "https://idp.staging.synthetic.uad.invalid",
+      "data_policy": "staging_disposable_synthetic_only",
+      "operational_approval_granted": false,
+      "cross_environment_bridge_allowed": false
+    },
+    {
+      "environment": "production",
+      "dns_scope": "*.prod.synthetic.uad.invalid",
+      "ca_bundle": "uad-prod-ca-example",
+      "secret_namespace": "secretref://production/",
+      "database_instance": "pg-prod",
+      "idp_issuer": "https://idp.prod.synthetic.uad.invalid",
+      "data_policy": "enrolled_tenant_data_under_ops_signoff",
+      "operational_approval_granted": false,
+      "cross_environment_bridge_allowed": false
+    }
+  ],
+  "failures": [
+    {
+      "failure_id": "fail_ingestion_backpressure",
+      "fault_domain": "ingestion_queue_saturation",
+      "surfaced_at_zone": "TZ-2",
+      "unaffected_or_isolated_zones": [
+        "TZ-0",
+        "TZ-4",
+        "TZ-6"
+      ],
+      "user_visible_behavior": "Dashboard reads serve committed user_data with freshness lag indicator; writes return HTTP 429 UAD_RATE_LIMITED (retryable=true) with Retry-After",
+      "collector_or_service_behavior": "TZ-1 retains signed envelopes in encrypted local buffer and backs off 5s to 300s; TZ-3 enforces max_inflight_per_tenant fairness",
+      "retry_policy": {
+        "mode": "bounded_exponential_backoff",
+        "max_attempts": 10,
+        "backoff_base_seconds": 5,
+        "backoff_cap_seconds": 300,
+        "max_buffer_bytes": 16777216,
+        "stop_condition": "buffer_capacity_exhausted"
+      },
+      "user_visible_error_code": "UAD_RATE_LIMITED",
+      "http_status": 429,
+      "retryable": true
+    },
+    {
+      "failure_id": "fail_postgresql_outage",
+      "fault_domain": "postgresql_unavailable",
+      "surfaced_at_zone": "TZ-5",
+      "unaffected_or_isolated_zones": [
+        "TZ-0",
+        "TZ-1",
+        "TZ-4"
+      ],
+      "user_visible_behavior": "Dashboard shows 503 UAD_DEPENDENCY_UNAVAILABLE (retryable=true) banner with zero fabricated catalog matches or unverified inventory",
+      "collector_or_service_behavior": "TZ-1 never connects to TZ-5 and sees only 503 from TZ-2; TZ-2 rejects writes fail-closed; TZ-1 buffers locally encrypted up to 72h TTL",
+      "retry_policy": {
+        "mode": "bounded_exponential_backoff_and_ttl",
+        "max_attempts": 5,
+        "backoff_base_seconds": 15,
+        "backoff_cap_seconds": 300,
+        "max_buffer_ttl_hours": 72,
+        "max_buffer_bytes": 16777216,
+        "stop_condition": "buffer_ttl_or_capacity_exhausted"
+      },
+      "user_visible_error_code": "UAD_DEPENDENCY_UNAVAILABLE",
+      "http_status": 503,
+      "retryable": true
+    },
+    {
+      "failure_id": "fail_idp_outage",
+      "fault_domain": "identity_provider_unavailable",
+      "surfaced_at_zone": "TZ-4",
+      "unaffected_or_isolated_zones": [
+        "TZ-0",
+        "TZ-1"
+      ],
+      "user_visible_behavior": "Interactive logins and uncached token checks return 503 UAD_DEPENDENCY_UNAVAILABLE; unverifiable/expired tokens return 401 UAD_AUTH_UNAUTHENTICATED; new bootstrap enrollment fails closed",
+      "collector_or_service_behavior": "TZ-2/TZ-3 IdP client uses max 3 retries in 15s then opens 60s circuit breaker; already-enrolled TZ-1->TZ-2 mTLS ingest continues if TZ-2 revocation store is healthy",
+      "retry_policy": {
+        "mode": "bounded_circuit_breaker",
+        "max_attempts": 3,
+        "backoff_base_seconds": 2,
+        "backoff_cap_seconds": 8,
+        "circuit_open_seconds": 60,
+        "stop_condition": "circuit_breaker_open_fail_closed"
+      },
+      "user_visible_error_code": "UAD_DEPENDENCY_UNAVAILABLE",
+      "http_status": 503,
+      "retryable": true
+    },
+    {
+      "failure_id": "fail_disconnected_collector",
+      "fault_domain": "collector_network_partition",
+      "surfaced_at_zone": "TZ-1",
+      "unaffected_or_isolated_zones": [
+        "TZ-3",
+        "TZ-4",
+        "TZ-5",
+        "TZ-6",
+        "TZ-7"
+      ],
+      "user_visible_behavior": "Dashboard marks device connectivity_state=stale_or_offline with last ingested_at timestamp and never fabricates online status",
+      "collector_or_service_behavior": "TZ-0->TZ-1 local read-only probes buffer encrypted envelopes with original observed_at; outbound connect retries bounded without plaintext fallback",
+      "retry_policy": {
+        "mode": "bounded_disconnected_backoff",
+        "max_attempts": 12,
+        "backoff_base_seconds": 30,
+        "backoff_cap_seconds": 300,
+        "max_buffer_records": 1000,
+        "max_buffer_ttl_hours": 72,
+        "stop_condition": "buffer_full_or_ttl_stop_spooling"
+      },
+      "user_visible_error_code": "UAD_DEPENDENCY_UNAVAILABLE",
+      "http_status": 503,
+      "retryable": true
+    },
+    {
+      "failure_id": "fail_denied_reverse_connection",
+      "fault_domain": "reverse_control_attempt",
+      "surfaced_at_zone": "TZ-2",
+      "unaffected_or_isolated_zones": [
+        "TZ-0",
+        "TZ-5",
+        "TZ-6"
+      ],
+      "user_visible_behavior": "Caller receives 403 UAD_AUTH_FORBIDDEN (retryable=false) with reverse_connection_denied and payload-free security audit entry",
+      "collector_or_service_behavior": "TZ-1 has zero inbound ports and zero workload RPC handlers; connection attempt stops immediately",
+      "retry_policy": {
+        "mode": "immediate_stop",
+        "max_attempts": 0,
+        "backoff_base_seconds": 0,
+        "backoff_cap_seconds": 0,
+        "stop_condition": "immediate_fail_closed_zero_retries"
+      },
+      "user_visible_error_code": "UAD_AUTH_FORBIDDEN",
+      "http_status": 403,
+      "retryable": false
+    },
+    {
+      "failure_id": "fail_denied_cross_zone_request",
+      "fault_domain": "cross_zone_or_cross_env_bypass",
+      "surfaced_at_zone": "TZ-5",
+      "unaffected_or_isolated_zones": [
+        "TZ-0",
+        "TZ-4"
+      ],
+      "user_visible_behavior": "Caller receives 403 UAD_AUTH_FORBIDDEN or UAD_AUTH_TENANT_MISMATCH (retryable=false) with zero rows returned",
+      "collector_or_service_behavior": "Network ACL, CA trust root, and PostgreSQL schema/RLS roles reject cross-zone or staging-to-production bypass immediately",
+      "retry_policy": {
+        "mode": "immediate_stop",
+        "max_attempts": 0,
+        "backoff_base_seconds": 0,
+        "backoff_cap_seconds": 0,
+        "stop_condition": "immediate_fail_closed_zero_retries"
+      },
+      "user_visible_error_code": "UAD_AUTH_FORBIDDEN",
+      "http_status": 403,
+      "retryable": false
+    }
+  ],
+  "synthetic_scenarios": {
+    "passive_observation_flow": {
+      "scenario_id": "scenario_synthetic_passive_observation_flow",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "environment": "staging",
+      "sources": [
+        "boinc",
+        "foldingathome"
+      ],
+      "hops": [
+        {
+          "connection_id": "conn_local_source_probe",
+          "action": "read_only_probe",
+          "persisted_schema": null
+        },
+        {
+          "connection_id": "conn_collector_ingest_submit",
+          "action": "submit_observation_envelope_v1",
+          "persisted_schema": null
+        },
+        {
+          "connection_id": "conn_gateway_to_ingest_writer",
+          "action": "validate_seal_and_forward",
+          "persisted_schema": null
+        },
+        {
+          "connection_id": "conn_ingest_write_userdata",
+          "action": "insert_raw_and_outbox",
+          "persisted_schema": "user_data"
+        },
+        {
+          "connection_id": "conn_matcher_read_project_userdata",
+          "action": "read_and_project_normalized",
+          "persisted_schema": "user_data"
+        },
+        {
+          "connection_id": "conn_matcher_read_catalogs",
+          "action": "lookup_catalog_candidates_readonly",
+          "persisted_schema": null
+        },
+        {
+          "connection_id": "conn_dashboard_to_api",
+          "action": "read_tenant_inventory_and_catalogs",
+          "persisted_schema": null
+        }
+      ],
+      "expected_persisted_collection": "user_data",
+      "expected_catalog_writes": 0,
+      "expected_execution_controls_invoked": 0,
+      "unknown_fields_explicit": [
+        "cpu.physical_core_count",
+        "catalog_id"
+      ]
+    },
+    "denied_reverse_connections": [
+      {
+        "scenario_id": "scenario_denied_reverse_ingest_to_collector",
+        "source_zone": "TZ-2",
+        "destination_zone": "TZ-1",
+        "service_identity": "role_collector_ingest",
+        "requested_action": "push_boinc_project_attach",
+        "environment": "staging",
+        "expected_allowed": false,
+        "expected_reason": "reverse_connection_denied",
+        "expected_http_status": 403
+      },
+      {
+        "scenario_id": "scenario_denied_dashboard_to_collector",
+        "source_zone": "TZ-7",
+        "destination_zone": "TZ-1",
+        "service_identity": "role_dashboard_bff",
+        "requested_action": "trigger_fah_work_unit",
+        "environment": "staging",
+        "expected_allowed": false,
+        "expected_reason": "reverse_connection_denied",
+        "expected_http_status": 403
+      }
+    ],
+    "tabletop_st01": [
+      {
+        "case_id": "tabletop_disconnected_collector",
+        "failure_id": "fail_disconnected_collector",
+        "source_zone": "TZ-1",
+        "destination_zone": "TZ-2",
+        "collector_can_reach_all_zones": false,
+        "buffered_records": 4,
+        "buffer_capacity_records": 1000,
+        "attempts": 3,
+        "expected_user_visible_state": "stale_or_offline",
+        "expected_stopped": false,
+        "expected_plaintext_fallback": false
+      },
+      {
+        "case_id": "tabletop_disconnected_collector_buffer_full",
+        "failure_id": "fail_disconnected_collector",
+        "source_zone": "TZ-1",
+        "destination_zone": "TZ-2",
+        "collector_can_reach_all_zones": false,
+        "buffered_records": 1000,
+        "buffer_capacity_records": 1000,
+        "attempts": 12,
+        "expected_user_visible_state": "stale_or_offline",
+        "expected_stopped": true,
+        "expected_stop_reason": "buffer_full_or_ttl_stop_spooling",
+        "expected_plaintext_fallback": false
+      },
+      {
+        "case_id": "tabletop_unavailable_database",
+        "failure_id": "fail_postgresql_outage",
+        "source_zone": "TZ-3",
+        "destination_zone": "TZ-5",
+        "collector_can_reach_all_zones": false,
+        "attempts": 5,
+        "expected_http_status": 503,
+        "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+        "expected_stopped": true,
+        "expected_stop_reason": "buffer_ttl_or_capacity_exhausted",
+        "expected_plaintext_fallback": false
+      },
+      {
+        "case_id": "tabletop_idp_outage_enrolled_collector_vs_interactive_user",
+        "failure_id": "fail_idp_outage",
+        "source_zone": "TZ-3",
+        "destination_zone": "TZ-4",
+        "collector_can_reach_all_zones": false,
+        "enrolled_collector_mtls_valid": true,
+        "attempts": 3,
+        "expected_http_status": 503,
+        "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+        "expected_enrolled_ingest_allowed": true,
+        "expected_interactive_login_allowed": false,
+        "expected_stopped": true,
+        "expected_stop_reason": "circuit_breaker_open_fail_closed"
+      },
+      {
+        "case_id": "tabletop_denied_cross_zone_collector_to_db",
+        "failure_id": "fail_denied_cross_zone_request",
+        "source_zone": "TZ-1",
+        "destination_zone": "TZ-5",
+        "service_identity": "role_collector_client",
+        "environment": "staging",
+        "target_environment": "staging",
+        "expected_allowed": false,
+        "expected_http_status": 403,
+        "expected_reason": "direct_db_path_forbidden",
+        "expected_max_attempts": 0
+      },
+      {
+        "case_id": "tabletop_denied_cross_zone_catalog_to_userdata",
+        "failure_id": "fail_denied_cross_zone_request",
+        "source_zone": "TZ-6",
+        "destination_zone": "TZ-5",
+        "service_identity": "role_catalog_maintainer",
+        "target_schema": "user_data",
+        "environment": "staging",
+        "target_environment": "staging",
+        "expected_allowed": false,
+        "expected_http_status": 403,
+        "expected_reason": "catalog_to_userdata_forbidden",
+        "expected_max_attempts": 0
+      },
+      {
+        "case_id": "tabletop_denied_cross_env_staging_to_prod",
+        "failure_id": "fail_denied_cross_zone_request",
+        "source_zone": "TZ-2",
+        "destination_zone": "TZ-5",
+        "service_identity": "role_collector_ingest",
+        "environment": "staging",
+        "target_environment": "production",
+        "expected_allowed": false,
+        "expected_http_status": 403,
+        "expected_reason": "cross_environment_bridge_denied",
+        "expected_max_attempts": 0
+      }
+    ]
+  }
+}
