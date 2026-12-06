@@ -1,0 +1,1573 @@
+{
+  "schema_version": "1.0.0",
+  "issue": "UAD-E01-WP10-T01",
+  "synthetic_only": true,
+  "note": "Synthetic responses shaped like the pinned Fleet REST reference. Sentinel strings and documentation addresses (RFC 5737, RFC 7042) must never appear in reader output. No live endpoint was contacted.",
+  "pins": {
+    "fleet_tag": "fleet-v4.62.0",
+    "fleet_commit": "0105dc68e6d702a911db54f99206d0dfff8f0d3f"
+  },
+  "policy": {
+    "per_page_default": 100,
+    "max_retries": 3,
+    "retry_after_cap_seconds": 300,
+    "server_error_backoff_seconds": [
+      1,
+      2,
+      4
+    ],
+    "read_only_roles": [
+      "observer",
+      "observer_plus"
+    ]
+  },
+  "sentinels": [
+    "SENTINEL-SERIAL-7c41e0",
+    "sentinel-hostname-b29f",
+    "192.0.2.44",
+    "00:00:5e:00:53:44"
+  ],
+  "input_contract": "each scenario: responses {'METHOD path?sorted-query': [response, ...]} consumed in order; reads [{op, per_page, team_id}]",
+  "output_shape": "{preflight (approved | rejected_auth | token_role_not_read_only), token_roles, token_scope {global, team_ids}, deployment {fleet_version, revision, build_date}, results [{op, team_id, outcome, reason, pages, waits, duplicates, items}], requests_made}; outcomes reuse the fleet-architecture-assessment dispositions (accepted, accepted_empty, accepted_partial, rejected_auth, rejected_edition_gated, rejected_permission, rejected_unexpected_status) plus outside_token_scope and rejected_not_approved",
+  "scenarios": [
+    {
+      "name": "global_observer_pages_and_omitted_fields",
+      "description": "A global Observer token reads 3 hosts in pages of 2; host 2 omits its team fields and os_version and reports an empty osquery_version; host 3 is in no team. Every host carries a sentinel hostname, serial and addresses.",
+      "disposition": "complete after a short page; omitted fields stay omitted; names, serials and addresses never leave the reader",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 200,
+            "body": {
+              "user": {
+                "id": 11,
+                "name": "synthetic-observer",
+                "global_role": "observer",
+                "api_only": true,
+                "teams": []
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/version": [
+          {
+            "status": 200,
+            "body": {
+              "version": "4.62.0",
+              "branch": "synthetic",
+              "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+              "go_version": "go1.23.4",
+              "build_date": "2025-01-01",
+              "build_user": "synthetic"
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts/count": [
+          {
+            "status": 200,
+            "body": {
+              "count": 3
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 1,
+                  "uuid": "00000000-0000-4000-8000-000000000001",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                },
+                {
+                  "id": 2,
+                  "uuid": "00000000-0000-4000-8000-000000000002",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "osquery_version": "",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z"
+                }
+              ]
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=1&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 3,
+                  "uuid": "00000000-0000-4000-8000-000000000003",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": null,
+                  "team_name": null
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2
+        }
+      ],
+      "expected": {
+        "preflight": "approved",
+        "token_roles": [
+          "global:observer"
+        ],
+        "token_scope": {
+          "global": true,
+          "team_ids": []
+        },
+        "deployment": {
+          "fleet_version": "4.62.0",
+          "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+          "build_date": "2025-01-01"
+        },
+        "results": [
+          {
+            "op": "GET /api/v1/fleet/hosts",
+            "team_id": null,
+            "outcome": "accepted",
+            "pages": 2,
+            "waits": [],
+            "duplicates": [],
+            "items": [
+              {
+                "source_record_id": "1",
+                "platform": "ubuntu",
+                "platform_like": "debian",
+                "os_version": "Ubuntu 24.04.1 LTS",
+                "osquery_version": "5.14.1",
+                "build": "",
+                "code_name": "noble",
+                "status": "online",
+                "seen_time": "2026-01-01T00:00:00Z",
+                "detail_updated_at": "2026-01-01T00:00:00Z",
+                "team_id": 1,
+                "team_name": "Lab",
+                "field_status": {
+                  "platform": "present",
+                  "platform_like": "present",
+                  "os_version": "present",
+                  "osquery_version": "present",
+                  "build": "empty",
+                  "code_name": "present",
+                  "status": "present",
+                  "seen_time": "present",
+                  "detail_updated_at": "present",
+                  "team_id": "present",
+                  "team_name": "present",
+                  "host_uuid": "present"
+                },
+                "host_uuid": "00000000-0000-4000-8000-000000000001"
+              },
+              {
+                "source_record_id": "2",
+                "platform": "ubuntu",
+                "platform_like": "debian",
+                "os_version": null,
+                "osquery_version": "",
+                "build": "",
+                "code_name": "noble",
+                "status": "online",
+                "seen_time": "2026-01-01T00:00:00Z",
+                "detail_updated_at": "2026-01-01T00:00:00Z",
+                "team_id": null,
+                "team_name": null,
+                "field_status": {
+                  "platform": "present",
+                  "platform_like": "present",
+                  "os_version": "omitted",
+                  "osquery_version": "empty",
+                  "build": "empty",
+                  "code_name": "present",
+                  "status": "present",
+                  "seen_time": "present",
+                  "detail_updated_at": "present",
+                  "team_id": "omitted",
+                  "team_name": "omitted",
+                  "host_uuid": "present"
+                },
+                "host_uuid": "00000000-0000-4000-8000-000000000002"
+              },
+              {
+                "source_record_id": "3",
+                "platform": "ubuntu",
+                "platform_like": "debian",
+                "os_version": "Ubuntu 24.04.1 LTS",
+                "osquery_version": "5.14.1",
+                "build": "",
+                "code_name": "noble",
+                "status": "online",
+                "seen_time": "2026-01-01T00:00:00Z",
+                "detail_updated_at": "2026-01-01T00:00:00Z",
+                "team_id": null,
+                "team_name": null,
+                "field_status": {
+                  "platform": "present",
+                  "platform_like": "present",
+                  "os_version": "present",
+                  "osquery_version": "present",
+                  "build": "empty",
+                  "code_name": "present",
+                  "status": "present",
+                  "seen_time": "present",
+                  "detail_updated_at": "present",
+                  "team_id": "null",
+                  "team_name": "null",
+                  "host_uuid": "present"
+                },
+                "host_uuid": "00000000-0000-4000-8000-000000000003"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "exact_multiple_ends_on_empty_page",
+      "description": "4 hosts in pages of 2: the third page is empty.",
+      "disposition": "complete after an empty page",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 200,
+            "body": {
+              "user": {
+                "id": 11,
+                "name": "synthetic-observer",
+                "global_role": "observer",
+                "api_only": true,
+                "teams": []
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/version": [
+          {
+            "status": 200,
+            "body": {
+              "version": "4.62.0",
+              "branch": "synthetic",
+              "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+              "go_version": "go1.23.4",
+              "build_date": "2025-01-01",
+              "build_user": "synthetic"
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts/count": [
+          {
+            "status": 200,
+            "body": {
+              "count": 4
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 1,
+                  "uuid": "00000000-0000-4000-8000-000000000001",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                },
+                {
+                  "id": 2,
+                  "uuid": "00000000-0000-4000-8000-000000000002",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                }
+              ]
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=1&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 3,
+                  "uuid": "00000000-0000-4000-8000-000000000003",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                },
+                {
+                  "id": 4,
+                  "uuid": "00000000-0000-4000-8000-000000000004",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                }
+              ]
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=2&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": []
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "outcome": "accepted",
+            "pages": 3,
+            "item_ids": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "software_versions_meta_cursor",
+      "description": "Software versions report meta.has_next_results; the second page is full but says false, so the third page (which the fixture holds) must never be requested.",
+      "disposition": "complete when has_next_results is false",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 200,
+            "body": {
+              "user": {
+                "id": 11,
+                "name": "synthetic-observer",
+                "global_role": "observer",
+                "api_only": true,
+                "teams": []
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/version": [
+          {
+            "status": 200,
+            "body": {
+              "version": "4.62.0",
+              "branch": "synthetic",
+              "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+              "go_version": "go1.23.4",
+              "build_date": "2025-01-01",
+              "build_user": "synthetic"
+            }
+          }
+        ],
+        "GET /api/v1/fleet/software/versions?order_direction=asc&order_key=id&page=0&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "software": [
+                {
+                  "id": 1,
+                  "name": "synthetic-lib",
+                  "version": "1.0.0",
+                  "source": "deb_packages"
+                },
+                {
+                  "id": 2,
+                  "name": "synthetic-tool",
+                  "version": "2.3.0",
+                  "source": "deb_packages"
+                }
+              ],
+              "meta": {
+                "has_next_results": true,
+                "has_previous_results": false
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/software/versions?order_direction=asc&order_key=id&page=1&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "software": [
+                {
+                  "id": 3,
+                  "name": "synthetic-app",
+                  "version": "0.9.1",
+                  "source": "apps"
+                },
+                {
+                  "id": 4,
+                  "name": "synthetic-cli",
+                  "version": "5.0.0",
+                  "source": "deb_packages"
+                }
+              ],
+              "meta": {
+                "has_next_results": false,
+                "has_previous_results": true
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/software/versions?order_direction=asc&order_key=id&page=2&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "software": [
+                {
+                  "id": 5,
+                  "name": "synthetic-phantom",
+                  "version": "9.9.9",
+                  "source": "deb_packages"
+                }
+              ],
+              "meta": {
+                "has_next_results": false,
+                "has_previous_results": true
+              }
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "GET /api/v1/fleet/software/versions",
+          "per_page": 2
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "outcome": "accepted",
+            "pages": 2,
+            "item_ids": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ]
+          }
+        ],
+        "unrequested": [
+          "GET /api/v1/fleet/software/versions?order_direction=asc&order_key=id&page=2&per_page=2"
+        ]
+      }
+    },
+    {
+      "name": "restricted_team_token",
+      "description": "A token whose user is Observer on team 2 only. Fleet answers a team_id it cannot see with 200 and an empty list (whereFilterHostsByTeams returns FALSE), which looks like an empty team.",
+      "disposition": "team 3 is never requested and is reported outside_token_scope, not as zero hosts; team 2 is read",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 200,
+            "body": {
+              "user": {
+                "id": 12,
+                "name": "synthetic-team-observer",
+                "global_role": null,
+                "api_only": true,
+                "teams": [
+                  {
+                    "id": 2,
+                    "name": "Lab B",
+                    "role": "observer"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/version": [
+          {
+            "status": 200,
+            "body": {
+              "version": "4.62.0",
+              "branch": "synthetic",
+              "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+              "go_version": "go1.23.4",
+              "build_date": "2025-01-01",
+              "build_user": "synthetic"
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts/count?team_id=3": [
+          {
+            "status": 200,
+            "body": {
+              "count": 0
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2&team_id=3": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": []
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts/count?team_id=2": [
+          {
+            "status": 200,
+            "body": {
+              "count": 1
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2&team_id=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 7,
+                  "uuid": "00000000-0000-4000-8000-000000000007",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 2,
+                  "team_name": "Lab B"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2,
+          "team_id": 3
+        },
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2,
+          "team_id": 2
+        }
+      ],
+      "expected": {
+        "token_roles": [
+          "team:2:observer"
+        ],
+        "token_scope": {
+          "global": false,
+          "team_ids": [
+            2
+          ]
+        },
+        "results": [
+          {
+            "team_id": 3,
+            "outcome": "outside_token_scope",
+            "pages": 0,
+            "item_ids": []
+          },
+          {
+            "team_id": 2,
+            "outcome": "accepted",
+            "pages": 1,
+            "item_ids": [
+              "7"
+            ]
+          }
+        ],
+        "unrequested": [
+          "GET /api/v1/fleet/hosts/count?team_id=3",
+          "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2&team_id=3"
+        ]
+      }
+    },
+    {
+      "name": "rate_limited_then_ok",
+      "description": "The first host page answers 429 with retry-after: 2, then 200.",
+      "disposition": "waits the stated 2 seconds once, then completes",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 200,
+            "body": {
+              "user": {
+                "id": 11,
+                "name": "synthetic-observer",
+                "global_role": "observer",
+                "api_only": true,
+                "teams": []
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/version": [
+          {
+            "status": 200,
+            "body": {
+              "version": "4.62.0",
+              "branch": "synthetic",
+              "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+              "go_version": "go1.23.4",
+              "build_date": "2025-01-01",
+              "build_user": "synthetic"
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts/count": [
+          {
+            "status": 200,
+            "body": {
+              "count": 1
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2": [
+          {
+            "status": 429,
+            "headers": {
+              "retry-after": "2"
+            },
+            "body": {
+              "message": "limit exceeded, retry after: 2s",
+              "errors": [
+                {
+                  "name": "base",
+                  "reason": "limit exceeded, retry after: 2s"
+                }
+              ]
+            }
+          },
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 1,
+                  "uuid": "00000000-0000-4000-8000-000000000001",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "outcome": "accepted",
+            "pages": 1,
+            "waits": [
+              2
+            ],
+            "item_ids": [
+              "1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "rate_limited_exhausted_and_over_cap",
+      "description": "Host pages keep answering 429; software versions ask for a 900-second wait.",
+      "disposition": "incomplete after 3 retries; a retry-after above the 300-second cap stops at once; nothing partial is presented as complete",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 200,
+            "body": {
+              "user": {
+                "id": 11,
+                "name": "synthetic-observer",
+                "global_role": "observer",
+                "api_only": true,
+                "teams": []
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/version": [
+          {
+            "status": 200,
+            "body": {
+              "version": "4.62.0",
+              "branch": "synthetic",
+              "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+              "go_version": "go1.23.4",
+              "build_date": "2025-01-01",
+              "build_user": "synthetic"
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts/count": [
+          {
+            "status": 200,
+            "body": {
+              "count": 3
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 1,
+                  "uuid": "00000000-0000-4000-8000-000000000001",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                },
+                {
+                  "id": 2,
+                  "uuid": "00000000-0000-4000-8000-000000000002",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                }
+              ]
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=1&per_page=2": [
+          {
+            "status": 429,
+            "headers": {
+              "retry-after": "5"
+            },
+            "body": {
+              "message": "limit exceeded, retry after: 5s",
+              "errors": [
+                {
+                  "name": "base",
+                  "reason": "limit exceeded, retry after: 5s"
+                }
+              ]
+            }
+          },
+          {
+            "status": 429,
+            "headers": {
+              "retry-after": "5"
+            },
+            "body": {
+              "message": "limit exceeded, retry after: 5s",
+              "errors": [
+                {
+                  "name": "base",
+                  "reason": "limit exceeded, retry after: 5s"
+                }
+              ]
+            }
+          },
+          {
+            "status": 429,
+            "headers": {
+              "retry-after": "5"
+            },
+            "body": {
+              "message": "limit exceeded, retry after: 5s",
+              "errors": [
+                {
+                  "name": "base",
+                  "reason": "limit exceeded, retry after: 5s"
+                }
+              ]
+            }
+          },
+          {
+            "status": 429,
+            "headers": {
+              "retry-after": "5"
+            },
+            "body": {
+              "message": "limit exceeded, retry after: 5s",
+              "errors": [
+                {
+                  "name": "base",
+                  "reason": "limit exceeded, retry after: 5s"
+                }
+              ]
+            }
+          }
+        ],
+        "GET /api/v1/fleet/software/versions?order_direction=asc&order_key=id&page=0&per_page=2": [
+          {
+            "status": 429,
+            "headers": {
+              "retry-after": "900"
+            },
+            "body": {
+              "message": "limit exceeded, retry after: 900s",
+              "errors": [
+                {
+                  "name": "base",
+                  "reason": "limit exceeded, retry after: 900s"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2
+        },
+        {
+          "op": "GET /api/v1/fleet/software/versions",
+          "per_page": 2
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "outcome": "accepted_partial",
+            "reason": "rate_limited",
+            "pages": 1,
+            "waits": [
+              5,
+              5,
+              5
+            ],
+            "item_ids": [
+              "1",
+              "2"
+            ]
+          },
+          {
+            "outcome": "accepted_partial",
+            "reason": "retry_after_over_cap",
+            "pages": 0,
+            "waits": [],
+            "item_ids": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "edition_gated_and_forbidden",
+      "description": "Fleet Free answers the teams list with 402; the software versions read answers 403.",
+      "disposition": "402 is edition_gated, 403 is forbidden; neither is retried; other reads continue",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 200,
+            "body": {
+              "user": {
+                "id": 11,
+                "name": "synthetic-observer",
+                "global_role": "observer",
+                "api_only": true,
+                "teams": []
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/version": [
+          {
+            "status": 200,
+            "body": {
+              "version": "4.62.0",
+              "branch": "synthetic",
+              "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+              "go_version": "go1.23.4",
+              "build_date": "2025-01-01",
+              "build_user": "synthetic"
+            }
+          }
+        ],
+        "GET /api/v1/fleet/teams?order_direction=asc&order_key=id&page=0&per_page=2": [
+          {
+            "status": 402,
+            "body": {
+              "message": "Requires Fleet Premium license"
+            }
+          }
+        ],
+        "GET /api/v1/fleet/software/versions?order_direction=asc&order_key=id&page=0&per_page=2": [
+          {
+            "status": 403,
+            "body": {
+              "message": "forbidden"
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts/count": [
+          {
+            "status": 200,
+            "body": {
+              "count": 1
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 1,
+                  "uuid": "00000000-0000-4000-8000-000000000001",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": null,
+                  "team_name": null
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "GET /api/v1/fleet/teams",
+          "per_page": 2
+        },
+        {
+          "op": "GET /api/v1/fleet/software/versions",
+          "per_page": 2
+        },
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "outcome": "rejected_edition_gated",
+            "pages": 0
+          },
+          {
+            "outcome": "rejected_permission",
+            "pages": 0
+          },
+          {
+            "outcome": "accepted",
+            "pages": 1,
+            "item_ids": [
+              "1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "auth_failed",
+      "description": "The token is rejected: /me answers 401.",
+      "disposition": "rejected_auth before any inventory read",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 401,
+            "body": {
+              "message": "Authentication failed"
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2
+        }
+      ],
+      "expected": {
+        "preflight": "rejected_auth",
+        "results": [],
+        "requests_made": [
+          "GET /api/v1/fleet/me"
+        ]
+      }
+    },
+    {
+      "name": "write_token_refused",
+      "description": "The token's user is a global admin.",
+      "disposition": "refused before any inventory read: the contract accepts read-only roles only",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 200,
+            "body": {
+              "user": {
+                "id": 1,
+                "name": "synthetic-admin",
+                "global_role": "admin",
+                "api_only": true,
+                "teams": []
+              }
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2
+        }
+      ],
+      "expected": {
+        "preflight": "token_role_not_read_only",
+        "results": [],
+        "requests_made": [
+          "GET /api/v1/fleet/me"
+        ]
+      }
+    },
+    {
+      "name": "not_approved_operations_refused",
+      "description": "Live query, script, lock, enrollment-profile writes and the enroll-secret read are asked for.",
+      "disposition": "refused without a request; a GET is not enough, only listed reads are approved",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 200,
+            "body": {
+              "user": {
+                "id": 11,
+                "name": "synthetic-observer",
+                "global_role": "observer",
+                "api_only": true,
+                "teams": []
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/version": [
+          {
+            "status": 200,
+            "body": {
+              "version": "4.62.0",
+              "branch": "synthetic",
+              "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+              "go_version": "go1.23.4",
+              "build_date": "2025-01-01",
+              "build_user": "synthetic"
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "POST /api/v1/fleet/queries/:id/run"
+        },
+        {
+          "op": "POST /api/v1/fleet/scripts/run"
+        },
+        {
+          "op": "POST /api/v1/fleet/hosts/:id/lock"
+        },
+        {
+          "op": "POST /api/v1/fleet/enrollment_profiles/automatic"
+        },
+        {
+          "op": "GET /api/v1/fleet/spec/enroll_secret"
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "outcome": "rejected_not_approved"
+          },
+          {
+            "outcome": "rejected_not_approved"
+          },
+          {
+            "outcome": "rejected_not_approved"
+          },
+          {
+            "outcome": "rejected_not_approved"
+          },
+          {
+            "outcome": "rejected_not_approved"
+          }
+        ],
+        "requests_made": [
+          "GET /api/v1/fleet/me",
+          "GET /api/v1/fleet/version"
+        ]
+      }
+    },
+    {
+      "name": "page_drift_and_runaway",
+      "description": "A host moves between pages (id 2 appears twice); a second read keeps returning full pages beyond the count.",
+      "disposition": "duplicates dropped and reported; pagination stops at ceil(count / per_page) + 1 pages as truncated",
+      "responses": {
+        "GET /api/v1/fleet/me": [
+          {
+            "status": 200,
+            "body": {
+              "user": {
+                "id": 11,
+                "name": "synthetic-observer",
+                "global_role": "observer",
+                "api_only": true,
+                "teams": []
+              }
+            }
+          }
+        ],
+        "GET /api/v1/fleet/version": [
+          {
+            "status": 200,
+            "body": {
+              "version": "4.62.0",
+              "branch": "synthetic",
+              "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+              "go_version": "go1.23.4",
+              "build_date": "2025-01-01",
+              "build_user": "synthetic"
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts/count": [
+          {
+            "status": 200,
+            "body": {
+              "count": 3
+            }
+          },
+          {
+            "status": 200,
+            "body": {
+              "count": 2
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 1,
+                  "uuid": "00000000-0000-4000-8000-000000000001",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                },
+                {
+                  "id": 2,
+                  "uuid": "00000000-0000-4000-8000-000000000002",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                }
+              ]
+            }
+          },
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 1,
+                  "uuid": "00000000-0000-4000-8000-000000000001",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                },
+                {
+                  "id": 2,
+                  "uuid": "00000000-0000-4000-8000-000000000002",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                }
+              ]
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=1&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 2,
+                  "uuid": "00000000-0000-4000-8000-000000000002",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                },
+                {
+                  "id": 3,
+                  "uuid": "00000000-0000-4000-8000-000000000003",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                }
+              ]
+            }
+          },
+          {
+            "status": 200,
+            "body": {
+              "hosts": [
+                {
+                  "id": 3,
+                  "uuid": "00000000-0000-4000-8000-000000000003",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                },
+                {
+                  "id": 4,
+                  "uuid": "00000000-0000-4000-8000-000000000004",
+                  "hostname": "sentinel-hostname-b29f",
+                  "computer_name": "sentinel-hostname-b29f",
+                  "display_name": "sentinel-hostname-b29f",
+                  "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                  "primary_ip": "192.0.2.44",
+                  "primary_mac": "00:00:5e:00:53:44",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab"
+                }
+              ]
+            }
+          }
+        ],
+        "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=2&per_page=2": [
+          {
+            "status": 200,
+            "body": {
+              "hosts": []
+            }
+          }
+        ]
+      },
+      "reads": [
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2
+        },
+        {
+          "op": "GET /api/v1/fleet/hosts",
+          "per_page": 2
+        }
+      ],
+      "expected": {
+        "results": [
+          {
+            "outcome": "accepted",
+            "pages": 3,
+            "duplicates": [
+              "2"
+            ],
+            "item_ids": [
+              "1",
+              "2",
+              "3"
+            ]
+          },
+          {
+            "outcome": "accepted_partial",
+            "reason": "max_pages",
+            "pages": 2,
+            "item_ids": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
