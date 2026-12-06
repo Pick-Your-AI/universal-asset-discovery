@@ -1,0 +1,237 @@
+# Configuration-bound static dashboard rollout manifest
+# Work item: UAD-E17-WP12-T01 (#1289) | Parent: UAD-E17-WP12 (#1268) | Subtask: UAD-E17-WP12-T01-ST01 (#1312)
+# Binds SHA-256 content hashes and SemVer API compatibility ranges to public overlay settings only.
+
+schema_version: "1.0.0"
+kind: "DashboardStaticRollout"
+
+metadata:
+  work_item: "UAD-E17-WP12-T01"
+  parent: "UAD-E17-WP12"
+  subtask: "UAD-E17-WP12-T01-ST01"
+  component: "dashboard"
+  image_ref: "uad-dashboard@sha256:2222222222222222222222222222222222222222222222222222222222222222"
+  passive_discovery_only: true
+  compute_opt_in_required: true
+
+architecture_boundaries:
+  collections:
+    - "user_data"
+    - "hardware_catalog"
+    - "software_catalog"
+  tenant_data_bundled: false
+  unit_records_confined_to: "user_data"
+  preserve_source_lineage: true
+  explicit_unverified_fields: true
+
+cache_policy:
+  index_html:
+    cache_control: "no-cache, no-store, must-revalidate"
+    vary: "Origin, Accept-Encoding"
+    etag_enabled: true
+    stale_while_revalidate_seconds: 0
+  runtime_config_json:
+    cache_control: "no-store, max-age=0"
+    etag_enabled: true
+  manifest_json:
+    cache_control: "no-cache, must-revalidate"
+    etag_enabled: true
+  hashed_assets:
+    path_prefix: "/assets/"
+    cache_control: "public, max-age=31536000, immutable"
+    require_content_hash_in_filename: true
+    hash_algorithm: "sha256"
+
+preview_routing:
+  documented_preview_route: "/preview/{candidate_id}/"
+  preview_prefix: "/preview/"
+  candidate_id_pattern: "^[a-z0-9][a-z0-9-]{1,47}$"
+  fallback_index_path: "index.html"
+  enforce_candidate_asset_prefix: true
+  reject_cross_release_assets: true
+  spa_deep_link_prefixes:
+    - "/"
+    - "/inventory"
+    - "/inventory/devices"
+    - "/inventory/software"
+    - "/inventory/observations"
+    - "/privacy/consents"
+    - "/privacy/exports"
+    - "/privacy/deletions"
+    - "/catalog/hardware"
+    - "/catalog/software"
+
+public_runtime_config_policy:
+  allowed_public_keys:
+    - "schema_version"
+    - "environment"
+    - "release_id"
+    - "candidate_id"
+    - "api_base_url"
+    - "api_compat_range"
+    - "feature_flags"
+    - "passive_discovery_only"
+    - "compute_opt_in_required"
+    - "collections_mode"
+  allowed_feature_flags:
+    - "passive_inventory_read_only"
+    - "catalog_browse"
+    - "compatibility_banner"
+  forbidden_keys:
+    - "tenant_id"
+    - "tenant_data"
+    - "device_id"
+    - "serial_number"
+    - "unit_serial"
+    - "raw_payload"
+    - "raw_value"
+    - "database_url"
+    - "secret_refs"
+    - "default_tenant_id"
+    - "api_key"
+    - "access_token"
+    - "private_key"
+    - "password"
+  forbidden_secret_markers:
+    - "pem_private_key"
+    - "aws_access_key"
+    - "github_token"
+    - "jwt_token"
+    - "secret_ref_uri"
+    - "database_dsn"
+    - "secret_marker_guard"
+
+api_compatibility:
+  version_scheme: "semver"
+  negotiated_header: "X-UAD-API-Version"
+  manifest_header: "X-UAD-Dashboard-Release"
+  supported_api_versions:
+    - "1.0.0"
+    - "1.1.0"
+  sunset_api_versions:
+    - "0.9.0"
+  fallback_behavior:
+    on_incompatible_api: "render_incompatible_fallback"
+    http_status_on_incompatible_preflight: 426
+    http_status_on_stale_index: 409
+    block_asset_api_mismatch: true
+    clear_stale_shell_cache: true
+    fallback_error_code: "incompatible_api_version"
+    fallback_message: "Dashboard release is incompatible with the active API version; reload required."
+
+security_headers:
+  x_content_type_options: "nosniff"
+  x_frame_options: "DENY"
+  referrer_policy: "no-referrer"
+  content_security_policy: "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'"
+
+environments:
+  dev:
+    overlay_ref: "config/overlays/dev.json"
+    api_base_url: "http://127.0.0.1:8080"
+    dashboard_url: "http://127.0.0.1:3000"
+    passive_discovery_only: true
+    compute_opt_in_required: true
+    collections_mode:
+      user_data_schema: "user_data"
+      hardware_catalog_schema: "hardware_catalog"
+      software_catalog_schema: "software_catalog"
+  staging:
+    overlay_ref: "config/overlays/staging.json"
+    api_base_url: "https://api.staging.uad.example"
+    dashboard_url: "https://dashboard.staging.uad.example"
+    passive_discovery_only: true
+    compute_opt_in_required: true
+    collections_mode:
+      user_data_schema: "user_data"
+      hardware_catalog_schema: "hardware_catalog"
+      software_catalog_schema: "software_catalog"
+  production:
+    overlay_ref: "config/overlays/production.json"
+    api_base_url: "https://api.prod.uad.example"
+    dashboard_url: "https://dashboard.prod.uad.example"
+    passive_discovery_only: true
+    compute_opt_in_required: true
+    collections_mode:
+      user_data_schema: "user_data"
+      hardware_catalog_schema: "hardware_catalog"
+      software_catalog_schema: "software_catalog"
+
+active_release: "release-a"
+candidate_releases:
+  - "release-a"
+  - "release-b"
+
+releases:
+  release-a:
+    release_id: "release-a"
+    candidate_id: "cand-a"
+    version: "1.0.0"
+    environment: "staging"
+    api_compat_range: ">=1.0.0 <1.2.0"
+    preview_route: "/preview/cand-a/"
+    config_sha256: "sha256:e620adab02da0d026be688851fb1a52e63e62f6d6a13b6693192237df52175f2"
+    index_sha256: "sha256:261494d3c0c6463815e5b998f43bafcd3aea576cdca00a2d406f83c92811afc6"
+    manifest_sha256: "sha256:4d839b8e08c431610d8f3633338c4db5df5a25d1c5060c2042a61fc99be651f6"
+    feature_flags:
+      passive_inventory_read_only: true
+      catalog_browse: true
+      compatibility_banner: true
+    assets:
+      app.js:
+        path: "/assets/app.7b0168782492.js"
+        sha256: "sha256:7b0168782492d68a27bfd17c351d21ab1981f7788306ff0d81853bfb91b108c9"
+        bytes: 432
+        content_type: "application/javascript; charset=utf-8"
+        immutable: true
+        route_scope: "/preview/cand-a/"
+      vendor.js:
+        path: "/assets/vendor.536067477d39.js"
+        sha256: "sha256:536067477d39365e4f26820e77a7a5a2caf01c6676627922dee6d149a0e39842"
+        bytes: 131
+        content_type: "application/javascript; charset=utf-8"
+        immutable: true
+        route_scope: "/preview/cand-a/"
+      styles.css:
+        path: "/assets/styles.4009a5bec22b.css"
+        sha256: "sha256:4009a5bec22b9ef70658b55dbfd41e163d125203f2b1bf7e575149a03d77d01d"
+        bytes: 185
+        content_type: "text/css; charset=utf-8"
+        immutable: true
+        route_scope: "/preview/cand-a/"
+  release-b:
+    release_id: "release-b"
+    candidate_id: "cand-b"
+    version: "1.1.0"
+    environment: "production"
+    api_compat_range: ">=1.1.0 <2.0.0"
+    preview_route: "/preview/cand-b/"
+    config_sha256: "sha256:573b703704c98502695fd98ab8cdea96e13451848c0e72bc9b585b5236e8d609"
+    index_sha256: "sha256:9a669b4a9c260d72faef1c50c2ce132751d88f6160c2dc946a3554ba6bd59f00"
+    manifest_sha256: "sha256:8d24d31a09c03c4638f8a0927481585f690c2669dbb92ae3fc381f270e756ad1"
+    feature_flags:
+      passive_inventory_read_only: true
+      catalog_browse: true
+      compatibility_banner: true
+    assets:
+      app.js:
+        path: "/assets/app.5aef046ae2db.js"
+        sha256: "sha256:5aef046ae2dba587d265bf593d8a0e632e8b998e7bc5cdf82160871069ebf5a8"
+        bytes: 432
+        content_type: "application/javascript; charset=utf-8"
+        immutable: true
+        route_scope: "/preview/cand-b/"
+      vendor.js:
+        path: "/assets/vendor.73575b6f566c.js"
+        sha256: "sha256:73575b6f566c7fea1770074fbf582d911997a860e181a785a376338eb9ba5583"
+        bytes: 131
+        content_type: "application/javascript; charset=utf-8"
+        immutable: true
+        route_scope: "/preview/cand-b/"
+      styles.css:
+        path: "/assets/styles.5fb4ca8692e4.css"
+        sha256: "sha256:5fb4ca8692e411da34f5566fe82c5687dea35a70f971cbbc7a73d583e6f1d18f"
+        bytes: 185
+        content_type: "text/css; charset=utf-8"
+        immutable: true
+        route_scope: "/preview/cand-b/"
