@@ -1,0 +1,393 @@
+{
+  "synthetic": true,
+  "description": "Synthetic E15-08 software release comparison fixtures. Catalog baseline comes from the E13-10 synthetic fixture; synthetic release pairs exercise prerelease, distro epoch/tilde/caret, cross-track, cross-scheme, opaque and unknown feature/license/evidence cases without real device, tenant or installation records.",
+  "api_fixture": "services/api/catalog/software/fixtures.json",
+  "left_release_id": "uad-sw-rel:example-editor-community-2.1.0",
+  "right_release_id": "uad-sw-rel:example-editor-enterprise-2.1.0",
+  "routes": [
+    {"id": "compare-index", "path": "/catalog/software/compare", "expected": {"match": true, "route": "software-compare", "handles": false}},
+    {"id": "compare-pair", "path": "/catalog/software/compare/{left_handle}/{right_handle}", "expected": {"match": true, "route": "software-compare-pair", "handles": true}},
+    {"id": "trailing-slash", "path": "/catalog/software/compare/", "expected": {"match": true, "route": "software-compare", "handles": false}},
+    {"id": "uuid-in-path", "path": "/catalog/software/compare/15941709-aeca-49bd-bad5-7bda6f21a620/swr_0123456789abcdef", "expected": {"error": "private_value_in_url"}},
+    {"id": "serial-in-path", "path": "/catalog/software/compare/EXAMPLE-SERIAL-0001/swr_0123456789abcdef", "expected": {"error": "contract"}},
+    {"id": "one-handle-only", "path": "/catalog/software/compare/{left_handle}", "expected": {"error": "contract"}},
+    {"id": "identical-pair", "path": "/catalog/software/compare/{left_handle}/{left_handle}", "expected": {"error": "contract"}},
+    {"id": "unknown", "path": "/catalog/hardware/compare", "expected": {"match": false}}
+  ],
+  "query_states": [
+    {"id": "empty-selection", "route": "software-compare", "query": "", "expected": {"valid": true, "canonical": ""}},
+    {"id": "valid-pair-query", "route": "software-compare", "query": "left={left_handle}&right={right_handle}", "expected": {"valid": true, "canonical": "left={left_handle}&right={right_handle}"}},
+    {"id": "valid-pair-with-filters", "route": "software-compare", "query": "right={right_handle}&platform=linux&left={left_handle}&package_type=deb", "expected": {"valid": true, "canonical": "left={left_handle}&package_type=deb&platform=linux&right={right_handle}"}},
+    {"id": "valid-pair-route-filters", "route": "software-compare-pair", "query": "platform=macos&package_type=pypi", "expected": {"valid": true, "canonical": "package_type=pypi&platform=macos"}},
+    {"id": "partial-left-only", "route": "software-compare", "query": "left={left_handle}", "expected": {"error": "contract"}},
+    {"id": "identical-handles-query", "route": "software-compare", "query": "left={left_handle}&right={left_handle}", "expected": {"error": "contract"}},
+    {"id": "left-on-pair-route", "route": "software-compare-pair", "query": "left={left_handle}&right={right_handle}", "expected": {"error": "contract"}},
+    {"id": "tenant-id", "route": "software-compare", "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "expected": {"error": "private_value_in_url"}},
+    {"id": "device-id", "route": "software-compare", "query": "device_id=15941709-aeca-49bd-bad5-7bda6f21a620", "expected": {"error": "private_value_in_url"}},
+    {"id": "install-source", "route": "software-compare", "query": "install_source=EXAMPLE", "expected": {"error": "private_value_in_url"}},
+    {"id": "uuid-value", "route": "software-compare", "query": "platform=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "expected": {"error": "private_value_in_url"}},
+    {"id": "invalid-platform", "route": "software-compare-pair", "query": "platform=freebsd", "expected": {"error": "contract"}},
+    {"id": "duplicate-key", "route": "software-compare-pair", "query": "platform=macos&platform=linux", "expected": {"error": "contract"}}
+  ],
+  "states": [
+    {"id": "loading", "elapsed_ms": 0, "expected": {"status": "loading", "aria_busy": true, "politeness": "polite"}},
+    {"id": "slow", "elapsed_ms": 1500, "expected": {"status": "slow", "aria_busy": true, "politeness": "polite"}},
+    {"id": "ready", "http_status": 200, "document": {"left": "swr_0000000000000001"}, "expected": {"status": "ready", "aria_busy": false}},
+    {"id": "empty", "http_status": 200, "document": {"selection": "empty"}, "expected": {"status": "empty", "aria_busy": false}},
+    {"id": "denied-403", "http_status": 403, "document": {"code": "UAD_AUTH_FORBIDDEN"}, "expected": {"status": "denied", "code": "UAD_AUTH_FORBIDDEN", "retryable": false, "politeness": "assertive"}},
+    {"id": "error-503", "http_status": 503, "document": {"code": "UAD_DEPENDENCY_UNAVAILABLE"}, "expected": {"status": "error", "code": "UAD_DEPENDENCY_UNAVAILABLE", "retryable": true, "politeness": "assertive"}},
+    {"id": "error-404", "http_status": 404, "document": {"code": "UAD_RESOURCE_NOT_FOUND"}, "expected": {"status": "error", "code": "UAD_RESOURCE_NOT_FOUND", "retryable": false}},
+    {"id": "unknown-problem", "http_status": 418, "document": {"code": "UAD_UNKNOWN"}, "expected": {"status": "error", "code": "UAD_UNKNOWN", "retryable": false}}
+  ],
+  "comparisons": [
+    {
+      "id": "e13-10-community-vs-enterprise",
+      "source": "api",
+      "left_id": "uad-sw-rel:example-editor-community-2.1.0",
+      "right_id": "uad-sw-rel:example-editor-enterprise-2.1.0",
+      "expected": {
+        "comparison_state": "comparable",
+        "outcome": "equivalent",
+        "ordering": 0,
+        "coerced": false,
+        "same_track": false,
+        "cross_track": true,
+        "track_status": "different_tracks",
+        "license_outcome": "incompatible",
+        "license_unknown": true,
+        "feature_state": "unknown"
+      }
+    },
+    {
+      "id": "e13-10-community-vs-nightly",
+      "source": "api",
+      "left_id": "uad-sw-rel:example-editor-community-2.1.0",
+      "right_id": "uad-sw-rel:example-editor-nightly-20260101",
+      "expected": {
+        "comparison_state": "incomparable",
+        "outcome": "incomparable",
+        "ordering": null,
+        "reason": "scheme_mismatch",
+        "coerced": false,
+        "same_track": false,
+        "cross_track": true,
+        "track_status": "different_tracks"
+      }
+    },
+    {
+      "id": "e13-10-platform-linux",
+      "source": "api",
+      "left_id": "uad-sw-rel:example-editor-community-2.1.0",
+      "right_id": "uad-sw-rel:example-editor-enterprise-2.1.0",
+      "platform": "linux",
+      "expected": {
+        "left_compatible": 3,
+        "left_incompatible": 1,
+        "right_compatible": 0,
+        "right_incompatible": 1
+      }
+    },
+    {
+      "id": "e13-10-package-type-deb",
+      "source": "api",
+      "left_id": "uad-sw-rel:example-editor-community-2.1.0",
+      "right_id": "uad-sw-rel:example-editor-enterprise-2.1.0",
+      "package_type": "deb",
+      "expected": {
+        "left_packages": 1,
+        "left_filtered_out": 3,
+        "right_packages": 0,
+        "right_filtered_out": 1
+      }
+    },
+    {
+      "id": "semver-prerelease-vs-stable",
+      "source": "inline",
+      "left": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-app-stable-2.1.0-rc.1",
+          "product_id": "uad-sw-prod:synth-app",
+          "edition_id": "uad-sw-ed:synth-app-stable",
+          "version_raw": "2.1.0-rc.1",
+          "version_scheme": "semver",
+          "version_state": "comparable",
+          "effective_from": "2026-01-05T00:00:00Z",
+          "evidence": [{"kind": "release_note", "source": "synthetic-release-feed", "locator": "2.1.0-rc.1", "rights": "synthetic", "retrieved_at": "2026-01-05T00:00:00Z"}]
+        },
+        "packages": [],
+        "license_claims": [
+          {"id": "uad-sw-lic:synth-rc1", "subject_id": "uad-sw-rel:synth-app-stable-2.1.0-rc.1", "status": "resolved", "spdx_expression": "MIT", "redistribution": "allowed_with_notices", "current": true, "flags": {"license_unknown": false, "license_incompatible": false, "redistribution_blocked": false}, "evidence": [{"source": "synthetic-release-feed", "locator": "LICENSE", "rights": "cleared", "retrieved_at": "2026-01-05T00:00:00Z"}]}
+        ]
+      },
+      "right": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-app-stable-2.1.0",
+          "product_id": "uad-sw-prod:synth-app",
+          "edition_id": "uad-sw-ed:synth-app-stable",
+          "version_raw": "2.1.0",
+          "version_scheme": "semver",
+          "version_state": "comparable",
+          "effective_from": "2026-01-12T00:00:00Z",
+          "evidence": [{"kind": "release_note", "source": "synthetic-release-feed", "locator": "2.1.0", "rights": "synthetic", "retrieved_at": "2026-01-12T00:00:00Z"}]
+        },
+        "packages": [],
+        "license_claims": [
+          {"id": "uad-sw-lic:synth-210", "subject_id": "uad-sw-rel:synth-app-stable-2.1.0", "status": "resolved", "spdx_expression": "MIT", "redistribution": "allowed_with_notices", "current": true, "flags": {"license_unknown": false, "license_incompatible": false, "redistribution_blocked": false}, "evidence": [{"source": "synthetic-release-feed", "locator": "LICENSE", "rights": "cleared", "retrieved_at": "2026-01-12T00:00:00Z"}]}
+        ]
+      },
+      "expected": {
+        "comparison_state": "comparable",
+        "outcome": "older",
+        "ordering": -1,
+        "prerelease_involved": true,
+        "same_track": true,
+        "track_status": "same_track",
+        "license_outcome": "matched",
+        "evidence_status": "verified"
+      }
+    },
+    {
+      "id": "semver-build-metadata-equivalent",
+      "source": "inline",
+      "left": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-app-stable-2.1.0+build.1",
+          "product_id": "uad-sw-prod:synth-app",
+          "edition_id": "uad-sw-ed:synth-app-stable",
+          "version_raw": "2.1.0+build.1",
+          "version_scheme": "semver",
+          "version_state": "comparable",
+          "effective_from": "2026-01-12T00:00:00Z",
+          "evidence": [{"source": "synthetic-release-feed", "locator": "build.1", "rights": "synthetic", "retrieved_at": "2026-01-12T00:00:00Z"}]
+        },
+        "packages": [],
+        "license_claims": []
+      },
+      "right": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-app-stable-2.1.0+build.2",
+          "product_id": "uad-sw-prod:synth-app",
+          "edition_id": "uad-sw-ed:synth-app-stable",
+          "version_raw": "2.1.0+build.2",
+          "version_scheme": "semver",
+          "version_state": "comparable",
+          "effective_from": "2026-01-13T00:00:00Z",
+          "evidence": [{"source": "synthetic-release-feed", "locator": "build.2", "rights": "synthetic", "retrieved_at": "2026-01-13T00:00:00Z"}]
+        },
+        "packages": [],
+        "license_claims": []
+      },
+      "expected": {
+        "comparison_state": "comparable",
+        "outcome": "equivalent",
+        "ordering": 0,
+        "raw_differs": true,
+        "coerced": false,
+        "license_outcome": "unknown",
+        "license_unknown": true
+      }
+    },
+    {
+      "id": "distro-deb-epoch-and-tilde",
+      "source": "inline",
+      "left": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-deb-1-2.0.0~rc1-1",
+          "product_id": "uad-sw-prod:synth-deb-tool",
+          "edition_id": "uad-sw-ed:synth-deb-bookworm",
+          "version_raw": "1:2.0.0~rc1-1",
+          "version_scheme": "deb",
+          "version_state": "comparable",
+          "effective_from": "2026-01-01T00:00:00Z",
+          "evidence": [{"source": "synthetic-apt-repo", "locator": "Packages", "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]
+        },
+        "packages": [
+          {"id": "pkg:deb/debian/synth-deb-tool@1%3A2.0.0~rc1-1?arch=amd64", "release_id": "uad-sw-rel:synth-deb-1-2.0.0~rc1-1", "os": "linux", "arch": "amd64", "ecosystem": "deb", "version_raw": "1:2.0.0~rc1-1", "version_state_observed": "comparable", "version_state_declared": "comparable", "version_state_conflict": false, "purl": {"canonical": "pkg:deb/debian/synth-deb-tool@1%3A2.0.0~rc1-1?arch=amd64", "type": "deb", "namespace": ["debian"], "name": "synth-deb-tool", "version": "1:2.0.0~rc1-1", "qualifiers": {"arch": "amd64"}, "subpath": ""}, "evidence": [{"source": "synthetic-apt-repo", "locator": "deb-rc1", "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}
+        ],
+        "license_claims": []
+      },
+      "right": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-deb-1-2.0.0-1",
+          "product_id": "uad-sw-prod:synth-deb-tool",
+          "edition_id": "uad-sw-ed:synth-deb-bookworm",
+          "version_raw": "1:2.0.0-1",
+          "version_scheme": "deb",
+          "version_state": "comparable",
+          "effective_from": "2026-01-10T00:00:00Z",
+          "evidence": [{"source": "synthetic-apt-repo", "locator": "Packages", "rights": "synthetic", "retrieved_at": "2026-01-10T00:00:00Z"}]
+        },
+        "packages": [
+          {"id": "pkg:deb/debian/synth-deb-tool@1%3A2.0.0-1?arch=amd64", "release_id": "uad-sw-rel:synth-deb-1-2.0.0-1", "os": "linux", "arch": "amd64", "ecosystem": "deb", "version_raw": "1:2.0.0-1", "version_state_observed": "comparable", "version_state_declared": "comparable", "version_state_conflict": false, "purl": {"canonical": "pkg:deb/debian/synth-deb-tool@1%3A2.0.0-1?arch=amd64", "type": "deb", "namespace": ["debian"], "name": "synth-deb-tool", "version": "1:2.0.0-1", "qualifiers": {"arch": "amd64"}, "subpath": ""}, "evidence": [{"source": "synthetic-apt-repo", "locator": "deb-ga", "rights": "synthetic", "retrieved_at": "2026-01-10T00:00:00Z"}]}
+        ],
+        "license_claims": []
+      },
+      "expected": {
+        "comparison_state": "comparable",
+        "outcome": "older",
+        "ordering": -1,
+        "prerelease_involved": true,
+        "epoch_involved": true,
+        "same_track": true,
+        "shared_ecosystems": 1
+      }
+    },
+    {
+      "id": "distro-rpm-tilde-vs-caret",
+      "source": "inline",
+      "left": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-rpm-2.1.0~rc1-1",
+          "product_id": "uad-sw-prod:synth-rpm-tool",
+          "edition_id": "uad-sw-ed:synth-rpm-el9",
+          "version_raw": "2.1.0~rc1-1",
+          "version_scheme": "rpm",
+          "version_state": "comparable",
+          "effective_from": "2026-01-02T00:00:00Z",
+          "evidence": [{"source": "synthetic-rpm-repo", "locator": "repodata", "rights": "synthetic", "retrieved_at": "2026-01-02T00:00:00Z"}]
+        },
+        "packages": [],
+        "license_claims": []
+      },
+      "right": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-rpm-2.1.0^git20260101-1",
+          "product_id": "uad-sw-prod:synth-rpm-tool",
+          "edition_id": "uad-sw-ed:synth-rpm-el9",
+          "version_raw": "2.1.0^git20260101-1",
+          "version_scheme": "rpm",
+          "version_state": "comparable",
+          "effective_from": "2026-01-03T00:00:00Z",
+          "evidence": [{"source": "synthetic-rpm-repo", "locator": "repodata", "rights": "synthetic", "retrieved_at": "2026-01-03T00:00:00Z"}]
+        },
+        "packages": [],
+        "license_claims": []
+      },
+      "expected": {
+        "comparison_state": "comparable",
+        "outcome": "older",
+        "ordering": -1,
+        "prerelease_involved": true,
+        "post_release_involved": true,
+        "same_track": true
+      }
+    },
+    {
+      "id": "cross-scheme-incomparable",
+      "source": "inline",
+      "left": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-cross-deb-1-2.1.0-1",
+          "product_id": "uad-sw-prod:synth-cross",
+          "edition_id": "uad-sw-ed:synth-cross-deb",
+          "version_raw": "1:2.1.0-1",
+          "version_scheme": "deb",
+          "version_state": "comparable",
+          "effective_from": "2026-01-01T00:00:00Z",
+          "evidence": [{"source": "synthetic-apt-repo", "locator": "Packages", "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]
+        },
+        "packages": [],
+        "license_claims": []
+      },
+      "right": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-cross-semver-2.1.0",
+          "product_id": "uad-sw-prod:synth-cross",
+          "edition_id": "uad-sw-ed:synth-cross-upstream",
+          "version_raw": "2.1.0",
+          "version_scheme": "semver",
+          "version_state": "comparable",
+          "effective_from": "2026-01-01T00:00:00Z",
+          "evidence": [{"source": "synthetic-upstream", "locator": "releases", "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]
+        },
+        "packages": [],
+        "license_claims": []
+      },
+      "expected": {
+        "comparison_state": "incomparable",
+        "outcome": "incomparable",
+        "ordering": null,
+        "reason": "scheme_mismatch",
+        "coerced": false,
+        "cross_track": true
+      }
+    },
+    {
+      "id": "unknown-feature-and-license",
+      "source": "inline",
+      "left": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-feat-pep440-2.1.0.dev1",
+          "product_id": "uad-sw-prod:synth-feat",
+          "edition_id": "uad-sw-ed:synth-feat-lts",
+          "version_raw": "2.1.0.dev1",
+          "version_scheme": "pep440",
+          "version_state": "comparable",
+          "effective_from": null,
+          "evidence": [{"source": "synthetic-pypi-index", "locator": "simple", "rights": "unknown", "retrieved_at": "2026-01-01T00:00:00Z"}]
+        },
+        "features": {
+          "cli_json_output": {"status": "verified", "value": true, "evidence": [{"source": "synthetic-docs", "locator": "cli", "rights": "cleared", "retrieved_at": "2026-01-01T00:00:00Z"}]},
+          "fips_mode": {"status": "unknown", "value": null, "evidence": []},
+          "plugin_api": {"status": "unverified", "value": "v1", "evidence": [{"source": "synthetic-notes", "locator": "draft", "rights": "unknown", "retrieved_at": "2026-01-01T00:00:00Z"}]}
+        },
+        "packages": [],
+        "license_claims": [
+          {"id": "uad-sw-lic:synth-feat-l", "subject_id": "uad-sw-rel:synth-feat-pep440-2.1.0.dev1", "status": "noassertion", "spdx_expression": "NOASSERTION", "redistribution": "not_evaluated", "current": true, "flags": {"license_unknown": true, "license_incompatible": false, "redistribution_blocked": false}, "evidence": [{"source": "synthetic-pypi-index", "locator": "PKG-INFO", "rights": "unknown", "retrieved_at": "2026-01-01T00:00:00Z"}]}
+        ]
+      },
+      "right": {
+        "record_kind": "catalog_release",
+        "release": {
+          "id": "uad-sw-rel:synth-feat-pep440-2.1.0a1",
+          "product_id": "uad-sw-prod:synth-feat",
+          "edition_id": "uad-sw-ed:synth-feat-lts",
+          "version_raw": "2.1.0a1",
+          "version_scheme": "pep440",
+          "version_state": "comparable",
+          "effective_from": "2026-01-15T00:00:00Z",
+          "evidence": [{"source": "synthetic-pypi-index", "locator": "simple", "rights": "synthetic", "retrieved_at": "2026-01-15T00:00:00Z"}]
+        },
+        "features": {
+          "cli_json_output": {"status": "verified", "value": true, "evidence": [{"source": "synthetic-docs", "locator": "cli", "rights": "cleared", "retrieved_at": "2026-01-15T00:00:00Z"}]},
+          "plugin_api": {"status": "verified", "value": "v2", "evidence": [{"source": "synthetic-docs", "locator": "plugins", "rights": "cleared", "retrieved_at": "2026-01-15T00:00:00Z"}]},
+          "sbom_attestation": {"status": "verified", "value": true, "evidence": [{"source": "synthetic-docs", "locator": "sbom", "rights": "cleared", "retrieved_at": "2026-01-15T00:00:00Z"}]}
+        },
+        "packages": [],
+        "license_claims": []
+      },
+      "expected": {
+        "comparison_state": "comparable",
+        "outcome": "older",
+        "ordering": -1,
+        "prerelease_involved": true,
+        "feature_state": "partial",
+        "feature_same": 1,
+        "feature_unknown": 2,
+        "feature_unverified": 1,
+        "license_outcome": "unknown",
+        "license_unknown": true,
+        "evidence_status": "partial"
+      }
+    }
+  ],
+  "negative_cases": [
+    {"id": "unit-serial-rejected", "mutation": "serial_number", "expected": {"error": "CatalogLeakError"}},
+    {"id": "install-id-rejected", "mutation": "installation_id", "expected": {"error": "CatalogLeakError"}},
+    {"id": "hosts-count-rejected", "mutation": "hosts_count", "expected": {"error": "installation_count_exposed"}},
+    {"id": "missing-evidence-rejected", "mutation": "missing_evidence", "expected": {"error": "SoftwareCompareModelError"}},
+    {"id": "unpublishable-rights-rejected", "mutation": "not_cleared_rights", "expected": {"error": "SoftwareCompareModelError"}},
+    {"id": "disagreeing-license-flags-rejected", "mutation": "bad_license_flags", "expected": {"error": "SoftwareCompareModelError"}}
+  ]
+}
