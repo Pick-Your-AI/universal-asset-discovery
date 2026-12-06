@@ -1,0 +1,85 @@
+{
+  "contract_version": "1.0.0",
+  "source": "foldingathome",
+  "client_family": "bastet-v8.5",
+  "capability_evidence": {
+    "cuda": ["CUDA", "https://developer.nvidia.com/cuda-gpus"],
+    "opencl": ["OpenCL", "https://www.khronos.org/opencl/"],
+    "hip": ["HIP", "https://rocm.docs.amd.com/"]
+  },
+  "forbidden_commands": ["state", "config", "link", "dump", "reset", "viz", "log", "fold", "pause", "finish"],
+  "privacy_gated_fields": ["host_cpid", "domain_name", "ip_addr", "device_id", "serial_number", "tenant_id", "uuid", "gpu_uuid", "device_uuid", "raw_value", "raw_payload"],
+  "cases": [
+    {
+      "case_id": "installed_gpu_positive_backend",
+      "description": "Installed NVIDIA GPU with active driver; CUDA and OpenCL visible, HIP untested.",
+      "gpu": {
+        "vendor": "NVIDIA",
+        "device": "GeForce RTX 3080",
+        "driver": "active",
+        "cuda": "12.0",
+        "opencl": "OpenCL 3.0 CUDA"
+      },
+      "expected": {
+        "gpu_present": true,
+        "backend_visible": true,
+        "driver_state": "active",
+        "readiness": { "cuda": "positive", "opencl": "positive", "hip": "unknown" },
+        "labels": { "cuda": "CUDA", "opencl": "OpenCL", "hip": "HIP" },
+        "reported_values": { "cuda": "12.0", "opencl": "OpenCL 3.0 CUDA", "hip": null },
+        "unverified": true
+      }
+    },
+    {
+      "case_id": "visible_backend_negative_driver",
+      "description": "Visible OpenCL backend but disabled driver; capability is negative.",
+      "gpu": {
+        "vendor": "AMD",
+        "device": "Radeon RX 6800",
+        "driver": "disabled",
+        "opencl": "2.0"
+      },
+      "expected": {
+        "gpu_present": true,
+        "backend_visible": false,
+        "driver_state": "disabled",
+        "readiness": { "cuda": "unknown", "opencl": "negative", "hip": "unknown" },
+        "labels": { "cuda": "CUDA", "opencl": "OpenCL", "hip": "HIP" },
+        "reported_values": { "cuda": null, "opencl": "2.0", "hip": null },
+        "unverified": true
+      }
+    },
+    {
+      "case_id": "untested_capability",
+      "description": "Installed GPU with no reported capability keys; all capabilities unknown.",
+      "gpu": {
+        "vendor": "NVIDIA",
+        "device": "GeForce RTX 3080",
+        "driver": "active"
+      },
+      "expected": {
+        "gpu_present": true,
+        "backend_visible": false,
+        "driver_state": "active",
+        "readiness": { "cuda": "unknown", "opencl": "unknown", "hip": "unknown" },
+        "labels": { "cuda": "CUDA", "opencl": "OpenCL", "hip": "HIP" },
+        "reported_values": { "cuda": null, "opencl": null, "hip": null },
+        "unverified": true
+      }
+    },
+    {
+      "case_id": "absent_gpu",
+      "description": "Empty GPU descriptor; no GPU present and no capabilities.",
+      "gpu": {},
+      "expected": {
+        "gpu_present": false,
+        "backend_visible": false,
+        "driver_state": "unknown",
+        "readiness": { "cuda": "unknown", "opencl": "unknown", "hip": "unknown" },
+        "labels": { "cuda": "CUDA", "opencl": "OpenCL", "hip": "HIP" },
+        "reported_values": { "cuda": null, "opencl": null, "hip": null },
+        "unverified": true
+      }
+    }
+  ]
+}
