@@ -1,0 +1,96 @@
+{
+  "fixture_id": "source-assessment.v1",
+  "schema_version": "1.0.0",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "rubric_version": "1.0.0",
+  "rubric_dimensions": ["exposed_data", "install_permissions", "join_permissions", "redistribution_license", "attribution"],
+  "pinned_references": {
+    "osquery-schema": {"path": "docs/planning/e01/osquery-research.md", "revision": "5.18.1"},
+    "system-profiler-man": {"path": "docs/planning/e01/mobile-research.md", "revision": "reviewed-1"},
+    "package-manager": {"path": "docs/planning/e01/boinc-research.md", "revision": "reviewed-1"}
+  },
+  "forbidden_actions": ["install", "uninstall", "mutate", "execute", "write_config"],
+  "candidates": [
+    {
+      "source_id": "osquery",
+      "approved_columns": ["hostname", "cpu_brand", "physical_memory", "name", "version"],
+      "scores": [
+        {"dimension": "exposed_data", "value": 4, "evidence": "osquery-schema", "coverage": "full"},
+        {"dimension": "install_permissions", "value": 3, "evidence": "osquery-schema", "coverage": "full"},
+        {"dimension": "join_permissions", "value": 3, "evidence": "osquery-schema", "coverage": "full"},
+        {"dimension": "redistribution_license", "value": 2, "evidence": "osquery-schema", "coverage": "partial"},
+        {"dimension": "attribution", "value": 1, "evidence": "osquery-schema", "coverage": "partial"}
+      ],
+      "expected_total": 13
+    },
+    {
+      "source_id": "system_profiler",
+      "approved_columns": ["osx_version", "hardware_uuid"],
+      "scores": [
+        {"dimension": "exposed_data", "value": 3, "evidence": "system-profiler-man", "coverage": "full"},
+        {"dimension": "install_permissions", "value": 2, "evidence": "system-profiler-man", "coverage": "full"},
+        {"dimension": "join_permissions", "value": 1, "evidence": "system-profiler-man", "coverage": "full"},
+        {"dimension": "redistribution_license", "value": 0, "evidence": "system-profiler-man", "coverage": "none", "disposition": "unsupported", "reason": "proprietary"},
+        {"dimension": "attribution", "value": 0, "evidence": "system-profiler-man", "coverage": "none", "disposition": "unsupported", "reason": "proprietary"}
+      ],
+      "expected_total": 6
+    },
+    {
+      "source_id": "package_manager",
+      "approved_columns": ["name", "version"],
+      "scores": [
+        {"dimension": "exposed_data", "value": 4, "evidence": "package-manager", "coverage": "full"},
+        {"dimension": "install_permissions", "value": 2, "evidence": "package-manager", "coverage": "full"},
+        {"dimension": "join_permissions", "value": 2, "evidence": "package-manager", "coverage": "full"},
+        {"dimension": "redistribution_license", "value": 1, "evidence": "package-manager", "coverage": "partial"},
+        {"dimension": "attribution", "value": 0, "evidence": "package-manager", "coverage": "none", "disposition": "unknown", "reason": "vendor-dependent"}
+      ],
+      "expected_total": 9
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "SRC-001-RUBRIC-VERSIONED-AND-COMPLETE",
+      "kind": "positive",
+      "expected": {"rubric_version": "1.0.0", "dimensions": ["exposed_data", "install_permissions", "join_permissions", "redistribution_license", "attribution"]}
+    },
+    {
+      "case_id": "SRC-002-EVERY-SCORE-HAS-EVIDENCE-AND-COVERAGE",
+      "kind": "positive",
+      "expected": {"all_evidence_pinned": true, "all_coverage_present": true}
+    },
+    {
+      "case_id": "SRC-003-UNSUPPORTED-DIMENSION-EXPLICIT",
+      "kind": "positive",
+      "expected": {"source_id": "system_profiler", "unsupported_reasons_present": true}
+    },
+    {
+      "case_id": "SRC-004-UNKNOWN-DIMENSION-EXPLICIT",
+      "kind": "positive",
+      "expected": {"source_id": "package_manager", "unknown_reasons_present": true}
+    },
+    {
+      "case_id": "SRC-005-INVENTED-COLUMN-FLAGGED",
+      "kind": "negative",
+      "score": {"dimension": "exposed_data", "value": 5, "evidence": "osquery-schema", "coverage": "full", "columns": ["hostname", "made_up_column"]},
+      "expected": {"disposition": "invented_column"}
+    },
+    {
+      "case_id": "SRC-006-RECOMPUTED-TOTAL-MATCHES",
+      "kind": "positive",
+      "expected": {"totals": {"osquery": 13, "system_profiler": 6, "package_manager": 9}}
+    },
+    {
+      "case_id": "SRC-007-UNPINNED-EVIDENCE-REJECTED",
+      "kind": "negative",
+      "score": {"dimension": "exposed_data", "value": 3, "evidence": "some-random-blog", "coverage": "full"},
+      "expected": {"disposition": "unpinned_evidence"}
+    },
+    {
+      "case_id": "SRC-008-COMPARISON-NEVER-CHANGES-SYSTEMS",
+      "kind": "negative",
+      "expected": {"forbidden_actions_absent": true, "actions": []}
+    }
+  ]
+}
