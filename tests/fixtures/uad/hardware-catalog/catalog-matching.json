@@ -1,0 +1,193 @@
+{
+  "fixture_id": "uad.hardware-catalog-matching.v1",
+  "schema_version": "1.0.0",
+  "collection": "hardware_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "HM-001-PCI-SUBSYSTEM-EXACT",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-a", "name": "Synthetic GPU A", "revision_status": "confirmed", "identifiers": [{"type": "pci", "vendor_id": "10de", "device_id": "2805", "subsystem_vendor": "1458", "subsystem_device": "4109"}]}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-1", "name": "Synthetic GPU A", "pci": {"vendor_id": "10de", "device_id": "2805", "subsystem_vendor": "1458", "subsystem_device": "4109"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "resolved", "subject_id": "model-synth-a", "method": "identifier_exact", "confidence": 1.0}
+      ]
+    },
+    {
+      "name": "HM-002-PCI-SUBSYSTEM-MISMATCH-NAME-ONLY",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-a", "name": "Synthetic GPU A", "revision_status": "confirmed", "identifiers": [{"type": "pci", "vendor_id": "10de", "device_id": "2805", "subsystem_vendor": "1458", "subsystem_device": "4109"}]}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-2", "name": "Synthetic GPU A", "pci": {"vendor_id": "10de", "device_id": "2805", "subsystem_vendor": "9999", "subsystem_device": "9999"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "needs_review", "method": "name_only", "candidates": ["model-synth-a"]}
+      ]
+    },
+    {
+      "name": "HM-003-SHARED-USB-IDENTIFIER",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-u1", "name": "USB Widget One", "identifiers": [{"type": "usb", "vendor_id": "1234", "product_id": "abcd"}]}},
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-u2", "name": "USB Widget Two", "identifiers": [{"type": "usb", "vendor_id": "1234", "product_id": "abcd"}]}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-3", "name": "USB Widget", "usb": {"vendor_id": "1234", "product_id": "abcd"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "ambiguous", "method": "shared_identifier", "candidates": ["model-synth-u1", "model-synth-u2"]}
+      ]
+    },
+    {
+      "name": "HM-004-SMBIOS-PLACEHOLDER-UNMATCHED",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-s1", "name": "Synthetic Board", "identifiers": [{"type": "smbios_product", "manufacturer": "SynthBoard Inc", "product": "Synthetic Board X"}]}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-4", "name": "Synthetic Board", "smbios": {"manufacturer": "SynthBoard Inc", "product": "To Be Filled By O.E.M."}}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "unmatched_placeholder", "method": "smbios_placeholder", "candidates": []}
+      ]
+    },
+    {
+      "name": "HM-005-SMBIOS-PRODUCT-EXACT",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-s1", "name": "Synthetic Board", "identifiers": [{"type": "smbios_product", "manufacturer": "SynthBoard Inc", "product": "Synthetic Board X"}]}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-5", "name": "Synthetic Board", "smbios": {"manufacturer": "SynthBoard Inc", "product": "Synthetic Board X"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "resolved", "subject_id": "model-synth-s1", "method": "identifier_exact"}
+      ]
+    },
+    {
+      "name": "HM-006-ALIAS-SINGLE-OWNER",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-b", "name": "Rebranded Widget"}},
+        {"operation": "register_alias", "target_collection": "hardware_catalog", "alias": {"alias_id": "alias-syn-1", "raw_form": "Old Widget Name", "normalized_form": "Old Widget Name", "locale": "en", "source": {"source_id": "synthetic:alias-registry", "recorded_at": "2026-01-10T00:00:00Z"}, "validity": {"effective_from": "2026-01-10T00:00:00Z"}, "target": {"entity_type": "model", "target_id": "model-synth-b"}, "alias_type": "oem", "curation_status": "curated", "verification_state": "verified"}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-6", "name": "Old Widget Name"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "resolved", "subject_id": "model-synth-b", "method": "alias", "confidence": 0.5}
+      ]
+    },
+    {
+      "name": "HM-007-ALIAS-COLLISION-WITH-REASON",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-c1", "name": "Collider One"}},
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-c2", "name": "Collider Two"}},
+        {"operation": "register_alias", "target_collection": "hardware_catalog", "alias": {"alias_id": "alias-syn-2", "raw_form": "Shared Alias", "normalized_form": "Shared Alias", "locale": "en", "source": {"source_id": "synthetic:alias-registry", "recorded_at": "2026-01-10T00:00:00Z"}, "validity": {"effective_from": "2026-01-10T00:00:00Z"}, "target": {"entity_type": "model", "target_id": "model-synth-c1"}, "alias_type": "marketing", "curation_status": "curated", "verification_state": "verified"}},
+        {"operation": "register_alias", "target_collection": "hardware_catalog", "alias": {"alias_id": "alias-syn-3", "raw_form": "Shared Alias", "normalized_form": "Shared Alias", "locale": "en", "source": {"source_id": "synthetic:alias-registry", "recorded_at": "2026-01-10T00:00:00Z"}, "validity": {"effective_from": "2026-01-10T00:00:00Z"}, "target": {"entity_type": "model", "target_id": "model-synth-c2"}, "alias_type": "marketing", "curation_status": "curated", "verification_state": "verified"}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-7", "name": "Shared Alias"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "ambiguous", "method": "alias_collision", "candidates": ["model-synth-c1", "model-synth-c2"]}
+      ]
+    },
+    {
+      "name": "HM-008-NAME-ONLY-NEVER-RESOLVES",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-d", "name": "Plain Name Widget"}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-8", "name": "Plain Name Widget"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "needs_review", "method": "name_only", "candidates": ["model-synth-d"]}
+      ]
+    },
+    {
+      "name": "HM-009-UNCONFIRMED-REVISION-NO-AUTO-MERGE",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-e", "name": "Revision Widget", "revision_status": "unconfirmed", "identifiers": [{"type": "usb", "vendor_id": "2222", "product_id": "eeee"}]}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-9", "name": "Revision Widget", "usb": {"vendor_id": "2222", "product_id": "eeee"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "resolved", "subject_id": "model-synth-e", "revision_unconfirmed": true}
+      ]
+    },
+    {
+      "name": "HM-010-TIED-CANDIDATES-NO-AUTO-MERGE",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-t1", "name": "Tied Widget", "identifiers": [{"type": "pci", "vendor_id": "10de", "device_id": "2805"}]}},
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-t2", "name": "Tied Widget", "identifiers": [{"type": "pci", "vendor_id": "10de", "device_id": "2805"}]}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-10", "name": "Tied Widget", "pci": {"vendor_id": "10de", "device_id": "2805"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "ambiguous", "method": "shared_identifier", "candidates": ["model-synth-t1", "model-synth-t2"]}
+      ]
+    },
+    {
+      "name": "HM-011-NO-CANDIDATE",
+      "ops": [
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-11", "name": "Unknown Widget"}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "outcome": "unresolved_unknown", "method": "no_candidate", "candidates": []}
+      ]
+    },
+    {
+      "name": "HM-012-EXPIRED-ALIAS-UNRESOLVABLE",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-f", "name": "Expired Alias Widget"}},
+        {"operation": "register_alias", "target_collection": "hardware_catalog", "alias": {"alias_id": "alias-syn-4", "raw_form": "Long Gone Name", "normalized_form": "Long Gone Name", "locale": "en", "source": {"source_id": "synthetic:alias-registry", "recorded_at": "2026-01-01T00:00:00Z"}, "validity": {"effective_from": "2026-01-01T00:00:00Z", "effective_until": "2026-01-02T00:00:00Z"}, "target": {"entity_type": "model", "target_id": "model-synth-f"}, "alias_type": "historical", "curation_status": "curated", "verification_state": "verified"}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-12", "name": "Long Gone Name", "now": "2026-03-01T00:00:00Z"}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "unresolved_unknown", "method": "no_candidate"}
+      ]
+    },
+    {
+      "name": "HM-013-SERIAL-TENANT-REFUSED",
+      "ops": [
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-13", "name": "Leak Widget", "serial_number": "SYNTH-SERIAL-NEGATIVE", "tenant_id": "11111111-1111-4111-8111-111111111111"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "forbidden_unit_or_tenant_identifier"}
+      ]
+    },
+    {
+      "name": "HM-014-WRONG-COLLECTION-REFUSED",
+      "ops": [
+        {"operation": "resolve_observation", "target_collection": "user_data", "observation": {"observation_id": "obs-synth-14", "name": "X Widget"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "forbidden_target_collection"}
+      ]
+    },
+    {
+      "name": "HM-015-UNKNOWN-OPERATION-REFUSED",
+      "ops": [
+        {"operation": "merge_catalog_records", "target_collection": "hardware_catalog"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_operation"}
+      ]
+    },
+    {
+      "name": "HM-016-DETERMINISM",
+      "ops": [
+        {"operation": "register_model", "target_collection": "hardware_catalog", "model": {"model_id": "model-synth-g", "name": "Deterministic Widget", "identifiers": [{"type": "usb", "vendor_id": "3333", "product_id": "ffff"}]}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-15", "name": "Deterministic Widget", "usb": {"vendor_id": "3333", "product_id": "ffff"}}},
+        {"operation": "resolve_observation", "target_collection": "hardware_catalog", "observation": {"observation_id": "obs-synth-15", "name": "Deterministic Widget", "usb": {"vendor_id": "3333", "product_id": "ffff"}}}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "outcome": "resolved"},
+        {"disposition": "accepted", "outcome": "resolved", "same_explanation_as": 1}
+      ]
+    }
+  ]
+}
