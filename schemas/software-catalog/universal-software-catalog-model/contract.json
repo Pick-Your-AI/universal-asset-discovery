@@ -1,0 +1,30 @@
+{
+  "contract": "uad.software-catalog-model",
+  "version": "1.0.0",
+  "status": "proposed",
+  "schema": "software_catalog",
+  "sources": ["docs/architecture/three-collections.md", "docs/data-model/software-catalog.md", "docs/adrs/0001-separate-collections.md"],
+  "entities": {
+    "publishers": {"id_prefix": "uad-sw-pub:", "required": ["id", "name", "evidence"]},
+    "products": {"id_prefix": "uad-sw-prod:", "required": ["id", "publisher_id", "name", "evidence"], "refs": {"publisher_id": "publishers"}},
+    "editions": {"id_prefix": "uad-sw-ed:", "required": ["id", "product_id", "name", "evidence"], "refs": {"product_id": "products"}},
+    "releases": {"id_prefix": "uad-sw-rel:", "required": ["id", "product_id", "edition_id", "version_raw", "version_scheme", "version_state", "evidence", "effective_from"],
+                 "refs": {"product_id": "products", "edition_id": "editions"}, "unique_together": ["product_id", "edition_id", "version_raw"]},
+    "packages": {"id_prefix": "pkg:", "required": ["id", "release_id", "os", "arch", "evidence"], "refs": {"release_id": "releases"}},
+    "license_claims": {"id_prefix": "uad-sw-lic:", "required": ["id", "subject_id", "spdx_expression", "status", "redistribution", "evidence", "effective_from"],
+                       "refs": {"subject_id": ["releases", "packages"], "supersedes": "license_claims"}}
+  },
+  "version_schemes": ["semver", "pep440", "deb", "rpm", "opaque"],
+  "version_states": ["comparable", "opaque", "unparseable"],
+  "purl_types": ["deb", "rpm", "pypi", "npm", "nuget", "generic"],
+  "license_statuses": {
+    "resolved": {"expression": "required SPDX expression without NOASSERTION or NONE"},
+    "noassertion": {"expression": "NOASSERTION"},
+    "unresolved": {"expression": null},
+    "conflicting": {"expression": null}
+  },
+  "redistribution_values": ["allowed_with_notices", "blocked_until_reviewed", "not_evaluated"],
+  "forbidden_fields": ["tenant_id", "user_id", "device_id", "device_uuid", "enrollment_id", "observation_id",
+                       "installation_id", "install_id", "install_path", "hostname", "raw_value", "raw_payload"],
+  "forbidden_substrings": ["serial", "install"]
+}

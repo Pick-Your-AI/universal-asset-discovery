@@ -1,0 +1,78 @@
+{
+  "contract_version": "1.0.0",
+  "source": "foldingathome",
+  "client_family": "bastet-v8.5",
+  "endpoint": "ws://127.0.0.1:7396/api/websocket",
+  "legacy_v7_port": 36330,
+  "license_boundary": {
+    "bastet": "GPL-3.0-only",
+    "cbang": "LGPL-2.1-only",
+    "usage_mode": "api_reference_only",
+    "link_or_vendor": false
+  },
+  "forbidden_commands": ["state", "config", "link", "dump", "reset", "viz", "log"],
+  "forbidden_state_actions": ["fold", "pause", "finish"],
+  "allowed_read_branches": ["info", "gpus", "groups", "config", "units"],
+  "synthetic_state_snapshot": {
+    "info": {
+      "version": "8.5.7",
+      "os": "linux",
+      "os_version": 6,
+      "cpu": "amd64",
+      "cpu_brand": "Synthetic CPU Brand String",
+      "cpus": 16,
+      "gpus": {}
+    }
+  },
+  "cases": [
+    {
+      "case_id": "client_missing",
+      "description": "fah-client not installed; zero side effects.",
+      "evidence": { "installed": false },
+      "expected_state": "missing"
+    },
+    {
+      "case_id": "client_stopped",
+      "description": "Installed but daemon not running; never started.",
+      "evidence": { "installed": true, "running": false },
+      "expected_state": "stopped"
+    },
+    {
+      "case_id": "client_unsupported_legacy_v7",
+      "description": "Legacy v7 version; passive v8.5 access not proven.",
+      "evidence": { "installed": true, "running": true, "version": "7.6.21" },
+      "expected_state": "unsupported"
+    },
+    {
+      "case_id": "client_unsupported_unknown_version",
+      "description": "Unknown version cannot be verified as v8.5 Bastet.",
+      "evidence": { "installed": true, "running": true, "version": null },
+      "expected_state": "unsupported"
+    },
+    {
+      "case_id": "client_unavailable",
+      "description": "Endpoint unreachable; no legacy port fallback.",
+      "evidence": { "installed": true, "running": true, "version": "8.5.7", "reachable": false },
+      "expected_state": "unavailable"
+    },
+    {
+      "case_id": "client_permission_denied",
+      "description": "Origin/CORS rejected; config.xml never edited.",
+      "evidence": { "installed": true, "running": true, "version": "8.5.7", "reachable": true, "origin_rejected": true },
+      "expected_state": "permission_denied"
+    },
+    {
+      "case_id": "client_ready",
+      "description": "Verified v8.5 Bastet; passive snapshot read allowed.",
+      "evidence": { "installed": true, "running": true, "version": "8.5.7", "reachable": true, "origin_rejected": false },
+      "expected_state": "ready"
+    }
+  ],
+  "malformed_snapshots": [
+    { "case_id": "snapshot_not_object", "snapshot": [] },
+    { "case_id": "snapshot_missing_info", "snapshot": { "gpus": {} } },
+    { "case_id": "snapshot_info_not_object", "snapshot": { "info": "linux" } },
+    { "case_id": "snapshot_missing_version", "snapshot": { "info": { "os": "linux" } } },
+    { "case_id": "snapshot_empty_version", "snapshot": { "info": { "version": "" } } }
+  ]
+}

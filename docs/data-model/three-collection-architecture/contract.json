@@ -1,0 +1,47 @@
+{
+  "contract": "uad.three-collections",
+  "version": "1.0.0",
+  "status": "proposed",
+  "sources": [
+    "docs/architecture/three-collections.md",
+    "docs/adrs/0001-separate-collections.md"
+  ],
+  "schemas": {
+    "user_data": {
+      "owner_role": "uad_user_data_owner",
+      "owns": "tenants, users, enrollments, platform device UUIDs, user-device relationships, observations, software installations, consent, retention, audit; protected serials if lawfully collected",
+      "tenant_scoped": true,
+      "migration_dir": "database/migrations/user_data"
+    },
+    "hardware_catalog": {
+      "owner_role": "uad_hardware_catalog_owner",
+      "owns": "manufacturers, families, models, SKUs, generations, evidenced revisions, identifiers, specifications, provenance; products, never physical units",
+      "tenant_scoped": false,
+      "migration_dir": "database/migrations/hardware_catalog"
+    },
+    "software_catalog": {
+      "owner_role": "uad_software_catalog_owner",
+      "owns": "publishers, products, editions, releases, versions, packages, dependencies, licenses, lifecycle, provenance; never installations",
+      "tenant_scoped": false,
+      "migration_dir": "database/migrations/software_catalog"
+    }
+  },
+  "references": [
+    {"from": "user_data", "field": "hardware_catalog_id", "to": "hardware_catalog"},
+    {"from": "user_data", "field": "software_catalog_id", "to": "software_catalog"},
+    {"from": "user_data", "field": "device_id", "to": "user_data", "same_tenant": true}
+  ],
+  "cross_schema_foreign_keys": false,
+  "catalog_forbidden_fields": [
+    "tenant_id",
+    "user_id",
+    "device_id",
+    "device_uuid",
+    "enrollment_id",
+    "observation_id",
+    "installation_id",
+    "raw_value",
+    "raw_payload"
+  ],
+  "catalog_forbidden_substrings": ["serial"]
+}

@@ -1,0 +1,33 @@
+{
+  "contract_version": "1.0.0",
+  "package": "uad_lifecycle",
+  "states": ["new", "starting", "ready", "draining", "suspended", "stopped", "terminated"],
+  "operations": ["start", "ready", "drain", "suspend", "teardown"],
+  "cases": [
+    {
+      "case_id": "double_start",
+      "description": "A second start() while not NEW is rejected deterministically.",
+      "expected": "LifecycleError"
+    },
+    {
+      "case_id": "cancel_during_io",
+      "description": "Cancel during an in-flight I/O operation leaves the in-flight record intact and preserves allowed buffered data.",
+      "expected": { "state": "suspended", "in_flight_intact": true }
+    },
+    {
+      "case_id": "drain_crash",
+      "description": "A crash mid-drain is recovered deterministically from a snapshot; allowed buffered data is not lost.",
+      "expected": "recoverable"
+    },
+    {
+      "case_id": "clean_stop",
+      "description": "A clean stop preserves allowed buffered data and discards disallowed records.",
+      "expected": { "state": "stopped", "preserve_allowed": true, "discard_disallowed": true }
+    },
+    {
+      "case_id": "opt_out_mid_batch",
+      "description": "An opt-out arriving mid-batch stops the agent and keeps only allowed buffered data.",
+      "expected": { "state": "stopped", "preserve_allowed": true, "discard_disallowed": true }
+    }
+  ]
+}
