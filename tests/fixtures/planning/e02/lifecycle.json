@@ -1,0 +1,319 @@
+{
+  "fixture_id": "uad.data-lifecycle-architecture.v1",
+  "contract_version": "1.0.0",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "LC-001-SEALED-INGEST-THEN-ACTIVE",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-1", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"}
+      ]
+    },
+    {
+      "name": "LC-002-UNSEALED-CANNOT-ACTIVATE",
+      "ops": [
+        {"operation": "activate", "record_id": "ud-obs-syn-missing"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_record"}
+      ]
+    },
+    {
+      "name": "LC-003-ACTIVE-ARCHIVED-RESTORE",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-2", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 2"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-2"},
+        {"operation": "archive", "record_id": "ud-obs-syn-2"},
+        {"operation": "restore", "record_id": "ud-obs-syn-2"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "archived"},
+        {"disposition": "accepted", "state": "active"}
+      ]
+    },
+    {
+      "name": "LC-004-INGEST-CANNOT-SKIP-TO-ARCHIVE",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-3", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 3"}},
+        {"operation": "archive", "record_id": "ud-obs-syn-3"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "refused", "reason": "invalid_state_transition"}
+      ]
+    },
+    {
+      "name": "LC-005-ACTIVE-TOMBSTONE-CONSENT-ERASURE",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-4", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 4"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-4"},
+        {"operation": "delete_record", "record_id": "ud-obs-syn-4", "reason": "erasure", "deleted_at": "2026-02-01T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "tombstoned"}
+      ]
+    },
+    {
+      "name": "LC-006-ARCHIVED-TOMBSTONE-RETENTION-EXPIRY",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-5", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 5"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-5"},
+        {"operation": "archive", "record_id": "ud-obs-syn-5"},
+        {"operation": "delete_record", "record_id": "ud-obs-syn-5", "reason": "retention_expiry", "deleted_at": "2026-02-02T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "archived"},
+        {"disposition": "accepted", "state": "tombstoned"}
+      ]
+    },
+    {
+      "name": "LC-007-HELD-SUPPRESSES-DELETION",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-6", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 6"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-6"},
+        {"operation": "place_hold", "record_id": "ud-obs-syn-6", "hold_id": "hold-legal-syn-1", "placed_by": "legal"},
+        {"operation": "delete_record", "record_id": "ud-obs-syn-6", "reason": "erasure", "deleted_at": "2026-02-01T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "refused", "reason": "legal_hold_precedence"}
+      ]
+    },
+    {
+      "name": "LC-008-RELEASE-HOLD-THEN-DELETE",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-7", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 7"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-7"},
+        {"operation": "place_hold", "record_id": "ud-obs-syn-7", "hold_id": "hold-legal-syn-2"},
+        {"operation": "release_hold", "record_id": "ud-obs-syn-7"},
+        {"operation": "delete_record", "record_id": "ud-obs-syn-7", "reason": "erasure", "deleted_at": "2026-02-01T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "tombstoned"}
+      ]
+    },
+    {
+      "name": "LC-009-TOMBSTONE-RECONCILED",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-8", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 8"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-8"},
+        {"operation": "delete_record", "record_id": "ud-obs-syn-8", "reason": "erasure", "deleted_at": "2026-02-01T00:00:00Z"},
+        {"operation": "reconcile_deletion", "record_id": "ud-obs-syn-8", "restored_dataset_ids": []}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "tombstoned"},
+        {"disposition": "accepted", "state": "reconciled"}
+      ]
+    },
+    {
+      "name": "LC-010-RECONCILE-WITH-RECORD-STILL-PRESENT",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-9", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 9"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-9"},
+        {"operation": "delete_record", "record_id": "ud-obs-syn-9", "reason": "erasure", "deleted_at": "2026-02-01T00:00:00Z"},
+        {"operation": "reconcile_deletion", "record_id": "ud-obs-syn-9", "restored_dataset_ids": ["ud-obs-syn-9"]}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "tombstoned"},
+        {"disposition": "refused", "reason": "deletion_receipt_mismatch"}
+      ]
+    },
+    {
+      "name": "LC-011-RECONCILE-WITHOUT-RECEIPT",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-10", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 10"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-10"},
+        {"operation": "reconcile_deletion", "record_id": "ud-obs-syn-10", "restored_dataset_ids": []}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "refused", "reason": "missing_deletion_receipt"}
+      ]
+    },
+    {
+      "name": "LC-012-HOLD-AFTER-TOMBSTONE-REFUSED",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-11", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 11"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-11"},
+        {"operation": "delete_record", "record_id": "ud-obs-syn-11", "reason": "erasure", "deleted_at": "2026-02-01T00:00:00Z"},
+        {"operation": "place_hold", "record_id": "ud-obs-syn-11", "hold_id": "hold-late-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "tombstoned"},
+        {"disposition": "refused", "reason": "hold_after_deletion_refused"}
+      ]
+    },
+    {
+      "name": "LC-013-RECONCILED-IS-TERMINAL",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-syn-12", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic observation 12"}},
+        {"operation": "activate", "record_id": "ud-obs-syn-12"},
+        {"operation": "delete_record", "record_id": "ud-obs-syn-12", "reason": "erasure", "deleted_at": "2026-02-01T00:00:00Z"},
+        {"operation": "reconcile_deletion", "record_id": "ud-obs-syn-12", "restored_dataset_ids": []},
+        {"operation": "restore", "record_id": "ud-obs-syn-12"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "tombstoned"},
+        {"disposition": "accepted", "state": "reconciled"},
+        {"disposition": "refused", "reason": "invalid_state_transition"}
+      ]
+    },
+    {
+      "name": "LC-014-DELETE-ONE-TENANT-TRACES-KEEP-CATALOGS",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-dev-a-1", "collection": "user_data", "tenant_id": "tenant-syn-a", "payload": "synthetic device"}},
+        {"operation": "activate", "record_id": "ud-dev-a-1"},
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-a-1", "collection": "user_data", "tenant_id": "tenant-syn-a", "payload": "synthetic observation a"}},
+        {"operation": "activate", "record_id": "ud-obs-a-1"},
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-b-1", "collection": "user_data", "tenant_id": "tenant-syn-b", "payload": "synthetic observation b"}},
+        {"operation": "activate", "record_id": "ud-obs-b-1"},
+        {"operation": "ingest_record", "record": {"record_id": "hw-prod-syn-1", "collection": "hardware_catalog", "payload": "synthetic product"}},
+        {"operation": "activate", "record_id": "hw-prod-syn-1"},
+        {"operation": "ingest_record", "record": {"record_id": "sw-rel-syn-1", "collection": "software_catalog", "payload": "synthetic release"}},
+        {"operation": "activate", "record_id": "sw-rel-syn-1"},
+        {"operation": "delete_tenant_traces", "tenant_id": "tenant-syn-a", "deleted_at": "2026-02-03T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "receipt": {"tenant_id": "tenant-syn-a", "record_ids": ["ud-dev-a-1", "ud-obs-a-1"]}}
+      ],
+      "final_states": {
+        "ud-dev-a-1": "tombstoned",
+        "ud-obs-a-1": "tombstoned",
+        "ud-obs-b-1": "active",
+        "hw-prod-syn-1": "active",
+        "sw-rel-syn-1": "active"
+      },
+      "final_catalogs_untouched": ["hw-prod-syn-1", "sw-rel-syn-1"]
+    },
+    {
+      "name": "LC-015-RESTORE-DRILL-PASS",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-h-1", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic held observation"}},
+        {"operation": "activate", "record_id": "ud-obs-h-1"},
+        {"operation": "place_hold", "record_id": "ud-obs-h-1", "hold_id": "hold-drill-syn-1"},
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-t-1", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic tombstoned observation"}},
+        {"operation": "activate", "record_id": "ud-obs-t-1"},
+        {"operation": "delete_record", "record_id": "ud-obs-t-1", "reason": "erasure", "deleted_at": "2026-02-01T00:00:00Z"},
+        {"operation": "validate_restore_drill", "restored_dataset_ids": ["ud-obs-h-1"]}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "tombstoned"},
+        {"disposition": "accepted"}
+      ]
+    },
+    {
+      "name": "LC-016-RESTORE-DRILL-HELD-RECORD-MISSING",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-h-2", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic held observation 2"}},
+        {"operation": "activate", "record_id": "ud-obs-h-2"},
+        {"operation": "place_hold", "record_id": "ud-obs-h-2", "hold_id": "hold-drill-syn-2"},
+        {"operation": "validate_restore_drill", "restored_dataset_ids": []}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "refused", "reason": "legal_hold_violation"}
+      ]
+    },
+    {
+      "name": "LC-017-RESTORE-DRILL-TOMBSTONE-PRESENT",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-t-2", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic tombstoned observation 2"}},
+        {"operation": "activate", "record_id": "ud-obs-t-2"},
+        {"operation": "delete_record", "record_id": "ud-obs-t-2", "reason": "retention_expiry", "deleted_at": "2026-02-01T00:00:00Z"},
+        {"operation": "validate_restore_drill", "restored_dataset_ids": ["ud-obs-t-2"]}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "tombstoned"},
+        {"disposition": "refused", "reason": "deletion_drill_violation"}
+      ]
+    },
+    {
+      "name": "LC-018-DUPLICATE-RECORD-ID-REFUSED",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-dup-1", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "first"}},
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-dup-1", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "second"}}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "refused", "reason": "duplicate_record_id"}
+      ]
+    },
+    {
+      "name": "LC-019-UNKNOWN-COLLECTION-REFUSED",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "x-1", "collection": "telemetry", "payload": "nope"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_collection"}
+      ]
+    },
+    {
+      "name": "LC-020-USERDATA-WITHOUT-TENANT-REFUSED",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-x-1", "collection": "user_data", "payload": "tenantless"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "missing_tenant"}
+      ]
+    },
+    {
+      "name": "LC-021-INVALID-DELETION-REASON",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-r-1", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic"}},
+        {"operation": "activate", "record_id": "ud-obs-r-1"},
+        {"operation": "delete_record", "record_id": "ud-obs-r-1", "reason": "because"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "refused", "reason": "invalid_deletion_reason"}
+      ]
+    }
+  ]
+}
