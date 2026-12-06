@@ -1,0 +1,148 @@
+{
+  "synthetic": true,
+  "description": "Synthetic osquery query-pack cases for UAD-E09-WP05-T01. No real host or tenant record; every value is an EXAMPLE placeholder.",
+  "osquery": {
+    "pin": "5.14.1",
+    "docs": "https://github.com/osquery/osquery/tree/5.14.1"
+  },
+  "key_id": "uad-synthetic-pack-key-1",
+  "untrusted_key_id": "uad-untrusted-key-1",
+  "base_pack": {
+    "name": "uad-osquery-inventory",
+    "uad": {
+      "revision": "1.0.0",
+      "description": "Approved read-only macOS inventory pack."
+    },
+    "platform": "darwin",
+    "version": "5.14.1",
+    "queries": {
+      "system_info": {
+        "query": "SELECT hostname, cpu_brand, physical_memory FROM system_info LIMIT 100;",
+        "interval": 3600,
+        "snapshot": true,
+        "removed": false,
+        "platform": "darwin",
+        "uad": {
+          "purpose": "Collect host identity and CPU summary for hardware catalog matching.",
+          "fixture": "system-info-macos",
+          "stability": "stable",
+          "sensitivity": "inventory",
+          "consent_owner": "none",
+          "retention_purpose": "inventory",
+          "row_budget": 100
+        }
+      },
+      "apps": {
+        "query": "SELECT name, bundle_identifier, bundle_version FROM apps LIMIT 100;",
+        "interval": 7200,
+        "snapshot": true,
+        "removed": false,
+        "platform": "darwin",
+        "uad": {
+          "purpose": "Collect installed macOS applications for software catalog matching.",
+          "fixture": "apps-macos",
+          "stability": "stable",
+          "sensitivity": "inventory",
+          "consent_owner": "none",
+          "retention_purpose": "inventory",
+          "row_budget": 100
+        }
+      },
+      "pci_devices": {
+        "query": "SELECT pci_slot, vendor_id, model_id FROM pci_devices LIMIT 100;",
+        "interval": 3600,
+        "snapshot": true,
+        "removed": false,
+        "platform": "darwin",
+        "uad": {
+          "purpose": "Collect PCI identifiers for hardware catalog matching.",
+          "fixture": "pci-devices-macos",
+          "stability": "experimental",
+          "sensitivity": "inventory",
+          "consent_owner": "none",
+          "retention_purpose": "inventory",
+          "row_budget": 100
+        }
+      }
+    }
+  },
+  "recorded_results": [
+    {
+      "id": "system-info-macos",
+      "kind": "recorded-log",
+      "os": "macos",
+      "query": "SELECT hostname, cpu_brand, physical_memory FROM system_info LIMIT 100;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "hostname": "EXAMPLE-MAC",
+            "cpu_brand": "EXAMPLE CPU",
+            "physical_memory": 17179869184
+          }
+        ]
+      }
+    },
+    {
+      "id": "apps-macos",
+      "kind": "recorded-log",
+      "os": "macos",
+      "query": "SELECT name, bundle_identifier, bundle_version FROM apps LIMIT 100;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "name": "Example.app",
+            "bundle_identifier": "com.example.app",
+            "bundle_version": "1.0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pci-devices-macos",
+      "kind": "recorded-log",
+      "os": "macos",
+      "query": "SELECT pci_slot, vendor_id, model_id FROM pci_devices LIMIT 100;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "pci_slot": "0000:00:02.0",
+            "vendor_id": "1234",
+            "model_id": "5678"
+          }
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {"id": "valid-pack", "signing": "valid", "patch": [], "expected": {"valid": true}},
+    {"id": "unsigned-pack", "signing": "missing", "patch": [], "expected": {"valid": false, "reason": "signature_missing"}},
+    {"id": "wrong-key-signature", "signing": "wrong-key", "patch": [], "expected": {"valid": false, "reason": "signature_invalid"}},
+    {"id": "untrusted-key-id", "signing": "untrusted-key", "patch": [], "expected": {"valid": false, "reason": "signature_key_untrusted"}},
+    {"id": "tampered-after-signing", "signing": "tampered", "patch": [], "expected": {"valid": false, "reason": "signature_invalid"}},
+    {"id": "mutating-sql", "signing": "valid", "patch": [["queries", "system_info", "query", "DELETE FROM system_info;"]], "expected": {"valid": false, "reason": "rejected_query_shape"}},
+    {"id": "wildcard-projection", "signing": "valid", "patch": [["queries", "system_info", "query", "SELECT * FROM system_info;"]], "expected": {"valid": false, "reason": "rejected_query_shape"}},
+    {"id": "secret-like-column", "signing": "valid", "patch": [["queries", "apps", "query", "SELECT environment FROM apps;"]], "expected": {"valid": false, "reason": "rejected_restricted_column"}},
+    {"id": "restricted-serial", "signing": "valid", "patch": [["queries", "system_info", "query", "SELECT hardware_serial FROM system_info;"]], "expected": {"valid": false, "reason": "rejected_restricted_column"}},
+    {"id": "unapproved-table", "signing": "valid", "patch": [["queries", "system_info", "query", "SELECT name FROM osquery_info;"]], "expected": {"valid": false, "reason": "rejected_query_shape"}},
+    {"id": "invalid-platform-token", "signing": "valid", "patch": [["platform", "not-linux"]], "expected": {"valid": false, "reason": "query_platform"}},
+    {"id": "platform-table-mismatch", "signing": "valid", "patch": [["platform", "posix"], ["queries", "apps", "platform", "posix"]], "expected": {"valid": false, "reason": "unsupported_for_os"}},
+    {"id": "query-platform-outside-pack", "signing": "valid", "patch": [["queries", "apps", "platform", "linux"]], "expected": {"valid": false, "reason": "query_platform_scope"}},
+    {"id": "interval-too-low", "signing": "valid", "patch": [["queries", "system_info", "interval", 30]], "expected": {"valid": false, "reason": "query_interval"}},
+    {"id": "interval-too-high", "signing": "valid", "patch": [["queries", "system_info", "interval", 604800]], "expected": {"valid": false, "reason": "query_interval"}},
+    {"id": "snapshot-too-frequent", "signing": "valid", "patch": [["queries", "system_info", "interval", 300]], "expected": {"valid": false, "reason": "query_snapshot_interval"}},
+    {"id": "disabled-query", "signing": "valid", "patch": [["queries", "system_info", "removed", true]], "expected": {"valid": false, "reason": "query_removed_enabled"}},
+    {"id": "sharded-query", "signing": "valid", "patch": [["queries", "system_info", "shard", 10]], "expected": {"valid": false, "reason": "query_shard_enabled"}},
+    {"id": "version-above-pin", "signing": "valid", "patch": [["version", "5.15.0"]], "expected": {"valid": false, "reason": "query_version"}},
+    {"id": "missing-purpose", "signing": "valid", "patch": [["queries", "apps", "uad", "purpose", null]], "expected": {"valid": false, "reason": "query_uad_field"}},
+    {"id": "invalid-stability", "signing": "valid", "patch": [["queries", "apps", "uad", "stability", "beta"]], "expected": {"valid": false, "reason": "query_stability"}},
+    {"id": "missing-recorded-fixture", "signing": "valid", "patch": [["queries", "apps", "uad", "fixture", "no-such-case"]], "expected": {"valid": false, "reason": "fixture_missing"}},
+    {"id": "row-budget-too-high", "signing": "valid", "patch": [["queries", "system_info", "uad", "row_budget", 5000]], "expected": {"valid": false, "reason": "query_row_budget"}},
+    {"id": "denylist-not-boolean", "signing": "valid", "patch": [["queries", "system_info", "denylist", "yes"]], "expected": {"valid": false, "reason": "query_denylist"}},
+    {"id": "interval-not-integer", "signing": "valid", "patch": [["queries", "system_info", "interval", "3600"]], "expected": {"valid": false, "reason": "query_interval"}},
+    {"id": "multi-statement", "signing": "valid", "patch": [["queries", "apps", "query", "SELECT name FROM apps; SELECT 1;"]], "expected": {"valid": false, "reason": "rejected_query_shape"}},
+    {"id": "sql-comment", "signing": "valid", "patch": [["queries", "apps", "query", "SELECT name FROM apps -- trailing"]], "expected": {"valid": false, "reason": "rejected_query_shape"}}
+  ]
+}
