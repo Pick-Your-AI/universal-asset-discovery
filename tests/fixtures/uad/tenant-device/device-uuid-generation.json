@@ -1,0 +1,110 @@
+{
+  "contract": "uad.device-uuid-generation",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only. Random bytes are injected test values (injected_random_uuid_bytes, hex) so collisions are exact; production uses secrets.token_bytes. Hardware facts are invented.",
+  "input_contract": {"issue": "request {tenant_id, request_id, optional replaces, any other fields ignored}, time", "options": "version 4 (default) or 7, max_attempts (default 4)"},
+  "output_shape": {"issue": "provenance {device_uuid, tenant_id, request_id, uuid_version, generator, generated_at, attempts, rejected_collisions, replaces} or CollisionLimit / UuidIssueError", "lineage": "UUID chain from newest to oldest"},
+  "cases": [
+    {
+      "name": "enroll-then-authorized-retry",
+      "input": "Enrollment request with hardware facts (serial, MAC, host name, SMBIOS, owner), then the same request again.",
+      "expected_output": "One UUID from the random source only; the retry returns the same UUID and the same provenance.",
+      "disposition": "issued once, stable on retry",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"],
+      "steps": [
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-1", "serial_number": "SYNTHETIC-NOT-A-SERIAL", "mac_address": "02:00:00:00:00:01", "hostname": "synthetic-host-a", "smbios_product": "type1:Example Silicon|Model X100", "owner": "synthetic.person@example.invalid"}, "at": "2026-06-01T12:00:00+00:00", "as": "u1", "expect": {"device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "uuid_version": 4, "generator": "injected_test_source", "attempts": 1, "rejected_collisions": 0, "replaces": null}},
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-1", "serial_number": "SYNTHETIC-NOT-A-SERIAL", "mac_address": "02:00:00:00:00:01", "hostname": "synthetic-host-a", "smbios_product": "type1:Example Silicon|Model X100", "owner": "synthetic.person@example.invalid"}, "at": "2026-06-01T12:05:00+00:00", "as": "u1-retry", "expect": {"device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "attempts": 1, "generated_at": "2026-06-01T12:00:00+00:00"}},
+        {"op": "same", "refs": ["u1", "u1-retry"], "expect": true},
+        {"op": "count", "expect": 1}
+      ]
+    },
+    {
+      "name": "repeated-collision-then-success",
+      "input": "The random source returns an already-issued value twice before a fresh one.",
+      "expected_output": "Two collisions are discarded; the third candidate is issued with attempts 3.",
+      "disposition": "collisions retried",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"],
+      "steps": [
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-1"}, "at": "2026-06-01T12:00:00+00:00", "as": "u1"},
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-2"}, "at": "2026-06-01T12:00:00+00:00", "as": "u2", "expect": {"device_uuid": "b2b2b2b2-b2b2-42b2-b2b2-b2b2b2b2b2b2", "attempts": 3, "rejected_collisions": 2}}
+      ]
+    },
+    {
+      "name": "collision-limit-rejects-explicitly",
+      "input": "The random source keeps returning an issued value; max_attempts is 3.",
+      "expected_output": "CollisionLimit; no UUID is assigned to the second request.",
+      "disposition": "rejected explicitly",
+      "max_attempts": 3,
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"],
+      "steps": [
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-1"}, "at": "2026-06-01T12:00:00+00:00", "as": "u1"},
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-2"}, "at": "2026-06-01T12:00:00+00:00", "expect_error": "CollisionLimit"},
+        {"op": "count", "expect": 1}
+      ]
+    },
+    {
+      "name": "replacement-keeps-lineage",
+      "input": "A replacement device is enrolled for an issued UUID; then the same UUID is replaced again, and replaced from another tenant.",
+      "expected_output": "New UUID naming the one it replaces; the earlier record is unchanged; second replacement and cross-tenant replacement are refused.",
+      "disposition": "lineage kept, no overwrite",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"],
+      "steps": [
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-1"}, "at": "2026-06-01T12:00:00+00:00", "as": "u1"},
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-2", "replaces": "u1"}, "at": "2026-06-01T12:00:00+00:00", "as": "u2", "expect": {"device_uuid": "b2b2b2b2-b2b2-42b2-b2b2-b2b2b2b2b2b2", "replaces": "u1"}},
+        {"op": "lineage", "ref": "u2", "expect": ["u2", "u1"]},
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-1"}, "at": "2026-06-01T12:00:00+00:00", "expect": {"device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1", "replaces": null}},
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-3", "replaces": "u1"}, "at": "2026-06-01T12:00:00+00:00", "expect_error": "UuidIssueError"},
+        {"op": "issue", "request": {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "request_id": "req-4", "replaces": "u2"}, "at": "2026-06-01T12:00:00+00:00", "expect_error": "UuidIssueError"},
+        {"op": "count", "expect": 2}
+      ]
+    },
+    {
+      "name": "requests-are-tenant-scoped",
+      "input": "Tenant A and tenant B both send request id req-1.",
+      "expected_output": "Two different UUIDs.",
+      "disposition": "independent",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"],
+      "steps": [
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-1"}, "at": "2026-06-01T12:00:00+00:00", "as": "ua"},
+        {"op": "issue", "request": {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "request_id": "req-1"}, "at": "2026-06-01T12:00:00+00:00", "as": "ub"},
+        {"op": "same", "refs": ["ua", "ub"], "expect": false}
+      ]
+    },
+    {
+      "name": "hardware-facts-never-used",
+      "input": "Two requests with identical hardware facts and different request ids.",
+      "expected_output": "Two different UUIDs, each exactly the random candidate; the facts change nothing.",
+      "disposition": "no derived material",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"],
+      "steps": [
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-1", "serial_number": "SYNTHETIC-NOT-A-SERIAL", "mac_address": "02:00:00:00:00:01", "hostname": "synthetic-host-a", "smbios_product": "type1:Example Silicon|Model X100", "owner": "synthetic.person@example.invalid"}, "at": "2026-06-01T12:00:00+00:00", "as": "u1", "expect": {"device_uuid": "a1a1a1a1-a1a1-41a1-a1a1-a1a1a1a1a1a1"}},
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-2", "serial_number": "SYNTHETIC-NOT-A-SERIAL", "mac_address": "02:00:00:00:00:01", "hostname": "synthetic-host-a", "smbios_product": "type1:Example Silicon|Model X100", "owner": "synthetic.person@example.invalid"}, "at": "2026-06-01T12:00:00+00:00", "as": "u2", "expect": {"device_uuid": "b2b2b2b2-b2b2-42b2-b2b2-b2b2b2b2b2b2"}},
+        {"op": "same", "refs": ["u1", "u2"], "expect": false}
+      ]
+    },
+    {
+      "name": "version-7-time-ordered",
+      "input": "Issuer set to version 7 with a fixed clock.",
+      "expected_output": "Version 7 UUID: 48-bit millisecond time, then random bits.",
+      "disposition": "issued",
+      "version": 7,
+      "clock_ms": [1780315200000],
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1"],
+      "steps": [
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "request_id": "req-1"}, "at": "2026-06-01T12:00:00+00:00", "expect": {"uuid_version": 7, "device_uuid": "019e830e-1a00-71a1-a1a1-a1a1a1a1a1a1"}}
+      ]
+    },
+    {
+      "name": "request-without-id-refused",
+      "input": "An enrollment request without request_id.",
+      "expected_output": "Refused; nothing issued.",
+      "disposition": "rejected",
+      "injected_random_uuid_bytes": ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"],
+      "steps": [
+        {"op": "issue", "request": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"}, "at": "2026-06-01T12:00:00+00:00", "expect_error": "UuidIssueError"},
+        {"op": "count", "expect": 0}
+      ]
+    }
+  ]
+}
