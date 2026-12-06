@@ -1,0 +1,84 @@
+{
+  "fixture_id": "osquery-research.v1",
+  "schema_version": "1.0.0",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "pinned_schema_revision": "5.18.1",
+  "schema_url": "https://osquery.io/schema/",
+  "tables": {
+    "system_info": {"platforms": ["darwin", "linux", "windows"], "privilege": "user", "columns": ["hostname", "cpu_brand", "physical_memory"]},
+    "os_version": {"platforms": ["darwin", "linux", "windows"], "privilege": "user", "columns": ["name", "version"]},
+    "cpu_info": {"platforms": ["darwin", "linux", "windows"], "privilege": "user", "columns": ["vendor", "brand", "physical_cores"]},
+    "memory_info": {"platforms": ["darwin", "linux", "windows"], "privilege": "user", "columns": ["memory_total"]},
+    "pci_devices": {"platforms": ["linux"], "privilege": "user", "columns": ["vendor_id", "device_id"]},
+    "platform_info": {"platforms": ["darwin"], "privilege": "user", "columns": ["osx_version"]},
+    "programs": {"platforms": ["windows"], "privilege": "user", "columns": ["name", "version"]},
+    "packages": {"platforms": ["darwin", "linux"], "privilege": "user", "columns": ["name", "version"]},
+    "kernel_info": {"platforms": ["linux"], "privilege": "user", "columns": ["version", "arguments"]},
+    "filevault_status": {"platforms": ["darwin"], "privilege": "user", "columns": ["encrypted"]},
+    "scheduled_tasks": {"platforms": ["windows"], "privilege": "admin", "columns": ["name", "action"]},
+    "process_memory_map": {"platforms": ["linux"], "privilege": "root", "columns": ["pid", "path"]}
+  },
+  "allowlisted_queries": [
+    {
+      "query_id": "OSQ-SYSINFO",
+      "sql": "SELECT hostname, cpu_brand, physical_memory FROM system_info;"
+    },
+    {
+      "query_id": "OSQ-OSVERSION",
+      "sql": "SELECT name, version FROM os_version;"
+    },
+    {
+      "query_id": "OSQ-PCI",
+      "sql": "SELECT vendor_id, device_id FROM pci_devices;"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "OSQ-001-VERSIONED-MAP-PRESENT",
+      "kind": "positive",
+      "expected": {"pinned_schema_revision": "5.18.1", "table_count": 12}
+    },
+    {
+      "case_id": "OSQ-002-TABLE-UNAVAILABLE-PER-OS",
+      "kind": "negative",
+      "query": {"table": "filevault_status", "platform": "linux", "privilege": "root"},
+      "expected": {"disposition": "unavailable_per_os", "record_present": true}
+    },
+    {
+      "case_id": "OSQ-003-PRIVILEGE-GATE",
+      "kind": "negative",
+      "query": {"table": "process_memory_map", "platform": "linux", "privilege": "user"},
+      "expected": {"disposition": "unavailable_per_privilege"}
+    },
+    {
+      "case_id": "OSQ-004-PRIVILEGE-GATE-PASSES",
+      "kind": "positive",
+      "query": {"table": "process_memory_map", "platform": "linux", "privilege": "root"},
+      "expected": {"disposition": "available"}
+    },
+    {
+      "case_id": "OSQ-005-UNSUPPORTED-IS-NOT-EMPTY-INVENTORY",
+      "kind": "negative",
+      "query": {"table": "user_events", "platform": "linux", "privilege": "user"},
+      "expected": {"disposition": "unsupported", "record_present": true, "record_non_empty": true}
+    },
+    {
+      "case_id": "OSQ-006-ALLOWLISTED-QUERY-RUNS",
+      "kind": "positive",
+      "query_sql": "SELECT hostname, cpu_brand, physical_memory FROM system_info;",
+      "expected": {"disposition": "allowed", "query_id": "OSQ-SYSINFO"}
+    },
+    {
+      "case_id": "OSQ-007-NON-ALLOWLISTED-QUERY-REFUSED",
+      "kind": "negative",
+      "query_sql": "SELECT * FROM users;",
+      "expected": {"disposition": "query_not_allowlisted"}
+    },
+    {
+      "case_id": "OSQ-008-NO-SCRIPTS-OR-SHELL",
+      "kind": "negative",
+      "expected": {"forbidden_columns_absent": ["script", "shell", "command", "exec"], "no_script_statements": true}
+    }
+  ]
+}
