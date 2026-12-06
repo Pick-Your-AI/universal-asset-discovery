@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": ["UAD-E03-WP11-T01"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Policy and case metadata for the secure-transport contract. No certificate or key material is committed: the tests generate a throwaway CA, server (valid/wrong-host/expired), and client certificates ephemerally inside pytest's tmp_path via the openssl CLI.",
+  "certificate_generation": {
+    "tool": "openssl CLI (standard on macOS and Ubuntu runners)",
+    "location": "pytest tmp_path (session scope, packages/uad_transport/test_secure_transport.py)",
+    "roles": {
+      "ca_throwaway": "self-signed test CA, CN=UAD Ephemeral Test CA (key never committed)",
+      "server_valid": "self-signed, CN/SAN collector.synthetic.uad.invalid, valid now..+2y",
+      "server_wrong_host": "self-signed, CN/SAN wrong-host.synthetic.uad.invalid, valid now..+2y",
+      "server_expired": "CA-issued with startdate 20250101000000Z / enddate 20251101000000Z",
+      "client_collector": "self-signed mTLS client credential, CN=synthetic-collector-client.synthetic.uad.invalid"
+    }
+  },
+  "transport_profile": {
+    "min_tls_version": "TLSv1.3",
+    "verify_peer": true,
+    "check_hostname": true,
+    "scheme": "https",
+    "pinned_leaf_sha256": "SHA-256 of the ephemeral peer leaf DER (computed at test time)",
+    "allowed_destinations": [["127.0.0.1", 0]],
+    "connect_timeout_s": 5.0,
+    "max_payload_bytes": 262144,
+    "max_retries": 2,
+    "base_backoff_s": 0.01,
+    "max_backoff_s": 0.05
+  },
+  "cases": [
+    {
+      "case_id": "case_valid_trusted_cert_pass",
+      "trust_anchor": "server_valid",
+      "connect_hostname": "collector.synthetic.uad.invalid",
+      "expected": {"outcome": "handshake_succeeded"}
+    },
+    {
+      "case_id": "case_wrong_hostname_fails_closed",
+      "trust_anchor": "server_wrong_host",
+      "connect_hostname": "127.0.0.1",
+      "expected": {"outcome": "rejected", "error_code": "hostname_mismatch"}
+    },
+    {
+      "case_id": "case_expired_fixture_fails_closed_no_downgrade",
+      "trust_anchor": "ca_throwaway",
+      "pin_target": "server_expired",
+      "connect_hostname": "collector.synthetic.uad.invalid",
+      "expected": {"outcome": "rejected", "error_code": "expired_certificate", "no_downgrade": true}
+    },
+    {
+      "case_id": "case_leaf_pin_mismatch_rejected",
+      "trust_anchor": "server_valid",
+      "pin_override": "mismatched_leaf_pin",
+      "connect_hostname": "collector.synthetic.uad.invalid",
+      "expected": {"outcome": "rejected", "error_code": "untrusted_certificate"}
+    },
+    {
+      "case_id": "case_insecure_profile_rejected",
+      "mutation": {"verify_peer": false},
+      "expected": {"outcome": "rejected", "error_code": "insecure_configuration"}
+    },
+    {
+      "case_id": "case_tls_downgrade_rejected",
+      "mutation": {"min_tls_version": "TLSv1.2"},
+      "expected": {"outcome": "rejected", "error_code": "insecure_configuration"}
+    },
+    {
+      "case_id": "case_destination_not_allowed_rejected",
+      "connect_target": ["127.0.0.1", 65530],
+      "expected": {"outcome": "rejected", "error_code": "destination_not_allowed"}
+    },
+    {
+      "case_id": "case_payload_too_large_rejected",
+      "request_body_bytes": 262145,
+      "expected": {"outcome": "rejected", "error_code": "payload_too_large"}
+    },
+    {
+      "case_id": "case_retry_exhausted_fails_closed",
+      "connect_target": ["127.0.0.1", 1],
+      "expected": {"outcome": "rejected", "error_code": "retry_exhausted", "attempts": 3}
+    },
+    {
+      "case_id": "case_mtls_client_binding_required",
+      "client_cert": "absent",
+      "expected": {"outcome": "rejected", "error_code": "connection_failed", "server_requires_client_cert": true}
+    }
+  ]
+}
