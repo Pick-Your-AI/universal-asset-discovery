@@ -1,0 +1,146 @@
+# Compatible API Rollout Manifest (UAD-E17-WP11-T01 #1288, UAD-E17-WP11 #1267, UAD-E17-WP11-T01-ST01 #1311)
+# Stages candidate uad-api instances against the supported expand-schema window,
+# gates traffic on schema-revision readiness, drains in-flight ingestion cleanly,
+# and preserves idempotency keys across retries without duplicate commits.
+
+api_version: uad.discovery.internal/v1
+kind: APIRolloutManifest
+rollout_schema_version: "1.0.0"
+
+metadata:
+  name: uad-api-compatible-rollout
+  service: uad-api
+  work_item: UAD-E17-WP11-T01
+  parent_work_item: UAD-E17-WP11
+  subtask_work_item: UAD-E17-WP11-T01-ST01
+  non_production_fixtures_only: true
+
+image:
+  name: uad-api
+  containerfile: deploy/images/api/Containerfile
+  runtime_base: gcr.io/distroless/python3-debian12:nonroot
+  pinned_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+  digest_status: synthetic_pinned_example
+  run_as_uid: 65532
+  run_as_gid: 65532
+  read_only_root_filesystem: true
+  port: 8080
+  local_bind_host: 127.0.0.1
+  writable_mounts:
+    - /tmp
+    - /run/uad-api
+
+schema_compatibility:
+  migration_ledger_table: public.uad_migration_ledger
+  lock_timeout_ms: 5000
+  require_ledger_checksum_match: true
+  supported_expand_window:
+    min_schema_revision: "0002"
+    max_schema_revision: "0002"
+    allowed_revisions:
+      - "0002"
+    active_release_name: 0002_display_name_expand
+    required_phase: expand
+    required_readers:
+      - 1
+      - 2
+    supported_api_versions:
+      - "1.0.0"
+      - "1.1.0"
+    blocked_revisions:
+      - "0001"
+      - "0003"
+    block_missing_revision: true
+    block_pending_migrations: true
+
+probes:
+  liveness:
+    path: /healthz
+    method: GET
+    port: 8080
+    expected_status: 200
+  readiness:
+    path: /readyz
+    method: GET
+    port: 8080
+    expected_status: 200
+    blocked_status: 503
+    require_schema_in_window: true
+    require_no_pending_migrations: true
+    require_not_draining: true
+    fail_closed_reasons:
+      - missing_schema_revision
+      - old_schema_revision
+      - pending_migrations
+      - schema_revision_blocked
+      - ledger_checksum_mismatch
+      - instance_draining
+  metadata:
+    path: /api/v1/meta
+    method: GET
+    port: 8080
+  ingest:
+    path: /v1/observations:batch
+    method: POST
+    port: 8080
+
+rolling_strategy:
+  mode: expand_window_rolling_handoff
+  max_unavailable: 0
+  max_surge: 1
+  block_unready_candidate_traffic: true
+  active_instance_version: "1.0.0"
+  candidate_instance_version: "1.1.0"
+  readiness_gate:
+    poll_interval_ms: 50
+    max_attempts: 3
+  drain:
+    stop_accepting_new_requests: true
+    reject_new_requests_status: 503
+    retry_after_seconds: 2
+    drain_deadline_ms: 5000
+    graceful_shutdown_timeout_ms: 10000
+    on_deadline_exceeded: return_retryable_status
+    retryable_status: 503
+    abort_uncommitted_on_deadline: true
+    preserve_committed_on_drain: true
+
+idempotency:
+  header_name: Idempotency-Key
+  require_idempotency_key: true
+  scope_fields:
+    - tenant_id
+    - source_id
+    - source_record_id
+  storage_schema: user_data
+  storage_table: user_data.idempotency_receipts
+  preserve_on_retry: true
+  yield_single_receipt_and_record: true
+  duplicate_retry_status: 202
+  duplicate_retry_outcome: duplicate
+  conflict_status: 409
+  conflict_outcome: conflict
+
+architectural_constraints:
+  independent_schemas:
+    - user_data
+    - hardware_catalog
+    - software_catalog
+  unit_records_schema: user_data
+  ingest_writes_schema: user_data
+  forbidden_catalog_keys:
+    - serial_number
+    - device_id
+    - tenant_id
+    - raw_payload
+    - raw_value
+  preserve_source_lineage: true
+  keep_unverified_fields_explicit: true
+  passive_discovery_only: true
+  compute_opt_in_default: false
+  forbidden_workload_keys:
+    - workload_started
+    - benchmark
+    - start_compute
+    - project_attach
+    - fold_slot_start
