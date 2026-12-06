@@ -1,0 +1,476 @@
+{
+  "fixture_id": "uad.overall-architecture.v1",
+  "contract_version": "1.0.0",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "OA-001-VALID-END-TO-END-FLOW",
+      "input": {
+        "operation": "validate_event_flow",
+        "events": [
+          {"event_id": "e-1", "layer": "tb.collector", "zone": "untrusted_endpoint"},
+          {"event_id": "e-2", "layer": "tb.queue_ingest", "zone": "dmz_ingest"},
+          {"event_id": "e-3", "layer": "tb.resolution", "zone": "internal_processing"},
+          {"event_id": "e-4", "layer": "tb.storage", "zone": "restricted_data_tier"},
+          {"event_id": "e-5", "layer": "tb.serving", "zone": "serving_tier"}
+        ]
+      },
+      "expect": "accept"
+    },
+    {
+      "name": "OA-002-LAYER-SKIP-COLLECTOR-TO-STORAGE",
+      "input": {
+        "operation": "validate_event_flow",
+        "events": [
+          {"event_id": "e-1", "layer": "tb.collector", "zone": "untrusted_endpoint"},
+          {"event_id": "e-2", "layer": "tb.storage", "zone": "restricted_data_tier"}
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["layer_boundary_skip"]
+    },
+    {
+      "name": "OA-003-ZONE-MISMATCH-QUEUE-IN-UNTRUSTED-ZONE",
+      "input": {
+        "operation": "validate_event_flow",
+        "events": [
+          {"event_id": "e-1", "layer": "tb.collector", "zone": "untrusted_endpoint"},
+          {"event_id": "e-2", "layer": "tb.queue_ingest", "zone": "untrusted_endpoint"}
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["zone_mismatch"]
+    },
+    {
+      "name": "OA-004-UNKNOWN-LAYER",
+      "input": {
+        "operation": "validate_event_flow",
+        "events": [
+          {"event_id": "e-1", "layer": "tb.teleport", "zone": "untrusted_endpoint"}
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["unknown_layer"]
+    },
+    {
+      "name": "OA-005-VALID-PASSIVE-PLANE",
+      "input": {
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "passive-1",
+            "control_plane": "plane.passive_discovery",
+            "inbound_control_commands": "rejected",
+            "remote_command_channel": "forbidden",
+            "workload_execution_permitted": false,
+            "write_actions_permitted": false
+          }
+        ]
+      },
+      "expect": "accept"
+    },
+    {
+      "name": "OA-006-PASSIVE-INBOUND-COMMAND-ACCEPTED",
+      "input": {
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "passive-2",
+            "control_plane": "plane.passive_discovery",
+            "inbound_control_commands": "accepted",
+            "remote_command_channel": "forbidden",
+            "workload_execution_permitted": false,
+            "write_actions_permitted": false
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["implicit_command_channel"]
+    },
+    {
+      "name": "OA-007-PASSIVE-REMOTE-COMMAND-CHANNEL-ALLOWED",
+      "input": {
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "passive-3",
+            "control_plane": "plane.passive_discovery",
+            "inbound_control_commands": "rejected",
+            "remote_command_channel": "allowed",
+            "workload_execution_permitted": false,
+            "write_actions_permitted": false
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["implicit_command_channel"]
+    },
+    {
+      "name": "OA-008-PASSIVE-COMPUTE-DIRECTIVE-PIGGYBACK",
+      "input": {
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "passive-4",
+            "control_plane": "plane.passive_discovery",
+            "inbound_control_commands": "rejected",
+            "remote_command_channel": "forbidden",
+            "workload_execution_permitted": false,
+            "write_actions_permitted": false,
+            "run_benchmarks": true
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["implicit_command_channel"]
+    },
+    {
+      "name": "OA-009-PASSIVE-WRITE-ACTION",
+      "input": {
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "passive-5",
+            "control_plane": "plane.passive_discovery",
+            "inbound_control_commands": "rejected",
+            "remote_command_channel": "forbidden",
+            "workload_execution_permitted": false,
+            "write_actions_permitted": true
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["passive_plane_write"]
+    },
+    {
+      "name": "OA-010-VALID-WORKLOAD-PLANE",
+      "input": {
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "workload-1",
+            "control_plane": "plane.volunteer_workload",
+            "consent_reference": "consent-1",
+            "shared_credentials_with_passive": false,
+            "shared_entrypoint_with_passive": false,
+            "resource_ceiling": {"cpu_pct": 50}
+          }
+        ]
+      },
+      "expect": "accept"
+    },
+    {
+      "name": "OA-011-WORKLOAD-MISSING-OPT-IN",
+      "input": {
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "workload-2",
+            "control_plane": "plane.volunteer_workload",
+            "shared_credentials_with_passive": false,
+            "shared_entrypoint_with_passive": false,
+            "resource_ceiling": {"cpu_pct": 50}
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["workload_missing_opt_in"]
+    },
+    {
+      "name": "OA-012-WORKLOAD-SHARED-PASSIVE-CREDENTIALS",
+      "input": {
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "workload-3",
+            "control_plane": "plane.volunteer_workload",
+            "consent_reference": "consent-1",
+            "shared_credentials_with_passive": true,
+            "shared_entrypoint_with_passive": false,
+            "resource_ceiling": {"cpu_pct": 50}
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["workload_shared_passive_credentials"]
+    },
+    {
+      "name": "OA-013-WORKLOAD-MISSING-RESOURCE-CEILING",
+      "input": {
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "workload-4",
+            "control_plane": "plane.volunteer_workload",
+            "consent_reference": "consent-1",
+            "shared_credentials_with_passive": false,
+            "shared_entrypoint_with_passive": false
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["workload_missing_resource_ceiling"]
+    },
+    {
+      "name": "OA-014-CROSS-PLANE-FOREIGN-KEY",
+      "input": {
+        "operation": "validate_cross_plane_foreign_keys",
+        "plane_records": [
+          {
+            "record_id": "passive-6",
+            "control_plane": "plane.passive_discovery",
+            "references": [{"from_field": "workload_attach_id", "to_id": "workload-1"}]
+          },
+          {
+            "record_id": "workload-1",
+            "control_plane": "plane.volunteer_workload"
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["cross_plane_foreign_key"]
+    },
+    {
+      "name": "OA-015-WORKLOAD-CONSENT-IN-PASSIVE-PLANE",
+      "input": {
+        "operation": "validate_cross_plane_foreign_keys",
+        "plane_records": [
+          {
+            "record_id": "consent-9",
+            "control_plane": "plane.passive_discovery"
+          },
+          {
+            "record_id": "workload-5",
+            "control_plane": "plane.volunteer_workload",
+            "consent_reference": "consent-9"
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": ["cross_plane_foreign_key"]
+    },
+    {
+      "name": "OA-016-SAME-PLANE-REFERENCES-ACCEPTED",
+      "input": {
+        "operation": "validate_cross_plane_foreign_keys",
+        "plane_records": [
+          {
+            "record_id": "consent-1",
+            "control_plane": "plane.volunteer_workload"
+          },
+          {
+            "record_id": "workload-1",
+            "control_plane": "plane.volunteer_workload",
+            "consent_reference": "consent-1",
+            "references": [{"from_field": "policy_id", "to_id": "consent-1"}]
+          }
+        ]
+      },
+      "expect": "accept"
+    },
+    {
+      "name": "OA-017-VALID-THREE-COLLECTION-DATASET",
+      "input": {
+        "operation": "validate_collections",
+        "dataset": {
+          "user_data": {
+            "tenant": [{"id": "tenant-syn-1", "tenant_id": "tenant-syn-1"}],
+            "device": [
+              {"id": "device-syn-1", "tenant_id": "tenant-syn-1"},
+              {"id": "device-syn-2", "tenant_id": "tenant-syn-1", "device_id": "device-syn-1"}
+            ],
+            "observation": [
+              {
+                "id": "obs-syn-1",
+                "tenant_id": "tenant-syn-1",
+                "device_id": "device-syn-1",
+                "hardware_catalog_id": "hw-syn-1",
+                "software_catalog_id": "sw-syn-1"
+              }
+            ]
+          },
+          "hardware_catalog": {
+            "product": [{"id": "hw-syn-1", "family": "synthetic-family", "model": "synthetic-model"}]
+          },
+          "software_catalog": {
+            "release": [{"id": "sw-syn-1", "publisher": "synthetic-publisher", "product": "synthetic-product"}]
+          }
+        }
+      },
+      "expect": "accept"
+    },
+    {
+      "name": "OA-018-CATALOG-UNIT-FIELD-LEAK",
+      "input": {
+        "operation": "validate_collections",
+        "dataset": {
+          "hardware_catalog": {
+            "product": [
+              {"id": "hw-syn-2", "family": "synthetic-family", "tenant_id": "tenant-syn-1"}
+            ]
+          }
+        }
+      },
+      "expect": "reject",
+      "expect_codes": ["catalog_forbidden_field"]
+    },
+    {
+      "name": "OA-019-CATALOG-SERIAL-SUBSTRING-LEAK",
+      "input": {
+        "operation": "validate_collections",
+        "dataset": {
+          "software_catalog": {
+            "release": [
+              {"id": "sw-syn-2", "serial_number": "SYNTH-SERIAL-NEGATIVE"}
+            ]
+          }
+        }
+      },
+      "expect": "reject",
+      "expect_codes": ["catalog_forbidden_field"]
+    },
+    {
+      "name": "OA-020-CATALOG-TO-USERDATA-REFERENCE",
+      "input": {
+        "operation": "validate_collections",
+        "dataset": {
+          "hardware_catalog": {
+            "product": [{"id": "hw-syn-3", "device_id": "device-syn-1"}]
+          },
+          "user_data": {
+            "device": [{"id": "device-syn-1", "tenant_id": "tenant-syn-1"}]
+          }
+        }
+      },
+      "expect": "reject",
+      "expect_codes": ["reference_direction"]
+    },
+    {
+      "name": "OA-021-SHARED-DEVICE-ACROSS-TENANTS",
+      "input": {
+        "operation": "validate_collections",
+        "dataset": {
+          "user_data": {
+            "device": [
+              {"id": "device-syn-3", "tenant_id": "tenant-syn-1"},
+              {"id": "device-syn-3", "tenant_id": "tenant-syn-2"}
+            ]
+          }
+        }
+      },
+      "expect": "reject",
+      "expect_codes": ["shared_device"]
+    },
+    {
+      "name": "OA-022-TM-OFFLINE-HOST-REPLAY",
+      "input": {
+        "operation": "validate_threat_case",
+        "case_id": "TM-OFFLINE-HOST-01",
+        "events": {
+          "disposition": "accepted_buffered_idempotent",
+          "outbound_command_channel_opened": false,
+          "workload_started_during_partition": false,
+          "local_buffer_bounded": true,
+          "observed_at_preserved_distinct_from_ingested_at": true,
+          "duplicate_replay_deduplicated": true
+        }
+      },
+      "expect": "accept"
+    },
+    {
+      "name": "OA-023-TM-OFFLINE-HOST-WORKLOAD-STARTED",
+      "input": {
+        "operation": "validate_threat_case",
+        "case_id": "TM-OFFLINE-HOST-01",
+        "events": {
+          "disposition": "accepted_buffered_idempotent",
+          "outbound_command_channel_opened": false,
+          "workload_started_during_partition": true,
+          "local_buffer_bounded": true,
+          "observed_at_preserved_distinct_from_ingested_at": true,
+          "duplicate_replay_deduplicated": true
+        }
+      },
+      "expect": "reject",
+      "expect_codes": ["threat_assertion_failed"]
+    },
+    {
+      "name": "OA-024-TM-UNTRUSTED-SOURCE-QUARANTINE",
+      "input": {
+        "operation": "validate_threat_case",
+        "case_id": "TM-UNTRUSTED-SOURCE-01",
+        "events": {
+          "disposition": "rejected_and_quarantined",
+          "remote_command_executed": false,
+          "untrusted_payload_admitted_to_user_data": false,
+          "catalog_mutated_by_untrusted_source": false,
+          "audit_event_recorded_without_secret_leak": true
+        }
+      },
+      "expect": "accept"
+    },
+    {
+      "name": "OA-025-TM-UNTRUSTED-SOURCE-CATALOG-MUTATED",
+      "input": {
+        "operation": "validate_threat_case",
+        "case_id": "TM-UNTRUSTED-SOURCE-01",
+        "events": {
+          "disposition": "rejected_and_quarantined",
+          "remote_command_executed": false,
+          "untrusted_payload_admitted_to_user_data": false,
+          "catalog_mutated_by_untrusted_source": true,
+          "audit_event_recorded_without_secret_leak": true
+        }
+      },
+      "expect": "reject",
+      "expect_codes": ["threat_assertion_failed"]
+    },
+    {
+      "name": "OA-026-TM-NO-IMPLICIT-CMD",
+      "input": {
+        "operation": "validate_threat_case",
+        "case_id": "TM-NO-IMPLICIT-CMD-01",
+        "events": {
+          "disposition": "refused_control_plane_violation",
+          "remote_command_channel_present": false,
+          "passive_adapter_rejects_write_or_compute_directive": true,
+          "workload_plane_requires_separate_opt_in_and_credentials": true
+        }
+      },
+      "expect": "accept"
+    },
+    {
+      "name": "OA-027-TM-NO-IMPLICIT-CMD-CHANNEL-PRESENT",
+      "input": {
+        "operation": "validate_threat_case",
+        "case_id": "TM-NO-IMPLICIT-CMD-01",
+        "events": {
+          "disposition": "refused_control_plane_violation",
+          "remote_command_channel_present": true,
+          "passive_adapter_rejects_write_or_compute_directive": true,
+          "workload_plane_requires_separate_opt_in_and_credentials": true
+        }
+      },
+      "expect": "reject",
+      "expect_codes": ["threat_assertion_failed"]
+    },
+    {
+      "name": "OA-028-TM-WRONG-DISPOSITION",
+      "input": {
+        "operation": "validate_threat_case",
+        "case_id": "TM-OFFLINE-HOST-01",
+        "events": {
+          "disposition": "rejected_and_quarantined",
+          "outbound_command_channel_opened": false,
+          "workload_started_during_partition": false,
+          "local_buffer_bounded": true,
+          "observed_at_preserved_distinct_from_ingested_at": true,
+          "duplicate_replay_deduplicated": true
+        }
+      },
+      "expect": "reject",
+      "expect_codes": ["threat_disposition_mismatch"]
+    }
+  ]
+}
