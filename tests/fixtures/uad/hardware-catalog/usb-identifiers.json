@@ -1,0 +1,633 @@
+{
+  "fixture_id": "uad.usb-identifiers.v1",
+  "schema_version": "1.0.0",
+  "collection": "hardware_catalog",
+  "synthetic_only": true,
+  "cases": [
+    {
+      "case_id": "USB-001-NORMALIZE-VID-PID-CASE-ZEROS",
+      "description": "Upper/lowercase, 0x prefixes and leading zeros normalize to the canonical lowercase 4-hex form with raw evidence preserved.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_usb_identity",
+        "usb_vendor_id": "0x1D6B",
+        "usb_product_id": "0X0003"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "canonical_identifier": "1d6b:0003",
+        "raw_evidence": {"usb_vendor_id": "0x1D6B", "usb_product_id": "0X0003"}
+      }
+    },
+    {
+      "case_id": "USB-002-NORMALIZE-CLASS-SUBCLASS-PROTOCOL",
+      "description": "Device class/subclass/protocol normalize to two lowercase hex digits.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "b_device_class": "0x09",
+        "b_device_subclass": "0",
+        "b_device_protocol": "00"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "1d6b:0003",
+        "class_fields": {
+          "b_device_class": "09",
+          "b_device_subclass": "00",
+          "b_device_protocol": "00"
+        }
+      }
+    },
+    {
+      "case_id": "USB-003-NORMALIZE-BCD-RELEASE",
+      "description": "A BCD device release normalizes to 4 hex digits and decodes to major.minor.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "bcd_device": "0x0210"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "1d6b:0003",
+        "bcd_device": "0210",
+        "bcd_device_release": "2.10"
+      }
+    },
+    {
+      "case_id": "USB-004-NON-BCD-KEPT-EXPLICIT",
+      "description": "A release whose nibbles violate strict BCD stays raw with an explicit null decode.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "bcd_device": "0a10"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "1d6b:0003",
+        "bcd_device": "0a10",
+        "bcd_device_release": null
+      }
+    },
+    {
+      "case_id": "USB-005-VENDOR-ONLY-REFUSED",
+      "description": "A vendor ID without a product ID never resolves a product.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "vendor_only_does_not_resolve"
+      }
+    },
+    {
+      "case_id": "USB-006-REGISTER-HUB",
+      "description": "A hub (1d6b:0003, class 09) with BCD release 2.10 registers with device-level scope.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "0x1D6B",
+        "usb_product_id": "0003",
+        "b_device_class": "09",
+        "b_device_subclass": "00",
+        "b_device_protocol": "00",
+        "bcd_device": "0210",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "1d6b:0003",
+        "bcd_device_release": "2.10",
+        "device_class_scope": "device"
+      }
+    },
+    {
+      "case_id": "USB-007-REUSED-PID-A",
+      "description": "Product ID 1234 under synthetic vendor aaaa.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "aaaa",
+        "usb_product_id": "1234",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "aaaa:1234"
+      }
+    },
+    {
+      "case_id": "USB-008-REUSED-PID-B",
+      "description": "The same product ID under a different vendor is a distinct product.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "bbbb",
+        "usb_product_id": "1234",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "bbbb:1234",
+        "distinct_model_from_case": "USB-007-REUSED-PID-A"
+      }
+    },
+    {
+      "case_id": "USB-009-SHARED-PID-DIFFERENT-CLASS",
+      "description": "A shared VID:PID with a different device-level class is kept separate.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "b_device_class": "08",
+        "b_device_subclass": "06",
+        "b_device_protocol": "50",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "1d6b:0003",
+        "distinct_model_from_case": "USB-006-REGISTER-HUB"
+      }
+    },
+    {
+      "case_id": "USB-010-SAME-TUPLE-SAME-IDENTITY",
+      "description": "Re-registering the same tuple with different raw spellings yields the same device_model_id.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1D6B",
+        "usb_product_id": "0x0003",
+        "b_device_class": "0x09",
+        "b_device_subclass": "0",
+        "b_device_protocol": "00",
+        "bcd_device": "0x0210",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-02T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "1d6b:0003",
+        "raw_evidence": {
+          "usb_vendor_id": "1D6B",
+          "usb_product_id": "0x0003",
+          "b_device_class": "0x09",
+          "b_device_subclass": "0",
+          "b_device_protocol": "00",
+          "bcd_device": "0x0210"
+        },
+        "same_model_as_case": "USB-006-REGISTER-HUB"
+      }
+    },
+    {
+      "case_id": "USB-011-COMPOSITE-A",
+      "description": "A composite device (class 00, interface-defined) with one interface context.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "b_device_class": "00",
+        "b_device_subclass": "00",
+        "b_device_protocol": "00",
+        "interface_contexts": [
+          {
+            "interface_number": "0",
+            "interface_class": "03",
+            "interface_subclass": "01",
+            "interface_protocol": "01"
+          }
+        ],
+        "evidence": [
+          {
+            "kind": "descriptor_snapshot",
+            "source": "synthetic:descriptors",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "1d6b:0003",
+        "device_class_scope": "interface_defined",
+        "interface_contexts": [
+          {
+            "interface_number": 0,
+            "interface_class": "03",
+            "interface_subclass": "01",
+            "interface_protocol": "01"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "USB-012-COMPOSITE-B",
+      "description": "The same composite device with different interface contexts is the same physical product.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "b_device_class": "00",
+        "b_device_subclass": "00",
+        "b_device_protocol": "00",
+        "interface_contexts": [
+          {
+            "interface_number": "0",
+            "interface_class": "03",
+            "interface_subclass": "01",
+            "interface_protocol": "02"
+          },
+          {
+            "interface_number": "1",
+            "interface_class": "0a",
+            "interface_subclass": "00",
+            "interface_protocol": "00"
+          }
+        ],
+        "evidence": [
+          {
+            "kind": "descriptor_snapshot",
+            "source": "synthetic:descriptors",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "1d6b:0003",
+        "same_model_as_case": "USB-011-COMPOSITE-A"
+      }
+    },
+    {
+      "case_id": "USB-013-BOOTLOADER-NORMAL-SAME-PRODUCT",
+      "description": "Bootloader versus normal transport/firmware mode does not split one physical product.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "b_device_class": "09",
+        "b_device_subclass": "00",
+        "b_device_protocol": "00",
+        "bcd_device": "0210",
+        "transport_mode": "bootloader",
+        "firmware_mode": "bootloader",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "1d6b:0003",
+        "same_model_as_case": "USB-006-REGISTER-HUB"
+      }
+    },
+    {
+      "case_id": "USB-014-VENDOR-MISMATCH-REFUSED",
+      "description": "Raw evidence that normalizes to a different vendor is a normalization contradiction.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "raw_evidence": {"usb_vendor_id": "1d6c"},
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "normalization_contradiction",
+        "field": "usb_vendor_id"
+      }
+    },
+    {
+      "case_id": "USB-015-INVALID-ZERO-VID-REFUSED",
+      "description": "Vendor ID 0000 is reserved and refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "0000",
+        "usb_product_id": "1234",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_usb_vendor_identifier:zero_vid"
+      }
+    },
+    {
+      "case_id": "USB-016-INVALID-ZERO-PID-REFUSED",
+      "description": "Product ID 0000 is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0000",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_usb_product_identifier:zero_pid"
+      }
+    },
+    {
+      "case_id": "USB-017-INVALID-HEX-REFUSED",
+      "description": "A non-hex product ID is refused with the field named.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "zz01"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_usb_hex_field:usb_product_id"
+      }
+    },
+    {
+      "case_id": "USB-018-BCD-TOO-LONG-REFUSED",
+      "description": "A BCD device release longer than 16 bits is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "normalize_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "bcd_device": "021000"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_usb_hex_field:bcd_device"
+      }
+    },
+    {
+      "case_id": "USB-019-ISERIAL-BUSPORT-REFUSED",
+      "description": "Negative control: iSerialNumber, bus/port/path and tenant keys never enter hardware_catalog.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "i_serial_number": "SYNTH-ISERIAL-NEGATIVE-019",
+        "bus_number": 1,
+        "port_number": 2,
+        "device_path": "/dev/bus/usb/001/002",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": [
+          "bus_number",
+          "device_path",
+          "i_serial_number",
+          "port_number",
+          "tenant_id"
+        ]
+      }
+    },
+    {
+      "case_id": "USB-020-NOT-CLEARED-EVIDENCE-REFUSED",
+      "description": "Decision 5A: not_cleared rights evidence is rejected.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "evidence": [
+          {
+            "kind": "scraped_datasheet",
+            "source": "proprietary-scrape-synth",
+            "rights": "not_cleared",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unapproved_source_bytes_or_license"
+      }
+    },
+    {
+      "case_id": "USB-021-CLEARED-WITHOUT-TERMS-REFUSED",
+      "description": "Cleared rights require an explicit terms value.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0003",
+        "evidence": [
+          {
+            "kind": "registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "cleared",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "cleared_rights_require_terms"
+      }
+    },
+    {
+      "case_id": "USB-022-CLAIMS-ORIGINS",
+      "description": "Submitted and observed claims are preserved distinctly on an accepted identity.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "usb_vendor_id": "1d6b",
+        "usb_product_id": "0004",
+        "b_device_class": "09",
+        "b_device_subclass": "00",
+        "b_device_protocol": "01",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-05T00:00:00Z"
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "clm-sub-1",
+            "field": "product_name",
+            "value": "Synthetic Hub 4",
+            "claim_origin": "submitted",
+            "source_id": "vendor-portal-synth",
+            "recorded_at": "2026-02-05T01:00:00Z"
+          },
+          {
+            "claim_id": "clm-obs-1",
+            "field": "product_name",
+            "value": "Synthetic Hub Rev4",
+            "claim_origin": "observed",
+            "source_id": "registry-snapshot-synth",
+            "recorded_at": "2026-02-05T02:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_identifier": "1d6b:0004",
+        "claim_origins": ["submitted", "observed"]
+      }
+    },
+    {
+      "case_id": "USB-023-MISSING-BOTH-REFUSED",
+      "description": "A record without vendor and product fields is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_usb_identity",
+        "b_device_class": "09",
+        "evidence": [
+          {
+            "kind": "usb_id_registry_snapshot",
+            "source": "synthetic:usb-ids",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_usb_identity_fields"
+      }
+    }
+  ]
+}
