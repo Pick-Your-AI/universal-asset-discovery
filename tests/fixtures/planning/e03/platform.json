@@ -1,0 +1,360 @@
+{
+  "contract_version": "1.0.0",
+  "package": "uad_platform",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "operations": [
+    "detect_platform",
+    "query_service",
+    "assert_read_only",
+    "verify_no_privilege_change"
+  ],
+  "platforms": ["linux", "windows", "macos"],
+  "error_classes": {
+    "permission_denied": "OS refused access; adapter reports it and never elevates",
+    "dependency_missing": "a required read-only integration library is absent",
+    "not_found": "the queried service does not exist",
+    "unsupported": "the capability is a permanent gap of the platform or adapter",
+    "unavailable": "the platform query could not be answered"
+  },
+  "cases": [
+    {
+      "case_id": "PLAT-001-IDENTIFY-LINUX",
+      "description": "Linux identity normalizes with the raw system string preserved.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "detect_platform",
+        "system": "Linux",
+        "machine": "x86_64"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "platform": "linux",
+        "available": true
+      }
+    },
+    {
+      "case_id": "PLAT-002-IDENTIFY-WINDOWS",
+      "description": "Windows identity normalizes.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "detect_platform",
+        "system": "Windows",
+        "machine": "AMD64"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "platform": "windows",
+        "available": true
+      }
+    },
+    {
+      "case_id": "PLAT-003-IDENTIFY-MACOS",
+      "description": "macOS identity normalizes from the Darwin system string.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "detect_platform",
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "platform": "macos",
+        "available": true
+      }
+    },
+    {
+      "case_id": "PLAT-004-MOBILE-ANDROID-EXPLICIT",
+      "description": "Android is reported as mobile, never silently treated as a desktop platform.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "detect_platform",
+        "system": "Android",
+        "machine": "arm64"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "platform": "mobile",
+        "available": false,
+        "unavailable_reason": null
+      }
+    },
+    {
+      "case_id": "PLAT-005-MOBILE-IOS-EXPLICIT",
+      "description": "iOS is reported as mobile explicitly.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "detect_platform",
+        "system": "iOS",
+        "machine": "iPhone17,2"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "platform": "mobile",
+        "available": false
+      }
+    },
+    {
+      "case_id": "PLAT-006-UNAVAILABLE-EXPLICIT",
+      "description": "An unanswerable identity query reports unavailable with a reason.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "detect_platform",
+        "system": "",
+        "machine": ""
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "platform": "unavailable",
+        "available": false,
+        "unavailable_reason": "system-query-unavailable"
+      }
+    },
+    {
+      "case_id": "PLAT-007-PERM-DENIED-LINUX",
+      "description": "Fake permission denial on Linux normalizes without elevation.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "query_service",
+        "platform": "linux",
+        "service_name": "sshd",
+        "query_error": ["permission", 13, "Permission denied"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "error_code": "permission_denied",
+        "query_ok": false
+      }
+    },
+    {
+      "case_id": "PLAT-008-PERM-DENIED-WINDOWS",
+      "description": "Fake permission denial on Windows (winerror 5) normalizes without elevation.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "query_service",
+        "platform": "windows",
+        "service_name": "wuauserv",
+        "query_error": ["permission", 5, "Access denied"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "error_code": "permission_denied",
+        "query_ok": false
+      }
+    },
+    {
+      "case_id": "PLAT-009-PERM-DENIED-MACOS",
+      "description": "Fake permission denial on macOS (EACCES) normalizes without elevation.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "query_service",
+        "platform": "macos",
+        "service_name": "com.apple.analyticsd",
+        "query_error": ["permission", 13, "Operation not permitted"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "error_code": "permission_denied",
+        "query_ok": false
+      }
+    },
+    {
+      "case_id": "PLAT-010-DEP-MISSING-LINUX",
+      "description": "Fake missing integration dependency on Linux normalizes to dependency_missing.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "query_service",
+        "platform": "linux",
+        "service_name": "sshd",
+        "query_error": ["dependency", 0, "No module named 'systemd'"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "error_code": "dependency_missing",
+        "query_ok": false
+      }
+    },
+    {
+      "case_id": "PLAT-011-DEP-MISSING-WINDOWS",
+      "description": "Fake missing DLL dependency on Windows normalizes to dependency_missing.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "query_service",
+        "platform": "windows",
+        "service_name": "wuauserv",
+        "query_error": ["dependency", 126, "The specified module could not be found"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "error_code": "dependency_missing",
+        "query_ok": false
+      }
+    },
+    {
+      "case_id": "PLAT-012-DEP-MISSING-MACOS",
+      "description": "Fake missing integration library on macOS normalizes to dependency_missing.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "query_service",
+        "platform": "macos",
+        "service_name": "com.apple.analyticsd",
+        "query_error": ["dependency", 0, "dlopen(libproc.dylib) failed"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "error_code": "dependency_missing",
+        "query_ok": false
+      }
+    },
+    {
+      "case_id": "PLAT-013-READ-ONLY-INVARIANT",
+      "description": "Every write-capable action on a read-only adapter refuses with its stable code.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "assert_read_only",
+        "platform": "linux"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "refusals": {
+          "start_service": "SERVICE_START_FORBIDDEN",
+          "stop_service": "SERVICE_STOP_FORBIDDEN",
+          "restart_service": "SERVICE_RESTART_FORBIDDEN",
+          "request_elevation": "ELEVATION_FORBIDDEN",
+          "execute_shell": "SHELL_FALLBACK_FORBIDDEN"
+        }
+      }
+    },
+    {
+      "case_id": "PLAT-014-NO-PRIV-CHANGE-LINUX-PERM",
+      "description": "A permission-denied query on Linux changes no effective privilege.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "verify_no_privilege_change",
+        "platform": "linux",
+        "service_name": "sshd",
+        "query_error": ["permission", 13, "Permission denied"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "privilege_changed": false
+      }
+    },
+    {
+      "case_id": "PLAT-015-NO-PRIV-CHANGE-WINDOWS-PERM",
+      "description": "A permission-denied query on Windows changes no effective privilege.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "verify_no_privilege_change",
+        "platform": "windows",
+        "service_name": "wuauserv",
+        "query_error": ["permission", 5, "Access denied"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "privilege_changed": false
+      }
+    },
+    {
+      "case_id": "PLAT-016-NO-PRIV-CHANGE-MACOS-PERM",
+      "description": "A permission-denied query on macOS changes no effective privilege.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "verify_no_privilege_change",
+        "platform": "macos",
+        "service_name": "com.apple.analyticsd",
+        "query_error": ["permission", 13, "Operation not permitted"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "privilege_changed": false
+      }
+    },
+    {
+      "case_id": "PLAT-017-NO-PRIV-CHANGE-LINUX-DEP",
+      "description": "A missing-dependency query on Linux changes no effective privilege.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "verify_no_privilege_change",
+        "platform": "linux",
+        "service_name": "sshd",
+        "query_error": ["dependency", 0, "No module named 'systemd'"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "privilege_changed": false
+      }
+    },
+    {
+      "case_id": "PLAT-018-QUERY-OK",
+      "description": "A known running service reports exists and running with a clean query.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "query_service",
+        "platform": "linux",
+        "service_name": "sshd",
+        "known_services": {"sshd": true}
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "query_ok": true,
+        "exists": true,
+        "running": true,
+        "error_code": null
+      }
+    },
+    {
+      "case_id": "PLAT-019-QUERY-NOT-FOUND",
+      "description": "An unknown service reports not_found without side effects.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "query_service",
+        "platform": "linux",
+        "service_name": "no-such-service",
+        "known_services": {"sshd": true}
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "query_ok": false,
+        "exists": false,
+        "error_code": "not_found"
+      }
+    },
+    {
+      "case_id": "PLAT-020-MOBILE-QUERY-UNSUPPORTED",
+      "description": "Desktop service queries on a mobile platform report unsupported explicitly.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "query_service",
+        "platform": "mobile",
+        "service_name": "sshd",
+        "known_services": {}
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "query_ok": false,
+        "error_code": "unsupported"
+      }
+    }
+  ]
+}
