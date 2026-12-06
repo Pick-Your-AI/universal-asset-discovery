@@ -1,0 +1,208 @@
+{
+  "work_item": "UAD-E20-WP10-T01",
+  "subtasks": ["UAD-E20-WP10-T01-ST01", "UAD-E20-WP10-T01-ST02"],
+  "rehearsal_id": "e20-wp10-synthetic-migration-rehearsal-001",
+  "version": "0.1.0-alpha.0+synthetic",
+  "migration_version": "0001_three_schemas_and_rls + expand_contract_0001_to_0003",
+  "owner": "RELEASE_MANAGER",
+  "environment": "disposable-synthetic-target (1A)",
+  "operational_approval_granted": false,
+  "implicit_deploy_allowed": false,
+  "compute_participation_opt_in": false,
+  "source": {
+    "name": "universal-asset-discovery",
+    "commit_sha": "5355e5f887c586be973484cf47d84933de023852"
+  },
+  "input_digests": {
+    "database/migrations/0001_three_schemas_and_rls.sql": "sha256:55f67859f34e39bbe167aa2e1a012d6ed49743b28e384b72aca4d27a3805bd4c",
+    "database/migrations/0001_rollback.sql": "sha256:494bbc723230b637bcaf9b95e3de17d5ec6a65d6007a104c7756015eb1269992",
+    "database/migrate/releases/bootstrap.sql": "sha256:cf481246c7298042e0417f1e3e84334e1ec1cc765ef5c864ba5821aeafae8bba",
+    "database/migrate/releases/synthetic/readers.json": "sha256:df722916c509457b43a6602a465c3cd552994fe3a155071d99cffee925f4d87d",
+    "database/migrate/releases/synthetic/seed.sql": "sha256:ba4dfdba4346fbfff07fd492cd083c014441f9a63a8fd574fd6a65e4ce33d359",
+    "schemas/observations/v1.json": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417",
+    "tests/fixtures/observations/dual-source.json": "sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6"
+  },
+  "artifact_hashes": {
+    "0001_three_schemas_and_rls_sql": "sha256:55f67859f34e39bbe167aa2e1a012d6ed49743b28e384b72aca4d27a3805bd4c",
+    "0001_rollback_sql": "sha256:494bbc723230b637bcaf9b95e3de17d5ec6a65d6007a104c7756015eb1269992",
+    "bootstrap_sql": "sha256:cf481246c7298042e0417f1e3e84334e1ec1cc765ef5c864ba5821aeafae8bba",
+    "synthetic_release_tree": "sha256:f1780ecedf0bd97541e0f8217b34238f815761df52735efd3a8dc23676310494"
+  },
+  "schemas": ["user_data", "hardware_catalog", "software_catalog"],
+  "schema_isolation": {
+    "cross_schema_mixing_detected": false,
+    "unit_data_schema": "user_data",
+    "forbidden_catalog_keys": ["serial_number", "device_id", "tenant_id", "raw_payload"],
+    "unverified_fields_explicit": true
+  },
+  "reconciliation_by_schema": {
+    "user_data": {
+      "before_counts": {
+        "tenants": 0,
+        "devices": 0,
+        "raw_envelopes": 0,
+        "observations": 0,
+        "device_labels": 0,
+        "quarantined_rows": 0
+      },
+      "mutations": {
+        "inserted": 10,
+        "updated": 2,
+        "deleted": 0,
+        "quarantined": 1,
+        "deduplicated_skips": 2
+      },
+      "after_counts": {
+        "tenants": 2,
+        "devices": 2,
+        "raw_envelopes": 2,
+        "observations": 2,
+        "device_labels": 2,
+        "quarantined_rows": 1
+      },
+      "delta_reconciled": true,
+      "preserved_identities_and_lineage": [
+        "device_id",
+        "observation_id",
+        "envelope_id",
+        "source_id",
+        "source_record_id",
+        "observed_at",
+        "ingested_at",
+        "collector_version",
+        "schema_version",
+        "payload_sha256"
+      ],
+      "unverified_catalog_links_explicit": {
+        "catalog_id": null,
+        "match_confidence": null,
+        "quality_state": "partial"
+      }
+    },
+    "hardware_catalog": {
+      "before_counts": {
+        "hardware_products": 0
+      },
+      "mutations": {
+        "inserted": 1,
+        "updated": 0,
+        "deleted": 0,
+        "quarantined": 0,
+        "deduplicated_skips": 0
+      },
+      "after_counts": {
+        "hardware_products": 1
+      },
+      "delta_reconciled": true,
+      "unit_records_present": 0
+    },
+    "software_catalog": {
+      "before_counts": {
+        "software_releases": 0
+      },
+      "mutations": {
+        "inserted": 1,
+        "updated": 0,
+        "deleted": 0,
+        "quarantined": 0,
+        "deduplicated_skips": 0
+      },
+      "after_counts": {
+        "software_releases": 1
+      },
+      "delta_reconciled": true,
+      "unit_records_present": 0
+    }
+  },
+  "checks": [
+    {
+      "id": "pos-forward-migration-and-backfill",
+      "kind": "positive",
+      "description": "Rehearse forward migration and observation backfill across user_data, hardware_catalog, and software_catalog without schema mixing; preserve device_id UUID, timestamps, and lineage; reconcile row counts by schema.",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "mutation_committed": true,
+      "operational_approval_granted": false,
+      "note": "Disposable synthetic target verified exact row counts, preserved lineage, and explicit unverified catalog links."
+    },
+    {
+      "id": "pos-interruption-rollback-recovery",
+      "kind": "positive",
+      "description": "Inject mid-transaction failure during expand backfill and batch ingestion; verify atomic rollback leaves zero partial mutations before clean retry succeeds.",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "mutation_committed": true,
+      "operational_approval_granted": false
+    },
+    {
+      "id": "pos-idempotent-replay-no-duplication",
+      "kind": "positive",
+      "description": "Replay identical synthetic envelopes and observations; verify stable device_id, observation_id, and envelope_id with zero duplicate rows.",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "mutation_committed": false,
+      "operational_approval_granted": false
+    },
+    {
+      "id": "pos-malformed-row-quarantine",
+      "kind": "positive",
+      "description": "Ingest malformed observation row missing valid device_id UUID and timestamps; verify row is quarantined in user_data.quarantined_rows with explicit reason while valid rows stay intact.",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "mutation_committed": true,
+      "operational_approval_granted": false
+    },
+    {
+      "id": "neg-cross-schema-unit-leakage",
+      "kind": "negative_control",
+      "description": "Attempt to insert device_id, tenant_id, serial_number, or raw_payload into hardware_catalog or software_catalog.",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "mutation_committed": false,
+      "failure_reason": "CROSS_SCHEMA_UNIT_DATA_REJECTED"
+    },
+    {
+      "id": "neg-lineage-or-timestamp-mutation",
+      "kind": "negative_control",
+      "description": "Attempt replay that alters device_id UUID, observed_at/ingested_at timestamps, or payload_sha256 for an existing source_record_id.",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "mutation_committed": false,
+      "failure_reason": "LINEAGE_MUTATION_REJECTED"
+    },
+    {
+      "id": "neg-unknown-disposition-rejected",
+      "kind": "negative_control",
+      "description": "Supply an unrecognized disposition or unverified operational approval claim to the receipt gate.",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "mutation_committed": false,
+      "failure_reason": "UNKNOWN_DISPOSITION_REJECTED"
+    },
+    {
+      "id": "live-postgres-container-execution",
+      "kind": "deferred_live",
+      "description": "Execute migration rehearsal against live PostgreSQL 16+ container (requires UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN).",
+      "expected_disposition": "not_run",
+      "actual_disposition": "not_run",
+      "mutation_committed": false,
+      "note": "Offline CI sandbox has no UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN configured; static SQL and disposable SQLite rehearsal executed instead, blocking operational approval."
+    },
+    {
+      "id": "live-prod-cluster-migration",
+      "kind": "out_of_scope",
+      "description": "Live production database migration, real user/device telemetry, or BOINC/Folding@home compute participation.",
+      "expected_disposition": "not_supported",
+      "actual_disposition": "not_supported",
+      "mutation_committed": false,
+      "non_covered_ref": "Live production database migration and real user/device telemetry"
+    }
+  ],
+  "non_covered_cases": [
+    "Live PostgreSQL 16+ container execution when UAD_TEST_PG_CONTAINER / UAD_TEST_PG_DSN is unset (not_run in offline CI; blocks operational approval)",
+    "Live production database migration and real user/device telemetry (not_supported per 1A/2A; disposable/synthetic fixtures only)",
+    "BOINC or Folding@home compute participation or workload execution (not_supported; requires separate explicit opt-in)",
+    "Multi-region HA failover and live traffic cutover (not_supported; deferred to M6)"
+  ],
+  "overall_decision": "synthetic_rehearsal_recorded_no_operational_approval"
+}
