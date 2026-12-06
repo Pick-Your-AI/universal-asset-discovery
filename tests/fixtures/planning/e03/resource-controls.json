@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Synthetic resource controls cases for UAD-E03-WP08-T01 (#306): worker concurrency, slow-adapter timeout, backoff, I/O budget, CPU/RSS thresholds, queue bound, hot/battery-constrained safe skips and workload refusal. All data is synthetic; zero secrets.",
+  "budget": {
+    "max_workers": 2,
+    "timeout_seconds": 30.0,
+    "max_io_bytes": 1000,
+    "max_queue_depth": 2,
+    "max_cpu_percent": 80,
+    "max_rss_mb": 2048
+  },
+  "cases": [
+    {
+      "case_id": "rc-01-worker-concurrency",
+      "adapters": [
+        {"adapter_id": "a1", "kind": "passive", "advance": 1.0, "metrics": {"io_bytes": 0, "cpu_percent": 10, "rss_mb": 100}},
+        {"adapter_id": "a2", "kind": "passive", "advance": 1.0, "metrics": {"io_bytes": 0, "cpu_percent": 10, "rss_mb": 100}}
+      ],
+      "expected": {
+        "outcomes": ["completed", "completed"],
+        "third_raises": "concurrency_exhausted",
+        "exhaustion_kinds": ["concurrency"]
+      }
+    },
+    {
+      "case_id": "rc-02-slow-adapter-timeout",
+      "adapters": [
+        {"adapter_id": "slow", "kind": "passive", "advance": 40.0, "metrics": {"io_bytes": 0, "cpu_percent": 10, "rss_mb": 100}}
+      ],
+      "expected": {
+        "outcomes": ["timeout_cancelled"],
+        "exhaustion_kinds": ["time"],
+        "exhaustion_observed": 40.0
+      }
+    },
+    {
+      "case_id": "rc-03-backoff-triggers",
+      "adapters": [
+        {"adapter_id": "flaky", "kind": "passive", "transient": true, "advance": 1.0, "metrics": null}
+      ],
+      "expected": {
+        "first_outcome": "retry_wait",
+        "first_delay": 2.0,
+        "second_outcome": "retry_wait",
+        "second_delay": 4.0,
+        "success_outcome": "completed"
+      }
+    },
+    {
+      "case_id": "rc-04-io-budget-best-effort",
+      "adapters": [
+        {"adapter_id": "io1", "kind": "passive", "advance": 0.5, "metrics": {"io_bytes": 700, "cpu_percent": 10, "rss_mb": 100}},
+        {"adapter_id": "io2", "kind": "passive", "advance": 0.5, "metrics": {"io_bytes": 500, "cpu_percent": 10, "rss_mb": 100}}
+      ],
+      "expected": {
+        "outcomes": ["completed", "completed"],
+        "exhaustion_kinds": ["io"]
+      }
+    },
+    {
+      "case_id": "rc-05-cpu-rss-thresholds",
+      "adapters": [
+        {"adapter_id": "hotcpu", "kind": "passive", "advance": 0.5, "metrics": {"io_bytes": 0, "cpu_percent": 95, "rss_mb": 4096}}
+      ],
+      "expected": {
+        "outcomes": ["completed"],
+        "exhaustion_kinds": ["cpu", "rss"]
+      }
+    },
+    {
+      "case_id": "rc-06-queue-bound",
+      "tasks": ["t1", "t2", "t3"],
+      "expected": {
+        "accepted": ["t1", "t2"],
+        "third_raises": "queue_exhausted",
+        "exhaustion_kinds": ["queue"]
+      }
+    },
+    {
+      "case_id": "rc-07-hot-mode-skips-safely",
+      "mode": "hot",
+      "adapters": [
+        {"adapter_id": "a-hot", "kind": "passive", "advance": 1.0, "metrics": {"io_bytes": 0, "cpu_percent": 10, "rss_mb": 100}}
+      ],
+      "expected": {
+        "outcomes": ["skipped_hot"],
+        "adapter_not_called": true,
+        "exhaustion_kinds": []
+      }
+    },
+    {
+      "case_id": "rc-08-battery-constrained-skips-safely",
+      "mode": "battery_constrained",
+      "adapters": [
+        {"adapter_id": "a-batt", "kind": "passive", "advance": 1.0, "metrics": {"io_bytes": 0, "cpu_percent": 10, "rss_mb": 100}}
+      ],
+      "expected": {
+        "outcomes": ["skipped_battery"],
+        "adapter_not_called": true,
+        "exhaustion_kinds": []
+      }
+    },
+    {
+      "case_id": "rc-09-workload-refused",
+      "adapters": [
+        {"adapter_id": "fah-work", "kind": "workload", "advance": 1.0, "metrics": {"io_bytes": 0, "cpu_percent": 10, "rss_mb": 100}}
+      ],
+      "expected": {
+        "outcomes": ["refused_workload"],
+        "adapter_not_called": true,
+        "exhaustion_kinds": ["workload"]
+      }
+    }
+  ]
+}
