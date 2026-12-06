@@ -1,0 +1,69 @@
+{
+  "contract": "uad.user-data-collection-model",
+  "version": "1.0.0",
+  "status": "proposed",
+  "schema": "user_data",
+  "sources": [
+    "docs/data-model/user-data.md",
+    "docs/architecture/three-collections.md",
+    "docs/adrs/0001-separate-collections.md"
+  ],
+  "relations": {
+    "tenant": {
+      "purpose": "Identify the organization or account that owns devices, members and policy.",
+      "visibility": "Tenant owners and admins of that tenant; platform operators for support under audit.",
+      "primary_key": ["tenant_id"],
+      "foreign_keys": [],
+      "append_only": false
+    },
+    "tenant_member": {
+      "purpose": "Record which platform accounts belong to a tenant, with role and effective dates.",
+      "visibility": "Admins of the same tenant; the member sees their own row.",
+      "primary_key": ["tenant_id", "member_id"],
+      "foreign_keys": [
+        {"columns": ["tenant_id"], "references": "tenant", "ref_columns": ["tenant_id"]}
+      ],
+      "append_only": false
+    },
+    "device": {
+      "purpose": "Hold the platform-generated device UUID registered to exactly one tenant. No serials here.",
+      "visibility": "Members of the same tenant with a device association or admin role.",
+      "primary_key": ["tenant_id", "device_id"],
+      "unique": [["device_id"]],
+      "foreign_keys": [
+        {"columns": ["tenant_id"], "references": "tenant", "ref_columns": ["tenant_id"]}
+      ],
+      "append_only": false
+    },
+    "device_association": {
+      "purpose": "Link members to devices with role and effective dates, for shared devices, re-enrollment and transfers.",
+      "visibility": "Admins of the same tenant; the associated member sees their own associations.",
+      "primary_key": ["tenant_id", "association_id"],
+      "foreign_keys": [
+        {"columns": ["tenant_id", "member_id"], "references": "tenant_member", "ref_columns": ["tenant_id", "member_id"]},
+        {"columns": ["tenant_id", "device_id"], "references": "device", "ref_columns": ["tenant_id", "device_id"]}
+      ],
+      "append_only": false
+    },
+    "software_installation_observation": {
+      "purpose": "Keep each observed software installation with raw source evidence, lineage, timestamps and an explicit, possibly empty catalog match.",
+      "visibility": "Members of the same tenant who can see the device; never catalog writers.",
+      "primary_key": ["tenant_id", "observation_id"],
+      "foreign_keys": [
+        {"columns": ["tenant_id", "device_id"], "references": "device", "ref_columns": ["tenant_id", "device_id"]}
+      ],
+      "catalog_ids": ["software_catalog_id"],
+      "append_only": false
+    },
+    "consent_event": {
+      "purpose": "Keep the full history of consent decisions per member and purpose. Passive discovery and compute participation are separate purposes.",
+      "visibility": "Admins of the same tenant and the member concerned; privacy auditors.",
+      "primary_key": ["tenant_id", "consent_event_id"],
+      "foreign_keys": [
+        {"columns": ["tenant_id", "member_id"], "references": "tenant_member", "ref_columns": ["tenant_id", "member_id"]},
+        {"columns": ["tenant_id", "supersedes_event_id"], "references": "consent_event", "ref_columns": ["tenant_id", "consent_event_id"]}
+      ],
+      "append_only": true
+    }
+  }
+}
