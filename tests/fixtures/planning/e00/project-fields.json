@@ -1,0 +1,51 @@
+{
+  "fixture_id": "project-fields.v1",
+  "schema_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "fields": [
+    {"name": "Status", "type": "single_select", "option_keys": ["status::todo", "status::ready", "status::in_progress", "status::blocked", "status::done"]},
+    {"name": "Epic", "type": "single_select", "option_keys": ["epic::none", "epic::e00-foundation", "epic::e03-runtime", "epic::e04-boinc", "epic::e05-fah", "epic::e06-integration", "epic::e12-ingest", "epic::e16-security", "epic::e19-docs"]},
+    {"name": "Phase", "type": "single_select", "option_keys": ["phase::planning", "phase::execution", "phase::review", "phase::delivered"]},
+    {"name": "Owner", "type": "text", "option_keys": []},
+    {"name": "Dependency metadata", "type": "text", "option_keys": []}
+  ],
+  "views": [
+    {"name": "board", "filter": {"field": "Status", "operator": "!=", "value": "done"}, "group_by": "Status"},
+    {"name": "roadmap", "filter": {"field": "Phase", "operator": "!=", "value": "delivered"}, "sort_by": "Phase"},
+    {"name": "blocked", "filter": {"field": "Status", "operator": "==", "value": "blocked"}}
+  ],
+  "cases": [
+    {
+      "case_id": "FIELD-001-TYPES-CORRECT",
+      "kind": "positive",
+      "expected": {"status_type": "single_select", "epic_type": "single_select", "phase_type": "single_select", "owner_type": "text", "dependency_type": "text"}
+    },
+    {
+      "case_id": "FIELD-002-DUPLICATE-FIELD-NAME-REFUSED",
+      "kind": "negative",
+      "expected": {"disposition": "duplicate_field_name"}
+    },
+    {
+      "case_id": "FIELD-003-OPTION-COLLISION-REFUSED",
+      "kind": "negative",
+      "expected": {"disposition": "option_collision"}
+    },
+    {
+      "case_id": "VIEW-001-THREE-VIEW-FILTERS-CORRECT",
+      "kind": "positive",
+      "expected": {"view_names": ["board", "roadmap", "blocked"], "board_filter_field": "Status", "roadmap_filter_field": "Phase", "blocked_filter_field": "Status"}
+    },
+    {
+      "case_id": "VIEW-002-UNKNOWN-VIEW-MUTATION-MANUAL",
+      "kind": "negative",
+      "expected": {"disposition": "manual"}
+    },
+    {
+      "case_id": "MAPPING-001-EVERY-FIELD-AND-VIEW-MAPPED",
+      "kind": "positive",
+      "expected": {"mapping": "graphql_or_documented_human_setup"}
+    }
+  ]
+}
