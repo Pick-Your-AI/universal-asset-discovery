@@ -1,0 +1,136 @@
+{
+  "contract": "uad.device-enrollment",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only: invented tenants, principals and device ids. Markers come from a fake issuer and are fake values; times come from a fake clock. No keys, certificates or real secrets.",
+  "max_marker_ttl_seconds": 900,
+  "input_contract": {"approve": "tenant, approval id, actor, allowed collectors [{type, versions}], collection categories, expires_at, now", "issue": "tenant, approval id -> marker value (returned once)", "redeem": "claimed tenant, marker value, collector {type, version}, accepted categories, enrollment id, now", "status": "tenant, enrollment id, new status (enrolled, suspended, revoked), actor, now"},
+  "output_shape": {"redeem": "enrollment record {enrollment_id, tenant_id, device_id, approval_id, actor, enrolled_at, collector, collection_categories, re_enrollment_of, status} or enrollment_denied (reason internal only)", "approve/issue/status": "none, or EnrollmentError / UnknownRecord"},
+  "roles": [{"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "role": "admin"}, {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal_id": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "role": "member"}, {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "principal_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "role": "admin"}],
+  "cases": [
+    {
+      "name": "authorized-enrollment-records-actor-time-categories",
+      "input": "Admin approves a boinc collector for hardware and software inventory; the device redeems the marker within its lifetime.",
+      "expected_output": "Enrollment record with a new device id, the approving actor, the time and the accepted categories; the marker value is nowhere in storage or logs.",
+      "disposition": "enrolled",
+      "issuer_markers": ["fake-enrollment-marker-0001"],
+      "device_ids": ["5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"],
+      "steps": [
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T12:10:00+00:00", "now": "2026-06-01T12:00:00+00:00"},
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "as": "m1"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m1", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-1", "now": "2026-06-01T12:05:00+00:00", "expect": {"device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "enrolled_at": "2026-06-01T12:05:00+00:00", "collection_categories": ["hardware_inventory", "software_inventory"], "status": "enrolled", "re_enrollment_of": null}},
+        {"op": "count", "expect": 1}
+      ]
+    },
+    {
+      "name": "expired-marker-rejected",
+      "input": "The device redeems after the expiry set by the approval (fake clock at +10 minutes).",
+      "expected_output": "Generic enrollment_denied; internal reason marker_expired; no enrollment.",
+      "disposition": "rejected",
+      "issuer_markers": ["fake-enrollment-marker-0002"],
+      "steps": [
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T12:10:00+00:00", "now": "2026-06-01T12:00:00+00:00"},
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "as": "m1"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m1", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-1", "now": "2026-06-01T12:10:00+00:00", "expect_error": "EnrollmentDenied", "expect_reason": "marker_expired"},
+        {"op": "count", "expect": 0}
+      ]
+    },
+    {
+      "name": "replayed-marker-rejected",
+      "input": "The same marker is redeemed twice.",
+      "expected_output": "First redemption enrolls; the second is denied with internal reason marker_replayed; one enrollment.",
+      "disposition": "rejected",
+      "issuer_markers": ["fake-enrollment-marker-0003"],
+      "device_ids": ["5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978"],
+      "steps": [
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T12:10:00+00:00", "now": "2026-06-01T12:00:00+00:00"},
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "as": "m1"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m1", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-1", "now": "2026-06-01T12:05:00+00:00"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m1", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-2", "now": "2026-06-01T12:06:00+00:00", "expect_error": "EnrollmentDenied", "expect_reason": "marker_replayed"},
+        {"op": "count", "expect": 1}
+      ]
+    },
+    {
+      "name": "wrong-tenant-marker-rejected",
+      "input": "A device claims tenant B with a marker approved in tenant A.",
+      "expected_output": "Denied (wrong_tenant); no enrollment in either tenant; the marker is still unused for tenant A.",
+      "disposition": "rejected",
+      "issuer_markers": ["fake-enrollment-marker-0004"],
+      "device_ids": ["5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"],
+      "steps": [
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T12:10:00+00:00", "now": "2026-06-01T12:00:00+00:00"},
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "as": "m1"},
+        {"op": "redeem", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "marker": "m1", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-1", "now": "2026-06-01T12:05:00+00:00", "expect_error": "EnrollmentDenied", "expect_reason": "wrong_tenant"},
+        {"op": "count", "expect": 0},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m1", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-1", "now": "2026-06-01T12:05:00+00:00", "expect": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"}}
+      ]
+    },
+    {
+      "name": "revoked-approval-rejected",
+      "input": "The admin revokes the approval before the device redeems.",
+      "expected_output": "Denied (approval_revoked); no enrollment.",
+      "disposition": "rejected",
+      "issuer_markers": ["fake-enrollment-marker-0005"],
+      "steps": [
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T12:10:00+00:00", "now": "2026-06-01T12:00:00+00:00"},
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "as": "m1"},
+        {"op": "revoke_approval", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "now": "2026-06-01T12:02:00+00:00"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m1", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-1", "now": "2026-06-01T12:05:00+00:00", "expect_error": "EnrollmentDenied", "expect_reason": "approval_revoked"},
+        {"op": "count", "expect": 0}
+      ]
+    },
+    {
+      "name": "collector-and-consent-preview-enforced",
+      "input": "Redemptions with a collector type not allowed, a version not allowed, and an extra collection category.",
+      "expected_output": "Each denied with its internal reason; no enrollment.",
+      "disposition": "rejected",
+      "issuer_markers": ["fake-enrollment-marker-0006"],
+      "steps": [
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T12:10:00+00:00", "now": "2026-06-01T12:00:00+00:00"},
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "as": "m1"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m1", "collector": {"type": "fah", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-1", "now": "2026-06-01T12:05:00+00:00", "expect_error": "EnrollmentDenied", "expect_reason": "collector_not_allowed"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m1", "collector": {"type": "boinc", "version": "fixture-9.9"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-1", "now": "2026-06-01T12:05:00+00:00", "expect_error": "EnrollmentDenied", "expect_reason": "collector_not_allowed"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m1", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory", "usage_telemetry"], "enrollment": "enr-1", "now": "2026-06-01T12:05:00+00:00", "expect_error": "EnrollmentDenied", "expect_reason": "consent_preview_mismatch"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "fake-enrollment-marker-never-issued", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-1", "now": "2026-06-01T12:05:00+00:00", "expect_error": "EnrollmentDenied", "expect_reason": "unknown_marker"},
+        {"op": "count", "expect": 0}
+      ]
+    },
+    {
+      "name": "approval-guards",
+      "input": "A plain member tries to approve; an admin sets a marker lifetime above the limit; tenant B issues a marker for tenant A's approval.",
+      "expected_output": "All three are refused.",
+      "disposition": "rejected",
+      "steps": [
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T12:10:00+00:00", "now": "2026-06-01T12:00:00+00:00", "expect_error": "EnrollmentError"},
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T13:00:00+00:00", "now": "2026-06-01T12:00:00+00:00", "expect_error": "EnrollmentError"},
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T12:10:00+00:00", "now": "2026-06-01T12:00:00+00:00"},
+        {"op": "issue", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "approval": "ap-1", "as": "m1", "expect_error": "UnknownRecord"}
+      ]
+    },
+    {
+      "name": "suspend-revoke-re-enroll-keeps-lineage",
+      "input": "An enrolled device is suspended, reactivated and revoked; a new approval re-enrolls it.",
+      "expected_output": "Status changes are recorded; revoked is terminal; the re-enrollment has a new device id, points to the earlier record, and the earlier record is unchanged.",
+      "disposition": "lineage kept",
+      "issuer_markers": ["fake-enrollment-marker-0007", "fake-enrollment-marker-0008"],
+      "device_ids": ["5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978"],
+      "steps": [
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T12:10:00+00:00", "now": "2026-06-01T12:00:00+00:00"},
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-1", "as": "m1"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m1", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-1", "now": "2026-06-01T12:05:00+00:00"},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "enrollment": "enr-1", "status": "suspended", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "now": "2026-06-01T12:06:00+00:00"},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "enrollment": "enr-1", "status": "enrolled", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "now": "2026-06-01T12:07:00+00:00"},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "enrollment": "enr-1", "status": "revoked", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "now": "2026-06-01T12:08:00+00:00"},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "enrollment": "enr-1", "status": "enrolled", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "now": "2026-06-01T12:09:00+00:00", "expect_error": "EnrollmentError"},
+        {"op": "status", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "enrollment": "enr-1", "status": "suspended", "actor": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "now": "2026-06-01T12:09:00+00:00", "expect_error": "UnknownRecord"},
+        {"op": "snapshot", "as": "before", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "enrollment": "enr-1"},
+        {"op": "approve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-2", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "collectors": [{"type": "boinc", "versions": ["fixture-1.0"]}], "categories": ["hardware_inventory", "software_inventory"], "expires_at": "2026-06-01T12:30:00+00:00", "now": "2026-06-01T12:20:00+00:00"},
+        {"op": "re_enrollment", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-2", "previous": "enr-1"},
+        {"op": "issue", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "approval": "ap-2", "as": "m2"},
+        {"op": "redeem", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "marker": "m2", "collector": {"type": "boinc", "version": "fixture-1.0"}, "categories": ["hardware_inventory", "software_inventory"], "enrollment": "enr-2", "now": "2026-06-01T12:25:00+00:00", "expect": {"device_id": "9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978", "re_enrollment_of": "enr-1"}},
+        {"op": "unchanged_since", "snapshot": "before", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "enrollment": "enr-1"},
+        {"op": "lineage", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "enrollment": "enr-2", "expect": ["enr-2", "enr-1"]}
+      ]
+    }
+  ]
+}
