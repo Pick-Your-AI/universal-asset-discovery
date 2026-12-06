@@ -1,0 +1,352 @@
+{
+  "fixture_id": "uad.software-aliases.v1",
+  "schema_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "case_id": "SA-001-REGISTER-QUALIFIED-ALIAS",
+      "description": "A qualified alias records ecosystem, scope, origin, source and time.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-a",
+        "alias": "ACME Editor",
+        "ecosystem": "deb",
+        "scope": "product",
+        "claim_origin": "observed",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-10T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "alias_id_present": true,
+        "normalized_name": "acme editor",
+        "scope": "product"
+      }
+    },
+    {
+      "case_id": "SA-002-WHITESPACE-CASE-NORMALIZED-MATCH",
+      "description": "Whitespace and case differences normalize to the same match.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "match_alias",
+        "alias": "  acme   EDITOR  ",
+        "scope": "product"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "outcome": "matched",
+        "product_id": "product-synth-a"
+      }
+    },
+    {
+      "case_id": "SA-003-VENDOR-RENAME-SAME-PRODUCT",
+      "description": "A vendor rename keeps the same product matched under both spellings.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-a",
+        "alias": "acme corp editor",
+        "ecosystem": "deb",
+        "scope": "product",
+        "claim_origin": "submitted",
+        "source_id": "synthetic:publisher-portal",
+        "recorded_at": "2026-01-11T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "normalized_name": "acme corp editor"
+      }
+    },
+    {
+      "case_id": "SA-004-IDENTICAL-DISPLAY-NAMES-CONFLICTING-PUBLISHERS",
+      "description": "Identical package display names from two publishers return candidates, not a link.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-b",
+        "alias": "ACME Editor",
+        "publisher_id": "pub-synth-other",
+        "ecosystem": "rpm",
+        "scope": "product",
+        "claim_origin": "observed",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-12T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "normalized_name": "acme editor"
+      }
+    },
+    {
+      "case_id": "SA-005-ALIAS-ONLY-MATCH-RETURNS-CANDIDATES-NO-LINK",
+      "description": "The ambiguous alias match returns both candidates with conflict true and no automatic link.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "match_alias",
+        "alias": "acme editor",
+        "scope": "product"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "outcome": "candidates",
+        "candidates": ["product-synth-a", "product-synth-b"],
+        "conflict": true
+      }
+    },
+    {
+      "case_id": "SA-006-FORKS-IDENTICAL-PACKAGE-NAMES-AMBIGUOUS",
+      "description": "Two forks with identical package display names stay ambiguous candidates.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-fork1",
+        "alias": "shared-editor",
+        "publisher_id": "pub-synth-fork1",
+        "ecosystem": "deb",
+        "scope": "package",
+        "claim_origin": "observed",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-13T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "normalized_name": "shared-editor"
+      }
+    },
+    {
+      "case_id": "SA-007-FORKS-AMBIGUOUS-MATCH",
+      "description": "Matching the shared fork name returns both fork candidates with conflict.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-fork2",
+        "alias": "shared-editor",
+        "publisher_id": "pub-synth-fork2",
+        "ecosystem": "deb",
+        "scope": "package",
+        "claim_origin": "observed",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-14T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok"
+      }
+    },
+    {
+      "case_id": "SA-008-FORKS-MATCH-CANDIDATES",
+      "description": "The fork alias match returns both fork products, never an automatic link.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "match_alias",
+        "alias": "shared-editor",
+        "scope": "package"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "outcome": "candidates",
+        "candidates": ["product-synth-fork1", "product-synth-fork2"],
+        "conflict": true
+      }
+    },
+    {
+      "case_id": "SA-009-SCOPE-QUALIFIES-MATCH",
+      "description": "A release-scoped alias never matches a product-scoped query.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-a",
+        "alias": "7.0",
+        "scope": "release",
+        "claim_origin": "observed",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-15T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "scope": "release"
+      }
+    },
+    {
+      "case_id": "SA-010-SCOPE-MISMATCH-UNMATCHED",
+      "description": "A product-scoped query for the release alias is unmatched.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "match_alias",
+        "alias": "7.0",
+        "scope": "product"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "outcome": "unmatched",
+        "candidates": []
+      }
+    },
+    {
+      "case_id": "SA-011-SCOPE-MATCH-RELEASE",
+      "description": "The release-scoped query matches the release alias.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "match_alias",
+        "alias": "7.0",
+        "scope": "release"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "outcome": "matched",
+        "product_id": "product-synth-a"
+      }
+    },
+    {
+      "case_id": "SA-012-ECOSYSTEM-QUALIFIES-MATCH",
+      "description": "An ecosystem-filtered query only sees aliases from that ecosystem.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "match_alias",
+        "alias": "acme editor",
+        "scope": "product",
+        "ecosystem": "rpm"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "outcome": "matched",
+        "product_id": "product-synth-b"
+      }
+    },
+    {
+      "case_id": "SA-013-UNMATCHED-EMPTY",
+      "description": "An unknown alias is unmatched with empty candidates.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "match_alias",
+        "alias": "no-such-editor",
+        "scope": "product"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "outcome": "unmatched",
+        "candidates": []
+      }
+    },
+    {
+      "case_id": "SA-014-INVALID-CLAIM-ORIGIN-REFUSED",
+      "description": "A claim origin outside the vocabulary is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-a",
+        "alias": "bad-origin-alias",
+        "claim_origin": "telepathic",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-16T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_claim_origin"
+      }
+    },
+    {
+      "case_id": "SA-015-DUPLICATE-ALIAS-REFUSED",
+      "description": "The same product, alias and scope cannot register twice.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-a",
+        "alias": "ACME Editor",
+        "scope": "product",
+        "claim_origin": "observed",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-17T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "duplicate_alias"
+      }
+    },
+    {
+      "case_id": "SA-016-INSTALL-STATE-REFUSED",
+      "description": "Negative control: installation and device state never enters software_catalog.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-a",
+        "alias": "leak-alias",
+        "installed_at": "2026-01-18T00:00:00Z",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-18T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_installation_or_tenant_data",
+        "forbidden_fields": ["device_id", "installed_at"]
+      }
+    },
+    {
+      "case_id": "SA-017-NESTED-INSTALL-REFUSED",
+      "description": "Install keys nested inside payloads are refused at any depth.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-a",
+        "alias": "nested-leak-alias",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-19T00:00:00Z",
+        "meta": {"installed_count": 4}
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_installation_or_tenant_data",
+        "forbidden_fields": ["installed_count"]
+      }
+    },
+    {
+      "case_id": "SA-018-WRONG-COLLECTION-REFUSED",
+      "description": "A user_data target collection is refused.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "register_alias",
+        "product_id": "product-synth-a",
+        "alias": "wrong-collection-alias",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "SA-019-INVALID-SCOPE-REFUSED",
+      "description": "A scope outside the vocabulary is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_alias",
+        "product_id": "product-synth-a",
+        "alias": "bad-scope-alias",
+        "scope": "installed",
+        "source_id": "synthetic:package-index",
+        "recorded_at": "2026-01-21T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_alias_scope"
+      }
+    }
+  ]
+}
