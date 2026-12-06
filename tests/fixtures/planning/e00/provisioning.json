@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Synthetic automated GitHub provisioning cases for UAD-E00-WP10-T01 (#168): dry-run CRUD plan, second-plan-empty, owner-only exact review, 403 without blind repeat, bounded rate-limit retries, lost responses without duplicate writes, partial-response reconciliation and permission preflight. Synthetic mocks only; zero tokens, zero secrets, zero network.",
+  "cases": [
+    {
+      "case_id": "pv-01-plan-is-dry-run",
+      "desired": [
+        {"resource": "label", "target": "phase:foundation", "payload": {"name": "phase:foundation", "color": "0e8a16"}},
+        {"resource": "project", "target": "program-board", "payload": {"title": "Program Board"}}
+      ],
+      "observed": {},
+      "expected": {
+        "action_kinds": ["create", "create"],
+        "writes_during_plan": 0
+      }
+    },
+    {
+      "case_id": "pv-02-second-plan-empty",
+      "desired": [
+        {"resource": "label", "target": "phase:foundation", "payload": {"name": "phase:foundation", "color": "0e8a16"}}
+      ],
+      "observed": {},
+      "expected": {
+        "first_plan_actions": 1,
+        "second_plan_actions": 0
+      }
+    },
+    {
+      "case_id": "pv-03-owner-only-exact-review",
+      "desired": [
+        {"resource": "label", "target": "phase:foundation", "payload": {"name": "phase:foundation", "color": "0e8a16"}}
+      ],
+      "observed": {},
+      "expected": {
+        "non_owner_refused": true,
+        "wrong_hash_refused": true,
+        "owner_approved_ok": true
+      }
+    },
+    {
+      "case_id": "pv-04-403-no-blind-repeat",
+      "desired": [
+        {"resource": "issue", "target": "issue-1", "payload": {"title": "Synthetic issue"}}
+      ],
+      "observed": {},
+      "failures": {"issue-1": "forbidden"},
+      "expected": {
+        "outcome": "failed",
+        "attempt_count": 1,
+        "writes": 0
+      }
+    },
+    {
+      "case_id": "pv-05-rate-limit-bounded-retries",
+      "desired": [
+        {"resource": "label", "target": "risk:medium", "payload": {"name": "risk:medium", "color": "e3b341"}}
+      ],
+      "observed": {},
+      "failures": {"risk:medium": "rate_limited_twice"},
+      "expected": {
+        "outcome": "ok",
+        "attempt_count": 3,
+        "writes": 1
+      }
+    },
+    {
+      "case_id": "pv-06-lost-response-no-duplicate-write",
+      "desired": [
+        {"resource": "label", "target": "source:cross-cutting", "payload": {"name": "source:cross-cutting", "color": "d4c5f9"}}
+      ],
+      "observed": {},
+      "failures": {"source:cross-cutting": "lost_twice"},
+      "expected": {
+        "outcome": "ok",
+        "attempt_count": 3,
+        "writes": 1
+      }
+    },
+    {
+      "case_id": "pv-07-partial-response-reconciliation",
+      "desired": [
+        {"resource": "label", "target": "phase:foundation", "payload": {"name": "phase:foundation", "color": "0e8a16"}},
+        {"resource": "label", "target": "phase:architecture", "payload": {"name": "phase:architecture", "color": "3fb950"}}
+      ],
+      "observed": {},
+      "failures": {"phase:architecture": "forbidden"},
+      "expected": {
+        "applied": 1,
+        "failed": 1,
+        "reconcile_plan_actions": 1,
+        "reconcile_targets": ["phase:architecture"],
+        "receipts_immutable": true
+      }
+    },
+    {
+      "case_id": "pv-08-permission-preflight",
+      "desired": [
+        {"resource": "label", "target": "phase:foundation", "payload": {"name": "phase:foundation", "color": "0e8a16"}}
+      ],
+      "observed": {},
+      "planner_permissions": ["read:project", "write:issue"],
+      "apply_permissions": [],
+      "expected": {
+        "planner_refused": true,
+        "apply_refused": true
+      }
+    }
+  ]
+}
