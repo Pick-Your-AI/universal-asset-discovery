@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": ["UAD-E16-WP03-T01"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "issuer": "https://auth.synthetic.uad.invalid",
+  "audience": "https://api.synthetic.uad.invalid",
+  "now": "2026-06-01T12:00:00Z",
+  "clock_skew_seconds": 30,
+  "max_rollover_grace_seconds": 3600,
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "devices": {
+    "device_a": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "device_b": "25941709-aeca-49bd-bad5-7bda6f21a621"
+  },
+  "collector_credential": {
+    "principal_type": "collector_service",
+    "collector_id": "synthetic-boinc-collector-01",
+    "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "credential_id": "cred-synthetic-01",
+    "collector_type": "boinc",
+    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "scopes": ["ingest:write", "devices:write"]
+  },
+  "keyring": [
+    {"kid": "kid-bootstrap", "role": "bootstrap", "offset_start_s": -86400, "offset_end_s": 3600, "rollover_grace_seconds": 0},
+    {"kid": "kid-active", "role": "recurring", "offset_start_s": -3600, "offset_end_s": 86400, "rollover_grace_seconds": 900},
+    {"kid": "kid-rotating", "role": "rotating", "offset_start_s": -3600, "offset_end_s": -600, "rollover_grace_seconds": 1800},
+    {"kid": "kid-retired", "role": "retired", "offset_start_s": -172800, "offset_end_s": -7200, "rollover_grace_seconds": 600}
+  ],
+  "secret_names": {
+    "kid-bootstrap": "synthetic-bootstrap-signing-key-32b",
+    "kid-active": "synthetic-active-signing-key-32b",
+    "kid-rotating": "synthetic-rotating-signing-k-32b",
+    "kid-retired": "synthetic-retired-signing-ky-32b"
+  },
+  "lifecycle_states": {
+    "enrolled": {"meaning": "bootstrap or recurring identity bound to (tenant_id, device_id) with a valid active credential record"},
+    "rotating": {"meaning": "bounded key rollover: tokens signed by a key within its rollover grace window stay valid; past grace they fail closed"},
+    "revoked": {"meaning": "revocation persists across retries: a fresh valid token is still denied while the record stays revoked"},
+    "expired": {"meaning": "expired tokens and expired signing keys deny; temporal validity is never waived"}
+  },
+  "cases": [
+    {"case_id": "enroll_positive_bootstrap_binding_resolves", "kind": "positive", "lifecycle": "enrolled", "kid": "kid-bootstrap", "token_offsets_s": {"iat": -60, "exp": 600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": false}, "expected": "resolved"},
+    {"case_id": "enroll_positive_recurring_identity_resolves", "kind": "positive", "lifecycle": "enrolled", "kid": "kid-active", "token_offsets_s": {"iat": -60, "exp": 3600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": false}, "expected": "resolved"},
+    {"case_id": "enroll_negative_tenant_mismatch", "kind": "negative", "lifecycle": "enrolled", "kid": "kid-active", "token_offsets_s": {"iat": -60, "exp": 3600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": false}, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_tenant_mismatch"}},
+    {"case_id": "enroll_negative_device_mismatch", "kind": "negative", "lifecycle": "enrolled", "kid": "kid-active", "token_offsets_s": {"iat": -60, "exp": 3600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "25941709-aeca-49bd-bad5-7bda6f21a621", "revoked": false}, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_device_mismatch"}},
+    {"case_id": "enroll_negative_principal_type_mismatch", "kind": "negative", "lifecycle": "enrolled", "kid": "kid-active", "token_offsets_s": {"iat": -60, "exp": 3600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "interactive_user", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": false}, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_principal_type_mismatch"}},
+    {"case_id": "rotation_positive_overlap_grace_window", "kind": "positive", "lifecycle": "rotating", "kid": "kid-rotating", "token_offsets_s": {"iat": -1800, "exp": 3600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": false}, "expected": "resolved"},
+    {"case_id": "rotation_negative_past_grace_denied", "kind": "negative", "lifecycle": "rotating", "kid": "kid-retired", "token_offsets_s": {"iat": -1800, "exp": 3600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": false}, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "key_rollover_expired"}},
+    {"case_id": "rotation_negative_unknown_kid_denied", "kind": "negative", "lifecycle": "rotating", "kid": "kid-unknown", "token_offsets_s": {"iat": -60, "exp": 3600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": false}, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "unknown_kid"}},
+    {"case_id": "revocation_negative_revoked_record_denied", "kind": "negative", "lifecycle": "revoked", "kid": "kid-active", "token_offsets_s": {"iat": -60, "exp": 3600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": true}, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_revoked"}},
+    {"case_id": "revocation_negative_post_revocation_retry_denied", "kind": "negative", "lifecycle": "revoked", "kid": "kid-active", "token_offsets_s": {"iat": -30, "exp": 7200}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": true}, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_revoked"}},
+    {"case_id": "expiry_negative_expired_token_denied", "kind": "negative", "lifecycle": "expired", "kid": "kid-active", "token_offsets_s": {"iat": -7200, "exp": -600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": false}, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "token_expired"}},
+    {"case_id": "expiry_negative_not_yet_valid_denied", "kind": "negative", "lifecycle": "expired", "kid": "kid-active", "token_offsets_s": {"iat": -60, "exp": 3600, "nbf": 600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": false}, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "token_not_yet_valid"}},
+    {"case_id": "failclosed_uncertainty_lookup_failure", "kind": "uncertainty", "lifecycle": "enrolled", "kid": "kid-active", "token_offsets_s": {"iat": -60, "exp": 3600}, "store_failure": true, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "identity_lookup_failed"}},
+    {"case_id": "failclosed_uncertainty_missing_record", "kind": "uncertainty", "lifecycle": "enrolled", "kid": "kid-active", "token_offsets_s": {"iat": -60, "exp": 3600}, "record": null, "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_not_found"}},
+    {"case_id": "failclosed_uncertainty_malformed_token", "kind": "uncertainty", "lifecycle": "enrolled", "kid": "kid-active", "token_offsets_s": {"iat": -60, "exp": 3600}, "record": {"credential_id": "cred-synthetic-01", "principal_type": "collector_service", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620", "revoked": false}, "raw_token": "not-a-token", "expected": {"code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "malformed_token"}}
+  ],
+  "non_leak_requirements": {
+    "external_code_for_every_denial": "UAD_AUTH_UNAUTHENTICATED",
+    "external_message": "Authentication credentials are missing or invalid.",
+    "forbidden_in_external_envelope": ["audit_reason", "kid", "token", "secret", "device_id", "tenant_id", "credential_id"]
+  }
+}
