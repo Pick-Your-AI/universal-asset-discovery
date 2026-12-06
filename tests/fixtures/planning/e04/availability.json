@@ -1,0 +1,86 @@
+{
+  "contract_version": "1.0.0",
+  "source": "boinc",
+  "rpc": "get_cc_status",
+  "run_mode_labels": { "1": "always", "2": "auto", "3": "never" },
+  "forbidden_rpcs": ["set_run_mode", "set_gpu_mode", "set_network_mode", "set_global_prefs_override", "run_benchmarks"],
+  "privacy_gated_fields": ["host_cpid", "domain_name", "ip_addr", "device_id", "serial_number", "tenant_id", "uuid"],
+  "now": 1735689600.0,
+  "cases": [
+    {
+      "case_id": "none_running",
+      "description": "No suspension; all modes auto; disk quota reported.",
+      "host_info": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>0</task_suspend_reason></cc_status></host_info>",
+      "expected": {
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "none",
+        "suspend_reason": "none",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "transition_requested": false
+      }
+    },
+    {
+      "case_id": "paused_idle_throttle",
+      "description": "CPU throttle suspend reason (64) reports paused.",
+      "host_info": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>64</task_suspend_reason></cc_status></host_info>",
+      "expected": {
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "paused",
+        "suspend_reason": "idle_throttle_or_quota",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "transition_requested": false
+      }
+    },
+    {
+      "case_id": "battery_state",
+      "description": "Battery suspend reason (1) reports battery.",
+      "host_info": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>1</task_suspend_reason></cc_status></host_info>",
+      "expected": {
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "battery",
+        "suspend_reason": "batteries",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "transition_requested": false
+      }
+    },
+    {
+      "case_id": "suspended_state",
+      "description": "User-requested suspend reason (4) reports suspended.",
+      "host_info": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>4</task_suspend_reason></cc_status></host_info>",
+      "expected": {
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "suspended",
+        "suspend_reason": "user_request",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "transition_requested": false
+      }
+    },
+    {
+      "case_id": "ambiguous_state",
+      "description": "Unparseable suspend reason reports ambiguous.",
+      "host_info": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>abc</task_suspend_reason></cc_status></host_info>",
+      "expected": {
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "ambiguous",
+        "suspend_reason": null,
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "transition_requested": false
+      }
+    }
+  ]
+}
