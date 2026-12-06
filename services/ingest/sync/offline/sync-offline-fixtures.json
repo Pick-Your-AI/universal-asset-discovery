@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue_refs": ["UAD-E12-WP15-T01"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "bounds": {
+    "max_records": 3,
+    "max_spool_bytes": 262144
+  },
+  "revocation_policies": ["discard", "block"],
+  "observations": [
+    {
+      "observation_id": "obs-001",
+      "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "observed_at": "2026-06-01T10:00:00Z",
+      "source_namespace": "foldingathome",
+      "source_id": "synthetic-fah-01",
+      "source_record_id": "src-0001",
+      "payload": {"cpus": 8},
+      "payload_digest": "d1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2"
+    },
+    {
+      "observation_id": "obs-002",
+      "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "observed_at": "2026-06-01T10:05:00Z",
+      "source_namespace": "foldingathome",
+      "source_id": "synthetic-fah-01",
+      "source_record_id": "src-0002",
+      "payload": {"gpus": []},
+      "payload_digest": "e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3"
+    },
+    {
+      "observation_id": "obs-003",
+      "device_uuid": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "observed_at": "2026-06-01T10:10:00Z",
+      "source_namespace": "boinc",
+      "source_id": "synthetic-boinc-01",
+      "source_record_id": "src-0003",
+      "payload": {"host": "synthetic"},
+      "payload_digest": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3"
+    },
+    {
+      "observation_id": "obs-004",
+      "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "observed_at": "2026-06-01T10:15:00Z",
+      "source_namespace": "foldingathome",
+      "source_id": "synthetic-fah-01",
+      "source_record_id": "src-0004",
+      "payload": {"cpus": 16},
+      "payload_digest": "b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4"
+    }
+  ],
+  "failure_cases": [
+    {
+      "case_id": "spool_offline_restart_restores_records_and_order",
+      "kind": "positive",
+      "scenario": "snapshot then restore; sequences and fields identical",
+      "expected": {"preserved": true}
+    },
+    {
+      "case_id": "spool_clock_jump_never_reorders_or_rewrites",
+      "kind": "positive",
+      "scenario": "observed_at values survive a wall-clock jump unchanged",
+      "expected": {"preserved": true}
+    },
+    {
+      "case_id": "spool_capacity_exhaustion_fails_closed",
+      "kind": "negative",
+      "scenario": "writes beyond max_records raise spool_full",
+      "expected": {"disposition": "spool_full"}
+    },
+    {
+      "case_id": "spool_revoked_upload_discard",
+      "kind": "negative",
+      "scenario": "revoked device with discard policy drops spooled records",
+      "expected": {"discarded_revoked_count": 1, "uploaded_count": 0}
+    },
+    {
+      "case_id": "spool_revoked_upload_block",
+      "kind": "negative",
+      "scenario": "revoked device with block policy keeps records but refuses upload",
+      "expected": {"blocked_revoked_count": 1, "uploaded_count": 0}
+    },
+    {
+      "case_id": "spool_drain_idempotent_after_reconnect",
+      "kind": "positive",
+      "scenario": "server already holds the key+digest; replay skips without duplicates",
+      "expected": {"skipped_idempotent_count": 1, "uploaded_count": 0}
+    }
+  ]
+}
