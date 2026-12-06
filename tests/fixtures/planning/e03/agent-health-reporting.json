@@ -1,0 +1,502 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Synthetic agent health reporting cases for UAD-E03-WP15-T01 (#342): minimized local health states, redaction checked with seeded sentinels, no permission versus no assets, degraded modes and fail-closed input. All data is synthetic; zero secrets; sentinels are invented strings and a documentation IP (RFC 5737).",
+  "config": {
+    "registered_collectors": [
+      "cpu",
+      "gpu",
+      "usb"
+    ],
+    "stale_after_seconds": 3600,
+    "backlog_high": 1000
+  },
+  "sentinels": [
+    "SENTINEL-HOST-7f3a91",
+    "SENTINEL-USER-c42d07",
+    "SENTINEL-SERIAL-9b1e55",
+    "203.0.113.77",
+    "/home/SENTINEL-PATH-e8a3/inventory.db",
+    "SENTINEL-PAYLOAD-51fd20",
+    "SENTINEL-MESSAGE-a6c719",
+    "SENTINEL-COLLECTOR-d30b84",
+    "SENTINEL-DEVICE-0e7f2c"
+  ],
+  "cases": [
+    {
+      "case_id": "ah-01-healthy",
+      "description": "Two registered collectors running, recent success, empty backlog, assets found.",
+      "input": {
+        "now": "2026-07-10T12:00:00Z",
+        "agent_version": "1.4.0",
+        "collectors": [
+          {
+            "collector_id": "cpu",
+            "lifecycle_state": "ready",
+            "last_success_at": "2026-07-10T11:55:00Z",
+            "last_run_completed_at": "2026-07-10T11:55:00Z",
+            "asset_count": 3,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": []
+          },
+          {
+            "collector_id": "gpu",
+            "lifecycle_state": "ready",
+            "last_success_at": "2026-07-10T11:55:00Z",
+            "last_run_completed_at": "2026-07-10T11:55:00Z",
+            "asset_count": 1,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": []
+          }
+        ]
+      },
+      "expected": {
+        "mode": "healthy",
+        "degraded_reasons": [],
+        "unregistered_collectors": 0,
+        "collectors": {
+          "cpu": {
+            "running": true,
+            "outcome": "assets_found",
+            "asset_count": 3,
+            "degraded_reasons": []
+          },
+          "gpu": {
+            "running": true,
+            "outcome": "assets_found",
+            "asset_count": 1,
+            "degraded_reasons": []
+          }
+        }
+      },
+      "disposition": "healthy"
+    },
+    {
+      "case_id": "ah-02-no-permission-vs-no-assets",
+      "description": "gpu is denied access to its source; usb ran and found nothing. They must not look alike.",
+      "input": {
+        "now": "2026-07-10T12:00:00Z",
+        "agent_version": "1.4.0",
+        "collectors": [
+          {
+            "collector_id": "gpu",
+            "lifecycle_state": "ready",
+            "last_success_at": "2026-07-10T11:00:00Z",
+            "last_run_completed_at": "2026-07-10T11:59:00Z",
+            "asset_count": 0,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": [
+              {
+                "code": "permission_denied",
+                "message": "open /home/SENTINEL-PATH-e8a3/inventory.db as SENTINEL-USER-c42d07: EACCES"
+              }
+            ]
+          },
+          {
+            "collector_id": "usb",
+            "lifecycle_state": "ready",
+            "last_success_at": "2026-07-10T11:55:00Z",
+            "last_run_completed_at": "2026-07-10T11:55:00Z",
+            "asset_count": 0,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": []
+          }
+        ]
+      },
+      "expected": {
+        "mode": "degraded",
+        "degraded_reasons": [
+          "permission_denied"
+        ],
+        "unregistered_collectors": 0,
+        "collectors": {
+          "gpu": {
+            "outcome": "no_permission",
+            "asset_count": null,
+            "errors": {
+              "permission_denied": 1
+            },
+            "degraded_reasons": [
+              "permission_denied"
+            ]
+          },
+          "usb": {
+            "outcome": "no_assets",
+            "asset_count": 0,
+            "errors": {},
+            "degraded_reasons": []
+          }
+        }
+      },
+      "disposition": "no_permission is reported as no_permission with no asset count; no_assets as zero"
+    },
+    {
+      "case_id": "ah-03-sentinel-redaction",
+      "description": "The raw status carries host, user, serial, IP, path, device id, source payload and an error message, all seeded with sentinels.",
+      "input": {
+        "now": "2026-07-10T12:00:00Z",
+        "agent_version": "1.4.0",
+        "hostname": "SENTINEL-HOST-7f3a91",
+        "username": "SENTINEL-USER-c42d07",
+        "collectors": [
+          {
+            "collector_id": "cpu",
+            "lifecycle_state": "ready",
+            "last_success_at": "2026-07-10T11:55:00Z",
+            "last_run_completed_at": "2026-07-10T11:55:00Z",
+            "asset_count": 3,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": [
+              {
+                "code": "parse_error",
+                "message": "SENTINEL-MESSAGE-a6c719",
+                "raw": "SENTINEL-PAYLOAD-51fd20"
+              }
+            ],
+            "hostname": "SENTINEL-HOST-7f3a91",
+            "username": "SENTINEL-USER-c42d07",
+            "serial_number": "SENTINEL-SERIAL-9b1e55",
+            "ip_address": "203.0.113.77",
+            "db_path": "/home/SENTINEL-PATH-e8a3/inventory.db",
+            "device_uuid": "SENTINEL-DEVICE-0e7f2c",
+            "last_payload": {
+              "model": "SENTINEL-PAYLOAD-51fd20"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "mode": "healthy",
+        "degraded_reasons": [],
+        "unregistered_collectors": 0,
+        "collectors": {
+          "cpu": {
+            "errors": {
+              "parse_error": 1
+            },
+            "degraded_reasons": []
+          }
+        },
+        "no_sentinels": true
+      },
+      "disposition": "redacted"
+    },
+    {
+      "case_id": "ah-04-stale-and-backlog",
+      "description": "cpu last succeeded 2 hours ago; gpu has a backlog above the limit and transport failures.",
+      "input": {
+        "now": "2026-07-10T12:00:00Z",
+        "agent_version": "1.4.0",
+        "collectors": [
+          {
+            "collector_id": "cpu",
+            "lifecycle_state": "ready",
+            "last_success_at": "2026-07-10T10:00:00Z",
+            "last_run_completed_at": "2026-07-10T11:55:00Z",
+            "asset_count": 3,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": []
+          },
+          {
+            "collector_id": "gpu",
+            "lifecycle_state": "ready",
+            "last_success_at": "2026-07-10T11:55:00Z",
+            "last_run_completed_at": "2026-07-10T11:55:00Z",
+            "asset_count": 3,
+            "backlog": 1500,
+            "oldest_backlog_age_seconds": 5400,
+            "errors": [
+              {
+                "code": "transport_failure",
+                "message": "203.0.113.77"
+              },
+              {
+                "code": "transport_failure",
+                "message": "x"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "mode": "degraded",
+        "degraded_reasons": [
+          "stale_success",
+          "backlog_high",
+          "transport_failing"
+        ],
+        "unregistered_collectors": 0,
+        "collectors": {
+          "cpu": {
+            "degraded_reasons": [
+              "stale_success"
+            ]
+          },
+          "gpu": {
+            "backlog": 1500,
+            "oldest_backlog_age_seconds": 5400,
+            "errors": {
+              "transport_failure": 2
+            },
+            "degraded_reasons": [
+              "backlog_high",
+              "transport_failing"
+            ]
+          }
+        }
+      },
+      "disposition": "degraded"
+    },
+    {
+      "case_id": "ah-05-nothing-running",
+      "description": "cpu is suspended and gpu stopped and never succeeded or ran.",
+      "input": {
+        "now": "2026-07-10T12:00:00Z",
+        "agent_version": "1.4.0",
+        "collectors": [
+          {
+            "collector_id": "cpu",
+            "lifecycle_state": "suspended",
+            "last_success_at": "2026-07-10T11:55:00Z",
+            "last_run_completed_at": "2026-07-10T11:55:00Z",
+            "asset_count": 3,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": []
+          },
+          {
+            "collector_id": "gpu",
+            "lifecycle_state": "stopped",
+            "last_success_at": null,
+            "last_run_completed_at": null,
+            "asset_count": null,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": []
+          }
+        ]
+      },
+      "expected": {
+        "mode": "unavailable",
+        "degraded_reasons": [
+          "collector_not_running",
+          "never_succeeded"
+        ],
+        "unregistered_collectors": 0,
+        "collectors": {
+          "cpu": {
+            "running": false,
+            "degraded_reasons": [
+              "collector_not_running"
+            ]
+          },
+          "gpu": {
+            "running": false,
+            "outcome": "not_run",
+            "asset_count": null,
+            "last_success_at": null,
+            "degraded_reasons": [
+              "collector_not_running",
+              "never_succeeded"
+            ]
+          }
+        }
+      },
+      "disposition": "unavailable"
+    },
+    {
+      "case_id": "ah-06-unregistered-collector-and-unknown-code",
+      "description": "A collector id that is not registered (it carries a sentinel) and an error code outside the taxonomy.",
+      "input": {
+        "now": "2026-07-10T12:00:00Z",
+        "agent_version": "1.4.0",
+        "collectors": [
+          {
+            "collector_id": "SENTINEL-COLLECTOR-d30b84",
+            "lifecycle_state": "ready",
+            "last_success_at": "2026-07-10T11:55:00Z",
+            "last_run_completed_at": "2026-07-10T11:55:00Z",
+            "asset_count": 3,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": []
+          },
+          {
+            "collector_id": "cpu",
+            "lifecycle_state": "ready",
+            "last_success_at": "2026-07-10T11:55:00Z",
+            "last_run_completed_at": "2026-07-10T11:55:00Z",
+            "asset_count": 3,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": [
+              {
+                "code": "E_SENTINEL-HOST-7f3a91",
+                "message": "SENTINEL-MESSAGE-a6c719"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "mode": "degraded",
+        "degraded_reasons": [
+          "unregistered_collector"
+        ],
+        "unregistered_collectors": 1,
+        "collectors": {
+          "cpu": {
+            "errors": {
+              "unclassified": 1
+            }
+          }
+        },
+        "no_sentinels": true
+      },
+      "disposition": "dropped and counted; unknown code unclassified"
+    },
+    {
+      "case_id": "ah-07-timezone-normalized",
+      "description": "last_success_at written with a +05:30 offset.",
+      "input": {
+        "now": "2026-07-10T17:30:00+05:30",
+        "agent_version": "1.4.0",
+        "collectors": [
+          {
+            "collector_id": "cpu",
+            "lifecycle_state": "ready",
+            "last_success_at": "2026-07-10T17:25:00+05:30",
+            "last_run_completed_at": "2026-07-10T11:55:00Z",
+            "asset_count": 3,
+            "backlog": 0,
+            "oldest_backlog_age_seconds": null,
+            "errors": []
+          }
+        ]
+      },
+      "expected": {
+        "mode": "healthy",
+        "degraded_reasons": [],
+        "unregistered_collectors": 0,
+        "generated_at": "2026-07-10T12:00:00Z",
+        "collectors": {
+          "cpu": {
+            "last_success_at": "2026-07-10T11:55:00Z",
+            "degraded_reasons": []
+          }
+        }
+      },
+      "disposition": "UTC"
+    },
+    {
+      "case_id": "ah-08-invalid-input-fails-closed",
+      "description": "Inputs that must produce no report.",
+      "invalid_inputs": [
+        {
+          "now": "2026-07-10T12:00:00Z",
+          "agent_version": "1.4.0",
+          "collectors": [
+            {
+              "collector_id": "cpu",
+              "lifecycle_state": "ready",
+              "last_success_at": "2026-07-10T11:55:00",
+              "last_run_completed_at": "2026-07-10T11:55:00Z",
+              "asset_count": 3,
+              "backlog": 0,
+              "oldest_backlog_age_seconds": null,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "now": "2026-07-10T12:00:00Z",
+          "agent_version": "1.4.0",
+          "collectors": [
+            {
+              "collector_id": "cpu",
+              "lifecycle_state": "ready",
+              "last_success_at": "2026-07-10T11:55:00Z",
+              "last_run_completed_at": "2026-07-10T11:55:00Z",
+              "asset_count": 3,
+              "backlog": -1,
+              "oldest_backlog_age_seconds": null,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "now": "2026-07-10T12:00:00Z",
+          "agent_version": "1.4.0",
+          "collectors": [
+            {
+              "collector_id": "cpu",
+              "lifecycle_state": "crashed",
+              "last_success_at": "2026-07-10T11:55:00Z",
+              "last_run_completed_at": "2026-07-10T11:55:00Z",
+              "asset_count": 3,
+              "backlog": 0,
+              "oldest_backlog_age_seconds": null,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "now": "2026-07-10T12:00:00Z",
+          "agent_version": "1.4.0",
+          "collectors": [
+            {
+              "collector_id": "cpu",
+              "lifecycle_state": "ready",
+              "last_success_at": "2026-07-10T11:55:00Z",
+              "last_run_completed_at": "2026-07-10T11:55:00Z",
+              "asset_count": true,
+              "backlog": 0,
+              "oldest_backlog_age_seconds": null,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "now": "2026-07-10T12:00:00Z",
+          "agent_version": "SENTINEL-HOST-7f3a91",
+          "collectors": [
+            {
+              "collector_id": "cpu",
+              "lifecycle_state": "ready",
+              "last_success_at": "2026-07-10T11:55:00Z",
+              "last_run_completed_at": "2026-07-10T11:55:00Z",
+              "asset_count": 3,
+              "backlog": 0,
+              "oldest_backlog_age_seconds": null,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "agent_version": "1.4.0",
+          "collectors": [
+            {
+              "collector_id": "cpu",
+              "lifecycle_state": "ready",
+              "last_success_at": "2026-07-10T11:55:00Z",
+              "last_run_completed_at": "2026-07-10T11:55:00Z",
+              "asset_count": 3,
+              "backlog": 0,
+              "oldest_backlog_age_seconds": null,
+              "errors": []
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "HealthReportError"
+      },
+      "disposition": "rejected"
+    }
+  ]
+}
