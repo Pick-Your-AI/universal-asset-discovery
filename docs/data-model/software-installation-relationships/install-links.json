@@ -1,0 +1,90 @@
+{
+  "contract": "uad.software-installation-relationships",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only. Catalog ids come from the merged synthetic software catalog fixture; devices, sources, versions and observation ids are invented.",
+  "catalog_source": "tests/fixtures/planning/e02/software-catalog.json",
+  "devices": {"5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"},
+  "scenarios": [
+    {
+      "name": "two-versions-on-one-device",
+      "description": "Versions 2.1.0 (in the catalog) and 2.0.0 (not in the catalog) are installed side by side.",
+      "steps": [
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-01T00:00:00+00:00", "observation_id": "obs-001", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}, {"identity": {"purl": "pkg:pypi/example-editor@2.0.0"}, "name": "Example Editor", "version_raw": "2.0.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "unresolved_unknown", "subject_id": null}}]},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["pkg:pypi/example-editor@2.1.0", "installed", "uad-sw-rel:example-editor-community-2.1.0", "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00", null], ["pkg:pypi/example-editor@2.0.0", "installed", null, "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00", null]]}
+      ]
+    },
+    {
+      "name": "stale-report-does-not-move-state-back",
+      "description": "A report observed on day 3 arrives after one from day 5; it neither moves last_seen back nor uninstalls.",
+      "steps": [
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-01T00:00:00+00:00", "observation_id": "obs-002", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}]},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-05T00:00:00+00:00", "observation_id": "obs-003", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}]},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-03T00:00:00+00:00", "observation_id": "obs-004", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}]},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-04T00:00:00+00:00", "observation_id": "obs-005", "accessible": true, "full": true, "items": []},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["pkg:pypi/example-editor@2.1.0", "installed", "uad-sw-rel:example-editor-community-2.1.0", "2026-01-01T00:00:00+00:00", "2026-01-05T00:00:00+00:00", null]]},
+        {"op": "late_count", "expect": 1}
+      ]
+    },
+    {
+      "name": "explicit-uninstall-then-reinstall",
+      "steps": [
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-01T00:00:00+00:00", "observation_id": "obs-006", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}]},
+        {"op": "uninstall", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "observed_at": "2026-01-04T00:00:00+00:00", "observation_id": "obs-007"},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["pkg:pypi/example-editor@2.1.0", "uninstalled", "uad-sw-rel:example-editor-community-2.1.0", "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00", "2026-01-04T00:00:00+00:00"]]},
+        {"op": "end_evidence", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["pkg:pypi/example-editor@2.1.0", "uninstall_event"]]},
+        {"op": "uninstall", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "observed_at": "2026-01-05T00:00:00+00:00", "observation_id": "obs-008", "expect_error": true},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-06T00:00:00+00:00", "observation_id": "obs-009", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}]},
+        {"op": "reinstall_of", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["inst-1", null], ["inst-2", "inst-1"]]}
+      ]
+    },
+    {
+      "name": "inaccessible-source-is-not-uninstall",
+      "description": "The source cannot read the inventory on day 3: the instance becomes unverified, not uninstalled. Day 5 sees it again; day 7 a full inventory without it uninstalls it.",
+      "steps": [
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-01T00:00:00+00:00", "observation_id": "obs-010", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}]},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-03T00:00:00+00:00", "observation_id": "obs-011", "accessible": false, "full": true, "items": []},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["pkg:pypi/example-editor@2.1.0", "unverified", "uad-sw-rel:example-editor-community-2.1.0", "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00", null]]},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-05T00:00:00+00:00", "observation_id": "obs-012", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}]},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["pkg:pypi/example-editor@2.1.0", "installed", "uad-sw-rel:example-editor-community-2.1.0", "2026-01-01T00:00:00+00:00", "2026-01-05T00:00:00+00:00", null]]},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-07T00:00:00+00:00", "observation_id": "obs-013", "accessible": true, "full": true, "items": []},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["pkg:pypi/example-editor@2.1.0", "uninstalled", "uad-sw-rel:example-editor-community-2.1.0", "2026-01-01T00:00:00+00:00", "2026-01-05T00:00:00+00:00", "2026-01-07T00:00:00+00:00"]]},
+        {"op": "end_evidence", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["pkg:pypi/example-editor@2.1.0", "absent_from_full_inventory"]]}
+      ]
+    },
+    {
+      "name": "unknown-package-identity-kept-as-claim",
+      "steps": [
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-01T00:00:00+00:00", "observation_id": "obs-014", "accessible": true, "full": true, "items": [{"identity": {"source_local": "example-tool|0.9|opt/example-tool"}, "name": "Example Editor", "version_raw": "0.9", "os": "linux", "arch": "x86_64", "resolution": {"status": "needs_review", "subject_id": null}}]},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["local:example-tool|0.9|opt/example-tool", "installed", null, "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00", null]]},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-02T00:00:00+00:00", "observation_id": "obs-015", "accessible": true, "full": true, "items": [{"name": "No Identity", "version_raw": "1", "resolution": {}}], "expect_error": true},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-03T00:00:00+00:00", "observation_id": "obs-016", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:invented-product-9.9"}}], "expect_error": true}
+      ]
+    },
+    {
+      "name": "sources-keep-separate-instances",
+      "description": "Two sources report the same package: two instances; a full inventory from one source ends only its own instance.",
+      "steps": [
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-01T00:00:00+00:00", "observation_id": "obs-017", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}]},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e", "observed_at": "2026-01-01T00:00:00+00:00", "observation_id": "obs-018", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}]},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e", "observed_at": "2026-01-03T00:00:00+00:00", "observation_id": "obs-019", "accessible": true, "full": true, "items": []},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["pkg:pypi/example-editor@2.1.0", "installed", "uad-sw-rel:example-editor-community-2.1.0", "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00", null], ["pkg:pypi/example-editor@2.1.0", "uninstalled", "uad-sw-rel:example-editor-community-2.1.0", "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00"]]}
+      ]
+    },
+    {
+      "name": "partial-inventory-never-uninstalls",
+      "steps": [
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-01T00:00:00+00:00", "observation_id": "obs-020", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}, {"identity": {"purl": "pkg:pypi/example-editor@2.0.0"}, "name": "Example Editor", "version_raw": "2.0.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "unresolved_unknown", "subject_id": null}}]},
+        {"op": "inventory", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-03T00:00:00+00:00", "observation_id": "obs-021", "accessible": true, "full": false, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}]},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect": [["pkg:pypi/example-editor@2.1.0", "installed", "uad-sw-rel:example-editor-community-2.1.0", "2026-01-01T00:00:00+00:00", "2026-01-03T00:00:00+00:00", null], ["pkg:pypi/example-editor@2.0.0", "installed", null, "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00", null]]}
+      ]
+    },
+    {
+      "name": "tenant-guard",
+      "steps": [
+        {"op": "inventory", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "source": "b418a908-a91a-4e19-aea9-6313375a8a53", "observed_at": "2026-01-01T00:00:00+00:00", "observation_id": "obs-022", "accessible": true, "full": true, "items": [{"identity": {"purl": "pkg:pypi/example-editor@2.1.0"}, "name": "Example Editor", "version_raw": "2.1.0", "os": "linux", "arch": "x86_64", "resolution": {"status": "resolved", "subject_id": "uad-sw-rel:example-editor-community-2.1.0"}}], "expect_error": true},
+        {"op": "state", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "expect_error": true}
+      ]
+    }
+  ]
+}
