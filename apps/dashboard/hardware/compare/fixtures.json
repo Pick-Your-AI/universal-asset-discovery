@@ -1,0 +1,142 @@
+{
+  "synthetic": true,
+  "description": "Synthetic E15-06 hardware revision comparison fixtures. Base catalog data comes from the E13-09 synthetic fixture with synthetic overlays for equivalent normalized units, unit mismatches, unverified values, missing values, and disputed claims; no real device, tenant or serial record.",
+  "api_fixture": "services/api/catalog/hardware/fixtures.json",
+  "revision_a0_id": "uad-hw-rev:example-silicon/model-x100/a0",
+  "revision_b1_id": "uad-hw-rev:example-silicon/model-x100/b1",
+  "revision_unresolved_id": "uad-hw-rev:example-silicon/model-x100/unresolved",
+  "revision_y200_id": "uad-hw-rev:sample-devices/model-y200/a0",
+  "routes": [
+    {"id": "compare-index", "path": "/catalog/hardware/compare", "expected": {"match": true, "route": "hardware-compare"}},
+    {"id": "compare-trailing-slash", "path": "/catalog/hardware/compare/", "expected": {"match": true, "route": "hardware-compare"}},
+    {"id": "compare-extra-segment", "path": "/catalog/hardware/compare/extra", "expected": {"error": "contract"}},
+    {"id": "compare-uuid-in-path", "path": "/catalog/hardware/compare/15941709-aeca-49bd-bad5-7bda6f21a620", "expected": {"error": "private_value_in_url"}},
+    {"id": "compare-traversal", "path": "/catalog/hardware/compare/../browse", "expected": {"error": "contract"}},
+    {"id": "unknown", "path": "/catalog/software/compare", "expected": {"match": false}}
+  ],
+  "query_states": [
+    {"id": "empty", "query": "", "expected": {"valid": true, "canonical": ""}},
+    {"id": "valid-pair", "query": "left={rev_a0}&right={rev_b1}", "expected": {"valid": true, "canonical": "left={rev_a0}&right={rev_b1}"}},
+    {"id": "valid-pair-with-view", "query": "left={rev_a0}&right={rev_b1}&view=differences", "expected": {"valid": true, "canonical": "left={rev_a0}&right={rev_b1}&view=differences"}},
+    {"id": "missing-right", "query": "left={rev_a0}", "expected": {"error": "contract"}},
+    {"id": "missing-left", "query": "right={rev_b1}", "expected": {"error": "contract"}},
+    {"id": "same-revision", "query": "left={rev_a0}&right={rev_a0}", "expected": {"error": "contract"}},
+    {"id": "product-handle-rejected", "query": "left={prd_x100}&right={rev_b1}", "expected": {"error": "contract"}},
+    {"id": "raw-id-rejected", "query": "left=uad-hw-rev:example-silicon/model-x100/a0&right={rev_b1}", "expected": {"error": "contract"}},
+    {"id": "tenant-id", "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "expected": {"error": "private_value_in_url"}},
+    {"id": "device-id", "query": "device_id=15941709-aeca-49bd-bad5-7bda6f21a620", "expected": {"error": "private_value_in_url"}},
+    {"id": "serial-number", "query": "serial_number=EXAMPLE-SERIAL-0001", "expected": {"error": "private_value_in_url"}},
+    {"id": "uuid-value", "query": "left=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&right={rev_b1}", "expected": {"error": "private_value_in_url"}},
+    {"id": "invalid-view", "query": "left={rev_a0}&right={rev_b1}&view=raw", "expected": {"error": "contract"}},
+    {"id": "unknown-key", "query": "left={rev_a0}&right={rev_b1}&sort=name", "expected": {"error": "contract"}},
+    {"id": "duplicate-key", "query": "left={rev_a0}&left={rev_b1}&right={rev_b1}", "expected": {"error": "contract"}}
+  ],
+  "states": [
+    {"id": "loading", "elapsed_ms": 0, "expected": {"status": "loading", "aria_busy": true, "politeness": "polite"}},
+    {"id": "slow", "elapsed_ms": 1500, "expected": {"status": "slow", "aria_busy": true, "politeness": "polite"}},
+    {"id": "ready", "http_status": 200, "document": {"rows": [{"name": "max_frequency"}]}, "expected": {"status": "ready", "aria_busy": false}},
+    {"id": "empty", "http_status": 200, "document": {"rows": []}, "expected": {"status": "empty", "aria_busy": false}},
+    {"id": "denied-403", "http_status": 403, "document": {"code": "UAD_AUTH_FORBIDDEN"}, "expected": {"status": "denied", "code": "UAD_AUTH_FORBIDDEN", "retryable": false, "politeness": "assertive"}},
+    {"id": "error-404", "http_status": 404, "document": {"code": "UAD_RESOURCE_NOT_FOUND"}, "expected": {"status": "error", "code": "UAD_RESOURCE_NOT_FOUND", "retryable": false}},
+    {"id": "error-503", "http_status": 503, "document": {"code": "UAD_DEPENDENCY_UNAVAILABLE"}, "expected": {"status": "error", "code": "UAD_DEPENDENCY_UNAVAILABLE", "retryable": true, "politeness": "assertive"}},
+    {"id": "unknown-problem", "http_status": 418, "document": {"code": "UAD_UNKNOWN"}, "expected": {"status": "error", "code": "UAD_UNKNOWN", "retryable": false}}
+  ],
+  "comparisons": [
+    {
+      "id": "golden-e13-a0-vs-b1",
+      "kind": "api",
+      "left": "revision_a0_id",
+      "right": "revision_b1_id",
+      "view": "all",
+      "expected": {
+        "state": "ready",
+        "same_product": true,
+        "has_unresolved_revision": false,
+        "total_specs": 9,
+        "comparable": 2,
+        "different": 2,
+        "unknown": 7,
+        "inferred_differences": 0
+      }
+    },
+    {
+      "id": "e13-a0-vs-unresolved",
+      "kind": "api",
+      "left": "revision_a0_id",
+      "right": "revision_unresolved_id",
+      "view": "all",
+      "expected": {
+        "state": "ready",
+        "same_product": true,
+        "has_unresolved_revision": true,
+        "total_specs": 9,
+        "comparable": 0,
+        "unknown": 9,
+        "inferred_differences": 0
+      }
+    },
+    {
+      "id": "cross-product-a0-vs-y200",
+      "kind": "api",
+      "left": "revision_a0_id",
+      "right": "revision_y200_id",
+      "view": "all",
+      "expected": {
+        "state": "ready",
+        "same_product": false,
+        "has_unresolved_revision": false,
+        "total_specs": 9,
+        "comparable": 0,
+        "unknown": 9,
+        "inferred_differences": 0
+      }
+    },
+    {
+      "id": "golden-mixed-comparison",
+      "kind": "synthetic_overlay",
+      "left": "revision_a0_id",
+      "right": "revision_b1_id",
+      "view": "all",
+      "left_specs": [
+        {"name": "max_frequency", "value": 3, "unit": "GHz", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-a", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "cache_l3", "value": 16, "unit": "MiB", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-a", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "tdp", "value": 65, "unit": "W", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-a", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "base_frequency", "value": 2400, "unit": "MHz", "value_status": "unverified", "verification_status": "unverified", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-community-note", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "memory_size", "value": 16, "unit": "GiB", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-a", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "compute_units", "value": 32, "unit": "count", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-a", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {
+          "name": "cores",
+          "verification_status": "disputed",
+          "claims": [
+            {"value": 8, "unit": "count", "value_status": "published", "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-a", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+            {"value": 10, "unit": "count", "value_status": "measured", "evidence": [{"kind": "measurement", "source": "synthetic-lab-run-2", "rights": "cleared", "terms": "CC-BY-4.0", "retrieved_at": "2026-01-02T00:00:00Z"}]}
+          ]
+        },
+        {"name": "threads", "value": null, "unit": "count", "value_status": "unknown", "present": false, "evidence": []},
+        {"name": "cache_l2", "value": 2, "unit": "MiB", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-a", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]}
+      ],
+      "right_specs": [
+        {"name": "max_frequency", "value": 3000000000, "unit": "Hz", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-b", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "cache_l3", "value": 16777216, "unit": "byte", "value_status": "measured", "present": true, "evidence": [{"kind": "measurement", "source": "synthetic-lab-run-1", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "tdp", "value": 95000, "unit": "mW", "value_status": "measured", "present": true, "evidence": [{"kind": "measurement", "source": "synthetic-lab-run-1", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "base_frequency", "value": 2600, "unit": "MHz", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-b", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "memory_size", "value": 16, "unit": "count", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-b", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "compute_units", "value": null, "unit": "count", "value_status": "unknown", "present": false, "evidence": []},
+        {"name": "cores", "value": 8, "unit": "count", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-b", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+        {"name": "threads", "value": null, "unit": "count", "value_status": "unknown", "present": false, "evidence": []},
+        {"name": "cache_l2", "value": 2, "unit": "bogomips", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet-b", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]}
+      ],
+      "expected": {
+        "state": "ready",
+        "total_specs": 9,
+        "comparable": 4,
+        "equivalent": 2,
+        "different": 2,
+        "unknown": 2,
+        "unit_mismatch": 2,
+        "disputed": 1,
+        "inferred_differences": 0
+      }
+    }
+  ]
+}
