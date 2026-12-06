@@ -1,0 +1,56 @@
+{
+  "contract": "uad.deduplication",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only: invented tenants, sources, observation ids and payloads. Keys are computed from tenant, source and record unless a delivery gives one explicitly.",
+  "scenarios": [
+    {
+      "name": "replay-twice-then-inconsistent-payload",
+      "description": "The same record is delivered three times with identical bytes, then once with different bytes under the same ID.",
+      "deliveries": [
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae", "delivered_at": "2026-01-01T00:00:01Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "expect": "accepted"},
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "ca3bf710-9480-4307-96f6-50ce4ef9b5b0", "delivered_at": "2026-01-01T00:05:00Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "expect": "duplicate"},
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "1c9e4b72-5d03-4a86-b2f1-8e7a0c3d6f49", "delivered_at": "2026-01-01T00:10:00Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "expect": "duplicate"},
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "d2a6f018-7b3e-4c95-a14d-6e0b9f2c8a37", "delivered_at": "2026-01-01T00:15:00Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":16}", "expect": "conflict"}
+      ],
+      "expect_final": {"keys": 1, "conflicted_keys": 1, "events": 4, "preserved_payloads": ["{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "{\"label\":\"Example CPU A\",\"logical_cpus\":16}"]}
+    },
+    {
+      "name": "conflict-variants-are-each-idempotent",
+      "deliveries": [
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "8f40c3b6-2e17-4d9a-b5c8-0a6d1e3f7b92", "delivered_at": "2026-01-01T00:00:01Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "expect": "accepted"},
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "a7e3d951-0c6b-4f28-9d14-5b8e2a0c6f73", "delivered_at": "2026-01-01T00:01:00Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":16}", "expect": "conflict"},
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "3b18f6c4-9a2d-4e07-8c53-d1f0a7b4e926", "delivered_at": "2026-01-01T00:02:00Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":16}", "expect": "duplicate"},
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "e05c7a29-4f81-4b3d-a6e2-9c0d5b7f1a48", "delivered_at": "2026-01-01T00:03:00Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":4}", "expect": "conflict"},
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "6d92b0e5-1a4c-4f73-8b06-e3c7a9d2f150", "delivered_at": "2026-01-01T00:04:00Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "expect": "duplicate"}
+      ],
+      "expect_final": {"keys": 1, "conflicted_keys": 1, "events": 5, "preserved_payloads": ["{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "{\"label\":\"Example CPU A\",\"logical_cpus\":16}", "{\"label\":\"Example CPU A\",\"logical_cpus\":4}"]}
+    },
+    {
+      "name": "independent-sources-never-merge",
+      "description": "Two sources report identical bytes for the same record id: two separate claims.",
+      "deliveries": [
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "c4f1a8d3-6b2e-4097-a5c1-3e8d0f6b9a27", "delivered_at": "2026-01-01T00:00:01Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "expect": "accepted"},
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "0a7d3e6f-c925-4b18-9e4a-7f2b1d8c05e3", "delivered_at": "2026-01-01T00:00:02Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "expect": "accepted"}
+      ],
+      "expect_final": {"keys": 2, "conflicted_keys": 0, "events": 2, "preserved_payloads": ["{\"label\":\"Example CPU A\",\"logical_cpus\":8}"]}
+    },
+    {
+      "name": "same-record-two-tenants-never-merge",
+      "deliveries": [
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "5e2c9f71-8d04-4a3b-b6e9-1c7a0d4f8b26", "delivered_at": "2026-01-01T00:00:01Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "expect": "accepted"},
+        {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "91b6e4a0-3f7c-4d25-8a19-e0c5d2b7f364", "delivered_at": "2026-01-01T00:00:02Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":16}", "expect": "accepted"}
+      ],
+      "expect_final": {"keys": 2, "conflicted_keys": 0, "events": 2, "preserved_payloads": ["{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "{\"label\":\"Example CPU A\",\"logical_cpus\":16}"]}
+    },
+    {
+      "name": "forged-key-rejected",
+      "description": "A delivery for tenant B carries tenant A's key for the same source record; it is rejected and records nothing.",
+      "deliveries": [
+        {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "2f8a05c7-e1b9-4c64-9d3a-6b0e7f1c2d85", "delivered_at": "2026-01-01T00:00:01Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}", "expect": "accepted"},
+        {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-boinc-cpu-observation", "observation_id": "b7c03e9d-5a16-4f82-a0d4-8e3f9c1b6a72", "delivered_at": "2026-01-01T00:00:02Z", "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":16}", "expect": "rejected", "idempotency_key": "uad-idem-v1/7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14/8810c55ca528720b02fd9adefb210c0b41c9e87bd02ba85ca72f1ca8018c6afd"}
+      ],
+      "expect_final": {"keys": 1, "conflicted_keys": 0, "events": 1, "preserved_payloads": ["{\"label\":\"Example CPU A\",\"logical_cpus\":8}"]}
+    }
+  ]
+}
