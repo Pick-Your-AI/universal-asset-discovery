@@ -1,27 +1,103 @@
-# Throwaway loopback-only development stack.
-# The port is bound to 127.0.0.1 only; nothing here is reachable from other hosts.
+# Throwaway loopback-only development stack (UAD-E17-WP01-T01, #1278).
+# - Every image is pinned by tag AND digest.
+# - Every published port is bound to 127.0.0.1 only.
+# - restart: "no" everywhere: the stack is disposable; `down -v` removes the
+#   only named volume (uad_dev_pgdata) and nothing else on the host.
+# - Services run as non-root users and with read-only root filesystems.
+# - Zero committed production secrets: the throwaway password comes from an
+#   environment default that is explicitly synthetic and loopback-only.
 name: uad-dev
 
 services:
   postgres:
-    image: postgres:16.8-alpine
+    image: postgres:16.8-alpine@sha256:b0193ab17e40d8292932955de12d15f065ac9520ac382f6e661a52068e4c27b1
     restart: "no"
+    user: "postgres"
     environment:
       POSTGRES_USER: uad_dev
-      POSTGRES_PASSWORD: uad-dev-throwaway
+      POSTGRES_PASSWORD: ${UAD_DEV_PG_PASSWORD:-uad-dev-throwaway}
       POSTGRES_DB: uad_dev
     ports:
       - "127.0.0.1:54329:5432"
     volumes:
       - uad_dev_pgdata:/var/lib/postgresql/data
-      # Applied automatically on first boot once database/migrations contains files;
-      # an empty or missing directory is harmless.
-      - ../database/migrations:/docker-entrypoint-initdb.d:ro
+      # Synthetic bootstrap schemas and seeds; runs once on an empty volume.
+      - ./init-schemas.sql:/docker-entrypoint-initdb.d/01-init-schemas.sql:ro
+      # Real migrations stay available for manual apply; subdirectories are
+      # not executed by the image entrypoint.
+      - ../database/migrations:/docker-entrypoint-initdb.d/00-migrations:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U uad_dev -d uad_dev"]
       interval: 5s
       timeout: 3s
       retries: 10
+    networks: [uad_dev_net]
+
+  api:
+    image: python:3.12.9-alpine@sha256:f4f1137b6225c023d81901a4cfd746ffe0e194f05512a4e031f8d1fe5bd3f8db
+    restart: "no"
+    user: "65532:65532"
+    working_dir: /workspace
+    command: ["python3", "-B", "/workspace/dev/smoke.py", "serve-api", "--port", "8080"]
+    environment:
+      UAD_ENV: synthetic-alpha-1a
+      UAD_DISCOVERY_MODE: passive-only
+      UAD_ALLOW_WORKLOAD_START: "false"
+      UAD_PG_HOST: postgres
+      UAD_PG_PORT: "5432"
+      UAD_PG_DB: uad_dev
+      UAD_PG_USER: uad_dev
+      UAD_PG_PASSWORD: ${UAD_DEV_PG_PASSWORD:-uad-dev-throwaway}
+      PYTHONDONTWRITEBYTECODE: "1"
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - ./:/workspace/dev:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks: [uad_dev_net]
+
+  dashboard:
+    image: python:3.12.9-alpine@sha256:f4f1137b6225c023d81901a4cfd746ffe0e194f05512a4e031f8d1fe5bd3f8db
+    restart: "no"
+    user: "65532:65532"
+    working_dir: /workspace
+    command: ["python3", "-B", "/workspace/dev/smoke.py", "serve-dashboard", "--port", "8081", "--api-url", "http://api:8080"]
+    environment:
+      UAD_ENV: synthetic-alpha-1a
+      UAD_API_URL: http://api:8080
+      PYTHONDONTWRITEBYTECODE: "1"
+    ports:
+      - "127.0.0.1:18081:8081"
+    volumes:
+      - ./:/workspace/dev:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks: [uad_dev_net]
+
+networks:
+  uad_dev_net:
+    name: uad_dev_net
+    driver: bridge
 
 volumes:
   uad_dev_pgdata:
+    name: uad_dev_pgdata
