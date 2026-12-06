@@ -1,0 +1,55 @@
+{
+  "contract": "uad.e14.recovery.exercise",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Offline local lost-node simulation on SQLite files: a base backup at 00:00, three archived change segments, then the node file is deleted at 01:10. No real system fails over.",
+  "incident": {
+    "occurred_at": "2026-02-01T01:10:00+00:00",
+    "requested_rto_seconds": 900,
+    "requested_rpo_seconds": 1800,
+    "rollback_target": "snapshot://synthetic/local-node-pre-incident",
+    "operator": "synthetic-operator-1"
+  },
+  "base_backup_at": "2026-02-01T00:00:00+00:00",
+  "segments": [
+    {
+      "seq": 1,
+      "at": "2026-02-01T00:20:00+00:00",
+      "statements": [
+        "INSERT INTO user_data__devices VALUES ('devices-5', 'synthetic-devices-5');"
+      ]
+    },
+    {
+      "seq": 2,
+      "at": "2026-02-01T00:40:00+00:00",
+      "statements": [
+        "UPDATE hardware_catalog__products SET title = 'synthetic-products-0-revised' WHERE product_id = 'products-0';"
+      ]
+    },
+    {
+      "seq": 3,
+      "at": "2026-02-01T01:00:00+00:00",
+      "statements": [
+        "INSERT INTO software_catalog__software_products VALUES ('software_products-5', 'synthetic-software_products-5');"
+      ]
+    }
+  ],
+  "expect": {
+    "clean": {
+      "disposition": "eligible_pending_approval",
+      "measured_rpo_seconds": 600
+    },
+    "corrupt_newest_backup": {
+      "first": "restore_from_previous_backup",
+      "second": "eligible_pending_approval"
+    },
+    "wal_gap": {
+      "disposition": "escalate_rpo_breach",
+      "rule": "wal_gap_beyond_rpo",
+      "applied": [
+        1
+      ],
+      "measured_rpo_seconds": 3000
+    }
+  }
+}
