@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/software-catalog/spdx-integration/spdx-integration.schema.json",
+  "title": "UAD SPDX Integration Contract v1",
+  "description": "Parsed SPDX license claims against the pinned SPDX License List v3.29.0 and the SPDX 3.0.1 expression grammar: operators kept in a tree, document-scoped references, explicit identifier status, NOASSERTION and NONE kept apart from expressions, permission never verified by parsing, distinct claim origins, zero device installation state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "collection", "claim"],
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "collection": {"const": "software_catalog"},
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claim_id", "subject_kind", "subject_id", "claim_origin", "spdx_field", "source", "expression_raw", "license_list_version", "assertion_kind", "canonical", "tree", "operators", "identifiers", "list_status", "contains_document_scoped_refs", "permission"],
+      "properties": {
+        "claim_id": {"type": "string", "format": "uuid"},
+        "subject_kind": {"enum": ["product", "release", "package", "build"]},
+        "subject_id": {"type": "string", "minLength": 1},
+        "claim_origin": {"enum": ["submitted", "observed", "inferred"]},
+        "spdx_field": {"enum": ["declared", "concluded"]},
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source_id", "document_namespace", "recorded_at"],
+          "properties": {
+            "source_id": {"type": "string", "minLength": 1},
+            "document_namespace": {"type": ["string", "null"]},
+            "recorded_at": {"type": "string", "format": "date-time"}
+          }
+        },
+        "expression_raw": {"type": ["string", "null"]},
+        "license_list_version": {"const": "3.29.0"},
+        "assertion_kind": {"enum": ["expression", "no_assertion", "no_license_information"]},
+        "canonical": {"type": "string", "minLength": 1},
+        "tree": {"type": ["object", "null"], "description": "license {id, or_later, status} | license_ref / addition_ref {document_ref, ref, scope, status} | exception {id, status} | with {license, exception} | and/or {args}"},
+        "operators": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["AND", "OR", "WITH"],
+          "properties": {"AND": {"type": "integer", "minimum": 0}, "OR": {"type": "integer", "minimum": 0}, "WITH": {"type": "integer", "minimum": 0}}
+        },
+        "identifiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type", "status"],
+            "properties": {
+              "type": {"enum": ["license", "exception", "license_ref", "addition_ref"]},
+              "status": {"enum": ["listed", "deprecated", "unknown", "document_scoped"]}
+            }
+          }
+        },
+        "list_status": {"enum": ["all_listed", "contains_deprecated", "contains_unknown", "not_applicable"]},
+        "contains_document_scoped_refs": {"type": "boolean"},
+        "permission": {"const": "not_verified"}
+      }
+    }
+  }
+}
