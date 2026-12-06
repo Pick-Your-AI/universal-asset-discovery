@@ -1,0 +1,110 @@
+{
+  "contract": "uad.device-observations",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only: invented tenants, device UUIDs, source and values. Registered devices mirror #499.",
+  "input_contract": {"admit": "observation {observation_id, tenant_id, device_uuid, subject, source_id, source_record_id, observed_at (ISO 8601 with offset, or null), ingested_at, time_source, uncertainty_seconds, collector_version, schema_version, raw_value, normalized_value, confidence_tier, quality, kind, supersedes}", "as_of": "tenant, device UUID, subject, valid_at, known_at"},
+  "output_shape": {"admit": "{status: stored|duplicate, observation_id} or {status: quarantined, reason}", "record": "stored record with observed_at_utc, observed_at_as_sent, incoming_offset, time_source, time_uncertainty {kind, seconds}", "as_of": "{observation_id, value} or null", "lineage": "observation ids (auditor: full chain; member: current only)"},
+  "registered_devices": {"5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726"},
+  "cases": [
+    {
+      "name": "valid-offset-kept-and-normalized",
+      "input": "A device reports 17:30 at +05:30, ingested at 12:05 UTC, with 2 s source uncertainty.",
+      "expected_output": "Stored with observed_at_utc 12:00Z, the incoming offset +05:30, the string as sent and the reported uncertainty.",
+      "disposition": "stored",
+      "steps": [
+        {"op": "admit", "observation": {"observation_id": "o1", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1", "observed_at": "2026-06-01T17:30:00+05:30", "ingested_at": "2026-06-01T12:05:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}, "uncertainty_seconds": 2}, "expect": {"status": "stored", "observation_id": "o1"}},
+        {"op": "record", "observation_id": "o1", "expect": {"observed_at_utc": "2026-06-01T12:00:00Z", "incoming_offset": "+05:30", "observed_at_as_sent": "2026-06-01T17:30:00+05:30", "time_uncertainty": {"kind": "reported", "seconds": 2}, "time_source": "device"}}
+      ]
+    },
+    {
+      "name": "future-skew-kept-as-reported",
+      "input": "A device clock reports 13:00 UTC for an observation ingested at 12:00 UTC.",
+      "expected_output": "Stored with future_skew of 3600 s; the time is not moved, so it is not visible for valid times before 13:00.",
+      "disposition": "stored, marked",
+      "steps": [
+        {"op": "admit", "observation": {"observation_id": "o1", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1", "observed_at": "2026-06-01T13:00:00Z", "ingested_at": "2026-06-01T12:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "stored", "observation_id": "o1"}},
+        {"op": "record", "observation_id": "o1", "expect": {"observed_at_utc": "2026-06-01T13:00:00Z", "incoming_offset": "Z", "time_uncertainty": {"kind": "future_skew", "seconds": 3600}}},
+        {"op": "as_of", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "valid_at": "2026-06-01T12:30:00+00:00", "known_at": "2026-06-01T12:01:00+00:00", "expect": null},
+        {"op": "as_of", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "valid_at": "2026-06-01T13:00:00+00:00", "known_at": "2026-06-01T12:01:00+00:00", "expect": {"observation_id": "o1", "value": 8}}
+      ]
+    },
+    {
+      "name": "missing-or-unknown-identity-quarantined",
+      "input": "Observations without a device UUID, with a non-UUID, with an unregistered UUID and with another tenant's device.",
+      "expected_output": "All quarantined unchanged; nothing stored.",
+      "disposition": "quarantined",
+      "steps": [
+        {"op": "admit", "observation": {"observation_id": "o1", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1", "observed_at": "2026-06-01T12:00:00+00:00", "ingested_at": "2026-06-01T12:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "quarantined", "reason": "missing_identity"}},
+        {"op": "admit", "observation": {"observation_id": "o2", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "not-a-uuid", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-2", "observed_at": "2026-06-01T12:00:00+00:00", "ingested_at": "2026-06-01T12:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "quarantined", "reason": "missing_identity"}},
+        {"op": "admit", "observation": {"observation_id": "o3", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "0d6a2f84-b937-4e15-8c40-a7f3e21b9c65", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-3", "observed_at": "2026-06-01T12:00:00+00:00", "ingested_at": "2026-06-01T12:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "quarantined", "reason": "unknown_device"}},
+        {"op": "admit", "observation": {"observation_id": "o4", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-4", "observed_at": "2026-06-01T12:00:00+00:00", "ingested_at": "2026-06-01T12:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "quarantined", "reason": "unknown_device"}},
+        {"op": "count", "expect": 0}
+      ]
+    },
+    {
+      "name": "badly-formed-time-quarantined",
+      "input": "Observations with a time without offset and with an unparseable time.",
+      "expected_output": "Both quarantined; nothing stored.",
+      "disposition": "quarantined",
+      "steps": [
+        {"op": "admit", "observation": {"observation_id": "o1", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1", "observed_at": "2026-06-01 12:00:00", "ingested_at": "2026-06-01T12:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "quarantined", "reason": "time_without_offset"}},
+        {"op": "admit", "observation": {"observation_id": "o2", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-2", "observed_at": "yesterday afternoon", "ingested_at": "2026-06-01T12:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "quarantined", "reason": "malformed_time"}},
+        {"op": "quarantine_reasons", "expect": ["time_without_offset", "malformed_time"]},
+        {"op": "count", "expect": 0}
+      ]
+    },
+    {
+      "name": "corrected-payload-keeps-original-lineage",
+      "input": "An observation of 8 is later corrected to 16.",
+      "expected_output": "The correction wins from its ingestion on; earlier as-of answers keep 8; the original record is unchanged and traceable for auditors.",
+      "disposition": "corrected, lineage kept",
+      "steps": [
+        {"op": "admit", "observation": {"observation_id": "o1", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1", "observed_at": "2026-06-01T12:00:00+00:00", "ingested_at": "2026-06-01T12:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "stored", "observation_id": "o1"}},
+        {"op": "admit", "observation": {"observation_id": "o2", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1-correction", "observed_at": "2026-06-01T12:00:00+00:00", "ingested_at": "2026-06-01T15:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 16}, "normalized_value": 16, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}, "kind": "correction", "supersedes": "o1"}, "expect": {"status": "stored", "observation_id": "o2"}},
+        {"op": "as_of", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "valid_at": "2026-06-01T13:00:00+00:00", "known_at": "2026-06-01T14:00:00+00:00", "expect": {"observation_id": "o1", "value": 8}},
+        {"op": "as_of", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "valid_at": "2026-06-01T13:00:00+00:00", "known_at": "2026-06-01T16:00:00+00:00", "expect": {"observation_id": "o2", "value": 16}},
+        {"op": "record", "observation_id": "o1", "expect": {"normalized_value": 8, "raw_value": {"logical_cpus": 8}}},
+        {"op": "lineage", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "o1", "role": "auditor", "expect": ["o1", "o2"]},
+        {"op": "lineage", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "observation_id": "o1", "role": "member", "expect": ["o2"]}
+      ]
+    },
+    {
+      "name": "late-ingestion-keeps-as-of-deterministic",
+      "input": "Day 1 and day 5 observations, then a day 3 observation that arrives on day 10.",
+      "expected_output": "The answer for known-at day 6 about day 3 is the same before and after the late arrival; from day 10 the late observation answers.",
+      "disposition": "deterministic",
+      "steps": [
+        {"op": "admit", "observation": {"observation_id": "o1", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1", "observed_at": "2026-06-01T00:00:00+00:00", "ingested_at": "2026-06-01T00:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "stored", "observation_id": "o1"}},
+        {"op": "admit", "observation": {"observation_id": "o2", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-2", "observed_at": "2026-06-05T00:00:00+00:00", "ingested_at": "2026-06-05T00:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "stored", "observation_id": "o2"}},
+        {"op": "snapshot", "as": "day6", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "valid_at": "2026-06-03T00:00:00+00:00", "known_at": "2026-06-06T00:00:00+00:00"},
+        {"op": "admit", "observation": {"observation_id": "o3", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-3", "observed_at": "2026-06-03T00:00:00+00:00", "ingested_at": "2026-06-10T00:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 16}, "normalized_value": 16, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "stored", "observation_id": "o3"}},
+        {"op": "same_as_snapshot", "snapshot": "day6", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "valid_at": "2026-06-03T00:00:00+00:00", "known_at": "2026-06-06T00:00:00+00:00", "expect": true},
+        {"op": "as_of", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "valid_at": "2026-06-03T00:00:00+00:00", "known_at": "2026-06-11T00:00:00+00:00", "expect": {"observation_id": "o3", "value": 16}}
+      ]
+    },
+    {
+      "name": "duplicate-and-divergent-records",
+      "input": "The same source record twice with the same payload, then again with a different payload.",
+      "expected_output": "The repeat is a duplicate; the divergent one is quarantined; one record stored.",
+      "disposition": "idempotent",
+      "steps": [
+        {"op": "admit", "observation": {"observation_id": "o1", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1", "observed_at": "2026-06-01T12:00:00+00:00", "ingested_at": "2026-06-01T12:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "stored", "observation_id": "o1"}},
+        {"op": "admit", "observation": {"observation_id": "o1-again", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1", "observed_at": "2026-06-01T12:00:00+00:00", "ingested_at": "2026-06-01T13:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "duplicate", "observation_id": "o1"}},
+        {"op": "admit", "observation": {"observation_id": "o1-other", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1", "observed_at": "2026-06-01T12:00:00+00:00", "ingested_at": "2026-06-01T14:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 9}, "normalized_value": 9, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "quarantined", "reason": "divergent_record"}},
+        {"op": "count", "expect": 1}
+      ]
+    },
+    {
+      "name": "missing-observed-at-stored-untimed",
+      "input": "An observation without observed_at.",
+      "expected_output": "Stored with time uncertainty 'missing', no UTC time and no offset; never placed in valid time.",
+      "disposition": "stored, untimed",
+      "steps": [
+        {"op": "admit", "observation": {"observation_id": "o1", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_uuid": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "rec-1", "observed_at": null, "ingested_at": "2026-06-01T12:00:00+00:00", "time_source": "device", "collector_version": "fixture-1", "schema_version": "2.0.0", "raw_value": {"logical_cpus": 8}, "normalized_value": 8, "confidence_tier": "evidence_backed", "quality": {"state": "observed"}}, "expect": {"status": "stored", "observation_id": "o1"}},
+        {"op": "record", "observation_id": "o1", "expect": {"observed_at_utc": null, "incoming_offset": null, "time_source": "none", "time_uncertainty": {"kind": "missing", "seconds": null}}},
+        {"op": "as_of", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "subject": "cpu.logical_processors", "valid_at": "2026-06-30T00:00:00+00:00", "known_at": "2026-06-30T00:00:00+00:00", "expect": null}
+      ]
+    }
+  ]
+}
