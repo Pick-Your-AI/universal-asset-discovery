@@ -1,0 +1,375 @@
+{
+  "contract": "uad.device-identity",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only. Tenant UUIDs, enrollment ids, local ids and the server secret are invented test values.",
+  "synthetic_server_secret": "synthetic-test-secret-not-for-production",
+  "scenarios": [
+    {
+      "name": "shared-host-two-users-two-tenants",
+      "description": "One synthetic host; user 1 enrolls it in tenant A, user 2 in tenant B, both report the same source-local host id. Identities never conflate.",
+      "steps": [
+        {
+          "op": "enroll",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-user1-tenantA",
+          "at": "2026-01-01T00:00:00Z",
+          "as": "dA"
+        },
+        {
+          "op": "enroll",
+          "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+          "enrollment": "enr-user2-tenantB",
+          "at": "2026-01-01T00:00:00Z",
+          "as": "dB"
+        },
+        {
+          "op": "bind",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "dA",
+          "source": "boinc",
+          "local_id": "synthetic-shared-host-1",
+          "at": "2026-01-01T00:00:00Z"
+        },
+        {
+          "op": "bind",
+          "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+          "device": "dB",
+          "source": "boinc",
+          "local_id": "synthetic-shared-host-1",
+          "at": "2026-01-01T00:00:00Z"
+        },
+        {
+          "op": "assert_distinct",
+          "refs": [
+            "dA",
+            "dB"
+          ]
+        },
+        {
+          "op": "resolve",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "source": "boinc",
+          "local_id": "synthetic-shared-host-1",
+          "expect": "dA"
+        },
+        {
+          "op": "resolve",
+          "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+          "source": "boinc",
+          "local_id": "synthetic-shared-host-1",
+          "expect": "dB"
+        },
+        {
+          "op": "assert_tenant",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "dA",
+          "expect": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"
+        },
+        {
+          "op": "assert_tenant",
+          "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+          "device": "dA",
+          "expect_error": "UnknownDevice"
+        },
+        {
+          "op": "merge",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "survivor": "dA",
+          "merged": "dB",
+          "at": "2026-01-02T00:00:00Z",
+          "actor": "synthetic-admin",
+          "evidence": {
+            "reason": "attempted cross-tenant merge"
+          },
+          "expect_error": "UnknownDevice"
+        }
+      ]
+    },
+    {
+      "name": "rotation-keeps-uuid",
+      "steps": [
+        {
+          "op": "enroll",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-1",
+          "at": "2026-01-01T00:00:00Z",
+          "as": "d"
+        },
+        {
+          "op": "rotate",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "d",
+          "at": "2026-01-02T00:00:00Z",
+          "expect": 2
+        },
+        {
+          "op": "canonical",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "d",
+          "expect": "d"
+        }
+      ]
+    },
+    {
+      "name": "reinstall-records-candidate-then-merge-correction",
+      "steps": [
+        {
+          "op": "enroll",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-1",
+          "at": "2026-01-01T00:00:00Z",
+          "as": "old"
+        },
+        {
+          "op": "bind",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "old",
+          "source": "osquery",
+          "local_id": "synthetic-host-uuid-7",
+          "at": "2026-01-01T00:00:00Z"
+        },
+        {
+          "op": "reinstall",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-2",
+          "at": "2026-01-02T00:00:00Z",
+          "source": "osquery",
+          "local_id": "synthetic-host-uuid-7",
+          "as": "new",
+          "expect": "old"
+        },
+        {
+          "op": "assert_distinct",
+          "refs": [
+            "old",
+            "new"
+          ]
+        },
+        {
+          "op": "resolve",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "source": "osquery",
+          "local_id": "synthetic-host-uuid-7",
+          "expect": "old"
+        },
+        {
+          "op": "merge",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "survivor": "old",
+          "merged": "new",
+          "at": "2026-01-03T00:00:00Z",
+          "actor": "synthetic-admin",
+          "evidence": {
+            "merge_candidate_from": "reinstall",
+            "ticket": "synthetic-1"
+          }
+        },
+        {
+          "op": "canonical",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "new",
+          "expect": "old"
+        },
+        {
+          "op": "undo_merge",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "merged": "new",
+          "at": "2026-01-03T00:00:00Z",
+          "actor": "synthetic-admin",
+          "evidence": {
+            "reason": "wrong merge, synthetic"
+          }
+        },
+        {
+          "op": "canonical",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "new",
+          "expect": "new"
+        },
+        {
+          "op": "merge",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "survivor": "old",
+          "merged": "new",
+          "at": "2026-01-03T00:00:00Z",
+          "actor": "",
+          "evidence": {},
+          "expect_error": "IdentityError"
+        }
+      ]
+    },
+    {
+      "name": "reset-retires-uuid",
+      "description": "Device reset: the old UUID is retired, its source match stops resolving, and the re-enrolled device gets a new UUID.",
+      "steps": [
+        {
+          "op": "enroll",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-1",
+          "at": "2026-01-01T00:00:00Z",
+          "as": "before"
+        },
+        {
+          "op": "bind",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "before",
+          "source": "boinc",
+          "local_id": "synthetic-host-9",
+          "at": "2026-01-01T00:00:00Z"
+        },
+        {
+          "op": "retire",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "before",
+          "at": "2026-01-02T00:00:00Z",
+          "reason": "factory reset (synthetic)"
+        },
+        {
+          "op": "resolve",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "source": "boinc",
+          "local_id": "synthetic-host-9",
+          "expect": null
+        },
+        {
+          "op": "rotate",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "before",
+          "at": "2026-01-02T00:00:00Z",
+          "expect_error": "IdentityError"
+        },
+        {
+          "op": "enroll",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-2",
+          "at": "2026-01-03T00:00:00Z",
+          "as": "after"
+        },
+        {
+          "op": "bind",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "after",
+          "source": "boinc",
+          "local_id": "synthetic-host-9",
+          "at": "2026-01-03T00:00:00Z"
+        },
+        {
+          "op": "assert_distinct",
+          "refs": [
+            "before",
+            "after"
+          ]
+        },
+        {
+          "op": "resolve",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "source": "boinc",
+          "local_id": "synthetic-host-9",
+          "expect": "after"
+        }
+      ]
+    },
+    {
+      "name": "uuid-collision-retried",
+      "description": "The generator returns an already-issued UUID; the server skips it and issues the next unused one, across tenants.",
+      "uuid_sequence": [
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374",
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374",
+        "b8e05d43-7a19-4c62-8f3e-1d9a4c7e0b25"
+      ],
+      "steps": [
+        {
+          "op": "enroll",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-1",
+          "at": "2026-01-01T00:00:00Z",
+          "as": "first",
+          "expect": "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374"
+        },
+        {
+          "op": "enroll",
+          "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+          "enrollment": "enr-2",
+          "at": "2026-01-01T00:00:00Z",
+          "as": "second",
+          "expect": "b8e05d43-7a19-4c62-8f3e-1d9a4c7e0b25"
+        },
+        {
+          "op": "assert_distinct",
+          "refs": [
+            "first",
+            "second"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "uuid-collision-exhausted",
+      "uuid_sequence": [
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374",
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374",
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374",
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374",
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374",
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374",
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374",
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374",
+        "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374"
+      ],
+      "steps": [
+        {
+          "op": "enroll",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-1",
+          "at": "2026-01-01T00:00:00Z",
+          "as": "first",
+          "expect": "4a7c2e91-0b3d-4f68-9e15-c2d8a6f0b374"
+        },
+        {
+          "op": "enroll",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-2",
+          "at": "2026-01-01T00:00:00Z",
+          "expect_error": "UuidExhausted"
+        }
+      ]
+    },
+    {
+      "name": "source-conflict-in-one-tenant",
+      "steps": [
+        {
+          "op": "enroll",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-1",
+          "at": "2026-01-01T00:00:00Z",
+          "as": "d1"
+        },
+        {
+          "op": "enroll",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "enrollment": "enr-2",
+          "at": "2026-01-01T00:00:00Z",
+          "as": "d2"
+        },
+        {
+          "op": "bind",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "d1",
+          "source": "boinc",
+          "local_id": "synthetic-host-3",
+          "at": "2026-01-01T00:00:00Z"
+        },
+        {
+          "op": "bind",
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device": "d2",
+          "source": "boinc",
+          "local_id": "synthetic-host-3",
+          "at": "2026-01-01T00:00:00Z",
+          "expect_error": "SourceConflict"
+        }
+      ]
+    }
+  ]
+}
