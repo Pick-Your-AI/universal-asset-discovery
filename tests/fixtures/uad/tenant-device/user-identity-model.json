@@ -1,0 +1,105 @@
+{
+  "contract": "uad.user-identity-model",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only: invented tenants, issuers (example.invalid), subjects and emails. Runs against the reference model in schemas/user-data/user-identity-model/user_identity_model.py.",
+  "input_contract": {"resolve": "tenant_id plus claims {iss, sub, optional email, display_name}", "service": "tenant_id and service name", "bind": "tenant, principal, issuer, subject, actor, evidence", "status": "tenant, principal, new status (active, suspended, deactivated), actor"},
+  "output_shape": {"resolve": "{principal_id, kind, status, access} or MissingClaims / DeactivatedPrincipal / BindingConflict", "bind/status": "none, or BindingConflict / MissingClaims / IdentityError", "count": "number of principals", "distinct/same": "true or false"},
+  "catalog_sources": ["tests/fixtures/planning/e02/hardware-catalog.json", "tests/fixtures/planning/e02/software-catalog.json"],
+  "cases": [
+    {
+      "name": "same-email-across-tenants",
+      "input": "Tenant A and tenant B each sign in a user with the same email; tenant B also signs in the same issuer and subject that tenant A used.",
+      "expected_output": "Three independent principals; email never joins them.",
+      "disposition": "independent identities",
+      "steps": [
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "as": "pa", "expect": {"kind": "human", "status": "active", "access": true}},
+        {"op": "resolve", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-b", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "as": "pb"},
+        {"op": "resolve", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "as": "pb2"},
+        {"op": "distinct", "refs": ["pa", "pb", "pb2"], "expect": true},
+        {"op": "count", "expect": 3}
+      ]
+    },
+    {
+      "name": "same-subject-across-issuers",
+      "input": "One tenant signs in subject 'user-123' from two different issuers.",
+      "expected_output": "Two independent principals; no automatic link.",
+      "disposition": "independent identities",
+      "steps": [
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "user-123", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "as": "p1"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-two.example.invalid", "sub": "user-123", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "as": "p2"},
+        {"op": "distinct", "refs": ["p1", "p2"], "expect": true}
+      ]
+    },
+    {
+      "name": "immutable-principal-key",
+      "input": "The same issuer and subject sign in again, first with a changed email.",
+      "expected_output": "The same principal id each time; the email change is a new profile version.",
+      "disposition": "stable key, versioned claims",
+      "steps": [
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "as": "p"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "changed.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "expect": {"principal_ref": "p"}},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a"}, "at": "2026-01-01T00:00:00+00:00", "expect": {"principal_ref": "p"}},
+        {"op": "profile_versions", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p", "expect": [{"email": "synthetic.person@example.invalid"}, {"email": "changed.person@example.invalid"}]},
+        {"op": "count", "expect": 1}
+      ]
+    },
+    {
+      "name": "missing-claims-create-nothing",
+      "input": "Sign-ins without sub, without iss, and with only an email.",
+      "expected_output": "Each is refused; no principal exists afterwards.",
+      "disposition": "rejected, nothing invented",
+      "steps": [
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "expect_error": "MissingClaims"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"sub": "subject-a"}, "at": "2026-01-01T00:00:00+00:00", "expect_error": "MissingClaims"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "expect_error": "MissingClaims"},
+        {"op": "count", "expect": 0}
+      ]
+    },
+    {
+      "name": "suspend-reactivate-deactivate",
+      "input": "A principal is suspended, reactivated, then deactivated, and signs in after each change.",
+      "expected_output": "Suspended: same principal, no access. Reactivated: access. Deactivated: sign-in refused, no new principal, no way back.",
+      "disposition": "lifecycle enforced",
+      "steps": [
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "as": "p"},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p", "status": "suspended", "actor": "synthetic-admin", "at": "2026-01-02T00:00:00+00:00"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "expect": {"principal_ref": "p", "status": "suspended", "access": false}},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p", "status": "active", "actor": "synthetic-admin", "at": "2026-01-03T00:00:00+00:00"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "expect": {"principal_ref": "p", "access": true}},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p", "status": "deactivated", "actor": "synthetic-admin", "at": "2026-01-04T00:00:00+00:00"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "expect_error": "DeactivatedPrincipal"},
+        {"op": "status", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p", "status": "active", "actor": "synthetic-admin", "at": "2026-01-05T00:00:00+00:00", "expect_error": "IdentityError"},
+        {"op": "count", "expect": 1}
+      ]
+    },
+    {
+      "name": "service-principals-stay-separate",
+      "input": "A service principal is created; an administrator tries to link a human subject to it, and a human sign-in uses the service issuer.",
+      "expected_output": "The service principal exists; both cross-links are refused.",
+      "disposition": "service and human identities never share bindings",
+      "steps": [
+        {"op": "service", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "service": "ingest-worker", "at": "2026-01-01T00:00:00+00:00", "as": "svc"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "as": "human"},
+        {"op": "bind", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "svc", "issuer": "https://idp-one.example.invalid", "subject": "subject-x", "actor": "synthetic-admin", "evidence": "ticket-1", "at": "2026-01-02T00:00:00+00:00", "expect_error": "BindingConflict"},
+        {"op": "bind", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "human", "issuer": "uad-service", "subject": "other-worker", "actor": "synthetic-admin", "evidence": "ticket-2", "at": "2026-01-02T00:00:00+00:00", "expect_error": "BindingConflict"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "uad-service", "sub": "ingest-worker"}, "at": "2026-01-02T00:00:00+00:00", "expect_error": "BindingConflict"},
+        {"op": "distinct", "refs": ["svc", "human"], "expect": true}
+      ]
+    },
+    {
+      "name": "explicit-link-by-administrator",
+      "input": "An administrator links a second issuer's subject to an existing principal, then tries to link a subject that belongs to another principal.",
+      "expected_output": "The linked subject resolves to the existing principal; the conflicting link is refused.",
+      "disposition": "explicit, evidenced links only",
+      "steps": [
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "as": "p"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-two.example.invalid", "sub": "subject-other", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "as": "q"},
+        {"op": "bind", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p", "issuer": "https://idp-two.example.invalid", "subject": "subject-a2", "actor": "synthetic-admin", "evidence": "ticket-3", "at": "2026-01-02T00:00:00+00:00"},
+        {"op": "resolve", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-two.example.invalid", "sub": "subject-a2", "email": "synthetic.person@example.invalid"}, "at": "2026-01-01T00:00:00+00:00", "expect": {"principal_ref": "p"}},
+        {"op": "bind", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p", "issuer": "https://idp-two.example.invalid", "subject": "subject-other", "actor": "synthetic-admin", "evidence": "ticket-4", "at": "2026-01-02T00:00:00+00:00", "expect_error": "BindingConflict"},
+        {"op": "bind", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p", "issuer": "https://idp-two.example.invalid", "subject": "subject-a3", "actor": "synthetic-admin", "evidence": "", "at": "2026-01-02T00:00:00+00:00", "expect_error": "MissingClaims"}
+      ]
+    }
+  ]
+}
