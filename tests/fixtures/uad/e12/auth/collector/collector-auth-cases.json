@@ -1,0 +1,74 @@
+{
+  "contract": "uad.e12.auth.collector",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only: invented tenants, devices, credential ids and collector names. No key material: signing keys are named by kid only and their bytes are generated at run time. Times are offsets in seconds from base_time. Every case is the baseline with one change, and every case states its expected outcome.",
+  "base_time": "2026-06-01T12:00:00+00:00",
+  "issuer": "https://auth.uad.example.invalid",
+  "audience": "uad-ingest",
+  "names": {
+    "tenant_a": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+    "tenant_b": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+    "device_a": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+    "device_b": "9c71e2d4-0b58-4f3a-8e16-27d4a9b05c81",
+    "device_a2": "b2e85f07-6a1c-4d39-9f02-c4718e3a56d9",
+    "admin_a": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169",
+    "admin_b": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52"
+  },
+  "enrollments": [
+    {"enrollment": "enr-a", "tenant": "tenant_a", "admin": "admin_a", "device": "device_a", "collector": {"type": "boinc", "version": "fixture-1.0"}, "at": -3600},
+    {"enrollment": "enr-b", "tenant": "tenant_b", "admin": "admin_b", "device": "device_b", "collector": {"type": "boinc", "version": "fixture-1.0"}, "at": -3600}
+  ],
+  "credentials": [
+    {"credential": "cred-a", "tenant": "tenant_a", "enrollment": "enr-a", "scopes": ["ingest:write"], "at": -3000, "ttl": 86400},
+    {"credential": "cred-b", "tenant": "tenant_b", "enrollment": "enr-b", "scopes": ["ingest:write"], "at": -3000, "ttl": 86400}
+  ],
+  "baseline_assertion": {
+    "kid": "kid-active",
+    "claims": {"principal_type": "collector_service", "tenant_id": "@tenant_a", "device_id": "@device_a",
+               "collector_id": "collector-a", "collector_type": "boinc", "credential_id": "cred-a",
+               "scopes": ["ingest:write"], "iat": -30, "exp": 120}
+  },
+  "cases": [
+    {"name": "baseline-accepted", "change": "none", "expect": {"outcome": "accepted", "tenant_id": "@tenant_a", "device_id": "@device_a"}},
+    {"name": "expired-assertion", "change": "assertion expired 60 s ago (beyond the 30 s skew)", "claims": {"iat": -200, "exp": -60}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "token_expired"}},
+    {"name": "expired-assertion-within-skew", "change": "assertion expired 20 s ago (inside the 30 s skew)", "claims": {"iat": -140, "exp": -20}, "expect": {"outcome": "accepted", "tenant_id": "@tenant_a", "device_id": "@device_a"}},
+    {"name": "assertion-lifetime-too-long", "change": "assertion valid for 630 s (cap 300 s)", "claims": {"exp": 600}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "assertion_lifetime_too_long"}},
+    {"name": "assertion-at-lifetime-cap", "change": "assertion valid for exactly 300 s", "claims": {"iat": -30, "exp": 270}, "expect": {"outcome": "accepted", "tenant_id": "@tenant_a", "device_id": "@device_a"}},
+    {"name": "assertion-issued-in-future", "change": "iat 120 s ahead of the server clock", "claims": {"iat": 120, "exp": 200}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "assertion_issued_in_future"}},
+    {"name": "missing-assertion", "change": "no bearer token", "no_token": true, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "missing_token"}},
+    {"name": "bad-signature", "change": "signed with another key under the same kid", "sign_with": "kid-other-bytes", "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "invalid_signature"}},
+    {"name": "unknown-kid", "change": "kid not in the keyring", "kid": "kid-unknown", "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "unknown_kid"}},
+    {"name": "unknown-credential", "change": "credential id never issued", "claims": {"credential_id": "cred-never-issued"}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_not_found"}},
+    {"name": "store-lookup-failure", "change": "credential store raises", "setup": [{"op": "store_failure"}], "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "identity_lookup_failed"}},
+    {"name": "wrong-tenant-claim", "change": "token claims tenant B for tenant A's credential and device", "claims": {"tenant_id": "@tenant_b"}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_tenant_mismatch"}},
+    {"name": "wrong-device-claim", "change": "token claims device B for tenant A's credential", "claims": {"device_id": "@device_b"}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_device_mismatch"}},
+    {"name": "cross-tenant-device-own-tenant", "change": "tenant B's credential claims tenant B with tenant A's device", "claims": {"credential_id": "cred-b", "tenant_id": "@tenant_b"}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_device_mismatch"}},
+    {"name": "cross-tenant-device-foreign-tenant", "change": "tenant B's credential claims tenant A and tenant A's device", "claims": {"credential_id": "cred-b"}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_tenant_mismatch"}},
+    {"name": "collector-type-mismatch", "change": "token names collector type fah; the enrollment is boinc", "claims": {"collector_type": "fah"}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "collector_type_mismatch"}},
+    {"name": "revoked-credential", "change": "cred-a revoked 60 s ago", "setup": [{"op": "revoke", "credential": "cred-a", "at": -60}], "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_revoked"}},
+    {"name": "revoked-enrollment", "change": "enr-a revoked 60 s ago; the credential itself is not revoked", "setup": [{"op": "enrollment_status", "tenant": "tenant_a", "enrollment": "enr-a", "status": "revoked", "at": -60}], "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "enrollment_revoked"}},
+    {"name": "suspended-enrollment", "change": "enr-a suspended 60 s ago", "setup": [{"op": "enrollment_status", "tenant": "tenant_a", "enrollment": "enr-a", "status": "suspended", "at": -60}], "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "enrollment_suspended"}},
+    {"name": "expired-credential", "change": "credential with a 600 s lifetime issued 900 s ago", "setup": [{"op": "issue", "credential": "cred-short", "tenant": "tenant_a", "enrollment": "enr-a", "scopes": ["ingest:write"], "at": -900, "ttl": 600}], "claims": {"credential_id": "cred-short"}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_expired"}},
+    {"name": "assertion-older-than-credential", "change": "assertion iat 60 s ago for a credential issued 10 s ago", "setup": [{"op": "issue", "credential": "cred-new", "tenant": "tenant_a", "enrollment": "enr-a", "scopes": ["ingest:write"], "at": -10, "ttl": 86400}], "claims": {"credential_id": "cred-new", "iat": -60}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_not_yet_valid"}},
+    {"name": "rotation-overlap-old-accepted", "change": "rotated 600 s ago with 900 s overlap; old credential", "setup": [{"op": "rotate", "old": "cred-a", "new": "cred-a2", "at": -600, "overlap": 900, "ttl": 86400}], "expect": {"outcome": "accepted", "tenant_id": "@tenant_a", "device_id": "@device_a"}},
+    {"name": "rotation-overlap-new-accepted", "change": "rotated 600 s ago with 900 s overlap; new credential", "setup": [{"op": "rotate", "old": "cred-a", "new": "cred-a2", "at": -600, "overlap": 900, "ttl": 86400}], "claims": {"credential_id": "cred-a2"}, "expect": {"outcome": "accepted", "tenant_id": "@tenant_a", "device_id": "@device_a"}},
+    {"name": "rotation-old-last-second", "change": "rotated 899 s ago with 900 s overlap: old retires in 1 s", "setup": [{"op": "rotate", "old": "cred-a", "new": "cred-a2", "at": -899, "overlap": 900, "ttl": 86400}], "expect": {"outcome": "accepted", "tenant_id": "@tenant_a", "device_id": "@device_a"}},
+    {"name": "rotation-old-retire-instant", "change": "rotated 900 s ago with 900 s overlap: old retires now", "setup": [{"op": "rotate", "old": "cred-a", "new": "cred-a2", "at": -900, "overlap": 900, "ttl": 86400}], "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_retired_after_rotation"}},
+    {"name": "rotation-revoking-new-does-not-revive-old", "change": "rotated 1800 s ago with 900 s overlap, new revoked 60 s ago; old credential", "setup": [{"op": "rotate", "old": "cred-a", "new": "cred-a2", "at": -1800, "overlap": 900, "ttl": 86400}, {"op": "revoke", "credential": "cred-a2", "at": -60}], "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_retired_after_rotation"}},
+    {"name": "rotation-new-revoked", "change": "same rotation, new credential revoked 60 s ago; new credential", "setup": [{"op": "rotate", "old": "cred-a", "new": "cred-a2", "at": -1800, "overlap": 900, "ttl": 86400}, {"op": "revoke", "credential": "cred-a2", "at": -60}], "claims": {"credential_id": "cred-a2"}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_revoked"}},
+    {"name": "scope-exceeds-grant", "change": "token claims devices:write that the credential was not granted", "claims": {"scopes": ["ingest:write", "devices:write"]}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "scope_exceeds_grant"}},
+    {"name": "missing-ingest-scope", "change": "credential granted devices:write only; token claims devices:write", "setup": [{"op": "issue", "credential": "cred-dev", "tenant": "tenant_a", "enrollment": "enr-a", "scopes": ["devices:write"], "at": -600, "ttl": 86400}], "claims": {"credential_id": "cred-dev", "scopes": ["devices:write"]}, "expect": {"outcome": "denied", "http_status": 403, "code": "UAD_AUTH_FORBIDDEN", "audit_reason": "missing_required_scopes"}},
+    {"name": "interactive-session-on-ingest", "change": "interactive session claims instead of collector claims", "claims": {"principal_type": "interactive_user", "sub": "synthetic-user-01", "session_id": "sess-synthetic-01", "auth_method": "oidc", "device_id": null, "collector_id": null, "credential_id": null, "collector_type": null}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_not_found"}},
+    {"name": "re-enrollment-old-credential", "change": "enr-a revoked and the device re-enrolled as enr-a2 (new device id); old credential", "setup": [{"op": "re_enroll", "old": "enr-a", "new": "enr-a2", "tenant": "tenant_a", "admin": "admin_a", "device": "device_a2", "at": -600}], "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "enrollment_revoked"}},
+    {"name": "re-enrollment-new-credential-old-device", "change": "same re-enrollment; new credential claims the old device id", "setup": [{"op": "re_enroll", "old": "enr-a", "new": "enr-a2", "tenant": "tenant_a", "admin": "admin_a", "device": "device_a2", "at": -600}, {"op": "issue", "credential": "cred-a3", "tenant": "tenant_a", "enrollment": "enr-a2", "scopes": ["ingest:write"], "at": -500, "ttl": 86400}], "claims": {"credential_id": "cred-a3"}, "expect": {"outcome": "denied", "http_status": 401, "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_device_mismatch"}},
+    {"name": "re-enrollment-new-credential-new-device", "change": "same re-enrollment; new credential claims the new device id", "setup": [{"op": "re_enroll", "old": "enr-a", "new": "enr-a2", "tenant": "tenant_a", "admin": "admin_a", "device": "device_a2", "at": -600}, {"op": "issue", "credential": "cred-a3", "tenant": "tenant_a", "enrollment": "enr-a2", "scopes": ["ingest:write"], "at": -500, "ttl": 86400}], "claims": {"credential_id": "cred-a3", "device_id": "@device_a2"}, "expect": {"outcome": "accepted", "tenant_id": "@tenant_a", "device_id": "@device_a2"}}
+  ],
+  "administrative_refusals": [
+    {"name": "credential-for-suspended-enrollment", "op": "issue on a suspended enrollment", "expect": "CredentialError"},
+    {"name": "credential-lifetime-over-cap", "op": "issue with ttl 604801", "expect": "CredentialError"},
+    {"name": "rotation-overlap-over-cap", "op": "rotate with overlap 3601", "expect": "CredentialError"},
+    {"name": "rotate-a-retired-credential", "op": "rotate the old credential again", "expect": "CredentialError"},
+    {"name": "scope-not-grantable", "op": "issue with scope catalog:write", "expect": "CredentialError"}
+  ]
+}
