@@ -1,0 +1,356 @@
+{
+  "contract_version": "1.0.0",
+  "runtime_version": "1.0.0",
+  "runtime": {
+    "language": "python",
+    "minimum_version": "3.12",
+    "implementation": "stdlib-only",
+    "runtime_dependencies": []
+  },
+  "open_decisions": {
+    "m2_daemon_language": {
+      "status": "open",
+      "adr": "docs/adrs/0003-open-decisions.md",
+      "question": "Select the endpoint collector runtime/daemon language for the M1-M2 milestones",
+      "candidates": ["python", "go", "rust"],
+      "evidence": "docs/planning/e03/plugins.md"
+    }
+  },
+  "valid_manifests": [
+    {
+      "plugin_id": "boinc-passive-mock",
+      "name": "BOINC Passive Discovery Mock",
+      "version": "0.1.0",
+      "contract_version": "1.0.0",
+      "min_runtime_version": "1.0.0",
+      "max_runtime_version": "1.99.99",
+      "adapter_kind": "passive_discovery",
+      "source_family": "boinc",
+      "entrypoint": "collectors.boinc.adapter:BoincPassiveAdapter",
+      "upstream_pin": "https://github.com/BOINC/boinc/tree/2feb97963f86a2e483d399adbf627696b8b05b82",
+      "capabilities": {
+        "read_domains": [
+          "host",
+          "cpu",
+          "gpu",
+          "os",
+          "capability",
+          "benchmark_existing",
+          "resource_metadata"
+        ],
+        "target_collections": ["user_data"],
+        "declared_unknowns": true
+      },
+      "permissions": {
+        "allowed": ["local_rpc_read", "telemetry_buffer_write"],
+        "implicit_enrollment": false,
+        "remote_execution": false,
+        "workload_start": false
+      },
+      "isolation": {
+        "process_isolation": "subprocess_sandbox",
+        "network_egress": "local_loopback_only",
+        "filesystem_access": "read_only_allowlist",
+        "allowed_read_paths": ["/var/lib/boinc-client/gui_rpc_auth.cfg"],
+        "resource_budget": {
+          "max_cpu_percent": 10,
+          "max_memory_mb": 128,
+          "max_execution_seconds": 30,
+          "max_payload_bytes": 1048576
+        }
+      },
+      "signature": {
+        "algorithm": "ed25519",
+        "key_id": "synthetic-dev-key-01",
+        "digest_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+      }
+    },
+    {
+      "plugin_id": "fah-bastet-passive-mock",
+      "name": "Folding@home Bastet Passive Discovery Mock",
+      "version": "0.1.0",
+      "contract_version": "1.0.0",
+      "min_runtime_version": "1.0.0",
+      "adapter_kind": "passive_discovery",
+      "source_family": "foldingathome",
+      "entrypoint": "collectors.foldingathome.adapter:BastetPassiveAdapter",
+      "upstream_pin": "https://github.com/FoldingAtHome/fah-client-bastet/tree/7c4363ae7981ece320047e26200fc244442a91bf",
+      "capabilities": {
+        "read_domains": ["host", "cpu", "gpu", "capability", "resource_metadata"],
+        "target_collections": ["user_data"],
+        "declared_unknowns": true
+      },
+      "permissions": {
+        "allowed": ["local_websocket_read", "telemetry_buffer_write"],
+        "implicit_enrollment": false,
+        "remote_execution": false,
+        "workload_start": false
+      },
+      "isolation": {
+        "process_isolation": "subprocess_sandbox",
+        "network_egress": "local_loopback_only",
+        "filesystem_access": "none",
+        "resource_budget": {
+          "max_cpu_percent": 10,
+          "max_memory_mb": 128,
+          "max_execution_seconds": 30,
+          "max_payload_bytes": 1048576
+        }
+      }
+    }
+  ],
+  "negative_cases": [
+    {
+      "case_id": "reject_undeclared_permission",
+      "expected_code": "UNDECLARED_OR_UNKNOWN_PERMISSION",
+      "manifest": {
+        "plugin_id": "boinc-undeclared-perm",
+        "name": "Undeclared Permission Mock",
+        "version": "0.1.0",
+        "contract_version": "1.0.0",
+        "min_runtime_version": "1.0.0",
+        "adapter_kind": "passive_discovery",
+        "source_family": "boinc",
+        "entrypoint": "collectors.boinc.adapter:BoincPassiveAdapter",
+        "capabilities": {
+          "read_domains": ["host"],
+          "target_collections": ["user_data"],
+          "declared_unknowns": true
+        },
+        "permissions": {
+          "allowed": ["local_rpc_read", "raw_kernel_peek"],
+          "implicit_enrollment": false,
+          "remote_execution": false,
+          "workload_start": false
+        },
+        "isolation": {
+          "process_isolation": "subprocess_sandbox",
+          "network_egress": "local_loopback_only",
+          "filesystem_access": "none",
+          "resource_budget": {
+            "max_cpu_percent": 10,
+            "max_memory_mb": 128,
+            "max_execution_seconds": 30,
+            "max_payload_bytes": 1048576
+          }
+        }
+      }
+    },
+    {
+      "case_id": "reject_implicit_enrollment_flag",
+      "expected_code": "IMPLICIT_ENROLLMENT_FORBIDDEN",
+      "manifest": {
+        "plugin_id": "boinc-auto-enroll",
+        "name": "Auto Enroll Mock",
+        "version": "0.1.0",
+        "contract_version": "1.0.0",
+        "min_runtime_version": "1.0.0",
+        "adapter_kind": "passive_discovery",
+        "source_family": "boinc",
+        "entrypoint": "collectors.boinc.adapter:BoincPassiveAdapter",
+        "capabilities": {
+          "read_domains": ["host"],
+          "target_collections": ["user_data"],
+          "declared_unknowns": true
+        },
+        "permissions": {
+          "allowed": ["local_rpc_read"],
+          "implicit_enrollment": true,
+          "remote_execution": false,
+          "workload_start": false
+        },
+        "isolation": {
+          "process_isolation": "subprocess_sandbox",
+          "network_egress": "local_loopback_only",
+          "filesystem_access": "none",
+          "resource_budget": {
+            "max_cpu_percent": 10,
+            "max_memory_mb": 128,
+            "max_execution_seconds": 30,
+            "max_payload_bytes": 1048576
+          }
+        }
+      }
+    },
+    {
+      "case_id": "reject_generic_remote_execution",
+      "expected_code": "REMOTE_EXECUTION_FORBIDDEN",
+      "manifest": {
+        "plugin_id": "fah-remote-exec",
+        "name": "Remote Exec Mock",
+        "version": "0.1.0",
+        "contract_version": "1.0.0",
+        "min_runtime_version": "1.0.0",
+        "adapter_kind": "passive_discovery",
+        "source_family": "foldingathome",
+        "entrypoint": "collectors.foldingathome.adapter:BastetPassiveAdapter",
+        "capabilities": {
+          "read_domains": ["host"],
+          "target_collections": ["user_data"],
+          "declared_unknowns": true
+        },
+        "permissions": {
+          "allowed": ["local_websocket_read", "generic_remote_execution"],
+          "implicit_enrollment": false,
+          "remote_execution": true,
+          "workload_start": false
+        },
+        "isolation": {
+          "process_isolation": "subprocess_sandbox",
+          "network_egress": "local_loopback_only",
+          "filesystem_access": "none",
+          "resource_budget": {
+            "max_cpu_percent": 10,
+            "max_memory_mb": 128,
+            "max_execution_seconds": 30,
+            "max_payload_bytes": 1048576
+          }
+        }
+      }
+    },
+    {
+      "case_id": "reject_workload_start",
+      "expected_code": "WORKLOAD_START_FORBIDDEN",
+      "manifest": {
+        "plugin_id": "fah-start-fold",
+        "name": "Workload Start Mock",
+        "version": "0.1.0",
+        "contract_version": "1.0.0",
+        "min_runtime_version": "1.0.0",
+        "adapter_kind": "passive_discovery",
+        "source_family": "foldingathome",
+        "entrypoint": "collectors.foldingathome.adapter:BastetPassiveAdapter",
+        "capabilities": {
+          "read_domains": ["host"],
+          "target_collections": ["user_data"],
+          "declared_unknowns": true
+        },
+        "permissions": {
+          "allowed": ["local_websocket_read", "workload_start"],
+          "implicit_enrollment": false,
+          "remote_execution": false,
+          "workload_start": true
+        },
+        "isolation": {
+          "process_isolation": "subprocess_sandbox",
+          "network_egress": "local_loopback_only",
+          "filesystem_access": "none",
+          "resource_budget": {
+            "max_cpu_percent": 10,
+            "max_memory_mb": 128,
+            "max_execution_seconds": 30,
+            "max_payload_bytes": 1048576
+          }
+        }
+      }
+    },
+    {
+      "case_id": "reject_contract_version_mismatch",
+      "expected_code": "UNSUPPORTED_CONTRACT_VERSION",
+      "manifest": {
+        "plugin_id": "boinc-v2-contract",
+        "name": "Future Contract Version Mock",
+        "version": "0.2.0",
+        "contract_version": "2.0.0",
+        "min_runtime_version": "1.0.0",
+        "adapter_kind": "passive_discovery",
+        "source_family": "boinc",
+        "entrypoint": "collectors.boinc.adapter:BoincPassiveAdapter",
+        "capabilities": {
+          "read_domains": ["host"],
+          "target_collections": ["user_data"],
+          "declared_unknowns": true
+        },
+        "permissions": {
+          "allowed": ["local_rpc_read"],
+          "implicit_enrollment": false,
+          "remote_execution": false,
+          "workload_start": false
+        },
+        "isolation": {
+          "process_isolation": "subprocess_sandbox",
+          "network_egress": "local_loopback_only",
+          "filesystem_access": "none",
+          "resource_budget": {
+            "max_cpu_percent": 10,
+            "max_memory_mb": 128,
+            "max_execution_seconds": 30,
+            "max_payload_bytes": 1048576
+          }
+        }
+      }
+    },
+    {
+      "case_id": "reject_min_runtime_version_mismatch",
+      "expected_code": "MIN_RUNTIME_VERSION_MISMATCH",
+      "manifest": {
+        "plugin_id": "boinc-min-runtime-future",
+        "name": "Future Runtime Requirement Mock",
+        "version": "0.1.0",
+        "contract_version": "1.0.0",
+        "min_runtime_version": "1.2.0",
+        "adapter_kind": "passive_discovery",
+        "source_family": "boinc",
+        "entrypoint": "collectors.boinc.adapter:BoincPassiveAdapter",
+        "capabilities": {
+          "read_domains": ["host"],
+          "target_collections": ["user_data"],
+          "declared_unknowns": true
+        },
+        "permissions": {
+          "allowed": ["local_rpc_read"],
+          "implicit_enrollment": false,
+          "remote_execution": false,
+          "workload_start": false
+        },
+        "isolation": {
+          "process_isolation": "subprocess_sandbox",
+          "network_egress": "local_loopback_only",
+          "filesystem_access": "none",
+          "resource_budget": {
+            "max_cpu_percent": 10,
+            "max_memory_mb": 128,
+            "max_execution_seconds": 30,
+            "max_payload_bytes": 1048576
+          }
+        }
+      }
+    },
+    {
+      "case_id": "reject_direct_catalog_collection_write",
+      "expected_code": "FORBIDDEN_TARGET_COLLECTION",
+      "manifest": {
+        "plugin_id": "boinc-catalog-write",
+        "name": "Direct Catalog Write Mock",
+        "version": "0.1.0",
+        "contract_version": "1.0.0",
+        "min_runtime_version": "1.0.0",
+        "adapter_kind": "passive_discovery",
+        "source_family": "boinc",
+        "entrypoint": "collectors.boinc.adapter:BoincPassiveAdapter",
+        "capabilities": {
+          "read_domains": ["host"],
+          "target_collections": ["hardware_catalog"],
+          "declared_unknowns": true
+        },
+        "permissions": {
+          "allowed": ["local_rpc_read"],
+          "implicit_enrollment": false,
+          "remote_execution": false,
+          "workload_start": false
+        },
+        "isolation": {
+          "process_isolation": "subprocess_sandbox",
+          "network_egress": "local_loopback_only",
+          "filesystem_access": "none",
+          "resource_budget": {
+            "max_cpu_percent": 10,
+            "max_memory_mb": 128,
+            "max_execution_seconds": 30,
+            "max_payload_bytes": 1048576
+          }
+        }
+      }
+    }
+  ]
+}
