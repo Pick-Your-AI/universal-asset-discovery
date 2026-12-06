@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue_refs": ["UAD-E04-WP11-T01"],
+  "source": "boinc",
+  "client_family": "boinc-gui-rpc",
+  "repository": "https://github.com/BOINC/boinc",
+  "pinned_revision": "2feb97963f86a2e483d399adbf627696b8b05b82",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "protocol": {
+    "transport": "tcp",
+    "default_host": "127.0.0.1",
+    "default_port": 31416,
+    "local_loopback_only": true,
+    "frame_delimiter_hex": "0x03",
+    "request_wrapper": "boinc_gui_rpc_request",
+    "reply_wrapper": "boinc_gui_rpc_reply"
+  },
+  "bounds": {
+    "timeout_seconds": 5.0,
+    "max_reply_bytes": 2097152,
+    "max_request_bytes": 4096
+  },
+  "allowlisted_rpcs": [
+    {"rpc": "get_state", "policy": "ALLOW_PASSIVE_READ", "note": "filtered client state; version and host facts only"},
+    {"rpc": "get_host_info", "policy": "ALLOW_PASSIVE_READ", "note": "host CPU/RAM/OS/disk inventory"},
+    {"rpc": "get_cc_status", "policy": "ALLOW_PASSIVE_READ", "note": "run/GPU/network modes without altering them"},
+    {"rpc": "get_disk_usage", "policy": "ALLOW_PASSIVE_READ", "note": "per-project and client disk usage"}
+  ],
+  "auth_ops": [
+    {"rpc": "auth1", "policy": "ALLOW_AUTH_HANDSHAKE"},
+    {"rpc": "auth2", "policy": "ALLOW_AUTH_HANDSHAKE"}
+  ],
+  "forbidden_rpcs": [
+    "project_attach",
+    "project_attach_poll",
+    "project_op",
+    "run_benchmarks",
+    "set_run_mode",
+    "set_gpu_mode",
+    "set_network_mode",
+    "set_host_info",
+    "set_global_prefs_override",
+    "read_cc_config",
+    "result_op",
+    "file_transfer_op",
+    "acct_mgr_rpc",
+    "quit",
+    "get_messages"
+  ],
+  "fake_replies": {
+    "get_host_info": "<boinc_gui_rpc_reply><host_info><os_name>synthetic-os</os_name><p_ncpus>8</p_ncpus></host_info></boinc_gui_rpc_reply>",
+    "get_cc_status": "<boinc_gui_rpc_reply><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode></cc_status></boinc_gui_rpc_reply>",
+    "get_disk_usage": "<boinc_gui_rpc_reply><disk_usage_summary><d_total>1099511627776</d_total></disk_usage_summary></boinc_gui_rpc_reply>",
+    "get_state": "<boinc_gui_rpc_reply><client_state><client_version>8.2.1</client_version><host_info/></client_state></boinc_gui_rpc_reply>",
+    "get_state_wrong_version": "<boinc_gui_rpc_reply><client_state><client_version>unknown-build</client_version></client_state></boinc_gui_rpc_reply>",
+    "unauthorized": "<boinc_gui_rpc_reply><unauthorized/></boinc_gui_rpc_reply>",
+    "authorized": "<boinc_gui_rpc_reply><authorized/></boinc_gui_rpc_reply>",
+    "nonce": "<boinc_gui_rpc_reply><nonce>0123456789abcdef</nonce></boinc_gui_rpc_reply>"
+  },
+  "failure_cases": [
+    {"case_id": "boinc_daemon_offline", "kind": "transport", "scenario": "connect_refused", "expected_disposition": "daemon_offline"},
+    {"case_id": "boinc_truncated_reply", "kind": "transport", "scenario": "reply_without_etx", "expected_disposition": "malformed_frame"},
+    {"case_id": "boinc_reply_too_large", "kind": "transport", "scenario": "reply_over_max_bytes", "expected_disposition": "reply_too_large"},
+    {"case_id": "boinc_reply_timeout", "kind": "transport", "scenario": "read_timeout", "expected_disposition": "timeout"},
+    {"case_id": "boinc_auth_denied", "kind": "auth", "scenario": "unauthorized_reply", "expected_disposition": "permission_denied"},
+    {"case_id": "boinc_forbidden_rpc", "kind": "policy", "scenario": "mutating_rpc_requested", "expected_disposition": "forbidden_runtime_action"},
+    {"case_id": "boinc_unsupported_transport", "kind": "policy", "scenario": "non_loopback_host", "expected_disposition": "unsupported_transport"},
+    {"case_id": "boinc_wrong_version", "kind": "version", "scenario": "unparseable_client_version", "expected_disposition": "unsupported_version"},
+    {"case_id": "boinc_malformed_xml", "kind": "transport", "scenario": "invalid_xml_in_reply", "expected_disposition": "malformed_frame"}
+  ]
+}
