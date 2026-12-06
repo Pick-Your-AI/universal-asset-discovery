@@ -1,0 +1,1190 @@
+{
+ "fixture_id": "uad.e06.compute-capability-profiles",
+ "schema_version": "1.0.0",
+ "collection": "user_data",
+ "synthetic_only": true,
+ "contains_real_pii_or_serials": false,
+ "passive_phase": "1-only",
+ "note": "Synthetic only: invented devices, sources, GPUs and qualification records; no workload, credentials or live endpoints. CPU scenarios are replayed through #442 (over the #440 replay), GPU entries through #443. Expected results were written by hand from docs/planning/initial-inventory/compute-capability-profiles.md.",
+ "input_contract": {
+  "device": "{device_uuid, as_of (ISO-8601 UTC), cpu (#442/#440 scenario) | null, gpu {driver_api_available, reported_gpu_count, entries (#443 entries)} | null, qualifications [{device_uuid, source_id, source_record_id, observed_at, ingested_at, adapter_version, schema_version, slot_key, backend, result passed|failed}], consent {state granted|disabled|absent, source_record_id} | null, budget {owner limits} | null}"
+ },
+ "output_contract": {
+  "profile": "{profile_version, schema_version, device_uuid, as_of, cpu {status, architecture, limits, capabilities, frequency, evidence_age_seconds, freshness, provenance}, gpu {enumeration complete|partial|unknown, reported_gpu_count, gpus [{slot_key, vendor_id, device_id, identity, model, adapter_kind, memory_limit {status, value, unit, type, reason}, backend {name, support reported|unknown, qualification {status qualified|failed|not_qualified|not_applicable, reason}}, evidence_age_seconds, freshness, provenance}], backends}, eligibility {meaning, cpu, gpu_backends}, participation {opt_in, source, inferred false, may_execute_in_phase_1 false}, resource_budget {status, limits, applies_to}, work_plan null, implicit_consent false, availability_guaranteed false, refusals, adapter_control_log, scheduler_calls}"
+ },
+ "cases": [
+  {
+   "case_id": "E06P-001-FRESH-PROFILE-REPORTED-VS-QUALIFIED",
+   "kind": "positive",
+   "description": "Fresh CPU and two GPUs: only the GPU with a fresh passing runtime qualification is qualified; the other's backend is reported, not qualified.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+    "as_of": "2026-06-16T12:00:00Z",
+    "cpu": {
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+     "source_id": "synthetic:foldingathome",
+     "source_record_id": "cpu-1",
+     "observed_at": "2026-06-15T12:00:00Z",
+     "ingested_at": "2026-06-15T12:01:00Z",
+     "ops": [
+      "read_info"
+     ],
+     "payload": {
+      "architecture": "x86_64",
+      "vendor": "GenuineIntel",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_threads": 16,
+      "flags": [
+       "sse2",
+       "avx2"
+      ]
+     }
+    },
+    "gpu": {
+     "driver_api_available": true,
+     "reported_gpu_count": 2,
+     "entries": [
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-1",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      },
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-2",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      }
+     ]
+    },
+    "qualifications": [
+     {
+      "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+      "source_id": "synthetic:runtime-qualification",
+      "source_record_id": "qual-pci:10de:2684:0",
+      "observed_at": "2026-06-16T00:00:00Z",
+      "ingested_at": "2026-06-16T00:01:00Z",
+      "adapter_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "slot_key": "pci:10de:2684:0",
+      "backend": "boinc:cuda",
+      "result": "passed"
+     }
+    ],
+    "consent": {
+     "state": "granted",
+     "source_record_id": "consent-1"
+    },
+    "budget": {
+     "max_logical_threads": 4,
+     "max_gpu_memory_gb": 8,
+     "allowed_hours_utc": "00-06"
+    }
+   },
+   "expected": {
+    "cpu_status": "known",
+    "cpu_freshness": "fresh",
+    "logical_threads": 16,
+    "gpu_enumeration": "complete",
+    "gpus": [
+     {
+      "slot": "pci:10de:2684:0",
+      "identity": "known",
+      "memory": "known",
+      "support": "reported",
+      "qualification": "qualified"
+     },
+     {
+      "slot": "pci:10de:2684:1",
+      "identity": "known",
+      "memory": "known",
+      "support": "reported",
+      "qualification": "not_qualified"
+     }
+    ],
+    "eligibility": {
+     "cpu": "capability_evidenced",
+     "gpu_backends": {
+      "boinc:cuda": [
+       {
+        "slot_key": "pci:10de:2684:0",
+        "status": "capability_evidenced"
+       },
+       {
+        "slot_key": "pci:10de:2684:1",
+        "status": "reported_not_qualified"
+       }
+      ]
+     }
+    },
+    "opt_in": "granted",
+    "budget": "set",
+    "refusals": 0,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  },
+  {
+   "case_id": "E06P-002-STALE-OBSERVATIONS",
+   "kind": "negative_control",
+   "description": "The same observations 30 days later: values are kept, marked stale, and stale evidence supports no eligibility; the old qualification no longer qualifies.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+    "as_of": "2026-07-15T12:00:00Z",
+    "cpu": {
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+     "source_id": "synthetic:foldingathome",
+     "source_record_id": "cpu-1",
+     "observed_at": "2026-06-15T12:00:00Z",
+     "ingested_at": "2026-06-15T12:01:00Z",
+     "ops": [
+      "read_info"
+     ],
+     "payload": {
+      "architecture": "x86_64",
+      "vendor": "GenuineIntel",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_threads": 16,
+      "flags": [
+       "sse2",
+       "avx2"
+      ]
+     }
+    },
+    "gpu": {
+     "driver_api_available": true,
+     "reported_gpu_count": 2,
+     "entries": [
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-1",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      },
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-2",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      }
+     ]
+    },
+    "qualifications": [
+     {
+      "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+      "source_id": "synthetic:runtime-qualification",
+      "source_record_id": "qual-pci:10de:2684:0",
+      "observed_at": "2026-06-16T00:00:00Z",
+      "ingested_at": "2026-06-16T00:01:00Z",
+      "adapter_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "slot_key": "pci:10de:2684:0",
+      "backend": "boinc:cuda",
+      "result": "passed"
+     }
+    ],
+    "consent": {
+     "state": "granted",
+     "source_record_id": "consent-1"
+    }
+   },
+   "expected": {
+    "cpu_status": "known",
+    "cpu_freshness": "stale",
+    "logical_threads": 16,
+    "gpu_enumeration": "complete",
+    "gpus": [
+     {
+      "slot": "pci:10de:2684:0",
+      "identity": "known",
+      "memory": "known",
+      "support": "reported",
+      "qualification": "not_qualified"
+     },
+     {
+      "slot": "pci:10de:2684:1",
+      "identity": "known",
+      "memory": "known",
+      "support": "reported",
+      "qualification": "not_qualified"
+     }
+    ],
+    "eligibility": {
+     "cpu": "stale_evidence",
+     "gpu_backends": {
+      "boinc:cuda": [
+       {
+        "slot_key": "pci:10de:2684:0",
+        "status": "stale_evidence"
+       },
+       {
+        "slot_key": "pci:10de:2684:1",
+        "status": "stale_evidence"
+       }
+      ]
+     }
+    },
+    "opt_in": "granted",
+    "budget": "not_set",
+    "refusals": 0,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  },
+  {
+   "case_id": "E06P-003-GENERIC-SHARED-MEMORY",
+   "kind": "negative_control",
+   "description": "An integrated GPU reporting 16 GB of shared system memory: the dedicated memory limit is unknown, never 16 GB.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000003",
+    "as_of": "2026-06-16T12:00:00Z",
+    "cpu": {
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000003",
+     "source_id": "synthetic:foldingathome",
+     "source_record_id": "cpu-3",
+     "observed_at": "2026-06-15T12:00:00Z",
+     "ingested_at": "2026-06-15T12:01:00Z",
+     "ops": [
+      "read_info"
+     ],
+     "payload": {
+      "architecture": "x86_64",
+      "vendor": "GenuineIntel",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_threads": 16,
+      "flags": [
+       "sse2",
+       "avx2"
+      ]
+     }
+    },
+    "gpu": {
+     "driver_api_available": true,
+     "reported_gpu_count": 1,
+     "entries": [
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000003",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-3",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "8086",
+       "device_id": "46a6",
+       "model": "Synthetic GPU",
+       "backend": "fah:opencl",
+       "memory": {
+        "value": 16,
+        "unit": "GB",
+        "type": "shared"
+       },
+       "adapter_kind": "integrated"
+      }
+     ]
+    }
+   },
+   "expected": {
+    "cpu_status": "known",
+    "cpu_freshness": "fresh",
+    "logical_threads": 16,
+    "gpu_enumeration": "complete",
+    "gpus": [
+     {
+      "slot": "pci:8086:46a6:0",
+      "identity": "known",
+      "memory": "unknown:shared_system_memory_is_not_a_dedicated_limit",
+      "support": "reported",
+      "qualification": "not_qualified"
+     }
+    ],
+    "eligibility": {
+     "cpu": "capability_evidenced",
+     "gpu_backends": {
+      "fah:opencl": [
+       {
+        "slot_key": "pci:8086:46a6:0",
+        "status": "reported_not_qualified"
+       }
+      ]
+     }
+    },
+    "opt_in": "absent",
+    "budget": "not_set",
+    "refusals": 0,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  },
+  {
+   "case_id": "E06P-004-DISABLED-CONSENT",
+   "kind": "negative_control",
+   "description": "Consent disabled: participation says so, and eligibility is exactly as in the fresh profile (consent neither grants nor removes capability evidence); there is no work plan.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+    "as_of": "2026-06-16T12:00:00Z",
+    "cpu": {
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+     "source_id": "synthetic:foldingathome",
+     "source_record_id": "cpu-1",
+     "observed_at": "2026-06-15T12:00:00Z",
+     "ingested_at": "2026-06-15T12:01:00Z",
+     "ops": [
+      "read_info"
+     ],
+     "payload": {
+      "architecture": "x86_64",
+      "vendor": "GenuineIntel",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_threads": 16,
+      "flags": [
+       "sse2",
+       "avx2"
+      ]
+     }
+    },
+    "gpu": {
+     "driver_api_available": true,
+     "reported_gpu_count": 2,
+     "entries": [
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-1",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      },
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-2",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      }
+     ]
+    },
+    "qualifications": [
+     {
+      "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000001",
+      "source_id": "synthetic:runtime-qualification",
+      "source_record_id": "qual-pci:10de:2684:0",
+      "observed_at": "2026-06-16T00:00:00Z",
+      "ingested_at": "2026-06-16T00:01:00Z",
+      "adapter_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "slot_key": "pci:10de:2684:0",
+      "backend": "boinc:cuda",
+      "result": "passed"
+     }
+    ],
+    "consent": {
+     "state": "disabled",
+     "source_record_id": "consent-2"
+    },
+    "budget": {
+     "max_logical_threads": 4,
+     "max_gpu_memory_gb": 8,
+     "allowed_hours_utc": "00-06"
+    }
+   },
+   "expected": {
+    "cpu_status": "known",
+    "cpu_freshness": "fresh",
+    "logical_threads": 16,
+    "gpu_enumeration": "complete",
+    "gpus": [
+     {
+      "slot": "pci:10de:2684:0",
+      "identity": "known",
+      "memory": "known",
+      "support": "reported",
+      "qualification": "qualified"
+     },
+     {
+      "slot": "pci:10de:2684:1",
+      "identity": "known",
+      "memory": "known",
+      "support": "reported",
+      "qualification": "not_qualified"
+     }
+    ],
+    "eligibility": {
+     "cpu": "capability_evidenced",
+     "gpu_backends": {
+      "boinc:cuda": [
+       {
+        "slot_key": "pci:10de:2684:0",
+        "status": "capability_evidenced"
+       },
+       {
+        "slot_key": "pci:10de:2684:1",
+        "status": "reported_not_qualified"
+       }
+      ]
+     }
+    },
+    "opt_in": "disabled",
+    "budget": "set",
+    "refusals": 0,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  },
+  {
+   "case_id": "E06P-005-PARTIAL-MULTI-GPU",
+   "kind": "negative_control",
+   "description": "The source reports 3 GPUs but enumerates 2, one without a vendor/device tuple and with no memory: the enumeration is partial and nothing is collapsed or filled in.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000005",
+    "as_of": "2026-06-16T12:00:00Z",
+    "cpu": {
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000005",
+     "source_id": "synthetic:foldingathome",
+     "source_record_id": "cpu-5",
+     "observed_at": "2026-06-15T12:00:00Z",
+     "ingested_at": "2026-06-15T12:01:00Z",
+     "ops": [
+      "read_info"
+     ],
+     "payload": {
+      "architecture": "x86_64",
+      "vendor": "GenuineIntel",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_threads": 16,
+      "flags": [
+       "sse2",
+       "avx2"
+      ]
+     }
+    },
+    "gpu": {
+     "driver_api_available": true,
+     "reported_gpu_count": 3,
+     "entries": [
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000005",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-5a",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      },
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000005",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-5b",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "model": "Synthetic GPU",
+       "backend": "fah:opencl",
+       "adapter_kind": "discrete"
+      }
+     ]
+    }
+   },
+   "expected": {
+    "cpu_status": "known",
+    "cpu_freshness": "fresh",
+    "logical_threads": 16,
+    "gpu_enumeration": "partial",
+    "gpus": [
+     {
+      "slot": "pci:10de:2684:0",
+      "identity": "known",
+      "memory": "known",
+      "support": "reported",
+      "qualification": "not_qualified"
+     },
+     {
+      "slot": "enum:1",
+      "identity": "unknown",
+      "memory": "unknown:not_reported",
+      "support": "reported",
+      "qualification": "not_qualified"
+     }
+    ],
+    "eligibility": {
+     "cpu": "capability_evidenced",
+     "gpu_backends": {
+      "boinc:cuda": [
+       {
+        "slot_key": "pci:10de:2684:0",
+        "status": "reported_not_qualified"
+       }
+      ],
+      "fah:opencl": [
+       {
+        "slot_key": "enum:1",
+        "status": "reported_not_qualified"
+       }
+      ]
+     }
+    },
+    "opt_in": "absent",
+    "budget": "not_set",
+    "refusals": 0,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  },
+  {
+   "case_id": "E06P-006-PLACEHOLDER-PROVENANCE-REFUSED",
+   "kind": "negative_control",
+   "description": "A GPU entry without a source record id gets the #443 placeholder \"unknown-record\" and is refused; the other GPU is kept and the enumeration is partial.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000006",
+    "as_of": "2026-06-16T12:00:00Z",
+    "cpu": {
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000006",
+     "source_id": "synthetic:foldingathome",
+     "source_record_id": "cpu-6",
+     "observed_at": "2026-06-15T12:00:00Z",
+     "ingested_at": "2026-06-15T12:01:00Z",
+     "ops": [
+      "read_info"
+     ],
+     "payload": {
+      "architecture": "x86_64",
+      "vendor": "GenuineIntel",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_threads": 16,
+      "flags": [
+       "sse2",
+       "avx2"
+      ]
+     }
+    },
+    "gpu": {
+     "driver_api_available": true,
+     "entries": [
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000006",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-6a",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      },
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000006",
+       "source_id": "synthetic:boinc",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      }
+     ]
+    }
+   },
+   "expected": {
+    "cpu_status": "known",
+    "cpu_freshness": "fresh",
+    "logical_threads": 16,
+    "gpu_enumeration": "partial",
+    "gpus": [
+     {
+      "slot": "pci:10de:2684:0",
+      "identity": "known",
+      "memory": "known",
+      "support": "reported",
+      "qualification": "not_qualified"
+     }
+    ],
+    "eligibility": {
+     "cpu": "capability_evidenced",
+     "gpu_backends": {
+      "boinc:cuda": [
+       {
+        "slot_key": "pci:10de:2684:0",
+        "status": "reported_not_qualified"
+       }
+      ]
+     }
+    },
+    "opt_in": "absent",
+    "budget": "not_set",
+    "refusals": 1,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  },
+  {
+   "case_id": "E06P-007-UNSUPPORTED-BACKEND-NOT-QUALIFIABLE",
+   "kind": "negative_control",
+   "description": "A backend #443 does not support stays unknown; a qualification record for it matches no reported backend, is refused, and does not make it supported or eligible.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000007",
+    "as_of": "2026-06-16T12:00:00Z",
+    "cpu": {
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000007",
+     "source_id": "synthetic:foldingathome",
+     "source_record_id": "cpu-7",
+     "observed_at": "2026-06-15T12:00:00Z",
+     "ingested_at": "2026-06-15T12:01:00Z",
+     "ops": [
+      "read_info"
+     ],
+     "payload": {
+      "architecture": "x86_64",
+      "vendor": "GenuineIntel",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_threads": 16,
+      "flags": [
+       "sse2",
+       "avx2"
+      ]
+     }
+    },
+    "gpu": {
+     "driver_api_available": true,
+     "entries": [
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000007",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-7",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "synthetic:metal",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      }
+     ]
+    },
+    "qualifications": [
+     {
+      "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000007",
+      "source_id": "synthetic:runtime-qualification",
+      "source_record_id": "qual-pci:10de:2684:0",
+      "observed_at": "2026-06-16T00:00:00Z",
+      "ingested_at": "2026-06-16T00:01:00Z",
+      "adapter_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "slot_key": "pci:10de:2684:0",
+      "backend": "synthetic:metal",
+      "result": "passed"
+     }
+    ]
+   },
+   "expected": {
+    "cpu_status": "known",
+    "cpu_freshness": "fresh",
+    "logical_threads": 16,
+    "gpu_enumeration": "complete",
+    "gpus": [
+     {
+      "slot": "pci:10de:2684:0",
+      "identity": "known",
+      "memory": "known",
+      "support": "unknown",
+      "qualification": "not_applicable"
+     }
+    ],
+    "eligibility": {
+     "cpu": "capability_evidenced",
+     "gpu_backends": {}
+    },
+    "opt_in": "absent",
+    "budget": "not_set",
+    "refusals": 1,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  },
+  {
+   "case_id": "E06P-008-NO-OBSERVATIONS",
+   "kind": "negative_control",
+   "description": "No CPU or GPU observation: everything is unknown; nothing is assumed.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000008",
+    "as_of": "2026-06-16T12:00:00Z"
+   },
+   "expected": {
+    "cpu_status": "unknown",
+    "cpu_freshness": null,
+    "logical_threads": null,
+    "gpu_enumeration": "unknown",
+    "gpus": [],
+    "eligibility": {
+     "cpu": "unknown",
+     "gpu_backends": {}
+    },
+    "opt_in": "absent",
+    "budget": "not_set",
+    "refusals": 0,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  },
+  {
+   "case_id": "E06P-009-QUALIFICATION-FAILED",
+   "kind": "negative_control",
+   "description": "A fresh failing runtime qualification: the backend is reported but its qualification failed.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000009",
+    "as_of": "2026-06-16T12:00:00Z",
+    "cpu": {
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000009",
+     "source_id": "synthetic:foldingathome",
+     "source_record_id": "cpu-9",
+     "observed_at": "2026-06-15T12:00:00Z",
+     "ingested_at": "2026-06-15T12:01:00Z",
+     "ops": [
+      "read_info"
+     ],
+     "payload": {
+      "architecture": "x86_64",
+      "vendor": "GenuineIntel",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_threads": 16,
+      "flags": [
+       "sse2",
+       "avx2"
+      ]
+     }
+    },
+    "gpu": {
+     "driver_api_available": true,
+     "entries": [
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000009",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-9",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      }
+     ]
+    },
+    "qualifications": [
+     {
+      "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000009",
+      "source_id": "synthetic:runtime-qualification",
+      "source_record_id": "qual-pci:10de:2684:0",
+      "observed_at": "2026-06-16T00:00:00Z",
+      "ingested_at": "2026-06-16T00:01:00Z",
+      "adapter_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "slot_key": "pci:10de:2684:0",
+      "backend": "boinc:cuda",
+      "result": "failed"
+     }
+    ]
+   },
+   "expected": {
+    "cpu_status": "known",
+    "cpu_freshness": "fresh",
+    "logical_threads": 16,
+    "gpu_enumeration": "complete",
+    "gpus": [
+     {
+      "slot": "pci:10de:2684:0",
+      "identity": "known",
+      "memory": "known",
+      "support": "reported",
+      "qualification": "failed"
+     }
+    ],
+    "eligibility": {
+     "cpu": "capability_evidenced",
+     "gpu_backends": {
+      "boinc:cuda": [
+       {
+        "slot_key": "pci:10de:2684:0",
+        "status": "qualification_failed"
+       }
+      ]
+     }
+    },
+    "opt_in": "absent",
+    "budget": "not_set",
+    "refusals": 0,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  },
+  {
+   "case_id": "E06P-010-OTHER-DEVICE-OBSERVATION-REFUSED",
+   "kind": "negative_control",
+   "description": "A GPU observation for another device is refused, never added to this profile.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000010",
+    "as_of": "2026-06-16T12:00:00Z",
+    "cpu": {
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000010",
+     "source_id": "synthetic:foldingathome",
+     "source_record_id": "cpu-10",
+     "observed_at": "2026-06-15T12:00:00Z",
+     "ingested_at": "2026-06-15T12:01:00Z",
+     "ops": [
+      "read_info"
+     ],
+     "payload": {
+      "architecture": "x86_64",
+      "vendor": "GenuineIntel",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_threads": 16,
+      "flags": [
+       "sse2",
+       "avx2"
+      ]
+     }
+    },
+    "gpu": {
+     "driver_api_available": true,
+     "entries": [
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000011",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-other",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "unit": "GB",
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      }
+     ]
+    }
+   },
+   "expected": {
+    "cpu_status": "known",
+    "cpu_freshness": "fresh",
+    "logical_threads": 16,
+    "gpu_enumeration": "unknown",
+    "gpus": [],
+    "eligibility": {
+     "cpu": "capability_evidenced",
+     "gpu_backends": {}
+    },
+    "opt_in": "absent",
+    "budget": "not_set",
+    "refusals": 1,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  },
+  {
+   "case_id": "E06P-012-CONTROL-REQUEST-LOGGED-NOT-RUN",
+   "kind": "negative_control",
+   "description": "The CPU scenario requests run_benchmarks: #440 logs and refuses it, nothing is admitted, and the CPU section stays unknown.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000012",
+    "as_of": "2026-06-16T12:00:00Z",
+    "cpu": {
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000012",
+     "source_id": "synthetic:foldingathome",
+     "source_record_id": "cpu-12",
+     "observed_at": "2026-06-15T12:00:00Z",
+     "ingested_at": "2026-06-15T12:01:00Z",
+     "ops": [
+      "run_benchmarks"
+     ],
+     "payload": {
+      "architecture": "x86_64",
+      "vendor": "GenuineIntel",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_threads": 16,
+      "flags": [
+       "sse2",
+       "avx2"
+      ]
+     }
+    }
+   },
+   "expected": {
+    "cpu_status": "unknown",
+    "cpu_freshness": null,
+    "logical_threads": null,
+    "gpu_enumeration": "unknown",
+    "gpus": [],
+    "eligibility": {
+     "cpu": "unknown",
+     "gpu_backends": {}
+    },
+    "opt_in": "absent",
+    "budget": "not_set",
+    "refusals": 0,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": [
+     "boinc:run_benchmarks"
+    ]
+   }
+  },
+  {
+   "case_id": "E06P-014-DEDICATED-MEMORY-WITHOUT-UNIT",
+   "kind": "negative_control",
+   "description": "Dedicated memory reported without a unit: the limit is unknown, never a number without a unit.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000014",
+    "as_of": "2026-06-16T12:00:00Z",
+    "gpu": {
+     "driver_api_available": true,
+     "entries": [
+      {
+       "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000014",
+       "source_id": "synthetic:boinc",
+       "source_record_id": "gpu-14",
+       "observed_at": "2026-06-15T12:00:00Z",
+       "ingested_at": "2026-06-15T12:01:00Z",
+       "adapter_version": "1.4.0",
+       "schema_version": "1.0.0",
+       "vendor_id": "10de",
+       "device_id": "2684",
+       "model": "Synthetic GPU",
+       "backend": "boinc:cuda",
+       "memory": {
+        "value": 24,
+        "type": "dedicated"
+       },
+       "adapter_kind": "discrete"
+      }
+     ]
+    }
+   },
+   "expected": {
+    "cpu_status": "unknown",
+    "cpu_freshness": null,
+    "logical_threads": null,
+    "gpu_enumeration": "complete",
+    "gpus": [
+     {
+      "slot": "pci:10de:2684:0",
+      "identity": "known",
+      "memory": "unknown:unit_not_reported",
+      "support": "reported",
+      "qualification": "not_qualified"
+     }
+    ],
+    "eligibility": {
+     "cpu": "unknown",
+     "gpu_backends": {
+      "boinc:cuda": [
+       {
+        "slot_key": "pci:10de:2684:0",
+        "status": "reported_not_qualified"
+       }
+      ]
+     }
+    },
+    "opt_in": "absent",
+    "budget": "not_set",
+    "refusals": 0,
+    "work_plan": null,
+    "implicit_consent": false,
+    "availability_guaranteed": false,
+    "scheduler_calls": [],
+    "adapter_control_log": []
+   }
+  }
+ ],
+ "refusal_cases": [
+  {
+   "case_id": "E06P-013-CONSENT-WITHOUT-RECORD",
+   "kind": "negative_control",
+   "description": "Consent stated as granted with no source record is refused; consent is never taken without evidence.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000013",
+    "as_of": "2026-06-16T12:00:00Z",
+    "consent": {
+     "state": "granted"
+    }
+   },
+   "expected_error": "ProfileRefused"
+  },
+  {
+   "case_id": "E06P-011-INVALID-CONSENT-STATE",
+   "kind": "negative_control",
+   "description": "An unknown consent state is refused; consent is never guessed.",
+   "device": {
+    "device_uuid": "dddddddd-dddd-4ddd-8ddd-000000000012",
+    "as_of": "2026-06-16T12:00:00Z",
+    "consent": {
+     "state": "maybe"
+    }
+   },
+   "expected_error": "ProfileRefused"
+  }
+ ]
+}
