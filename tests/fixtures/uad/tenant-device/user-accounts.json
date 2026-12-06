@@ -1,0 +1,123 @@
+{
+  "contract": "uad.user-accounts",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic only: invented tenants, principals, issuers (example.invalid), subjects and addresses. Password and token values are fake and are refused.",
+  "input_contract": {"invite": "tenant, invitation id, address, actor, reason, expires_at, time (no credential fields)", "activate": "tenant, invitation id, provider claims {iss, sub, email, email_verified, optional display_name}, time", "sign_in": "tenant, provider claims, time", "link": "tenant, account, principal, issuer, actor, reason, evidence, time", "state": "tenant, account, new state, actor, reason, time"},
+  "output_shape": {"invite": "{account_id, state: invited} or refusal", "activate": "{account_id, state: active, principal_id} or refusal", "sign_in": "{principal_id, account_id or null}", "authorize": "{query: bool, enroll: bool}"},
+  "roles": [{"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "role": "admin"}, {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal_id": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "role": "member"}, {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "principal_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "role": "admin"}],
+  "cases": [
+    {
+      "name": "invite-and-activate",
+      "input": "Admin invites an address; the invitee signs in through idp-one with a verified email.",
+      "expected_output": "Account active and linked to the principal; it may query and enroll; the address is stored only as a hash.",
+      "disposition": "active",
+      "addresses_never_stored": ["synthetic.person@example.invalid"],
+      "steps": [
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct"},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid", "email_verified": true}, "at": "2026-06-02T00:00:00+00:00", "as": "p1", "expect": {"account": "acct", "state": "active"}},
+        {"op": "authorize", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p1", "actions": ["query", "enroll"], "expect": {"query": true, "enroll": true}}
+      ]
+    },
+    {
+      "name": "duplicate-invitation",
+      "input": "The same address is invited twice while the first invitation is pending; then the first is revoked and the address invited again.",
+      "expected_output": "Second invitation refused; after the revocation a new invitation is accepted.",
+      "disposition": "duplicate refused",
+      "steps": [
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct"},
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-2", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct2", "expect_error": true},
+        {"op": "revoke_invitation", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "sent to wrong team", "at": "2026-06-02T00:00:00+00:00"},
+        {"op": "account_state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account": "acct", "expect": "deactivated"},
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-3", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-09T00:00:00+00:00", "at": "2026-06-02T00:00:00+00:00", "as": "acct3"},
+        {"op": "count_accounts", "expect": 2}
+      ]
+    },
+    {
+      "name": "external-identity-missing-verification",
+      "input": "The invitee's provider sends email_verified false, then omits it.",
+      "expected_output": "Both activations refused; the account stays invited with no link; a later verified sign-in activates it.",
+      "disposition": "refused, nothing linked",
+      "steps": [
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct"},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid", "email_verified": false}, "at": "2026-06-02T00:00:00+00:00", "as": "x", "expect_error": true},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid"}, "at": "2026-06-02T00:00:00+00:00", "as": "y", "expect_error": true},
+        {"op": "account_state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account": "acct", "expect": "invited"},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid", "email_verified": true}, "at": "2026-06-02T00:00:00+00:00", "as": "p1", "expect": {"account": "acct", "state": "active"}}
+      ]
+    },
+    {
+      "name": "suspended-account-cannot-query-or-enroll",
+      "input": "An active account is suspended, then reactivated.",
+      "expected_output": "No query or enroll while suspended; both allowed again after reactivation.",
+      "disposition": "suspension enforced",
+      "steps": [
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct"},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid", "email_verified": true}, "at": "2026-06-02T00:00:00+00:00", "as": "p1"},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account": "acct", "state": "suspended", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "policy review", "at": "2026-06-03T00:00:00+00:00"},
+        {"op": "authorize", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p1", "actions": ["query", "enroll"], "expect": {"query": false, "enroll": false}},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account": "acct", "state": "active", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "review done", "at": "2026-06-04T00:00:00+00:00"},
+        {"op": "authorize", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p1", "actions": ["query", "enroll"], "expect": {"query": true, "enroll": true}},
+        {"op": "state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account": "acct", "state": "suspended", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "", "at": "2026-06-05T00:00:00+00:00", "expect_error": true}
+      ]
+    },
+    {
+      "name": "issuer-change-needs-explicit-link",
+      "input": "The user later signs in through idp-two with the same verified email.",
+      "expected_output": "A different principal with no account and no access; after an admin link with evidence the account answers for both.",
+      "disposition": "no merge by email; explicit link",
+      "steps": [
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct"},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid", "email_verified": true}, "at": "2026-06-02T00:00:00+00:00", "as": "p1"},
+        {"op": "sign_in", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-two.example.invalid", "sub": "subject-a-new", "email": "synthetic.person@example.invalid", "email_verified": true}, "at": "2026-06-05T00:00:00+00:00", "as": "p2", "expect": {"account": null}},
+        {"op": "distinct", "refs": ["p1", "p2"], "expect": true},
+        {"op": "authorize", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p2", "actions": ["query", "enroll"], "expect": {"query": false, "enroll": false}},
+        {"op": "link", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account": "acct", "principal": "p2", "issuer": "https://idp-two.example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "provider migration", "evidence": [{"source": "synthetic-ticket-9"}], "at": "2026-06-06T00:00:00+00:00"},
+        {"op": "authorize", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p2", "actions": ["query", "enroll"], "expect": {"query": true, "enroll": true}},
+        {"op": "authorize", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "p1", "actions": ["query", "enroll"], "expect": {"query": true, "enroll": true}},
+        {"op": "sign_in", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-two.example.invalid", "sub": "subject-a-new"}, "at": "2026-06-07T00:00:00+00:00", "as": "p2again", "expect": {"account": "acct"}}
+      ]
+    },
+    {
+      "name": "unrelated-identities-never-merge",
+      "input": "Another verified identity with the same email and display name tries the used invitation, then gets its own invitation.",
+      "expected_output": "The used invitation is refused; the second identity gets a separate account.",
+      "disposition": "separate accounts",
+      "steps": [
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct"},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid", "email_verified": true}, "at": "2026-06-02T00:00:00+00:00", "as": "p1"},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-b", "email": "synthetic.person@example.invalid", "email_verified": true}, "at": "2026-06-02T00:00:00+00:00", "as": "x", "expect_error": true},
+        {"op": "sign_in", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-b", "email": "synthetic.person@example.invalid", "display_name": "Synthetic Person", "email_verified": true}, "at": "2026-06-03T00:00:00+00:00", "as": "pb", "expect": {"account": null}},
+        {"op": "authorize", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "principal": "pb", "actions": ["query", "enroll"], "expect": {"query": false, "enroll": false}},
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-2", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-10T00:00:00+00:00", "at": "2026-06-03T00:00:00+00:00", "as": "acct2"},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-2", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-b", "email": "synthetic.person@example.invalid", "email_verified": true}, "at": "2026-06-04T00:00:00+00:00", "as": "pb2", "expect": {"account": "acct2", "state": "active"}},
+        {"op": "distinct", "refs": ["acct", "acct2"], "expect": true},
+        {"op": "link", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account": "acct", "principal": "pb2", "issuer": "https://idp-one.example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "x", "evidence": ["y"], "at": "2026-06-05T00:00:00+00:00", "expect_error": true}
+      ]
+    },
+    {
+      "name": "credentials-never-accepted",
+      "input": "An invitation and an activation that include password or token fields.",
+      "expected_output": "Both refused; nothing created.",
+      "disposition": "rejected",
+      "steps": [
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct", "extra": {"password": "fake-password-not-used"}, "expect_error": true},
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-2", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct"},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-2", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid", "email_verified": true, "id_token": "fake-token-not-used"}, "at": "2026-06-02T00:00:00+00:00", "as": "x", "expect_error": true},
+        {"op": "account_state", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "account": "acct", "expect": "invited"}
+      ]
+    },
+    {
+      "name": "tenant-policy-guards",
+      "input": "A plain member invites; tenant B's admin suspends tenant A's account; an expired invitation is redeemed.",
+      "expected_output": "All refused.",
+      "disposition": "rejected",
+      "steps": [
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-1", "address": "synthetic.person@example.invalid", "actor": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct", "expect_error": true},
+        {"op": "invite", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-2", "address": "synthetic.person@example.invalid", "actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "reason": "synthetic onboarding", "expires_at": "2026-06-08T00:00:00+00:00", "at": "2026-06-01T00:00:00+00:00", "as": "acct"},
+        {"op": "state", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "account": "acct", "state": "suspended", "actor": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "reason": "x", "at": "2026-06-02T00:00:00+00:00", "expect_error": true},
+        {"op": "activate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "invitation": "inv-2", "claims": {"iss": "https://idp-one.example.invalid", "sub": "subject-a", "email": "synthetic.person@example.invalid", "email_verified": true}, "at": "2026-06-09T00:00:00+00:00", "as": "x", "expect_error": true}
+      ]
+    }
+  ]
+}
