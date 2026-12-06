@@ -1,0 +1,1525 @@
+{
+  "fixture_id": "uad.catalog-verification.v1",
+  "contract_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic catalog verification cases for UAD-E10-WP23-T01 (#732): paired matching and mismatching digests, competing license declarations, incomplete version matches (#726 variant_unspecified), unsupported claims and refusals. Products, sources, reviewers and digests are invented.",
+  "input_contract": {
+    "build_evidence": "{operation, review_id, subject {product_id, ecosystem}, catalog {versions [#726 register_version], builds [#726 register_build]}, claims [{claim_id, field (version|build|license|digest|signature or other), value, claim_origin, source_id, recorded_at, scope {artifact_id, covers (artifact|source_archive|manifest), signer_key_id for signatures}, ingestion_stage_id (optional #731 stage)}]}",
+    "decide": "{operation, review_id, reviewer, decision (verified|rejected|needs_more_evidence), decided_at, selected_license_claim_id (needed when licenses compete), note}",
+    "verified_record": "{operation, review_id}"
+  },
+  "output_shape": {
+    "build_evidence": "{disposition, reason, review {review_id, subject, state, version {status, version_id, build_id, match_outcome, match_method, observed_values, sources}, digests [{scope, status, digest, values, sources}], signatures [{scope, status: recorded_not_verified, sources}], license {status, value, declarations, selected_claim_id}, unsupported_claims [{claim_id, field, value, reason, ...}], claims, blocking, decision}}",
+    "decide": "{disposition, reason, review} or {disposition: refused, reason: cannot_verify, blocking}",
+    "verified_record": "{disposition, reason, verified {review_id, subject, version_id, build_id, version_sources, digests, signatures, license {value, selected_claim_id, sources, competing_declarations}, unsupported_claims, decision}}",
+    "refusal": "{disposition: refused, reason}"
+  },
+  "cases": [
+    {
+      "case_id": "paired_matching_source_digests",
+      "description": "Publisher feed and mirror scan agree on version 2.1.3, build b-2.1.3-amd64 and the artifact digest; the license is MIT; a signature is recorded with its scope.",
+      "disposition": "verified; record lists exact sources, version, build and reviewer decision",
+      "operations": [
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-match",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-ver-mir",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-build-mir",
+              "field": "build",
+              "value": "b-2.1.3-amd64",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-pub",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              },
+              "ingestion_stage_id": "stage-1"
+            },
+            {
+              "claim_id": "c-lic-pub",
+              "field": "license",
+              "value": "MIT",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-mir",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-sig-pub",
+              "field": "signature",
+              "value": "synthetic-signature-blob",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact",
+                "signer_key_id": "synthetic-key-01"
+              }
+            }
+          ],
+          "expect": "accepted",
+          "expect_fields": {
+            "version": {
+              "status": "matched",
+              "version_id": "v-2.1.3",
+              "build_id": "b-2.1.3-amd64",
+              "match_outcome": "matched",
+              "match_method": "exact_raw"
+            },
+            "digest_status": {
+              "widget-2.1.3-amd64.tar.gz/artifact": "match"
+            },
+            "license_status": "consistent",
+            "blocking": [],
+            "state": "pending_review",
+            "signature_status": [
+              "recorded_not_verified"
+            ]
+          }
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-match",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "verified",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "expect": "accepted",
+          "expect_fields": {
+            "state": "verified"
+          }
+        },
+        {
+          "operation": "verified_record",
+          "review_id": "rv-match",
+          "expect": "accepted",
+          "expect_verified": {
+            "version_id": "v-2.1.3",
+            "build_id": "b-2.1.3-amd64",
+            "version_sources": [
+              {
+                "claim_id": "c-build-mir",
+                "source_id": "synthetic-mirror-scan",
+                "claim_origin": "observed",
+                "recorded_at": "2026-01-01T00:00:00Z",
+                "ingestion_stage_id": null
+              },
+              {
+                "claim_id": "c-ver-mir",
+                "source_id": "synthetic-mirror-scan",
+                "claim_origin": "observed",
+                "recorded_at": "2026-01-01T00:00:00Z",
+                "ingestion_stage_id": null
+              },
+              {
+                "claim_id": "c-ver-pub",
+                "source_id": "synthetic-publisher-feed",
+                "claim_origin": "submitted",
+                "recorded_at": "2026-01-01T00:00:00Z",
+                "ingestion_stage_id": null
+              }
+            ],
+            "digests": [
+              {
+                "scope": {
+                  "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                  "covers": "artifact"
+                },
+                "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "sources": [
+                  {
+                    "claim_id": "c-dig-mir",
+                    "source_id": "synthetic-mirror-scan",
+                    "claim_origin": "observed",
+                    "recorded_at": "2026-01-01T00:00:00Z",
+                    "ingestion_stage_id": null
+                  },
+                  {
+                    "claim_id": "c-dig-pub",
+                    "source_id": "synthetic-publisher-feed",
+                    "claim_origin": "submitted",
+                    "recorded_at": "2026-01-01T00:00:00Z",
+                    "ingestion_stage_id": "stage-1"
+                  }
+                ]
+              }
+            ],
+            "license": {
+              "value": "MIT",
+              "selected_claim_id": null,
+              "sources": [
+                {
+                  "claim_id": "c-lic-pub",
+                  "source_id": "synthetic-publisher-feed",
+                  "claim_origin": "submitted",
+                  "recorded_at": "2026-01-01T00:00:00Z",
+                  "ingestion_stage_id": null,
+                  "value": "MIT"
+                }
+              ],
+              "competing_declarations": []
+            },
+            "decision": {
+              "reviewer": "synthetic-reviewer-1",
+              "decision": "verified",
+              "decided_at": "2026-01-02T00:00:00Z",
+              "note": null,
+              "selected_license_claim_id": null
+            },
+            "unsupported_claims": []
+          }
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-match",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "rejected",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "expect": "refused",
+          "expect_reason": "already_decided"
+        }
+      ]
+    },
+    {
+      "case_id": "paired_mismatching_source_digests",
+      "description": "The mirror scan reports a different artifact digest; the source archive digest comes from one source only (a separate scope).",
+      "disposition": "mismatch blocks verification; scopes stay separate; needs_more_evidence recorded",
+      "operations": [
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-mismatch",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-ver-mir",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-build-mir",
+              "field": "build",
+              "value": "b-2.1.3-amd64",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-pub",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              },
+              "ingestion_stage_id": "stage-1"
+            },
+            {
+              "claim_id": "c-lic-pub",
+              "field": "license",
+              "value": "MIT",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-mir",
+              "field": "digest",
+              "value": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-src-pub",
+              "field": "digest",
+              "value": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-src.tar.gz",
+                "covers": "source_archive"
+              }
+            }
+          ],
+          "expect": "accepted",
+          "expect_fields": {
+            "digest_status": {
+              "widget-2.1.3-amd64.tar.gz/artifact": "mismatch",
+              "widget-2.1.3-src.tar.gz/source_archive": "single_source"
+            },
+            "blocking": [
+              "digest_mismatch:widget-2.1.3-amd64.tar.gz/artifact",
+              "digest_single_source:widget-2.1.3-src.tar.gz/source_archive"
+            ]
+          }
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-mismatch",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "verified",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "expect": "refused",
+          "expect_reason": "cannot_verify",
+          "expect_blocking": [
+            "digest_mismatch:widget-2.1.3-amd64.tar.gz/artifact",
+            "digest_single_source:widget-2.1.3-src.tar.gz/source_archive"
+          ]
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-mismatch",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "needs_more_evidence",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "note": "ask the publisher to re-sign",
+          "expect": "accepted",
+          "expect_fields": {
+            "state": "needs_more_evidence"
+          }
+        },
+        {
+          "operation": "verified_record",
+          "review_id": "rv-mismatch",
+          "expect": "refused",
+          "expect_reason": "not_verified"
+        }
+      ]
+    },
+    {
+      "case_id": "competing_license_declarations",
+      "description": "The publisher declares MIT, the mirror scan observes Apache-2.0 and a heuristic infers BSD-3-Clause.",
+      "disposition": "all declarations kept; none chosen automatically; reviewer selects one non-inferred claim",
+      "operations": [
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-license",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-ver-mir",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-build-mir",
+              "field": "build",
+              "value": "b-2.1.3-amd64",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-pub",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              },
+              "ingestion_stage_id": "stage-1"
+            },
+            {
+              "claim_id": "c-lic-pub",
+              "field": "license",
+              "value": "MIT",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-mir",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-lic-mir",
+              "field": "license",
+              "value": "Apache-2.0",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-lic-heu",
+              "field": "license",
+              "value": "BSD-3-Clause",
+              "claim_origin": "inferred",
+              "source_id": "synthetic-heuristic",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "expect": "accepted",
+          "expect_fields": {
+            "license_status": "competing",
+            "license_value": null,
+            "license_declaration_ids": [
+              "c-lic-heu",
+              "c-lic-mir",
+              "c-lic-pub"
+            ],
+            "blocking": [
+              "license_competing_unselected"
+            ]
+          }
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-license",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "verified",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "expect": "refused",
+          "expect_reason": "cannot_verify",
+          "expect_blocking": [
+            "license_competing_unselected"
+          ]
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-license",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "verified",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "selected_license_claim_id": "c-lic-heu",
+          "expect": "refused",
+          "expect_reason": "invalid_license_selection"
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-license",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "verified",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "selected_license_claim_id": "c-lic-pub",
+          "note": "publisher LICENSE file reviewed",
+          "expect": "accepted",
+          "expect_fields": {
+            "state": "verified",
+            "license_value": "MIT"
+          }
+        },
+        {
+          "operation": "verified_record",
+          "review_id": "rv-license",
+          "expect": "accepted",
+          "expect_verified_license": {
+            "value": "MIT",
+            "selected_claim_id": "c-lic-pub",
+            "competing_ids": [
+              "c-lic-heu",
+              "c-lic-mir",
+              "c-lic-pub"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "incomplete_version_match",
+      "description": "Sources report the partial version 2.1 with no truncation evidence; other reviews report an uncatalogued version, competing versions, or no license at all.",
+      "disposition": "version_id and build_id stay null; unknown license stays null; verification refused",
+      "operations": [
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-partial",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-ver-mir",
+              "field": "version",
+              "value": "2.1",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-build-mir",
+              "field": "build",
+              "value": "b-2.1.3-amd64",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-pub",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-dig-mir",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-lic-pub",
+              "field": "license",
+              "value": "MIT",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "expect": "accepted",
+          "expect_fields": {
+            "version": {
+              "status": "incomplete",
+              "version_id": null,
+              "build_id": null,
+              "match_outcome": "variant_unspecified",
+              "match_method": "partial_requires_evidence"
+            },
+            "blocking": [
+              "version_incomplete"
+            ]
+          }
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-partial",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "verified",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "expect": "refused",
+          "expect_reason": "cannot_verify",
+          "expect_blocking": [
+            "version_incomplete"
+          ]
+        },
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-unmatched",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "9.9.9",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-pub",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-dig-mir",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            }
+          ],
+          "expect": "accepted",
+          "expect_fields": {
+            "version": {
+              "status": "unmatched",
+              "version_id": null,
+              "build_id": null,
+              "match_outcome": "unmatched",
+              "match_method": "no_catalog_version"
+            },
+            "license_status": "unknown",
+            "license_value": null,
+            "blocking": [
+              "version_unmatched",
+              "license_unknown"
+            ]
+          }
+        },
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-competing-version",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-ver-mir",
+              "field": "version",
+              "value": "2.2.0",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-pub",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-dig-mir",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-lic-pub",
+              "field": "license",
+              "value": "MIT",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "expect": "accepted",
+          "expect_fields": {
+            "version_status": "competing",
+            "version_id": null,
+            "blocking": [
+              "version_competing"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "unsupported_claims_recorded_independently",
+      "description": "A claim for an unsupported field, a digest in an unsupported format and a signature without a signer key arrive with otherwise complete evidence.",
+      "disposition": "unsupported claims listed with reasons; never feed a verified field; verification of the supported fields proceeds",
+      "operations": [
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-unsupported",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-ver-mir",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-build-mir",
+              "field": "build",
+              "value": "b-2.1.3-amd64",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-pub",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              },
+              "ingestion_stage_id": "stage-1"
+            },
+            {
+              "claim_id": "c-lic-pub",
+              "field": "license",
+              "value": "MIT",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-mir",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-audit",
+              "field": "security_audit_passed",
+              "value": true,
+              "claim_origin": "submitted",
+              "source_id": "synthetic-vendor-page",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-md5",
+              "field": "digest",
+              "value": "md5:0123456789abcdef",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-sig-nokey",
+              "field": "signature",
+              "value": "blob",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            }
+          ],
+          "expect": "accepted",
+          "expect_fields": {
+            "unsupported": [
+              [
+                "c-audit",
+                "unsupported_field"
+              ],
+              [
+                "c-md5",
+                "invalid_value"
+              ],
+              [
+                "c-sig-nokey",
+                "missing_scope"
+              ]
+            ],
+            "digest_status": {
+              "widget-2.1.3-amd64.tar.gz/artifact": "match"
+            },
+            "signature_status": [],
+            "blocking": []
+          }
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-unsupported",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "verified",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "expect": "accepted"
+        },
+        {
+          "operation": "verified_record",
+          "review_id": "rv-unsupported",
+          "expect": "accepted",
+          "expect_verified_unsupported": [
+            "c-audit",
+            "c-md5",
+            "c-sig-nokey"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "claim_origins_distinct_and_refusals",
+      "description": "Inferred digests never count as evidence; installation, tenant and device keys, another collection and malformed input are refused.",
+      "disposition": "inferred_only / single_source; fail closed",
+      "operations": [
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-inferred",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-dig-h1",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "inferred",
+              "source_id": "synthetic-heuristic",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-dig-h2",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "inferred",
+              "source_id": "synthetic-heuristic-2",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact"
+              }
+            },
+            {
+              "claim_id": "c-src-h",
+              "field": "digest",
+              "value": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "claim_origin": "inferred",
+              "source_id": "synthetic-heuristic",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-src.tar.gz",
+                "covers": "source_archive"
+              }
+            },
+            {
+              "claim_id": "c-src-pub",
+              "field": "digest",
+              "value": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-src.tar.gz",
+                "covers": "source_archive"
+              }
+            }
+          ],
+          "expect": "accepted",
+          "expect_fields": {
+            "digest_status": {
+              "widget-2.1.3-amd64.tar.gz/artifact": "inferred_only",
+              "widget-2.1.3-src.tar.gz/source_archive": "single_source"
+            }
+          }
+        },
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-inferred",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "expect": "refused",
+          "expect_reason": "duplicate_review"
+        },
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-x",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "installed_on": "synthetic-host"
+            }
+          ],
+          "expect": "refused",
+          "expect_reason": "forbidden_installation_or_tenant_data"
+        },
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-x",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "tenant_id": "t-synthetic",
+          "expect": "refused",
+          "expect_reason": "forbidden_installation_or_tenant_data"
+        },
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-x",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-dig-pub",
+              "field": "digest",
+              "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z",
+              "scope": {
+                "artifact_id": "widget-2.1.3-amd64.tar.gz",
+                "covers": "artifact",
+                "device_id": "d-synthetic"
+              }
+            }
+          ],
+          "expect": "refused",
+          "expect_reason": "forbidden_installation_or_tenant_data"
+        },
+        {
+          "operation": "build_evidence",
+          "target_collection": "user_data",
+          "review_id": "rv-x",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "expect": "refused",
+          "expect_reason": "forbidden_target_collection"
+        },
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-x",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "guessed",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "expect": "refused",
+          "expect_reason": "invalid_claim_origin"
+        },
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-x",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "submitted",
+              "source_id": "synthetic-publisher-feed",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            },
+            {
+              "claim_id": "c-ver-pub",
+              "field": "version",
+              "value": "2.1.3",
+              "claim_origin": "observed",
+              "source_id": "synthetic-mirror-scan",
+              "recorded_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "expect": "refused",
+          "expect_reason": "duplicate_claim_id"
+        },
+        {
+          "operation": "build_evidence",
+          "target_collection": "software_catalog",
+          "review_id": "rv-x",
+          "subject": {
+            "product_id": "prod-syn-widget",
+            "ecosystem": "semver"
+          },
+          "catalog": {
+            "versions": [
+              {
+                "version_id": "v-2.1.3",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.1.3",
+                "ecosystem": "semver"
+              },
+              {
+                "version_id": "v-2.2.0",
+                "product_id": "prod-syn-widget",
+                "raw_version": "2.2.0",
+                "ecosystem": "semver"
+              }
+            ],
+            "builds": [
+              {
+                "build_id": "b-2.1.3-amd64",
+                "version_id": "v-2.1.3",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          "claims": [],
+          "expect": "refused",
+          "expect_reason": "missing_claims"
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-missing",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "verified",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "expect": "refused",
+          "expect_reason": "unknown_review"
+        },
+        {
+          "operation": "decide",
+          "review_id": "rv-inferred",
+          "reviewer": "synthetic-reviewer-1",
+          "decision": "approved",
+          "decided_at": "2026-01-02T00:00:00Z",
+          "expect": "refused",
+          "expect_reason": "invalid_decision_shape"
+        }
+      ],
+      "expect_review_count": 1
+    }
+  ]
+}

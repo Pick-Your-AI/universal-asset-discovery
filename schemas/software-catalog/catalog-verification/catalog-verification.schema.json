@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/software-catalog/catalog-verification/catalog-verification.schema.json",
+  "title": "UAD Catalog Verification Contract v1",
+  "description": "Review evidence for a product/version/license link: version and build via the #726 matcher, digests paired per scope, signatures recorded with scope (not verified), license declarations kept side by side, unsupported claims listed independently, and the reviewer decision; zero device installation state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "collection", "review"],
+  "$defs": {
+    "source_ref": {
+      "type": "object",
+      "required": ["claim_id", "source_id", "claim_origin", "recorded_at", "ingestion_stage_id"],
+      "properties": {
+        "claim_id": {"type": "string", "minLength": 1},
+        "source_id": {"type": "string", "minLength": 1},
+        "claim_origin": {"enum": ["submitted", "observed", "inferred"]},
+        "recorded_at": {"type": "string", "format": "date-time"},
+        "ingestion_stage_id": {"type": ["string", "null"]}
+      }
+    }
+  },
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "collection": {"const": "software_catalog"},
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["review_id", "subject", "state", "version", "digests", "signatures", "license", "unsupported_claims", "claims", "blocking", "decision"],
+      "properties": {
+        "review_id": {"type": "string", "minLength": 1},
+        "subject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["product_id", "ecosystem"],
+          "properties": {"product_id": {"type": "string", "minLength": 1}, "ecosystem": {"type": "string", "minLength": 1}}
+        },
+        "state": {"enum": ["pending_review", "verified", "rejected", "needs_more_evidence"]},
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "version_id", "build_id", "match_outcome", "match_method", "observed_values", "sources"],
+          "properties": {
+            "status": {"enum": ["matched", "incomplete", "unmatched", "competing", "unknown"]},
+            "version_id": {"type": ["string", "null"]},
+            "build_id": {"type": ["string", "null"]},
+            "match_outcome": {"type": ["string", "null"]},
+            "match_method": {"type": ["string", "null"]},
+            "observed_values": {"type": "array", "items": {"type": "string"}},
+            "sources": {"type": "array", "items": {"$ref": "#/$defs/source_ref"}}
+          }
+        },
+        "digests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scope", "status", "digest", "values", "sources"],
+            "properties": {
+              "scope": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["artifact_id", "covers"],
+                "properties": {"artifact_id": {"type": "string"}, "covers": {"enum": ["artifact", "source_archive", "manifest"]}}
+              },
+              "status": {"enum": ["match", "mismatch", "single_source", "inferred_only"]},
+              "digest": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
+              "values": {"type": "array"},
+              "sources": {"type": "array", "items": {"$ref": "#/$defs/source_ref"}}
+            }
+          }
+        },
+        "signatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scope", "status", "sources"],
+            "properties": {
+              "scope": {"type": "object", "required": ["artifact_id", "covers", "signer_key_id"]},
+              "status": {"const": "recorded_not_verified"},
+              "sources": {"type": "array", "items": {"$ref": "#/$defs/source_ref"}}
+            }
+          }
+        },
+        "license": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "value", "declarations", "selected_claim_id"],
+          "properties": {
+            "status": {"enum": ["consistent", "competing", "unknown"]},
+            "value": {"type": ["string", "null"]},
+            "declarations": {"type": "array"},
+            "selected_claim_id": {"type": ["string", "null"]}
+          }
+        },
+        "unsupported_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["claim_id", "field", "reason"],
+            "properties": {"reason": {"enum": ["unsupported_field", "invalid_value", "missing_scope"]}}
+          }
+        },
+        "claims": {"type": "array"},
+        "blocking": {"type": "array", "items": {"type": "string"}},
+        "decision": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["reviewer", "decision", "decided_at", "note", "selected_license_claim_id"],
+          "properties": {
+            "reviewer": {"type": "string", "minLength": 1},
+            "decision": {"enum": ["verified", "rejected", "needs_more_evidence"]},
+            "decided_at": {"type": "string", "format": "date-time"},
+            "note": {"type": ["string", "null"]},
+            "selected_license_claim_id": {"type": ["string", "null"]}
+          }
+        }
+      }
+    }
+  }
+}
