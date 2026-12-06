@@ -27,3 +27,7 @@ Live mode needs a superuser on a disposable PostgreSQL 16+ server: it works in a
 ## Raw observations
 
 `raw_observations/` holds the append-only raw envelope store, its SQL and tests for UAD-E14-WP12-T01 (the work item's `db/raw/observations/` maps here). Contract: `docs/architecture/contracts/e14-12-raw-observations.md`. Run `pytest -q database/raw_observations/`; set `UAD_TEST_PG_CONTAINER` (docker exec) or `UAD_TEST_PG_DSN` (host psql, superuser) to also run the live PostgreSQL 16 test.
+
+## Migration releases
+
+`migrate/releases/` holds the release runner, bootstrap and synthetic release set for UAD-E14-WP05-T01 (the work item's `db/migrate/releases/` maps here). Contract: `docs/architecture/contracts/e14-05-migrate-releases.md`. Run `pytest -q database/migrate/`; set `UAD_TEST_PG_CONTAINER` or `UAD_TEST_PG_DSN` to also run the live PostgreSQL 16 test.
