@@ -1,0 +1,88 @@
+{
+  "contract": "uad.e14.query.plans",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Representative authorized read paths, run as uad_tenant_reader with uad.tenant_id set (RLS in every plan). Every page query uses keyset pagination on a total order key, never OFFSET. Budgets were fixed before the first measurement. {cursor} is replaced by the keyset predicate built from the previous page's last row (empty on page 1). Budget revision after the first measurement: the original budget forbade every Sort node; that was wrong for bounded top-N sorts (the 1-row identifier lookup, a small window). The budget is now: no Seq Scan, and no Sort over more rows than one page. The block cap is unchanged. Each query carries its exact ORDER BY (order_sql) so that NULLS ordering matches its index.",
+  "tenant": "md5('t3')::uuid",
+  "other_tenant": "md5('t5')::uuid",
+  "budgets": {
+    "max_shared_blocks_per_page": 40,
+    "forbidden_nodes": [
+      "Seq Scan"
+    ],
+    "max_sorted_rows": "page_size",
+    "latency_runs": 5
+  },
+  "queries": [
+    {
+      "name": "authorized_timeline",
+      "purpose": "one attribute of one device with 3,000 readings, 24-hour window (1,440 rows), oldest first, by the #1021 stable order key",
+      "table": "observation_history",
+      "page_size": 50,
+      "select": "history_id, observed_at, ingested_at, source_id, source_record_id, revision",
+      "where": "tenant_id = md5('t3')::uuid AND device_id = md5('big')::uuid AND attribute = 'cpu.load' AND observed_at IS NOT NULL AND observed_at >= '2026-02-01T06:00:00Z' AND observed_at < '2026-02-02T06:00:00Z'",
+      "order": [
+        "observed_at",
+        "ingested_at",
+        "source_id",
+        "source_record_id",
+        "revision"
+      ],
+      "direction": "asc",
+      "id": "history_id",
+      "index_after": "observation_history_device_order_idx",
+      "change": "replaces the #1021 index (same name and key) with INCLUDE (history_id, value) for an ordered index-only scan",
+      "order_sql": "observed_at, ingested_at, source_id, source_record_id, revision"
+    },
+    {
+      "name": "many_installs",
+      "purpose": "installations of a device with 3,000 installs from one snapshot (all tied on observed_at), newest first",
+      "table": "software_installations",
+      "page_size": 100,
+      "select": "installation_id, observed_at",
+      "where": "tenant_id = md5('t3')::uuid AND device_id = md5('big')::uuid AND observed_at IS NOT NULL",
+      "order": [
+        "observed_at",
+        "installation_id"
+      ],
+      "direction": "desc",
+      "id": "installation_id",
+      "index_after": "software_installations_tenant_device_observed_id_idx",
+      "change": "replaces the #1020 index with one that adds installation_id as tie-breaker",
+      "order_sql": "observed_at DESC NULLS LAST, installation_id DESC"
+    },
+    {
+      "name": "catalog_devices",
+      "purpose": "which devices in the tenant have one catalog release installed",
+      "table": "software_installations",
+      "page_size": 50,
+      "select": "device_id, installation_id",
+      "where": "tenant_id = md5('t3')::uuid AND software_catalog_id = md5('rel1')::uuid",
+      "order": [
+        "device_id",
+        "installation_id"
+      ],
+      "direction": "asc",
+      "id": "installation_id",
+      "index_after": "software_installations_tenant_catalog_idx",
+      "change": "new partial index",
+      "order_sql": "device_id, installation_id"
+    },
+    {
+      "name": "catalog_identifier_lookup",
+      "purpose": "shared catalog match by PCI identifier (no tenant data)",
+      "table": "identifiers",
+      "page_size": 1,
+      "select": "identifier_id, product_id",
+      "where": "namespace = 'pci' AND value = 'ffff:04d2'",
+      "order": [
+        "identifier_id"
+      ],
+      "direction": "asc",
+      "id": "identifier_id",
+      "index_after": "identifiers_namespace_value_key",
+      "change": "none: the #1016 unique key serves it",
+      "order_sql": "identifier_id"
+    }
+  ]
+}
