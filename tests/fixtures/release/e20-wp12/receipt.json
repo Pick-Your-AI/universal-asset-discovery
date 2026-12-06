@@ -1,0 +1,565 @@
+{
+  "work_item": "UAD-E20-WP12-T01",
+  "subtasks": [
+    "UAD-E20-WP12-T01-ST01",
+    "UAD-E20-WP12-T01-ST02"
+  ],
+  "dry_run_id": "e20-wp12-synthetic-monitoring-001",
+  "version": "0.1.0-alpha.0+synthetic",
+  "candidate_version": "0.1.0-rc.1+synthetic",
+  "owner": "RELEASE_MANAGER",
+  "environment": "local_lab_synthetic",
+  "operational_approval_granted": false,
+  "implicit_approval_allowed": false,
+  "runbook_ref": "docs/release/monitoring.md",
+  "source": {
+    "name": "universal-asset-discovery",
+    "commit_sha": "5c3d69bb62a4d3696a2342df8a4ce5b4431de7d2"
+  },
+  "input_digests": {
+    "schemas/observations/v1.json": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417",
+    "tests/fixtures/observations/dual-source.json": "sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6",
+    "docs/architecture/three-collections.md": "sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6",
+    "docs/architecture/contracts/e12-19-observability-metrics.md": "sha256:e9eee2d24b1df86347b6cd67906101681aadf2f857484ad609f2f0766ead3256",
+    "docs/security/telemetry.md": "sha256:4c062502a88c33a45db210eba2286b12baba4cb5415318dca976ae1d247221d1",
+    "docs/security/consent.md": "sha256:3a836567028534e832c664696685b2a9c76f2825a0a90fea29f654275b1d0e58",
+    "docs/release/versioning.md": "sha256:e055cc72eb77dd0062df14601bc2345309ea6efd8fa91655931f369befc81da9",
+    "services/ingest/observability/metrics/ingest_metrics.py": "sha256:7117537d2a3020c9a29714d7350b0da108067a071a10566fc06b49bcbdd9c703"
+  },
+  "artifact_hashes": {
+    "docs/release/monitoring.md": "sha256:ced3f46f2a7fd9af2048faa70895b4c6b3ec96568fb2a39cb1f553d7811efb73",
+    "tests/contracts/e20_wp12_and_verify_release_observation_dashboard_contrac.py": "sha256:b3b5b24c53f9e92b56e703e68b8ba98a99da5a723ef5e9f2f77ad826fadfb951"
+  },
+  "architectural_invariants": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_isolated_in_user_data": true,
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_from_compute_opt_in": true,
+    "per_device_labels_forbidden": true,
+    "payloads_uuids_private_inventory_never_emitted": true
+  },
+  "metrics_contract": [
+    {
+      "metric_id": "uad_release_ingestion_lag_p95_seconds",
+      "signal_category": "ingestion_lag",
+      "component": "ingest",
+      "window_seconds": 300,
+      "window": "300s",
+      "comparator": "gt",
+      "threshold": 30.0,
+      "unit": "seconds",
+      "severity": "critical",
+      "owner": "DATA_INGESTION_ENGINEER",
+      "linked_runbook": "docs/release/monitoring.md#runbook-ingestion-lag",
+      "allowed_labels": [
+        "component",
+        "stage",
+        "source_namespace",
+        "window_interval"
+      ]
+    },
+    {
+      "metric_id": "uad_release_ingest_error_rate",
+      "signal_category": "error_rate",
+      "component": "ingest",
+      "window_seconds": 300,
+      "window": "300s",
+      "comparator": "gt",
+      "threshold": 0.05,
+      "unit": "ratio",
+      "severity": "critical",
+      "owner": "SRE_ENGINEER",
+      "linked_runbook": "docs/release/monitoring.md#runbook-error-rate",
+      "allowed_labels": [
+        "component",
+        "stage",
+        "error_class",
+        "window_interval"
+      ]
+    },
+    {
+      "metric_id": "uad_release_source_staleness_seconds",
+      "signal_category": "staleness",
+      "component": "collector",
+      "window_seconds": 3600,
+      "window": "3600s",
+      "comparator": "gt",
+      "threshold": 3600.0,
+      "unit": "seconds",
+      "severity": "warning",
+      "owner": "COLLECTOR_RUNTIME_ENGINEER",
+      "linked_runbook": "docs/release/monitoring.md#runbook-source-staleness",
+      "allowed_labels": [
+        "component",
+        "source_namespace",
+        "window_interval"
+      ]
+    },
+    {
+      "metric_id": "uad_release_consent_failures_total",
+      "signal_category": "consent_failures",
+      "component": "consent_gate",
+      "window_seconds": 300,
+      "window": "300s",
+      "comparator": "gte",
+      "threshold": 1,
+      "unit": "count",
+      "severity": "critical",
+      "owner": "PRIVACY_ENGINEER",
+      "linked_runbook": "docs/release/monitoring.md#runbook-consent-failures",
+      "allowed_labels": [
+        "component",
+        "source_namespace",
+        "error_class",
+        "window_interval"
+      ]
+    },
+    {
+      "metric_id": "uad_release_schema_compatibility_failures_total",
+      "signal_category": "schema_compatibility",
+      "component": "schema_registry",
+      "window_seconds": 300,
+      "window": "300s",
+      "comparator": "gte",
+      "threshold": 1,
+      "unit": "count",
+      "severity": "critical",
+      "owner": "DATABASE_ENGINEER",
+      "linked_runbook": "docs/release/monitoring.md#runbook-schema-compatibility",
+      "allowed_labels": [
+        "component",
+        "compatibility_state",
+        "window_interval"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "pos-healthy-baseline",
+      "kind": "positive",
+      "description": "All five release signals within thresholds using bounded closed-set labels and synthetic data",
+      "input_scenario": {
+        "environment": "local_lab_synthetic",
+        "input_digests_verified": true,
+        "samples": [
+          {
+            "signal_category": "ingestion_lag",
+            "observed_value": 4.2,
+            "labels": {
+              "stage": "project",
+              "source_namespace": "boinc"
+            }
+          },
+          {
+            "signal_category": "error_rate",
+            "observed_value": 0.01,
+            "labels": {
+              "stage": "validate_seal",
+              "error_class": "schema_violation"
+            }
+          },
+          {
+            "signal_category": "staleness",
+            "observed_value": 600.0,
+            "labels": {
+              "source_namespace": "fah"
+            }
+          },
+          {
+            "signal_category": "consent_failures",
+            "observed_value": 0,
+            "labels": {
+              "source_namespace": "boinc",
+              "error_class": "consent_denied"
+            }
+          },
+          {
+            "signal_category": "schema_compatibility",
+            "observed_value": 0,
+            "labels": {
+              "compatibility_state": "compatible"
+            }
+          }
+        ]
+      },
+      "expected_decision": "healthy_no_alert",
+      "observed_decision": "healthy_no_alert",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "expected_alert_components": [],
+      "observed_alerts": [],
+      "operational_approval_granted": false
+    },
+    {
+      "id": "pos-synthetic-counter-spike-alert",
+      "kind": "positive",
+      "description": "Synthetic ingestion lag and error-rate counter spikes fire component alerts without disclosing injected fixture sensitive strings",
+      "input_scenario": {
+        "environment": "local_lab_synthetic",
+        "input_digests_verified": true,
+        "injected_sensitive_strings": [
+          "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "SYNTHETIC-SERIAL-EXAMPLE-001",
+          "synthetic-user@example.invalid",
+          "synthetic-host-01.example.invalid",
+          "synthetic-placeholder-token-example"
+        ],
+        "samples": [
+          {
+            "signal_category": "ingestion_lag",
+            "observed_value": 48.5,
+            "labels": {
+              "stage": "normalize",
+              "source_namespace": "boinc"
+            }
+          },
+          {
+            "signal_category": "error_rate",
+            "observed_value": 0.14,
+            "labels": {
+              "stage": "validate_seal",
+              "error_class": "digest_mismatch"
+            }
+          }
+        ]
+      },
+      "expected_decision": "alert_fired_redacted",
+      "observed_decision": "alert_fired_redacted",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "expected_alert_components": [
+        "ingest",
+        "ingest"
+      ],
+      "observed_alerts": [
+        {
+          "alert_id": "alert-ingestion_lag-ingest",
+          "metric_id": "uad_release_ingestion_lag_p95_seconds",
+          "signal_category": "ingestion_lag",
+          "component": "ingest",
+          "severity": "critical",
+          "window_seconds": 300,
+          "comparator": "gt",
+          "threshold": 30.0,
+          "observed_value": 48.5,
+          "owner": "DATA_INGESTION_ENGINEER",
+          "linked_runbook": "docs/release/monitoring.md#runbook-ingestion-lag",
+          "labels": {
+            "component": "ingest",
+            "source_namespace": "boinc",
+            "stage": "normalize",
+            "window_interval": "300s"
+          },
+          "summary": "ingest breached ingestion_lag threshold (48.5 vs gt 30.0 over 300s)"
+        },
+        {
+          "alert_id": "alert-error_rate-ingest",
+          "metric_id": "uad_release_ingest_error_rate",
+          "signal_category": "error_rate",
+          "component": "ingest",
+          "severity": "critical",
+          "window_seconds": 300,
+          "comparator": "gt",
+          "threshold": 0.05,
+          "observed_value": 0.14,
+          "owner": "SRE_ENGINEER",
+          "linked_runbook": "docs/release/monitoring.md#runbook-error-rate",
+          "labels": {
+            "component": "ingest",
+            "error_class": "digest_mismatch",
+            "stage": "validate_seal",
+            "window_interval": "300s"
+          },
+          "summary": "ingest breached error_rate threshold (0.14 vs gt 0.05 over 300s)"
+        }
+      ],
+      "operational_approval_granted": false
+    },
+    {
+      "id": "pos-overdue-source-staleness-alert",
+      "kind": "positive",
+      "description": "Synthetic overdue collector source fires staleness alert identifying collector component with zero sensitive disclosure",
+      "input_scenario": {
+        "environment": "staging_disposable",
+        "input_digests_verified": true,
+        "injected_sensitive_strings": [
+          "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "SYNTHETIC-INVENTORY-HOST-EXAMPLE"
+        ],
+        "samples": [
+          {
+            "signal_category": "staleness",
+            "observed_value": 5400.0,
+            "labels": {
+              "source_namespace": "boinc"
+            }
+          }
+        ]
+      },
+      "expected_decision": "alert_fired_redacted",
+      "observed_decision": "alert_fired_redacted",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "expected_alert_components": [
+        "collector"
+      ],
+      "observed_alerts": [
+        {
+          "alert_id": "alert-staleness-collector",
+          "metric_id": "uad_release_source_staleness_seconds",
+          "signal_category": "staleness",
+          "component": "collector",
+          "severity": "warning",
+          "window_seconds": 3600,
+          "comparator": "gt",
+          "threshold": 3600.0,
+          "observed_value": 5400.0,
+          "owner": "COLLECTOR_RUNTIME_ENGINEER",
+          "linked_runbook": "docs/release/monitoring.md#runbook-source-staleness",
+          "labels": {
+            "component": "collector",
+            "source_namespace": "boinc",
+            "window_interval": "3600s"
+          },
+          "summary": "collector breached staleness threshold (5400.0 vs gt 3600.0 over 3600s)"
+        }
+      ],
+      "operational_approval_granted": false
+    },
+    {
+      "id": "pos-consent-and-schema-compat-alerts",
+      "kind": "positive",
+      "description": "Synthetic consent failures and schema compatibility failure fire component alerts for consent_gate and schema_registry",
+      "input_scenario": {
+        "environment": "local_lab_synthetic",
+        "input_digests_verified": true,
+        "samples": [
+          {
+            "signal_category": "consent_failures",
+            "observed_value": 2.0,
+            "labels": {
+              "source_namespace": "fah",
+              "error_class": "consent_revoked"
+            }
+          },
+          {
+            "signal_category": "schema_compatibility",
+            "observed_value": 1.0,
+            "labels": {
+              "compatibility_state": "incompatible_contract"
+            }
+          }
+        ]
+      },
+      "expected_decision": "alert_fired_redacted",
+      "observed_decision": "alert_fired_redacted",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "expected_alert_components": [
+        "consent_gate",
+        "schema_registry"
+      ],
+      "observed_alerts": [
+        {
+          "alert_id": "alert-consent_failures-consent_gate",
+          "metric_id": "uad_release_consent_failures_total",
+          "signal_category": "consent_failures",
+          "component": "consent_gate",
+          "severity": "critical",
+          "window_seconds": 300,
+          "comparator": "gte",
+          "threshold": 1,
+          "observed_value": 2.0,
+          "owner": "PRIVACY_ENGINEER",
+          "linked_runbook": "docs/release/monitoring.md#runbook-consent-failures",
+          "labels": {
+            "component": "consent_gate",
+            "error_class": "consent_revoked",
+            "source_namespace": "fah",
+            "window_interval": "300s"
+          },
+          "summary": "consent_gate breached consent_failures threshold (2.0 vs gte 1 over 300s)"
+        },
+        {
+          "alert_id": "alert-schema_compatibility-schema_registry",
+          "metric_id": "uad_release_schema_compatibility_failures_total",
+          "signal_category": "schema_compatibility",
+          "component": "schema_registry",
+          "severity": "critical",
+          "window_seconds": 300,
+          "comparator": "gte",
+          "threshold": 1,
+          "observed_value": 1.0,
+          "owner": "DATABASE_ENGINEER",
+          "linked_runbook": "docs/release/monitoring.md#runbook-schema-compatibility",
+          "labels": {
+            "compatibility_state": "incompatible_contract",
+            "component": "schema_registry",
+            "window_interval": "300s"
+          },
+          "summary": "schema_registry breached schema_compatibility threshold (1.0 vs gte 1 over 300s)"
+        }
+      ],
+      "operational_approval_granted": false
+    },
+    {
+      "id": "neg-per-device-label-rejected",
+      "kind": "negative_control",
+      "description": "Metric carrying forbidden per-device label device_id is blocked fail-closed with zero payloads emitted",
+      "input_scenario": {
+        "environment": "local_lab_synthetic",
+        "input_digests_verified": true,
+        "samples": [
+          {
+            "signal_category": "error_rate",
+            "observed_value": 0.12,
+            "labels": {
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"
+            }
+          }
+        ]
+      },
+      "expected_decision": "block_forbidden_label",
+      "observed_decision": "block_forbidden_label",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "expected_alert_components": [],
+      "observed_alerts": [],
+      "operational_approval_granted": false
+    },
+    {
+      "id": "neg-raw-payload-or-pii-leak-rejected",
+      "kind": "negative_control",
+      "description": "Candidate alert payload containing raw evidence or UUID is blocked fail-closed before emission",
+      "input_scenario": {
+        "environment": "local_lab_synthetic",
+        "input_digests_verified": true,
+        "injected_sensitive_strings": [
+          "SYNTHETIC-RAW-PAYLOAD-EXAMPLE"
+        ],
+        "candidate_alert_payload": {
+          "component": "ingest",
+          "raw_value": "SYNTHETIC-RAW-PAYLOAD-EXAMPLE"
+        },
+        "samples": []
+      },
+      "expected_decision": "block_sensitive_disclosure",
+      "observed_decision": "block_sensitive_disclosure",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "expected_alert_components": [],
+      "observed_alerts": [],
+      "operational_approval_granted": false
+    },
+    {
+      "id": "neg-missing-metric-governance-rejected",
+      "kind": "negative_control",
+      "description": "Metric definition missing owner and linked_runbook is blocked fail-closed",
+      "input_scenario": {
+        "environment": "local_lab_synthetic",
+        "input_digests_verified": true,
+        "metric_governance_override": {
+          "uad_release_ingest_error_rate": {
+            "metric_id": "uad_release_ingest_error_rate",
+            "signal_category": "error_rate",
+            "component": "ingest",
+            "window_seconds": 300,
+            "comparator": "gt",
+            "threshold": 0.05,
+            "owner": "",
+            "linked_runbook": "",
+            "allowed_labels": [
+              "component",
+              "stage",
+              "error_class",
+              "window_interval"
+            ]
+          }
+        },
+        "samples": []
+      },
+      "expected_decision": "block_incomplete_metric_contract",
+      "observed_decision": "block_incomplete_metric_contract",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "expected_alert_components": [],
+      "observed_alerts": [],
+      "operational_approval_granted": false
+    },
+    {
+      "id": "neg-input-digest-mismatch",
+      "kind": "negative_control",
+      "description": "Mismatched pinned input digest blocks dashboard evaluation fail-closed",
+      "input_scenario": {
+        "environment": "local_lab_synthetic",
+        "input_digests_verified": false,
+        "samples": []
+      },
+      "expected_decision": "block_invalid_input",
+      "observed_decision": "block_invalid_input",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "expected_alert_components": [],
+      "observed_alerts": [],
+      "operational_approval_granted": false
+    },
+    {
+      "id": "neg-unknown-signal-or-disposition",
+      "kind": "negative_control",
+      "description": "Unknown disposition token or unrecognized signal category is rejected fail-closed",
+      "input_scenario": {
+        "environment": "local_lab_synthetic",
+        "input_digests_verified": true,
+        "requested_disposition": "maybe_pass_unknown",
+        "samples": []
+      },
+      "expected_decision": "block_unknown_contract",
+      "observed_decision": "block_unknown_contract",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "expected_alert_components": [],
+      "observed_alerts": [],
+      "operational_approval_granted": false
+    },
+    {
+      "id": "not-run-live-prometheus-grafana-scrape",
+      "kind": "deferred",
+      "description": "Live Prometheus / Grafana scrape and Alertmanager webhook delivery deferred to M6 live environment verification",
+      "input_scenario": null,
+      "expected_decision": null,
+      "observed_decision": null,
+      "expected_disposition": "not_run",
+      "actual_disposition": "not_run",
+      "observed_alerts": [],
+      "operational_approval_granted": false
+    },
+    {
+      "id": "not-supported-production-live-device-telemetry",
+      "kind": "out_of_scope",
+      "description": "Monitoring live production clusters or real enrolled user/device telemetry is out of scope",
+      "input_scenario": {
+        "environment": "production",
+        "input_digests_verified": true,
+        "samples": []
+      },
+      "expected_decision": "block_out_of_scope",
+      "observed_decision": "block_out_of_scope",
+      "expected_disposition": "not_supported",
+      "actual_disposition": "not_supported",
+      "expected_alert_components": [],
+      "observed_alerts": [],
+      "operational_approval_granted": false
+    }
+  ],
+  "non_covered_cases": [
+    "not-run-live-prometheus-grafana-scrape: Live Prometheus / Grafana scrape and Alertmanager webhook routing (not_run pending M6)",
+    "not-supported-production-live-device-telemetry: Production cluster monitoring and real user/device telemetry (not_supported per 1A/2A)",
+    "Operational release sign-off (operational_approval_granted remains false; implicit_approval_allowed remains false)"
+  ],
+  "overall_decision": "synthetic_monitoring_evidence_recorded_no_operational_approval"
+}
