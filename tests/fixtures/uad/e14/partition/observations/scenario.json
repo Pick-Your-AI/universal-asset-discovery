@@ -1,0 +1,44 @@
+{
+  "contract": "uad.e14.partition.observations",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "note": "Synthetic rows for one device in tenant A (and one in tenant B). Times are UTC. Partitions are created for 2026-01 .. 2026-04; 2026-06 is created only after the missing-partition check. Row ids are md5-derived from the label.",
+  "tenant_a": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+  "tenant_b": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0002",
+  "device_a": "15941709-aeca-49bd-bad5-7bda6f21a620",
+  "device_b": "00000000-0000-4000-8000-000000000d02",
+  "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+  "rollover": {"from": "2026-01-01T00:00:00+00:00", "through": "2026-04-01T00:00:00+00:00",
+               "expect": ["observation_history_m2026_01", "observation_history_m2026_02", "observation_history_m2026_03", "observation_history_m2026_04"]},
+  "rows": [
+    {"label": "jan-early", "observed_at": "2026-01-03T10:00:00+00:00", "ingested_at": "2026-01-03T10:00:05+00:00", "partition": "observation_history_m2026_01", "late": false},
+    {"label": "jan-last-second", "observed_at": "2026-01-31T23:59:00+00:00", "ingested_at": "2026-01-31T23:59:59+00:00", "partition": "observation_history_m2026_01", "late": false},
+    {"label": "feb-first-instant", "observed_at": "2026-01-31T23:59:30+00:00", "ingested_at": "2026-02-01T00:00:00+00:00", "partition": "observation_history_m2026_02", "late": false},
+    {"label": "feb-mid", "observed_at": "2026-02-10T08:00:00+00:00", "ingested_at": "2026-02-10T08:00:02+00:00", "partition": "observation_history_m2026_02", "late": false},
+    {"label": "feb-no-time", "observed_at": null, "ingested_at": "2026-02-15T12:00:00+00:00", "partition": "observation_history_m2026_02", "late": true},
+    {"label": "mar-late-event", "observed_at": "2026-01-05T09:00:00+00:00", "ingested_at": "2026-03-10T09:00:00+00:00", "partition": "observation_history_m2026_03", "late": true, "note": "observed in January, arrives in March"},
+    {"label": "mar-clock-ahead", "observed_at": "2026-03-12T09:00:00+00:00", "ingested_at": "2026-03-10T09:00:00+00:00", "partition": "observation_history_m2026_03", "late": true, "note": "device clock 2 days ahead"},
+    {"label": "mar-normal", "observed_at": "2026-03-10T08:59:00+00:00", "ingested_at": "2026-03-10T09:00:01+00:00", "partition": "observation_history_m2026_03", "late": false},
+    {"label": "b-feb", "tenant": "tenant_b", "device": "device_b", "observed_at": "2026-02-11T08:00:00+00:00", "ingested_at": "2026-02-11T08:00:02+00:00", "partition": "observation_history_m2026_02", "late": false}
+  ],
+  "missing_partition_row": {"label": "jun-before-rollover", "observed_at": "2026-06-15T10:00:00+00:00", "ingested_at": "2026-06-15T10:00:01+00:00",
+                            "expect_before": {"sqlstate": "23514", "message": "no partition of relation"}, "after_rollover_partition": "observation_history_m2026_06"},
+  "pruning": [
+    {"name": "ingest-window-february", "query": "ingested", "from": "2026-02-01T00:00:00+00:00", "to": "2026-03-01T00:00:00+00:00",
+     "expect_partitions": ["observation_history_m2026_02"]},
+    {"name": "observed-window-january", "query": "observed", "from": "2026-01-01T00:00:00+00:00", "to": "2026-02-01T00:00:00+00:00",
+     "expect_partitions": ["observation_history_m2026_01", "observation_history_m2026_02"]}
+  ],
+  "windows": [
+    {"from": "2026-01-01T00:00:00+00:00", "to": "2026-02-01T00:00:00+00:00", "expect": ["jan-early", "mar-late-event", "jan-last-second", "feb-first-instant"]},
+    {"from": "2026-03-01T00:00:00+00:00", "to": "2026-04-01T00:00:00+00:00", "expect": ["mar-normal", "mar-clock-ahead"]}
+  ],
+  "detach_dry_run": {
+    "note": "#1081 engine, projected_history TTL 60 days, clock 2026-04-20; a legal hold covers feb-mid.",
+    "clock": "2026-04-20T00:00:00+00:00", "ttl_days": 60, "hold": "feb-mid",
+    "expect": {"observation_history_m2026_01": {"detachable": true, "reason": "all rows expired"},
+               "observation_history_m2026_02": {"detachable": false, "reason": "legal hold"},
+               "observation_history_m2026_03": {"detachable": false, "reason": "rows within retention"},
+               "observation_history_m2026_04": {"detachable": false, "reason": "partition range not closed"}}
+  }
+}
