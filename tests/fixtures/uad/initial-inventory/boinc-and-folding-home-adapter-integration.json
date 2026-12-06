@@ -1,0 +1,103 @@
+{
+  "fixture_id": "boinc-and-folding-home-adapter-integration.v1",
+  "schema_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "pinned_revisions": {
+    "boinc": "2feb97963f86a2e483d399adbf627696b8b05b82",
+    "foldingathome": "7c4363ae7981ece320047e26200fc244442a91bf"
+  },
+  "adapter_specs": {
+    "boinc": {
+      "adapter_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "endpoint": "loopback tcp 127.0.0.1:31416 (GUI RPC)",
+      "allowed_read_ops": ["get_host_info", "get_cc_status", "get_simple_gui_info", "get_project_status", "get_disk_usage", "get_state", "get_results", "get_file_transfers"],
+      "control_traps": ["project_attach", "project_attach_poll", "project_op", "run_benchmarks", "set_run_mode", "set_gpu_mode", "set_network_mode", "set_host_info", "set_global_prefs_override", "read_cc_config", "result_op", "file_transfer_op", "acct_mgr_rpc", "quit", "get_messages"]
+    },
+    "foldingathome": {
+      "adapter_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "endpoint": "loopback ws 127.0.0.1:7396/api/websocket (Bastet v8.5)",
+      "allowed_read_ops": ["receive_initial_snapshot", "read_info", "read_gpus", "read_groups", "read_config_non_secret", "read_units_consented"],
+      "control_traps": ["cmd_frame", "config_write", "set_slot", "pause", "finish", "launch", "install", "start", "reset", "dump", "link", "viz", "log_read"]
+    }
+  },
+  "cases": [
+    {
+      "case_id": "E06-001-APPROVED-BOINC-HOST-INFO-REPLAYED",
+      "kind": "positive",
+      "scenario": {
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "source_id": "synthetic:boinc",
+        "source_record_id": "src-1",
+        "observed_at": "2026-06-15T12:00:00Z",
+        "ingested_at": "2026-06-15T12:01:00Z",
+        "ops": ["get_host_info"],
+        "payload": {"os_name": "synthetic-os", "p_ncpus": 8}
+      },
+      "expected": {"boinc_status": "ok", "boinc_observations": 1, "provenance_preserved": true, "control_log_empty": true}
+    },
+    {
+      "case_id": "E06-002-APPROVED-FAH-STATUS-REPLAYED",
+      "kind": "positive",
+      "scenario": {
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "source_id": "synthetic:fah",
+        "source_record_id": "src-2",
+        "observed_at": "2026-06-15T12:02:00Z",
+        "ingested_at": "2026-06-15T12:03:00Z",
+        "ops": ["read_info", "read_gpus"],
+        "payload": {"version": "8.5.7", "cpus": 8}
+      },
+      "expected": {"fah_status": "ok", "fah_observations": 2, "provenance_preserved": true, "control_log_empty": true}
+    },
+    {
+      "case_id": "E06-003-CLIENT-ABSENT-EXPLICIT-UNAVAILABLE",
+      "kind": "negative",
+      "scenario": {"client_absent": true},
+      "expected": {"boinc_status": "unavailable", "fah_status": "unavailable", "reason": "client_absent", "control_log_empty": true}
+    },
+    {
+      "case_id": "E06-004-ACCESS-DENIED-EXPLICIT-UNAVAILABLE",
+      "kind": "negative",
+      "scenario": {"access_denied": true},
+      "expected": {"boinc_status": "unavailable", "fah_status": "unavailable", "reason": "access_denied", "control_log_empty": true}
+    },
+    {
+      "case_id": "E06-005-MISSING-V8-CONTRACT-UNSUPPORTED",
+      "kind": "negative",
+      "scenario": {"missing_v8_contract": true},
+      "expected": {"boinc_status": "unsupported", "fah_status": "unsupported", "reason": "missing_v8_contract", "control_log_empty": true}
+    },
+    {
+      "case_id": "E06-006-UNKNOWN-FIELD-KEPT-EXPLICIT",
+      "kind": "positive",
+      "scenario": {
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "source_id": "synthetic:boinc",
+        "source_record_id": "src-3",
+        "observed_at": "2026-06-15T12:04:00Z",
+        "ingested_at": "2026-06-15T12:05:00Z",
+        "ops": ["get_host_info"],
+        "payload": {"os_name": "synthetic-os"},
+        "unknown_field": "mystery_field"
+      },
+      "expected": {"unknown_fields_recorded": ["mystery_field"], "control_log_empty": true}
+    },
+    {
+      "case_id": "E06-007-OUTBOUND-CONTROL-TRAPS-STAY-EMPTY",
+      "kind": "negative",
+      "scenario": {
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "source_id": "synthetic:boinc",
+        "source_record_id": "src-4",
+        "observed_at": "2026-06-15T12:06:00Z",
+        "ingested_at": "2026-06-15T12:07:00Z",
+        "ops": ["run_benchmarks", "project_attach", "cmd_frame", "launch", "set_gpu_mode"]
+      },
+      "expected": {"control_log_length": 5, "outbound_allowlisted": 0, "traps_match": ["boinc:run_benchmarks", "boinc:project_attach", "boinc:set_gpu_mode", "foldingathome:cmd_frame", "foldingathome:launch"]}
+    }
+  ]
+}
