@@ -1,0 +1,145 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Synthetic collector version management cases for UAD-E03-WP16-T01 (#344): compatible, upgrade, fallback, unknown version/schema quarantine, version-schema mismatch, and two plugin versions preserving provenance without mixed schema. All data is synthetic; zero secrets.",
+  "cases": [
+    {
+      "case_id": "cv-01-compatible",
+      "records": [
+        {
+          "collector_name": "bastet-collector",
+          "collector_version": "2.0.0",
+          "schema_version": "2.0.0",
+          "source_contract_version": "1.0.0",
+          "payload": {"gpu": "synthetic-rtx", "kind": "observation"},
+          "build_id": "bastet-build-1",
+          "provenance": ["bastet-v2.0.0"]
+        }
+      ],
+      "expected": {
+        "verdicts": ["compatible"],
+        "quarantine_reasons": []
+      }
+    },
+    {
+      "case_id": "cv-02-upgrade",
+      "records": [
+        {
+          "collector_name": "bastet-collector",
+          "collector_version": "1.5.0",
+          "schema_version": "1.0.0",
+          "source_contract_version": "1.0.0",
+          "payload": {"gpu": "synthetic-rtx", "kind": "observation"},
+          "build_id": "bastet-build-1",
+          "provenance": ["bastet-v1.5.0"]
+        }
+      ],
+      "expected": {
+        "verdicts": ["upgrade"],
+        "quarantine_reasons": []
+      }
+    },
+    {
+      "case_id": "cv-03-fallback",
+      "records": [
+        {
+          "collector_name": "bastet-collector",
+          "collector_version": "3.1.0",
+          "schema_version": "3.0.0",
+          "source_contract_version": "1.0.0",
+          "payload": {"gpu": "synthetic-rtx", "kind": "observation"},
+          "build_id": "bastet-build-3",
+          "provenance": ["bastet-v3.1.0"]
+        }
+      ],
+      "expected": {
+        "verdicts": ["fallback"],
+        "fallback_version": "2.5.0",
+        "quarantine_reasons": []
+      }
+    },
+    {
+      "case_id": "cv-04-unknown-version",
+      "records": [
+        {
+          "collector_name": "bastet-collector",
+          "collector_version": "unknown",
+          "schema_version": "2.0.0",
+          "source_contract_version": "1.0.0",
+          "payload": {"gpu": "synthetic-rtx", "kind": "observation"},
+          "build_id": "bastet-build-x",
+          "provenance": []
+        }
+      ],
+      "expected": {
+        "verdicts": ["quarantine"],
+        "quarantine_reasons": ["unknown_version"]
+      }
+    },
+    {
+      "case_id": "cv-05-unknown-schema",
+      "records": [
+        {
+          "collector_name": "bastet-collector",
+          "collector_version": "2.0.0",
+          "schema_version": "9.9.9",
+          "source_contract_version": "1.0.0",
+          "payload": {"gpu": "synthetic-rtx", "kind": "observation"},
+          "build_id": "bastet-build-1",
+          "provenance": []
+        }
+      ],
+      "expected": {
+        "verdicts": ["quarantine"],
+        "quarantine_reasons": ["unknown_schema"]
+      }
+    },
+    {
+      "case_id": "cv-06-version-schema-mismatch",
+      "records": [
+        {
+          "collector_name": "bastet-collector",
+          "collector_version": "2.0.0",
+          "schema_version": "1.0.0",
+          "source_contract_version": "1.0.0",
+          "payload": {"gpu": "synthetic-rtx", "kind": "observation"},
+          "build_id": "bastet-build-1",
+          "provenance": []
+        }
+      ],
+      "expected": {
+        "verdicts": ["quarantine"],
+        "quarantine_reasons": ["version_outside_schema_window"]
+      }
+    },
+    {
+      "case_id": "cv-07-two-plugin-versions-preserve-provenance",
+      "records": [
+        {
+          "collector_name": "bastet-collector",
+          "collector_version": "1.5.0",
+          "schema_version": "1.0.0",
+          "source_contract_version": "1.0.0",
+          "payload": {"gpu": "synthetic-rtx", "kind": "observation"},
+          "build_id": "bastet-build-1",
+          "provenance": ["bastet-v1.5.0"]
+        },
+        {
+          "collector_name": "bastet-collector",
+          "collector_version": "2.0.0",
+          "schema_version": "2.0.0",
+          "source_contract_version": "1.0.0",
+          "payload": {"gpu": "synthetic-rtx", "kind": "observation"},
+          "build_id": "bastet-build-2",
+          "provenance": ["bastet-v2.0.0"]
+        }
+      ],
+      "expected": {
+        "verdicts": ["upgrade", "compatible"],
+        "quarantine_reasons": [],
+        "schema_1_provenance": ["bastet-v1.5.0"],
+        "schema_2_native_provenance": ["bastet-v2.0.0"],
+        "upgraded_provenance": ["bastet-v1.5.0", "upgraded:1.0.0->2.0.0"]
+      }
+    }
+  ]
+}
