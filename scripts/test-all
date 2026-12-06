@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Explicit offline test selectors for the UAD monorepo (UAD-E17-WP04-T01, #1281).
+
+Runs pytest suites by explicit selector and reports the outcome clearly:
+
+  --suite unit|contracts|integration|all     (repeatable)
+  --with-postgres / --postgres-lane <name>   optional isolated database lane
+                                             (pytest on <work-dir>/database)
+  --junit-xml <path>                          merged JUnit XML report
+  --work-dir <path>                           suite discovery root
+  --platform <name>                           platform label for the report
+
+Semantics:
+
+- Every explicitly requested suite that has no test files is UNAVAILABLE and
+  yields exit code 2. A suite selected via `all` that is missing is recorded
+  as a named skip lane, never as passed.
+- The postgres lane runs only when UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN
+  is set; otherwise it is recorded as a named skip (unsupported lane), never
+  as passed.
+- Each suite runs as its own pytest subprocess scoped to that suite's
+  directory; pytest's own JUnit output is merged into one report, and runner
+  skips become synthetic <skipped> entries.
+- Exit codes: 0 = selected suites passed (skips allowed); 1 = a suite
+  failed; 2 = an explicitly requested suite is unavailable; 3 = usage error.
+
+Python 3.12+ standard library only; requires pytest in the running
+interpreter (the same environment CI installs).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from xml.etree import ElementTree as ET
+
+SUITES = {
+    "unit": "tests/unit",
+    "contracts": "tests/contracts",
+    "integration": "tests/integration",
+}
+POSTGRES_LANE_DIR = "database"
+POSTGRES_ENV = ("UAD_TEST_PG_CONTAINER", "UAD_TEST_PG_DSN")
+DEFAULT_PLATFORM = "linux"
+
+
+class ArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        print(f"test-all: error: {message}", file=sys.stderr)
+        sys.exit(3)
+
+
+def find_test_files(directory: Path) -> list[Path]:
+    if not directory.is_dir():
+        return []
+    return sorted(path for path in directory.rglob("test_*.py") if path.is_file())
+
+
+def run_pytest(python: str, suite_dir: Path, junit_path: Path, work_dir: Path, env: dict) -> subprocess.CompletedProcess:
+    command = [
+        python,
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        f"--junitxml={junit_path}",
+        str(suite_dir),
+    ]
+    return subprocess.run(command, cwd=str(work_dir), capture_output=True, text=True, env=env)
+
+
+def parse_junit_suites(path: Path) -> list[ET.Element]:
+    if not path.is_file():
+        return []
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError:
+        return []
+    return list(root.iter("testsuite"))
+
+
+def suite_counts(elements: list[ET.Element]) -> dict:
+    counts = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+    for element in elements:
+        for key in counts:
+            try:
+                counts[key] += int(element.attrib.get(key, 0))
+            except (TypeError, ValueError):
+                pass
+    return counts
+
+
+def synthetic_skip_suite(name: str, message: str) -> ET.Element:
+    suite = ET.Element(
+        "testsuite",
+        {
+            "name": name,
+            "tests": "1",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "1",
+            "time": "0",
+        },
+    )
+    case = ET.SubElement(
+        suite, "testcase", {"classname": "test_all.selectors", "name": name, "time": "0"}
+    )
+    ET.SubElement(case, "skipped", {"type": "pytest.skip", "message": message})
+    return suite
+
+
+def write_merged_junit(destination: Path, elements: list[ET.Element], platform: str) -> None:
+    root = ET.Element("testsuites", {"name": "test-all", "platform": platform})
+    for element in elements:
+        root.append(element)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    ET.ElementTree(root).write(destination, xml_declaration=True, encoding="utf-8")
+
+
+def run(argv=None) -> int:
+    parser = ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--suite", action="append", required=True,
+                        choices=list(SUITES) + ["all"], help="suite selector (repeatable)")
+    parser.add_argument("--with-postgres", action="store_true", dest="with_postgres",
+                        help="also run the isolated postgres lane")
+    parser.add_argument("--postgres-lane", dest="postgres_lane", default="postgres",
+                        metavar="NAME", help="name for the postgres lane")
+    parser.add_argument("--junit-xml", metavar="PATH", help="write a merged JUnit XML report")
+    parser.add_argument("--work-dir", metavar="PATH", help="suite discovery root")
+    parser.add_argument("--platform", default=DEFAULT_PLATFORM, help="platform label")
+    args = parser.parse_args(argv)
+
+    work_dir = Path(args.work_dir).resolve() if args.work_dir else Path(__file__).resolve().parents[1]
+    requested = args.suite
+    selected = []
+    for selector in requested:
+        if selector == "all":
+            selected.extend(SUITES)
+        elif selector not in selected:
+            selected.append(selector)
+    selected = sorted(set(selected))
+
+    env = os.environ.copy()
+    packages = work_dir / "packages"
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(packages) if packages.is_dir() else existing
+    if packages.is_dir() and existing:
+        env["PYTHONPATH"] = f"{existing}{os.pathsep}{packages}"
+
+    tmp = Path(tempfile.mkdtemp(prefix="test-all-"))
+    summaries = {}
+    junit_elements: list[ET.Element] = []
+    explicit_unavailable = False
+    any_failed = False
+
+    for name in selected:
+        suite_dir = work_dir / SUITES[name]
+        explicit = name in requested
+        if not find_test_files(suite_dir):
+            if explicit:
+                explicit_unavailable = True
+                summaries[name] = {"status": "unavailable", "reason": f"no test files under {SUITES[name]}"}
+                junit_elements.append(
+                    synthetic_skip_suite(name, f"suite unavailable: no test files under {SUITES[name]}")
+                )
+            else:
+                summaries[name] = {"status": "skipped_unsupported",
+                                   "reason": f"suite {name} not present under {work_dir}"}
+                junit_elements.append(
+                    synthetic_skip_suite(name, f"suite {name} not present under {work_dir}")
+                )
+            continue
+        junit_path = tmp / f"suite-{name}.xml"
+        result = run_pytest(sys.executable, suite_dir, junit_path, work_dir, env)
+        elements = parse_junit_suites(junit_path)
+        for element in elements:
+            element.attrib["name"] = name
+        counts = suite_counts(elements)
+        skip_reasons = sorted(
+            {skipped.attrib.get("message", "") for element in elements
+             for skipped in element.iter("skipped")}
+        )
+        junit_elements.extend(elements)
+        if result.returncode != 0:
+            any_failed = True
+            summaries[name] = {**counts, "status": "failed", "skip_reasons": skip_reasons}
+            if "ModuleNotFoundError" in result.stderr:
+                summaries[name]["reason"] = "pytest is not importable in the running interpreter"
+        else:
+            summaries[name] = {**counts, "status": "passed", "skip_reasons": skip_reasons}
+
+    if args.with_postgres:
+        lane = args.postgres_lane or "postgres"
+        if not (env.get("UAD_TEST_PG_CONTAINER") or env.get("UAD_TEST_PG_DSN")):
+            message = f"postgres lane skipped: set UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN"
+            summaries[lane] = {"status": "skipped_unsupported", "reason": message, "skips": 1}
+            junit_elements.append(synthetic_skip_suite(lane, message))
+        else:
+            lane_dir = work_dir / POSTGRES_LANE_DIR
+            if not find_test_files(lane_dir):
+                summaries[lane] = {"status": "unavailable", "reason": f"no test files under {POSTGRES_LANE_DIR}"}
+                explicit_unavailable = True
+                junit_elements.append(
+                    synthetic_skip_suite(lane, f"postgres lane unavailable: no test files under {POSTGRES_LANE_DIR}")
+                )
+            else:
+                junit_path = tmp / "suite-postgres.xml"
+                result = run_pytest(sys.executable, lane_dir, junit_path, work_dir, env)
+                elements = parse_junit_suites(junit_path)
+                for element in elements:
+                    element.attrib["name"] = lane
+                counts = suite_counts(elements)
+                junit_elements.extend(elements)
+                if result.returncode != 0:
+                    any_failed = True
+                    summaries[lane] = {**counts, "status": "failed"}
+                else:
+                    summaries[lane] = {**counts, "status": "passed"}
+
+    exit_code = 3  # replaced below; never reachable
+    if explicit_unavailable:
+        exit_code = 2
+    elif any_failed:
+        exit_code = 1
+    else:
+        exit_code = 0
+
+    if args.junit_xml:
+        write_merged_junit(Path(args.junit_xml), junit_elements, args.platform)
+
+    print("== test-all summary ==")
+    for name in sorted(summaries):
+        entry = summaries[name]
+        detail = ""
+        if entry["status"] in ("passed", "failed"):
+            detail = (f" ({entry.get('tests', 0)} tests, {entry.get('failures', 0)} failures, "
+                      f"{entry.get('skipped', 0)} skipped)")
+        reason = f": {entry['reason']}" if entry.get("reason") else ""
+        print(f"suite {name}: {entry['status']}{detail}{reason}")
+        for skip_reason in entry.get("skip_reasons", []):
+            print(f"  - skipped: {skip_reason}")
+    print(f"platform: {args.platform}")
+    print(f"exit: {exit_code}")
+
+    result_document = {
+        "platform": args.platform,
+        "suites": summaries,
+        "exit_code": exit_code,
+    }
+    print("TEST_ALL_RESULT " + json.dumps(result_document, sort_keys=True))
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(run())
