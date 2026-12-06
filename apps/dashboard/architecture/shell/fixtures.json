@@ -1,0 +1,124 @@
+{
+  "synthetic": true,
+  "description": "Synthetic E15-01 dashboard shell fixtures. No real tenant, user or device record; every value is an EXAMPLE placeholder.",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "routes": [
+    {"id": "private-inventory", "path": "/inventory", "tenant": "tenant_a", "expected": {"matched": true, "route": "inventory-overview", "plane": "private_user_device"}},
+    {"id": "private-devices-trailing-slash", "path": "/inventory/devices/", "tenant": "tenant_a", "expected": {"matched": true, "route": "inventory-devices", "plane": "private_user_device"}},
+    {"id": "shared-hardware", "path": "/catalog/hardware", "tenant": null, "expected": {"matched": true, "route": "catalog-hardware", "plane": "shared_catalog"}},
+    {"id": "tenant-id-in-path", "path": "/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/inventory", "tenant": "tenant_a", "expected": {"matched": false}},
+    {"id": "device-id-in-path", "path": "/inventory/devices/15941709-aeca-49bd-bad5-7bda6f21a620", "tenant": "tenant_a", "expected": {"matched": false}},
+    {"id": "unknown-route", "path": "/admin", "tenant": "tenant_a", "expected": {"matched": false}},
+    {"id": "path-traversal", "path": "/inventory/../admin", "tenant": "tenant_a", "expected": {"matched": false, "error": "invalid_path"}},
+    {"id": "shared-with-tenant-context", "path": "/catalog/software", "tenant": "tenant_a", "expected": {"matched": true, "route": "catalog-software", "plane": "shared_catalog", "error": "tenant_context_on_shared_catalog"}},
+    {"id": "private-without-tenant-context", "path": "/inventory", "tenant": null, "expected": {"matched": true, "route": "inventory-overview", "plane": "private_user_device", "error": "tenant_context_required"}}
+  ],
+  "query_states": [
+    {"id": "valid-full", "query": "sort=name&order=asc&page_size=50", "expected": {"valid": true, "canonical": "order=asc&page_size=50&sort=name"}},
+    {"id": "valid-filter", "query": "filter=platform:macos&q=mac", "expected": {"valid": true, "canonical": "filter=platform%3Amacos&q=mac"}},
+    {"id": "forbidden-token", "query": "token=EXAMPLE", "expected": {"valid": false, "error": "forbidden_query_key"}},
+    {"id": "forbidden-tenant-id", "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "expected": {"valid": false, "error": "forbidden_query_key"}},
+    {"id": "forbidden-device-id", "query": "device_id=15941709-aeca-49bd-bad5-7bda6f21a620", "expected": {"valid": false, "error": "forbidden_query_key"}},
+    {"id": "forbidden-cursor", "query": "cursor=EXAMPLE", "expected": {"valid": false, "error": "forbidden_query_key"}},
+    {"id": "uuid-in-q", "query": "q=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "expected": {"valid": false, "error": "private_query_value"}},
+    {"id": "email-in-q", "query": "q=user@example.com", "expected": {"valid": false, "error": "private_query_value"}},
+    {"id": "serial-token-in-q", "query": "q=serial:EXAMPLE-1234", "expected": {"valid": false, "error": "private_query_value"}},
+    {"id": "invalid-sort", "query": "sort=password", "expected": {"valid": false, "error": "invalid_sort"}},
+    {"id": "invalid-page-size", "query": "page_size=500", "expected": {"valid": false, "error": "invalid_page_size"}},
+    {"id": "duplicate-key", "query": "sort=name&sort=vendor", "expected": {"valid": false, "error": "duplicate_query_key"}}
+  ],
+  "tenant_switches": [
+    {
+      "id": "swap-purges-private-cache",
+      "op": "swap",
+      "from": "tenant_a",
+      "to": "tenant_b",
+      "authorized": ["tenant_a", "tenant_b"],
+      "route": "/inventory",
+      "seed_private": {"tenant_a": {"hosts": {"count": 3}}},
+      "seed_shared": {"hardware": {"name": "Example Model"}},
+      "expected": {"status": "loading", "private_cache_tenants": [], "shared_cache_keys": ["hardware"], "view_items": 0}
+    },
+    {
+      "id": "swap-to-unauthorized-tenant",
+      "op": "swap",
+      "from": "tenant_a",
+      "to": "tenant_b",
+      "authorized": ["tenant_a"],
+      "route": "/inventory",
+      "seed_private": {"tenant_a": {"hosts": {"count": 3}}},
+      "seed_shared": {},
+      "expected": {"status": "denied", "code": "UAD_AUTH_FORBIDDEN", "private_cache_tenants": []}
+    },
+    {
+      "id": "swap-on-shared-route-keeps-catalog-view",
+      "op": "swap",
+      "from": "tenant_a",
+      "to": "tenant_b",
+      "authorized": ["tenant_a", "tenant_b"],
+      "route": "/catalog/hardware",
+      "seed_private": {"tenant_a": {"hosts": {"count": 3}}},
+      "seed_shared": {"hardware": {"name": "Example Model"}},
+      "view_items": [{"name": "Example Model"}],
+      "expected": {"status": "ready", "private_cache_tenants": [], "shared_cache_keys": ["hardware"], "view_items": 1}
+    },
+    {
+      "id": "cross-tenant-cache-read",
+      "op": "cache_get",
+      "active": "tenant_a",
+      "target": "tenant_b",
+      "key": "hosts",
+      "expected": {"error": "cross_tenant_cache_read"}
+    },
+    {
+      "id": "cross-tenant-cache-write",
+      "op": "cache_put",
+      "active": "tenant_a",
+      "target": "tenant_b",
+      "key": "hosts",
+      "value": {"count": 1},
+      "expected": {"error": "cross_tenant_cache_write"}
+    },
+    {
+      "id": "private-value-in-private-cache",
+      "op": "cache_put",
+      "active": "tenant_a",
+      "target": "tenant_a",
+      "key": "hosts",
+      "value": {"serial_number": "EXAMPLE-SERIAL-0001"},
+      "expected": {"error": "private_key_forbidden"}
+    },
+    {
+      "id": "private-value-in-shared-cache",
+      "op": "cache_put_shared",
+      "key": "host",
+      "value": {"device_id": "EXAMPLE-DEVICE-0001"},
+      "expected": {"error": "private_key_forbidden"}
+    }
+  ],
+  "boundaries": [
+    {"id": "http-200-ready", "http_status": 200, "items": [{"name": "Example"}], "expected": {"status": "ready", "code": null, "politeness": "polite"}},
+    {"id": "http-200-empty", "http_status": 200, "items": [], "expected": {"status": "empty", "code": null, "politeness": "polite"}},
+    {"id": "http-401", "http_status": 401, "expected": {"status": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "politeness": "assertive"}},
+    {"id": "http-403", "http_status": 403, "expected": {"status": "denied", "code": "UAD_AUTH_FORBIDDEN", "politeness": "assertive"}},
+    {"id": "http-402", "http_status": 402, "expected": {"status": "denied", "code": null, "politeness": "assertive"}},
+    {"id": "http-404", "http_status": 404, "expected": {"status": "error", "code": "UAD_RESOURCE_NOT_FOUND", "politeness": "assertive"}},
+    {"id": "http-429", "http_status": 429, "expected": {"status": "error", "code": "UAD_RATE_LIMITED", "retryable": true, "politeness": "assertive"}},
+    {"id": "http-503", "http_status": 503, "expected": {"status": "error", "code": "UAD_DEPENDENCY_UNAVAILABLE", "retryable": true, "politeness": "assertive"}},
+    {"id": "http-500", "http_status": 500, "expected": {"status": "error", "code": "UAD_INTERNAL", "politeness": "assertive"}},
+    {"id": "ambiguous-code-status", "http_status": 403, "code": "UAD_AUTH_UNAUTHENTICATED", "expected": {"error": "ambiguous_error_mapping"}},
+    {"id": "slow-after-threshold", "elapsed_ms": 2000, "expected": {"status": "slow", "politeness": "polite", "focus": "status-region"}}
+  ],
+  "a11y_mutations": [
+    {"id": "missing-contentinfo", "op": "remove_landmark", "value": "contentinfo", "expected": "missing_landmark"},
+    {"id": "skip-link-not-first", "op": "set", "path": ["skip_link", "first_focusable"], "value": false, "expected": "skip_link"},
+    {"id": "missing-alert-region", "op": "remove_live_region", "value": "alert", "expected": "live_region"},
+    {"id": "small-target", "op": "set", "path": ["target_size_px"], "value": 24, "expected": "target_size"},
+    {"id": "color-only-status", "op": "set", "path": ["non_color_only"], "value": false, "expected": "color_only"},
+    {"id": "missing-wcag-criterion", "op": "remove_criterion", "value": "4.1.3", "expected": "wcag_criteria"},
+    {"id": "wrong-politeness", "op": "set", "path": ["status_politeness", "loading"], "value": "assertive", "expected": "status_semantics"}
+  ]
+}
