@@ -1,0 +1,219 @@
+{
+  "fixture_id": "uad.user-data-correction.v1",
+  "contract_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "name": "UC-001-VALID-CORRECTION",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-1", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 1.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-1", "correction_id": "corr-syn-1", "field": "value", "corrected_value": "SynthOS 1.1", "base_version": 1, "actor": "synthetic-owner", "reason": "reported typo", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "new_version": 2, "corrected_value": "SynthOS 1.1"}
+      ],
+      "final": {
+        "value": "SynthOS 1.1",
+        "version": 2
+      }
+    },
+    {
+      "name": "UC-002-AS-OF-PRECEDING-CORRECTION",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-2", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 2.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "admin"}, "observation_id": "obs-syn-2", "correction_id": "corr-syn-2", "field": "value", "corrected_value": "SynthOS 2.0.1", "base_version": 1, "actor": "synthetic-admin", "reason": "patch revision", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-06T00:00:00Z"}], "corrected_at": "2026-01-06T00:00:00Z"},
+        {"operation": "as_of", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-2", "at": "2026-01-02T00:00:00Z"},
+        {"operation": "as_of", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-2", "at": "2026-01-07T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "value": "SynthOS 2.0", "version": 1},
+        {"disposition": "accepted", "value": "SynthOS 2.0.1", "version": 2}
+      ]
+    },
+    {
+      "name": "UC-003-STALE-VERSION-REFUSED",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-3", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 3.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "operator"}, "observation_id": "obs-syn-3", "correction_id": "corr-syn-3", "field": "value", "corrected_value": "SynthOS 3.1", "base_version": 1, "actor": "synthetic-op-1", "reason": "first fix", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "operator"}, "observation_id": "obs-syn-3", "correction_id": "corr-syn-3b", "field": "value", "corrected_value": "SynthOS 3.2", "base_version": 1, "actor": "synthetic-op-2", "reason": "concurrent edit", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:01:00Z"}], "corrected_at": "2026-01-05T00:01:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "stale_version"}
+      ],
+      "final": {
+        "value": "SynthOS 3.1",
+        "version": 2
+      }
+    },
+    {
+      "name": "UC-004-CROSS-TENANT-DENIAL",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-4", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 4.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-b", "role": "owner"}, "observation_id": "obs-syn-4", "correction_id": "corr-syn-4", "field": "value", "corrected_value": "Tampered", "base_version": 1, "actor": "synthetic-other-owner", "reason": "wanted to", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "cross_tenant_or_unknown"}
+      ],
+      "final": {
+        "value": "SynthOS 4.0",
+        "version": 1
+      }
+    },
+    {
+      "name": "UC-005-UNKNOWN-OBSERVATION-SAME-REFUSAL",
+      "ops": [
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-ghost", "correction_id": "corr-syn-5", "field": "value", "corrected_value": "X", "base_version": 1, "actor": "synthetic-owner", "reason": "why not", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "cross_tenant_or_unknown"}
+      ]
+    },
+    {
+      "name": "UC-006-MEMBER-UNAUTHORIZED",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-6", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 5.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "member"}, "observation_id": "obs-syn-6", "correction_id": "corr-syn-6", "field": "value", "corrected_value": "X", "base_version": 1, "actor": "synthetic-member", "reason": "why not", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "unauthorized_role"}
+      ]
+    },
+    {
+      "name": "UC-007-MISSING-EVIDENCE-REFUSED",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-7", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 6.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-7", "correction_id": "corr-syn-7", "field": "value", "corrected_value": "X", "base_version": 1, "actor": "synthetic-owner", "reason": "no evidence", "evidence": [], "corrected_at": "2026-01-05T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "missing_evidence"}
+      ]
+    },
+    {
+      "name": "UC-008-ROLLBACK-PRESERVES-EVIDENCE",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-8", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 7.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-8", "correction_id": "corr-syn-8", "field": "value", "corrected_value": "SynthOS 7.1-wrong", "base_version": 1, "actor": "synthetic-owner", "reason": "mistaken entry", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"},
+        {"operation": "rollback_correction", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "correction_id": "corr-syn-8", "rollback_id": "rollback-syn-8", "actor": "synthetic-owner", "reason": "wrong value", "rolled_back_at": "2026-01-06T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "corrected_value": "SynthOS 7.0", "rollback_of": "corr-syn-8"}
+      ],
+      "final": {
+        "value": "SynthOS 7.0",
+        "version": 3
+      }
+    },
+    {
+      "name": "UC-009-ROLLBACK-UNAUTHORIZED",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-9", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 8.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-9", "correction_id": "corr-syn-9", "field": "value", "corrected_value": "SynthOS 8.1", "base_version": 1, "actor": "synthetic-owner", "reason": "fix", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"},
+        {"operation": "rollback_correction", "claim": {"tenant_id": "tenant-syn-a", "role": "member"}, "correction_id": "corr-syn-9", "rollback_id": "rollback-syn-9", "actor": "synthetic-member", "reason": "please", "rolled_back_at": "2026-01-06T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "unauthorized_role"}
+      ]
+    },
+    {
+      "name": "UC-010-ROLLBACK-UNKNOWN-CORRECTION",
+      "ops": [
+        {"operation": "rollback_correction", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "correction_id": "corr-syn-ghost", "rollback_id": "rollback-syn-10", "actor": "synthetic-owner", "reason": "oops", "rolled_back_at": "2026-01-06T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_correction"}
+      ]
+    },
+    {
+      "name": "UC-011-ORIGINAL-NEVER-OVERWRITTEN",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-11", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "Original Value", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-11", "correction_id": "corr-syn-11", "field": "value", "corrected_value": "Corrected Value", "base_version": 1, "actor": "synthetic-owner", "reason": "fix", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"},
+        {"operation": "as_of", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-11", "at": "2026-01-02T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "accepted", "value": "Original Value", "version": 1}
+      ],
+      "final": {
+        "value": "Corrected Value",
+        "version": 2
+      }
+    },
+    {
+      "name": "UC-012-CATALOG-MUTATION-REFUSED",
+      "ops": [
+        {"operation": "correct_catalog_record", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_operation"}
+      ]
+    },
+    {
+      "name": "UC-013-ACTOR-REASON-REQUIRED",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-13", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 9.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-13", "correction_id": "corr-syn-13", "field": "value", "corrected_value": "X", "base_version": 1, "actor": "", "reason": "", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "invalid_correction_shape"}
+      ]
+    },
+    {
+      "name": "UC-014-VIEW-SCOPE",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-14", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 10.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "view_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-14"},
+        {"operation": "view_observation", "claim": {"tenant_id": "tenant-syn-b", "role": "owner"}, "observation_id": "obs-syn-14"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "cross_tenant_or_unknown"}
+      ]
+    },
+    {
+      "name": "UC-015-CONCURRENT-NO-OVERWRITE",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-15", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 11.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "operator"}, "observation_id": "obs-syn-15", "correction_id": "corr-syn-15a", "field": "value", "corrected_value": "SynthOS 11.1a", "base_version": 1, "actor": "synthetic-op-a", "reason": "first writer", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "operator"}, "observation_id": "obs-syn-15", "correction_id": "corr-syn-15b", "field": "value", "corrected_value": "SynthOS 11.1b", "base_version": 1, "actor": "synthetic-op-b", "reason": "second writer", "evidence": [{"source_id": "synthetic:correction-ticket", "recorded_at": "2026-01-05T00:00:00Z"}], "corrected_at": "2026-01-05T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "stale_version"}
+      ],
+      "final": {
+        "value": "SynthOS 11.1a",
+        "version": 2
+      }
+    },
+    {
+      "name": "UC-016-INVALID-EVIDENCE-SHAPE",
+      "ops": [
+        {"operation": "seed_observation", "observation": {"observation_id": "obs-syn-16", "tenant_id": "tenant-syn-a", "device_uuid": "dev-syn-a1", "subject": "os_name", "value": "SynthOS 12.0", "observed_at": "2026-01-01T00:00:00Z"}},
+        {"operation": "correct_observation", "claim": {"tenant_id": "tenant-syn-a", "role": "owner"}, "observation_id": "obs-syn-16", "correction_id": "corr-syn-16", "field": "value", "corrected_value": "X", "base_version": 1, "actor": "synthetic-owner", "reason": "bad evidence", "evidence": [{"source_id": "synthetic:correction-ticket"}], "corrected_at": "2026-01-05T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted"},
+        {"disposition": "refused", "reason": "invalid_evidence_shape"}
+      ]
+    }
+  ]
+}
