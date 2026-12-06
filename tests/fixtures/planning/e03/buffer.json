@@ -1,0 +1,310 @@
+{
+  "contract_version": "1.0.0",
+  "package": "uad_buffer",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "operations": [
+    "append_sequence",
+    "bounded_fill",
+    "full_disk_append",
+    "atomic_write_crash",
+    "truncate_and_recover",
+    "dequeue_crash_recover",
+    "ack_flow",
+    "minimized_raw",
+    "no_payload_logs",
+    "invalid_record",
+    "already_buffered"
+  ],
+  "cases": [
+    {
+      "case_id": "BUF-001-APPEND-STABLE-IDS",
+      "description": "Appends accept with deterministic observation IDs and no payload in logs.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "append_sequence",
+        "payload_marker": "SECRET-SYNTH-PAYLOAD-0001",
+        "records": [
+          {
+            "source_id": "11111111-1111-4111-8111-111111111111",
+            "source_record_id": "buf-001-a",
+            "device_id": "22222222-2222-4222-8222-222222222222",
+            "observed_at": "2026-02-01T00:00:00Z",
+            "ingested_at": "2026-02-01T00:00:01Z",
+            "collector_version": "0.1.0",
+            "schema_version": "1.0.0",
+            "raw_value": "SECRET-SYNTH-PAYLOAD-0001",
+            "normalized_value": {"kind": "synthetic"},
+            "catalog_id": null,
+            "match_confidence": null
+          },
+          {
+            "source_id": "11111111-1111-4111-8111-111111111111",
+            "source_record_id": "buf-001-b",
+            "device_id": "22222222-2222-4222-8222-222222222222",
+            "observed_at": "2026-02-01T00:00:02Z",
+            "ingested_at": "2026-02-01T00:00:03Z",
+            "collector_version": "0.1.0",
+            "schema_version": "1.0.0",
+            "raw_value": "SECRET-SYNTH-PAYLOAD-0001",
+            "normalized_value": {"kind": "synthetic"},
+            "catalog_id": null,
+            "match_confidence": null
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "ready_count": 2,
+          "log_contains_payload": false
+        }
+      }
+    },
+    {
+      "case_id": "BUF-002-BOUNDED-FULL",
+      "description": "A full bounded queue refuses the next append without dropping anything.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "bounded_fill",
+        "max_records": 2,
+        "records": [
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "b-1", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:00Z", "ingested_at": "2026-02-01T00:00:01Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "P-1", "normalized_value": {}, "catalog_id": null, "match_confidence": null},
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "b-2", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:02Z", "ingested_at": "2026-02-01T00:00:03Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "P-2", "normalized_value": {}, "catalog_id": null, "match_confidence": null},
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "b-3", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:04Z", "ingested_at": "2026-02-01T00:00:05Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "P-3", "normalized_value": {}, "catalog_id": null, "match_confidence": null}
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "size": 2,
+          "max_records": 2,
+          "results": [
+            {"disposition": "accepted", "reason": "ok"},
+            {"disposition": "accepted", "reason": "ok"},
+            {"disposition": "refused", "reason": "buffer_full"}
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "BUF-003-FULL-DISK",
+      "description": "A full-disk failure refuses the append and leaves prior records intact.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "full_disk_append",
+        "prior_records": [
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "fd-1", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:00Z", "ingested_at": "2026-02-01T00:00:01Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "FD-PRIOR", "normalized_value": {}, "catalog_id": null, "match_confidence": null}
+        ],
+        "record": {
+          "source_id": "11111111-1111-4111-8111-111111111111",
+          "source_record_id": "fd-2",
+          "device_id": "22222222-2222-4222-8222-222222222222",
+          "observed_at": "2026-02-01T00:00:02Z",
+          "ingested_at": "2026-02-01T00:00:03Z",
+          "collector_version": "0.1.0",
+          "schema_version": "1.0.0",
+          "raw_value": "FD-NEW",
+          "normalized_value": {},
+          "catalog_id": null,
+          "match_confidence": null
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "disposition": "refused",
+          "reason": "buffer_write_failed",
+          "size_after": 1,
+          "prior_size": 1
+        }
+      }
+    },
+    {
+      "case_id": "BUF-004-ATOMIC-WRITE",
+      "description": "A crash before journal replace leaves no partial record; the queue reloads unchanged.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "atomic_write_crash",
+        "prior_records": [
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "aw-1", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:00Z", "ingested_at": "2026-02-01T00:00:01Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "AW-PRIOR", "normalized_value": {}, "catalog_id": null, "match_confidence": null}
+        ],
+        "record": {
+          "source_id": "11111111-1111-4111-8111-111111111111",
+          "source_record_id": "aw-2",
+          "device_id": "22222222-2222-4222-8222-222222222222",
+          "observed_at": "2026-02-01T00:00:02Z",
+          "ingested_at": "2026-02-01T00:00:03Z",
+          "collector_version": "0.1.0",
+          "schema_version": "1.0.0",
+          "raw_value": "AW-NEW",
+          "normalized_value": {},
+          "catalog_id": null,
+          "match_confidence": null
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "disposition": "refused",
+          "reason": "buffer_write_failed",
+          "size_after_reload": 1,
+          "prior_size": 1
+        }
+      }
+    },
+    {
+      "case_id": "BUF-005-TRUNCATED-RECORD",
+      "description": "A truncated payload is quarantined on recovery; surviving records stay queued.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "truncate_and_recover",
+        "records": [
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "tr-1", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:00Z", "ingested_at": "2026-02-01T00:00:01Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "TR-OK", "normalized_value": {}, "catalog_id": null, "match_confidence": null},
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "tr-2", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:02Z", "ingested_at": "2026-02-01T00:00:03Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "TR-TRUNCATED", "normalized_value": {}, "catalog_id": null, "match_confidence": null}
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "restored_in_flight": 0,
+          "quarantined": 1,
+          "ready_count": 1,
+          "quarantine_reasons": ["payload_fingerprint_mismatch"]
+        }
+      }
+    },
+    {
+      "case_id": "BUF-006-CRASH-DURING-DEQUEUE",
+      "description": "A crash after dequeue and before ack redelivers the same observation; no blind loss.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "dequeue_crash_recover",
+        "records": [
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "dq-1", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:00Z", "ingested_at": "2026-02-01T00:00:01Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "DQ-PAYLOAD", "normalized_value": {}, "catalog_id": null, "match_confidence": null}
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "restored_in_flight": 1,
+          "redelivered_envelope_has_raw": true,
+          "redelivered_matches_dequeued": true
+        }
+      }
+    },
+    {
+      "case_id": "BUF-007-ACK-FLOW",
+      "description": "Ack removes the record; unknown acks refuse; nothing is quarantined afterwards.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "ack_flow",
+        "records": [
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "ak-1", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:00Z", "ingested_at": "2026-02-01T00:00:01Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "AK-PAYLOAD", "normalized_value": {}, "catalog_id": null, "match_confidence": null}
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "ack_disposition": "accepted",
+          "unknown_ack_disposition": "refused",
+          "quarantined": 0,
+          "size_after": 0
+        }
+      }
+    },
+    {
+      "case_id": "BUF-008-MINIMIZED-RAW",
+      "description": "Identical payloads share one stored copy; the journal holds no raw_value; dequeue reassembles it.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "minimized_raw",
+        "records": [
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "mm-1", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:00Z", "ingested_at": "2026-02-01T00:00:01Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "SHARED-PAYLOAD", "normalized_value": {}, "catalog_id": null, "match_confidence": null},
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "mm-2", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:02Z", "ingested_at": "2026-02-01T00:00:03Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "SHARED-PAYLOAD", "normalized_value": {}, "catalog_id": null, "match_confidence": null}
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "distinct_fingerprints": 1,
+          "payload_file_count": 1,
+          "journal_has_raw_value": false,
+          "dequeued_has_raw": true
+        }
+      }
+    },
+    {
+      "case_id": "BUF-009-NO-PAYLOAD-LOGS",
+      "description": "Append, dequeue and recovery logs never carry payload content.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "no_payload_logs",
+        "payload_marker": "SUPER-SECRET-SYNTH-MARKER-42",
+        "records": [
+          {"source_id": "11111111-1111-4111-8111-111111111111", "source_record_id": "lg-1", "device_id": "22222222-2222-4222-8222-222222222222", "observed_at": "2026-02-01T00:00:00Z", "ingested_at": "2026-02-01T00:00:01Z", "collector_version": "0.1.0", "schema_version": "1.0.0", "raw_value": "SUPER-SECRET-SYNTH-MARKER-42", "normalized_value": {}, "catalog_id": null, "match_confidence": null}
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "log_contains_payload": false
+        }
+      }
+    },
+    {
+      "case_id": "BUF-010-INVALID-RECORD",
+      "description": "A non-object observation is refused with invalid_observation_record.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "invalid_record",
+        "record": null
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "disposition": "refused",
+          "reason": "invalid_observation_record"
+        }
+      }
+    },
+    {
+      "case_id": "BUF-011-ALREADY-BUFFERED",
+      "description": "Re-appending the identical observation yields the same ID and no duplicate entry.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "already_buffered",
+        "record": {
+          "source_id": "11111111-1111-4111-8111-111111111111",
+          "source_record_id": "dup-1",
+          "device_id": "22222222-2222-4222-8222-222222222222",
+          "observed_at": "2026-02-01T00:00:00Z",
+          "ingested_at": "2026-02-01T00:00:01Z",
+          "collector_version": "0.1.0",
+          "schema_version": "1.0.0",
+          "raw_value": "DUP-PAYLOAD",
+          "normalized_value": {},
+          "catalog_id": null,
+          "match_confidence": null
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "fields": {
+          "size": 1
+        }
+      }
+    }
+  ]
+}
