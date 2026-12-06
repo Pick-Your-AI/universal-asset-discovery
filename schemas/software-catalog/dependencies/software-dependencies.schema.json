@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/software-catalog/dependencies/software-dependencies.schema.json",
+  "title": "UAD Software Dependencies Contract v1",
+  "description": "Dependency edges per build with kind, optionality, platform condition, source lineage, substitution semantics, explicit version evidence and distinct claim origins; zero device installation state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "collection", "edge"],
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "collection": {"const": "software_catalog"},
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["edge_id", "build_id", "from_node", "target_node", "target", "version_constraint", "resolved_version", "version_evidence", "kind", "optional", "platform_condition", "substitution", "claim_origin", "source"],
+      "properties": {
+        "edge_id": {"type": "string", "format": "uuid"},
+        "build_id": {"type": "string", "format": "uuid"},
+        "from_node": {"type": "string", "minLength": 1, "description": "'root' (the build) or a target_node of the same build graph"},
+        "target_node": {"type": "string", "minLength": 1, "description": "package URL without version, plus @version only when evidenced; or service:<name>"},
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["purl", "service"],
+          "properties": {
+            "purl": {"type": ["string", "null"], "pattern": "^pkg:"},
+            "service": {"type": ["string", "null"], "pattern": "^[a-z][a-z0-9.+_-]{0,63}$"}
+          }
+        },
+        "version_constraint": {"type": ["string", "null"]},
+        "resolved_version": {"type": ["string", "null"], "minLength": 1},
+        "version_evidence": {"enum": ["present", "missing"]},
+        "kind": {"enum": ["runtime", "build", "dev", "test", "peer", "service"]},
+        "optional": {"type": "boolean"},
+        "platform_condition": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["os_include", "os_exclude", "cpu_include", "cpu_exclude"],
+          "properties": {
+            "os_include": {"type": "array", "items": {"type": "string"}},
+            "os_exclude": {"type": "array", "items": {"type": "string"}},
+            "cpu_include": {"type": "array", "items": {"type": "string"}},
+            "cpu_exclude": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "substitution": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": {"enum": ["none", "alias", "override", "replace"]},
+            "declared_name": {"type": "string"},
+            "declared_constraint": {"type": "string"},
+            "replaced_purl": {"type": "string", "pattern": "^pkg:"}
+          }
+        },
+        "claim_origin": {"enum": ["submitted", "observed", "inferred"]},
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source_id", "source_type", "lockfile_format", "recorded_at", "locator"],
+          "properties": {
+            "source_id": {"type": "string", "minLength": 1},
+            "source_type": {"type": "string", "minLength": 1},
+            "lockfile_format": {"enum": ["npm-package-lock-v3", null]},
+            "recorded_at": {"type": "string", "format": "date-time"},
+            "locator": {"type": ["string", "null"]}
+          }
+        }
+      }
+    }
+  }
+}
