@@ -1,0 +1,283 @@
+{
+  "fixture_id": "uad.publisher-catalog.v1",
+  "schema_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "cases": [
+    {
+      "case_id": "PUB-001-PYPI-ACME-VERIFIED",
+      "description": "Register Acme Compute in pypi with verified namespace evidence, timestamp, and distinct submitted/observed/inferred claims.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_publisher",
+        "display_name": "Acme Compute",
+        "ecosystem": "pypi",
+        "namespace": "pypi:acme-compute",
+        "roles": ["author", "packager"],
+        "namespace_verification": {
+          "status": "verified",
+          "verified_at": "2026-01-12T08:00:00Z",
+          "evidence": [
+            {
+              "evidence_id": "ev-dns-001",
+              "evidence_type": "dns_txt_and_pypi_trusted_publisher",
+              "artifact_ref": "dns:compute.synthetic.invalid#uad-verify-01",
+              "recorded_at": "2026-01-12T07:59:00Z"
+            }
+          ]
+        },
+        "ownership_events": [
+          {
+            "event_id": "own-001",
+            "event_type": "initial_registration",
+            "owner_entity": "Acme Compute Labs (Synthetic)",
+            "predecessor_entity": null,
+            "effective_at": "2026-01-01T00:00:00Z",
+            "evidence_ref": "registry-genesis:pypi:acme-compute",
+            "claim_origin": "observed"
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "clm-sub-1",
+            "field": "homepage",
+            "value": "https://compute.synthetic.invalid",
+            "claim_origin": "submitted",
+            "source_id": "maintainer-portal-01",
+            "recorded_at": "2026-01-12T07:50:00Z"
+          },
+          {
+            "claim_id": "clm-obs-1",
+            "field": "package_signer_fingerprint",
+            "value": "sha256:synthetic-signer-001",
+            "claim_origin": "observed",
+            "source_id": "pypi-metadata-snapshot",
+            "recorded_at": "2026-01-12T08:00:00Z"
+          },
+          {
+            "claim_id": "clm-inf-1",
+            "field": "related_ecosystem_hint",
+            "value": "npm:@acme-compute",
+            "claim_origin": "inferred",
+            "source_id": "heuristic-matcher-v1",
+            "recorded_at": "2026-01-12T08:01:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "verification_status": "verified",
+        "claim_origins": ["submitted", "observed", "inferred"]
+      }
+    },
+    {
+      "case_id": "PUB-002-NPM-SAME-DISPLAY-NAME-DISTINCT",
+      "description": "Similar publisher name Acme Compute in npm remains a distinct canonical publisher_id.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_publisher",
+        "display_name": "Acme Compute",
+        "ecosystem": "npm",
+        "namespace": "npm:@acme-compute",
+        "roles": ["author", "distributor"],
+        "namespace_verification": {
+          "status": "unverified",
+          "verified_at": null,
+          "evidence": []
+        },
+        "ownership_events": [],
+        "claims": [
+          {
+            "claim_id": "clm-obs-2",
+            "field": "registry_maintainer",
+            "value": "npm-user-synthetic-2",
+            "claim_origin": "observed",
+            "source_id": "npm-registry-snapshot",
+            "recorded_at": "2026-01-12T08:05:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "verification_status": "unverified",
+        "distinct_publisher_from_case": "PUB-001-PYPI-ACME-VERIFIED"
+      }
+    },
+    {
+      "case_id": "PUB-003-UNRELATED-SAME-DISPLAY-NAME-OPENLAB",
+      "description": "First OpenLab entity in apt ecosystem.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_publisher",
+        "display_name": "OpenLab",
+        "ecosystem": "apt",
+        "namespace": "apt:deb.openlab-one.synthetic.invalid",
+        "roles": ["packager", "distributor"],
+        "namespace_verification": {
+          "status": "verified",
+          "verified_at": "2026-01-13T00:00:00Z",
+          "evidence": [
+            {
+              "evidence_id": "ev-gpg-001",
+              "evidence_type": "signed_release_key",
+              "artifact_ref": "pgp:synthetic-openlab-one",
+              "recorded_at": "2026-01-13T00:00:00Z"
+            }
+          ]
+        },
+        "ownership_events": [],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "verification_status": "verified"
+      }
+    },
+    {
+      "case_id": "PUB-004-UNRELATED-SAME-DISPLAY-NAME-OPENLAB-TWO",
+      "description": "Unrelated second OpenLab entity with exact same display_name in github ecosystem remains distinct.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_publisher",
+        "display_name": "OpenLab",
+        "ecosystem": "github",
+        "namespace": "github:openlab-unrelated-synth",
+        "roles": ["author"],
+        "namespace_verification": {
+          "status": "unverified",
+          "verified_at": null,
+          "evidence": []
+        },
+        "ownership_events": [],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "verification_status": "unverified",
+        "distinct_publisher_from_case": "PUB-003-UNRELATED-SAME-DISPLAY-NAME-OPENLAB"
+      }
+    },
+    {
+      "case_id": "PUB-005-UPSTREAM-PRODUCT-ATTRIBUTION",
+      "description": "Attribute original Example Solver product to pypi:acme-compute.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "attribute_product",
+        "ecosystem": "pypi",
+        "namespace": "pypi:acme-compute",
+        "product_title": "Example Solver",
+        "relationship": "upstream_author"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "product_title": "Example Solver",
+        "relationship": "upstream_author"
+      }
+    },
+    {
+      "case_id": "PUB-006-FORK-SAME-TITLE-CHANGED-PUBLISHER",
+      "description": "Fork keeps product_title 'Example Solver' while changing publisher to github:openlab-unrelated-synth.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "attribute_product",
+        "ecosystem": "github",
+        "namespace": "github:openlab-unrelated-synth",
+        "product_title": "Example Solver",
+        "relationship": "fork_maintainer",
+        "forked_from": {
+          "ecosystem": "pypi",
+          "namespace": "pypi:acme-compute",
+          "product_title": "Example Solver"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "product_title": "Example Solver",
+        "relationship": "fork_maintainer",
+        "distinct_product_from_case": "PUB-005-UPSTREAM-PRODUCT-ATTRIBUTION",
+        "distinct_publisher_from_case": "PUB-005-UPSTREAM-PRODUCT-ATTRIBUTION"
+      }
+    },
+    {
+      "case_id": "PUB-007-ACQUISITION-OWNERSHIP-EVENT",
+      "description": "Record acquisition of Acme Compute independently without changing its canonical publisher_id.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "record_ownership_event",
+        "ecosystem": "pypi",
+        "namespace": "pypi:acme-compute",
+        "ownership_event": {
+          "event_id": "own-002",
+          "event_type": "acquisition",
+          "owner_entity": "Parent Holdings Synthetic Corp",
+          "predecessor_entity": "Acme Compute Labs (Synthetic)",
+          "effective_at": "2026-02-15T00:00:00Z",
+          "evidence_ref": "press-release:synthetic-acquisition-2026-02",
+          "claim_origin": "observed"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "same_publisher_as_case": "PUB-001-PYPI-ACME-VERIFIED",
+        "ownership_event_count": 2
+      }
+    },
+    {
+      "case_id": "PUB-008-VERIFIED-WITHOUT-EVIDENCE-REFUSED",
+      "description": "Claiming verified namespace without evidence and timestamp must be refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_publisher",
+        "display_name": "Unproven Publisher",
+        "ecosystem": "pypi",
+        "namespace": "pypi:unproven-pub",
+        "roles": ["author"],
+        "namespace_verification": {
+          "status": "verified",
+          "verified_at": null,
+          "evidence": []
+        },
+        "ownership_events": [],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_verification_evidence_or_timestamp"
+      }
+    },
+    {
+      "case_id": "PUB-009-DEVICE-INSTALLATION-REFUSED",
+      "description": "Negative control: software_catalog rejects device_id, tenant_id, installed_at, and serial_number.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "register_publisher",
+        "display_name": "Leaked Endpoint App",
+        "ecosystem": "apt",
+        "namespace": "apt:leaked.synthetic.invalid",
+        "roles": ["packager"],
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "installed_at": "2026-02-01T12:00:00Z",
+        "serial_number": "SYNTH-SERIAL-NEGATIVE-TEST-002",
+        "namespace_verification": {
+          "status": "unverified",
+          "verified_at": null,
+          "evidence": []
+        },
+        "ownership_events": [],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_installation_or_tenant_data"
+      }
+    }
+  ]
+}
