@@ -1,0 +1,205 @@
+{
+  "contract_id": "uad.overall-architecture.v1",
+  "schema_version": "1.0.0",
+  "status": "draft-reviewable",
+  "control_planes": {
+    "passive_discovery": {
+      "plane_id": "plane.passive_discovery",
+      "purpose": "Read-only collection of permitted inventory and capabilities",
+      "write_actions_permitted": false,
+      "workload_execution_permitted": false,
+      "remote_command_channel": "forbidden",
+      "credential_scope": "passive_ingest_only",
+      "inbound_control_commands": "rejected"
+    },
+    "volunteer_workload": {
+      "plane_id": "plane.volunteer_workload",
+      "purpose": "Explicitly opted-in compute participation (e.g., BOINC/Folding@home)",
+      "requires_explicit_opt_in": true,
+      "fail_closed_on_missing_policy": true,
+      "resource_ceiling_required": true,
+      "immediate_revocation_supported": true,
+      "shared_credentials_with_passive": false,
+      "shared_entrypoint_with_passive": false
+    }
+  },
+  "trust_boundaries": [
+    {
+      "boundary_id": "tb.collector",
+      "name": "Endpoint Collector Boundary",
+      "zone": "untrusted_endpoint",
+      "inputs": ["local_permitted_apis", "signed_collection_policy"],
+      "outputs": ["uad.observation.v1"],
+      "guarantees": [
+        "passive_read_only",
+        "bounded_local_ring_buffer",
+        "explicit_unknown_for_unreadable_fields",
+        "no_implicit_remote_command_channel"
+      ],
+      "failure_owner": "agent"
+    },
+    {
+      "boundary_id": "tb.queue_ingest",
+      "name": "Queue and Authorized Ingest Gateway",
+      "zone": "dmz_ingest",
+      "inputs": ["uad.observation.v1", "mtls_or_scoped_device_token"],
+      "outputs": ["validated_raw_envelope", "quarantined_payload"],
+      "guarantees": [
+        "device_uuid_and_tenant_policy_verification",
+        "schema_version_validation",
+        "idempotent_dedup_on_source_id_source_record_id",
+        "untrusted_source_quarantine_without_catalog_mutation"
+      ],
+      "failure_owner": "service"
+    },
+    {
+      "boundary_id": "tb.resolution",
+      "name": "Normalization and Catalog Resolution Pipeline",
+      "zone": "internal_processing",
+      "inputs": ["validated_raw_envelope", "catalog_read_views"],
+      "outputs": ["normalized_observation", "unresolved_or_matched_catalog_ref"],
+      "guarantees": [
+        "immutable_raw_value_preservation",
+        "explicit_match_confidence_and_null_on_unresolved",
+        "multi_source_conflict_preservation",
+        "no_unit_ids_or_serials_forwarded_to_catalog"
+      ],
+      "failure_owner": "service"
+    },
+    {
+      "boundary_id": "tb.storage",
+      "name": "Three-Collection PostgreSQL Storage Boundary",
+      "zone": "restricted_data_tier",
+      "collections": ["user_data", "hardware_catalog", "software_catalog"],
+      "guarantees": [
+        "separate_postgresql_schemas_and_db_roles",
+        "tenant_rls_isolation_on_user_data",
+        "zero_serials_device_uuids_or_tenant_ids_in_catalogs",
+        "lifecycle_retention_and_restore_time_deletion"
+      ],
+      "failure_owner": "catalog_and_data_tier"
+    },
+    {
+      "boundary_id": "tb.serving",
+      "name": "Authorized Read API and Serving Boundary",
+      "zone": "serving_tier",
+      "inputs": ["authorized_tenant_query", "catalog_lookup_query"],
+      "outputs": ["provenance_attributed_view", "export_bundle"],
+      "guarantees": [
+        "subject_and_tenant_authorization",
+        "source_attribution_preserved",
+        "no_cross_tenant_leakage"
+      ],
+      "failure_owner": "service"
+    }
+  ],
+  "collections": {
+    "user_data": {
+      "owns": [
+        "tenants",
+        "principals",
+        "enrollments",
+        "device_uuids",
+        "observations",
+        "software_installations",
+        "consent_and_retention_records",
+        "audit_events"
+      ],
+      "forbidden_in_other_collections": ["device_id", "tenant_id", "serial_number", "raw_observation_payload"]
+    },
+    "hardware_catalog": {
+      "owns": [
+        "manufacturers",
+        "taxonomy_classes",
+        "product_families",
+        "models",
+        "revisions",
+        "catalog_provenance"
+      ],
+      "allows_unit_identifiers": false
+    },
+    "software_catalog": {
+      "owns": [
+        "publishers",
+        "products",
+        "editions",
+        "releases",
+        "packages",
+        "licenses",
+        "ownership_events"
+      ],
+      "allows_unit_identifiers": false
+    }
+  },
+  "failure_ownership": [
+    {
+      "domain": "agent",
+      "failure_modes": [
+        "offline_host_connectivity_loss",
+        "local_buffer_pressure",
+        "local_api_permission_denied",
+        "collector_crash_or_rollback"
+      ],
+      "required_behavior": "Buffer bounded records locally with monotonic sequence, report unavailable fields as quality.state=unknown, retry with backoff on reconnect, never start workloads or accept remote shell/command execution."
+    },
+    {
+      "domain": "service",
+      "failure_modes": [
+        "untrusted_or_tampered_source_payload",
+        "revoked_or_mismatched_device_credential",
+        "schema_version_mismatch",
+        "queue_backpressure_or_duplicate_delivery",
+        "ambiguous_catalog_match"
+      ],
+      "required_behavior": "Reject or quarantine invalid/untrusted payloads before user_data commit, enforce idempotency on (tenant_id, source_id, source_record_id), preserve raw evidence and conflicts, leave unresolved catalog_id=null."
+    },
+    {
+      "domain": "catalog",
+      "failure_modes": [
+        "private_field_leakage_attempt",
+        "unapproved_source_bytes_or_license_gap",
+        "taxonomy_or_publisher_merge_conflict",
+        "unresolved_hardware_revision"
+      ],
+      "required_behavior": "Reject admission of any physical serial, device_id, or tenant_id; keep unproven specs/revisions explicitly unresolved; preserve merge lineage and source provenance."
+    }
+  ],
+  "threat_model_cases": [
+    {
+      "case_id": "TM-OFFLINE-HOST-01",
+      "scenario": "Offline host buffers passive observations across network partition and replays on reconnect",
+      "control_plane": "plane.passive_discovery",
+      "expected_disposition": "accepted_buffered_idempotent",
+      "assertions": {
+        "outbound_command_channel_opened": false,
+        "workload_started_during_partition": false,
+        "local_buffer_bounded": true,
+        "observed_at_preserved_distinct_from_ingested_at": true,
+        "duplicate_replay_deduplicated": true
+      }
+    },
+    {
+      "case_id": "TM-UNTRUSTED-SOURCE-01",
+      "scenario": "Untrusted or spoofed source submits malformed payload or injects remote command directive and unit serial into catalog path",
+      "control_plane": "plane.passive_discovery",
+      "expected_disposition": "rejected_and_quarantined",
+      "assertions": {
+        "remote_command_executed": false,
+        "untrusted_payload_admitted_to_user_data": false,
+        "catalog_mutated_by_untrusted_source": false,
+        "audit_event_recorded_without_secret_leak": true
+      }
+    },
+    {
+      "case_id": "TM-NO-IMPLICIT-CMD-01",
+      "scenario": "Passive collector receives server-pushed workload attach or shell command on discovery polling response",
+      "control_plane": "plane.passive_discovery",
+      "expected_disposition": "refused_control_plane_violation",
+      "assertions": {
+        "remote_command_channel_present": false,
+        "passive_adapter_rejects_write_or_compute_directive": true,
+        "workload_plane_requires_separate_opt_in_and_credentials": true
+      }
+    }
+  ]
+}
