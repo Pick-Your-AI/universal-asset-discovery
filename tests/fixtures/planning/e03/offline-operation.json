@@ -1,0 +1,69 @@
+{
+  "fixture_id": "offline-operation.v1",
+  "schema_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "stale_metadata": {
+    "collector_version": "1.0.0",
+    "last_server_contact": "2026-06-15T08:00:00Z"
+  },
+  "envelopes": [
+    {
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "source_id": "synthetic:boinc",
+      "source_record_id": "src-1",
+      "collector_version": "1.0.0",
+      "payload": {"cpu": 8}
+    },
+    {
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "source_id": "synthetic:boinc",
+      "source_record_id": "src-2",
+      "collector_version": "1.0.0",
+      "payload": {"gpu": 1}
+    },
+    {
+      "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "device_uuid": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "source_id": "synthetic:fah",
+      "source_record_id": "src-3",
+      "collector_version": "1.0.0",
+      "payload": {"units": 0}
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "OFF-001-OFFLINE-COLLECTION-WITH-STALE-METADATA",
+      "kind": "positive",
+      "expected": {"status": "collected_offline", "stale": true}
+    },
+    {
+      "case_id": "OFF-002-RECONNECT-REPLAYS-OLDEST-FIRST",
+      "kind": "positive",
+      "expected": {"uploaded_order": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:dddddddd-dddd-4ddd-8ddd-dddddddddddd:synthetic:boinc:src-1", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:dddddddd-dddd-4ddd-8ddd-dddddddddddd:synthetic:boinc:src-2", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee:synthetic:fah:src-3"]}
+    },
+    {
+      "case_id": "OFF-003-NETWORK-REFUSAL-STOPS-PRESERVING-ORDER",
+      "kind": "negative",
+      "expected": {"uploaded": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:dddddddd-dddd-4ddd-8ddd-dddddddddddd:synthetic:boinc:src-1"], "remaining_order": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:dddddddd-dddd-4ddd-8ddd-dddddddddddd:synthetic:boinc:src-2", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee:synthetic:fah:src-3"], "stopped": true, "reason": "network_refusal"}
+    },
+    {
+      "case_id": "OFF-004-INTERRUPTED-RECONNECT-PRESERVES-ORDER-AND-DEDUP",
+      "kind": "positive",
+      "expected": {"first_uploaded": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:dddddddd-dddd-4ddd-8ddd-dddddddddddd:synthetic:boinc:src-1"], "resumed_uploaded": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:dddddddd-dddd-4ddd-8ddd-dddddddddddd:synthetic:boinc:src-2", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee:synthetic:fah:src-3"], "duplicate_uploads": 0}
+    },
+    {
+      "case_id": "OFF-005-REVOCATION-RESPECTED",
+      "kind": "negative",
+      "expected": {"dropped_revoked": ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee:synthetic:fah:src-3"], "uploaded": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:dddddddd-dddd-4ddd-8ddd-dddddddddddd:synthetic:boinc:src-1", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:dddddddd-dddd-4ddd-8ddd-dddddddddddd:synthetic:boinc:src-2"]}
+    },
+    {
+      "case_id": "OFF-006-RETRY-BACKOFF-BOUNDED",
+      "kind": "positive",
+      "expected": {"delays": [2.0, 4.0, 8.0, 16.0], "budget_exhausted_at": 4}
+    }
+  ]
+}
