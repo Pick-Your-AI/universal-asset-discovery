@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Synthetic project workflow cases for UAD-E00-WP06-T01 (#160): intake, blocked/unblocked, terminal transitions, owner-only decisions, duplicate events, invalid transitions, already-closed issues, automation self-writes and manual fallback. Synthetic replay only; zero tokens, zero secrets, zero network.",
+  "cases": [
+    {
+      "case_id": "wf-01-intake-approval",
+      "initial_status": "status::todo",
+      "events": [
+        {"event_id": "ev-1", "from_status": "status::todo", "to_status": "status::ready", "actor": "owner", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["applied"], "final_status": "status::ready"}
+    },
+    {
+      "case_id": "wf-02-blocked-unblocked",
+      "initial_status": "status::in_progress",
+      "events": [
+        {"event_id": "ev-2", "from_status": "status::in_progress", "to_status": "status::blocked", "actor": "central_writer", "emitted_by": "central_writer", "evidence": ["dependency_record"], "automation_supported": true},
+        {"event_id": "ev-3", "from_status": "status::blocked", "to_status": "status::in_progress", "actor": "central_writer", "emitted_by": "central_writer", "evidence": ["dependency_resolved"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["applied", "applied"], "final_status": "status::in_progress"}
+    },
+    {
+      "case_id": "wf-03-terminal-done-then-already-closed",
+      "initial_status": "status::in_progress",
+      "events": [
+        {"event_id": "ev-4", "from_status": "status::in_progress", "to_status": "status::done", "actor": "owner", "emitted_by": "owner", "evidence": ["verification_record"], "automation_supported": true},
+        {"event_id": "ev-5", "from_status": "status::done", "to_status": "status::in_progress", "actor": "owner", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["applied", "already_closed"], "final_status": "status::done"}
+    },
+    {
+      "case_id": "wf-04-owner-only-decisions",
+      "initial_status": "status::todo",
+      "events": [
+        {"event_id": "ev-6", "from_status": "status::todo", "to_status": "status::ready", "actor": "automation", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["actor_not_allowed"], "final_status": "status::todo"}
+    },
+    {
+      "case_id": "wf-05-duplicate-event",
+      "initial_status": "status::todo",
+      "events": [
+        {"event_id": "ev-7", "from_status": "status::todo", "to_status": "status::ready", "actor": "owner", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true},
+        {"event_id": "ev-7", "from_status": "status::todo", "to_status": "status::ready", "actor": "owner", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["applied", "duplicate_ignored"], "final_status": "status::ready"}
+    },
+    {
+      "case_id": "wf-06-invalid-transition",
+      "initial_status": "status::blocked",
+      "events": [
+        {"event_id": "ev-8", "from_status": "status::blocked", "to_status": "status::done", "actor": "owner", "emitted_by": "owner", "evidence": ["verification_record"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["invalid_transition"], "final_status": "status::blocked"}
+    },
+    {
+      "case_id": "wf-07-automation-self-write",
+      "initial_status": "status::ready",
+      "events": [
+        {"event_id": "ev-9", "from_status": "status::ready", "to_status": "status::in_progress", "actor": "automation", "emitted_by": "automation", "evidence": ["work_assignment"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["automation_self_write"], "final_status": "status::ready"}
+    },
+    {
+      "case_id": "wf-08-manual-fallback",
+      "initial_status": "status::ready",
+      "events": [
+        {"event_id": "ev-10", "from_status": "status::ready", "to_status": "status::in_progress", "actor": "automation", "emitted_by": "owner", "evidence": ["work_assignment"], "automation_supported": false}
+      ],
+      "expected": {"outcomes": ["manual_fallback"], "final_status": "status::ready", "manual_task_count": 1}
+    },
+    {
+      "case_id": "wf-09-evidence-missing",
+      "initial_status": "status::todo",
+      "events": [
+        {"event_id": "ev-11", "from_status": "status::todo", "to_status": "status::ready", "actor": "owner", "emitted_by": "owner", "evidence": [], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["evidence_missing"], "final_status": "status::todo"}
+    }
+  ]
+}
