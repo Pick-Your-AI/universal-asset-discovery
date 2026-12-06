@@ -1,0 +1,173 @@
+{
+  "fixture_id": "usage-telemetry.v1",
+  "schema_version": "1.0.0",
+  "collection": "user_data",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "now": "2026-06-15T12:00:00Z",
+  "retention_days": 30,
+  "consent": [
+    {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "category": "cpu.percent", "state": "active"},
+    {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "category": "compute.duration_seconds", "state": "revoked"}
+  ],
+  "cases": [
+    {
+      "case_id": "USAGE-001-OPTED-IN-CATEGORY-INGESTS",
+      "kind": "positive",
+      "input": {
+        "event_id": "usage-001",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "category": "cpu.percent",
+        "value": 42.5,
+        "unit": "percent",
+        "time_bucket": "2026-06-15T12:00:00Z",
+        "purpose": "capacity_planning",
+        "collected_at": "2026-06-15T12:01:00Z"
+      },
+      "expected": {"disposition": "accepted", "reason": "ok"}
+    },
+    {
+      "case_id": "USAGE-002-ABSENT-CONSENT-REFUSED",
+      "kind": "negative",
+      "input": {
+        "event_id": "usage-002",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "category": "memory.used_bytes",
+        "value": 17179869184,
+        "unit": "bytes",
+        "time_bucket": "2026-06-15T12:00:00Z",
+        "purpose": "capacity_planning",
+        "collected_at": "2026-06-15T12:01:00Z"
+      },
+      "expected": {"disposition": "refused", "reason": "consent_absent"}
+    },
+    {
+      "case_id": "USAGE-003-REVOKED-CONSENT-STOPS-COLLECTION",
+      "kind": "negative",
+      "input": {
+        "event_id": "usage-003",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "category": "compute.duration_seconds",
+        "value": 120,
+        "unit": "seconds",
+        "time_bucket": "2026-06-15T12:00:00Z",
+        "purpose": "resource_audit",
+        "collected_at": "2026-06-15T12:01:00Z"
+      },
+      "expected": {"disposition": "refused", "reason": "consent_revoked"}
+    },
+    {
+      "case_id": "USAGE-004-NEGATIVE-DURATION-REFUSED",
+      "kind": "negative",
+      "input": {
+        "event_id": "usage-004",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "category": "cpu.percent",
+        "value": -5,
+        "unit": "percent",
+        "time_bucket": "2026-06-15T12:00:00Z",
+        "purpose": "capacity_planning",
+        "collected_at": "2026-06-15T12:01:00Z"
+      },
+      "expected": {"disposition": "refused", "reason": "negative_value"}
+    },
+    {
+      "case_id": "USAGE-005-SKEW-EXCEEDED-REFUSED",
+      "kind": "negative",
+      "input": {
+        "event_id": "usage-005",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "category": "cpu.percent",
+        "value": 10,
+        "unit": "percent",
+        "time_bucket": "2026-06-15T12:00:00Z",
+        "purpose": "capacity_planning",
+        "collected_at": "2026-06-15T13:00:00Z"
+      },
+      "expected": {"disposition": "refused", "reason": "skew_exceeded"}
+    },
+    {
+      "case_id": "USAGE-006-EMPTY-AGGREGATE-RETURNS-ZEROS",
+      "kind": "positive",
+      "input": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "time_bucket": "2026-06-15T12:00:00Z"},
+      "expected": {"disposition": "aggregated", "total": 0.0}
+    },
+    {
+      "case_id": "USAGE-007-DENIED-PAYLOAD-FIELDS-REFUSED",
+      "kind": "negative",
+      "input": {
+        "event_id": "usage-007",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "category": "cpu.percent",
+        "value": 10,
+        "unit": "percent",
+        "time_bucket": "2026-06-15T12:00:00Z",
+        "purpose": "capacity_planning",
+        "collected_at": "2026-06-15T12:01:00Z",
+        "window_title": "synthetic-foreground-title"
+      },
+      "expected": {"disposition": "refused", "reason": "denied_sensitive_field"}
+    },
+    {
+      "case_id": "USAGE-008-COMMAND-FIELD-REFUSED",
+      "kind": "negative",
+      "input": {
+        "event_id": "usage-008",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "category": "cpu.percent",
+        "value": 10,
+        "unit": "percent",
+        "time_bucket": "2026-06-15T12:00:00Z",
+        "purpose": "capacity_planning",
+        "collected_at": "2026-06-15T12:01:00Z",
+        "command_line": "synthetic-command"
+      },
+      "expected": {"disposition": "refused", "reason": "denied_sensitive_field"}
+    },
+    {
+      "case_id": "USAGE-009-WRONG-UNIT-REFUSED",
+      "kind": "negative",
+      "input": {
+        "event_id": "usage-009",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "category": "cpu.percent",
+        "value": 10,
+        "unit": "bytes",
+        "time_bucket": "2026-06-15T12:00:00Z",
+        "purpose": "capacity_planning",
+        "collected_at": "2026-06-15T12:01:00Z"
+      },
+      "expected": {"disposition": "refused", "reason": "unit_mismatch"}
+    },
+    {
+      "case_id": "USAGE-010-RETENTION-EXPIRED-REFUSED-AND-PURGED",
+      "kind": "negative",
+      "input": {
+        "event_id": "usage-010",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "category": "cpu.percent",
+        "value": 10,
+        "unit": "percent",
+        "time_bucket": "2026-05-01T12:00:00Z",
+        "purpose": "capacity_planning",
+        "collected_at": "2026-05-01T12:01:00Z"
+      },
+      "expected": {"disposition": "refused", "reason": "retention_expired"}
+    },
+    {
+      "case_id": "USAGE-011-CROSS-TENANT-AGGREGATE-ISOLATED",
+      "kind": "negative",
+      "input": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "time_bucket": "2026-06-15T12:00:00Z"},
+      "expected": {"disposition": "aggregated", "total": 0.0}
+    }
+  ]
+}
