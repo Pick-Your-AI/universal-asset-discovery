@@ -1,0 +1,144 @@
+{
+  "synthetic": true,
+  "description": "Synthetic E15-04 device details fixtures for UAD-E15-WP04-T01. No real tenant, device or user record; identifiers are EXAMPLE-* or documented UUID placeholders.",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "now": 1767225600,
+  "selection_key": "dev_0123456789abcdef0123456789abcdef",
+  "base": {
+    "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+    "device": {
+      "selection_key": "dev_0123456789abcdef0123456789abcdef",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "revision": {"status": "unresolved", "label": null, "product_id": "uad-hw-prod:example-silicon/model-x100"},
+      "facts": {
+        "display_name": [{"source": "fleet", "value": "Example Laptop", "observed_at": "2026-01-01T00:00:00Z", "status": "verified"}],
+        "platform": [{"source": "fleet", "value": "macos", "observed_at": "2026-01-01T00:00:00Z", "status": "verified"}],
+        "os_version": [
+          {"source": "fleet", "value": "26.0", "observed_at": "2026-01-01T00:00:00Z", "status": "verified"},
+          {"source": "osquery", "value": "26.0", "observed_at": "2026-01-01T00:00:00Z", "status": "verified"}
+        ],
+        "model": [{"source": "fleet", "value": "MacBookPro18,3", "observed_at": "2026-01-01T00:00:00Z", "status": "verified"}],
+        "cpu_brand": [{"source": "osquery", "value": "Example CPU", "observed_at": "2026-01-01T00:00:00Z", "status": "verified"}],
+        "memory_bytes": [{"source": "osquery", "value": 17179869184, "observed_at": "2026-01-01T00:00:00Z", "status": "verified"}],
+        "disk_bytes": [{"source": "osquery", "value": 512000000000, "observed_at": "2026-01-01T00:00:00Z", "status": "verified"}],
+        "last_seen_at": [{"source": "fleet", "value": "2026-01-01T00:00:00Z", "observed_at": "2026-01-01T00:00:00Z", "status": "verified"}]
+      },
+      "sources": {
+        "fleet": {"status": "ok", "refreshed_at": "2026-01-01T00:00:00Z", "expected": true},
+        "osquery": {"status": "ok", "refreshed_at": "2026-01-01T00:00:00Z", "expected": true}
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "authorized-missing-revision",
+      "patch": [],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "caveats": ["missing_revision"],
+        "facts": {"os_version": {"status": "verified", "display_value": "26.0", "values": 2}}
+      }
+    },
+    {
+      "id": "conflicting-sources",
+      "patch": [["device", "facts", "os_version", 1, "value", "25.4"]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "caveats": ["conflicting_sources:os_version"],
+        "facts": {"os_version": {"status": "conflicting", "display_value": null, "values": 2}}
+      }
+    },
+    {
+      "id": "unverified-source",
+      "patch": [
+        ["device", "facts", "model", 0, "status", "unverified"],
+        ["device", "facts", "model", 0, "reason", "synthetic unsigned source"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "caveats": ["unverified_field:model"],
+        "facts": {"model": {"status": "unverified", "display_value": "MacBookPro18,3"}}
+      }
+    },
+    {
+      "id": "unsupported-field",
+      "patch": [
+        ["device", "facts", "disk_bytes", 0, "status", "unsupported"],
+        ["device", "facts", "disk_bytes", 0, "value", null],
+        ["device", "facts", "disk_bytes", 0, "reason", "requires elevated privilege"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "caveats": ["unsupported_field:disk_bytes"],
+        "facts": {"disk_bytes": {"status": "unsupported", "display_value": null}}
+      }
+    },
+    {
+      "id": "missing-field",
+      "patch": [["device", "facts", "memory_bytes", "__delete__"]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "caveats": ["unknown_field:memory_bytes"],
+        "facts": {"memory_bytes": {"status": "unknown", "display_value": null, "values": 0}}
+      }
+    },
+    {
+      "id": "revoked-membership",
+      "patch": [["membership", "status", "revoked"]],
+      "expected": {"access": "denied", "device_rendered": false, "caveats": ["membership_revoked"]}
+    },
+    {
+      "id": "tenant-mismatch",
+      "patch": [["device", "tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]],
+      "expected": {"access": "denied", "device_rendered": false, "caveats": ["tenant_mismatch"]}
+    },
+    {
+      "id": "missing-membership",
+      "patch": [["membership", "status", "missing"]],
+      "expected": {"access": "denied", "device_rendered": false, "caveats": ["membership_missing"]}
+    },
+    {
+      "id": "expired-membership",
+      "patch": [["membership", "status", "expired"]],
+      "expected": {"access": "denied", "device_rendered": false, "caveats": ["membership_expired"]}
+    },
+    {
+      "id": "stale-source",
+      "patch": [["device", "sources", "osquery", "refreshed_at", "2025-12-30T00:00:00Z"]],
+      "expected": {"access": "authorized", "device_rendered": true, "caveats": ["stale_source:osquery"]}
+    },
+    {
+      "id": "unknown-refresh",
+      "patch": [["device", "sources", "fleet", "refreshed_at", null]],
+      "expected": {"access": "authorized", "device_rendered": true, "caveats": ["unknown_refresh:fleet"]}
+    },
+    {
+      "id": "partial-source",
+      "patch": [["device", "sources", "osquery", "status", "partial"]],
+      "expected": {"access": "authorized", "device_rendered": true, "caveats": ["partial_source:osquery"]}
+    },
+    {
+      "id": "denied-source",
+      "patch": [["device", "sources", "osquery", "status", "denied"]],
+      "expected": {"access": "authorized", "device_rendered": true, "caveats": ["denied_source:osquery"]}
+    },
+    {
+      "id": "selection-mismatch",
+      "patch": [["device", "selection_key", "dev_ffffffffffffffffffffffffffffffff"]],
+      "expected": {"access": "denied", "device_rendered": false, "caveats": ["selection_mismatch"]}
+    },
+    {
+      "id": "unknown-revision",
+      "patch": [["device", "revision", null]],
+      "expected": {"access": "authorized", "device_rendered": true, "caveats": ["unknown_revision"]}
+    }
+  ]
+}
