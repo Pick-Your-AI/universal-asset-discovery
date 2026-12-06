@@ -1,0 +1,64 @@
+{
+  "fixture_id": "asset-requirements.v1",
+  "schema_version": "1.0.0",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "sources": [
+    {"source_id": "osquery", "scope": ["hardware", "software"], "platforms": ["darwin", "linux", "windows"], "freshness_seconds": 3600},
+    {"source_id": "system_profiler", "scope": ["hardware"], "platforms": ["darwin"], "freshness_seconds": 3600},
+    {"source_id": "procfs", "scope": ["hardware"], "platforms": ["linux"], "freshness_seconds": 600},
+    {"source_id": "windows_registry", "scope": ["software"], "platforms": ["windows"], "freshness_seconds": 3600},
+    {"source_id": "package_manager", "scope": ["software"], "platforms": ["darwin", "linux"], "freshness_seconds": 3600},
+    {"source_id": "smbios", "scope": ["hardware"], "platforms": ["linux"], "freshness_seconds": 3600}
+  ],
+  "cases": [
+    {
+      "case_id": "ASSET-001-PRESENT",
+      "kind": "positive",
+      "observation": {"source_id": "osquery", "platform": "linux", "evidence": "found", "last_success_age_seconds": 60},
+      "expected": {"state": "present"}
+    },
+    {
+      "case_id": "ASSET-002-AUTHORITATIVE-ABSENT",
+      "kind": "positive",
+      "observation": {"source_id": "package_manager", "platform": "linux", "evidence": "absent_confirmed", "last_success_age_seconds": 60},
+      "expected": {"state": "absent"}
+    },
+    {
+      "case_id": "ASSET-003-INACCESSIBLE-NOT-ABSENT",
+      "kind": "negative",
+      "observation": {"source_id": "windows_registry", "platform": "windows", "evidence": "permission_denied", "last_success_age_seconds": 60},
+      "expected": {"state": "inaccessible"}
+    },
+    {
+      "case_id": "ASSET-004-STALE",
+      "kind": "positive",
+      "observation": {"source_id": "smbios", "platform": "linux", "evidence": "found", "last_success_age_seconds": 7200},
+      "expected": {"state": "stale"}
+    },
+    {
+      "case_id": "ASSET-005-UNSUPPORTED-PLATFORM",
+      "kind": "negative",
+      "observation": {"source_id": "system_profiler", "platform": "linux", "evidence": "found", "last_success_age_seconds": 60},
+      "expected": {"state": "unsupported"}
+    },
+    {
+      "case_id": "ASSET-006-CONFLICTING-DUPLICATES-NEVER-ABSENT",
+      "kind": "negative",
+      "observations": [
+        {"source_id": "osquery", "platform": "linux", "evidence": "found", "last_success_age_seconds": 60},
+        {"source_id": "osquery", "platform": "linux", "evidence": "absent_confirmed", "last_success_age_seconds": 60}
+      ],
+      "expected": {"state": "present_conflicting"}
+    },
+    {
+      "case_id": "ASSET-007-INSTALLED-VS-OBSERVABLE-DISTINCT",
+      "kind": "positive",
+      "observations": [
+        {"source_id": "package_manager", "platform": "linux", "evidence": "found", "last_success_age_seconds": 60, "type": "installed_declared"},
+        {"source_id": "osquery", "platform": "linux", "evidence": "found", "last_success_age_seconds": 60, "type": "observed"}
+      ],
+      "expected": {"types": ["installed_declared", "observed"], "states": ["present", "present"]}
+    }
+  ]
+}
