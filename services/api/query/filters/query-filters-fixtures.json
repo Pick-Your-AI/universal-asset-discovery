@@ -1,0 +1,54 @@
+{
+  "contract_version": "1.0.0",
+  "grammar": {
+    "observed_at": { "type": "utc", "operators": ["after", "before"] },
+    "ingested_at": { "type": "utc", "operators": ["after", "before"] },
+    "category": { "type": "enum", "operators": ["eq"], "values": ["hardware", "software", "capability"] },
+    "status": { "type": "enum", "operators": ["eq"], "values": ["active", "stale", "deleted"] },
+    "source": { "type": "string", "operators": ["eq"] }
+  },
+  "cases": [
+    {
+      "case_id": "combined_filters",
+      "params": {
+        "observed_at_after": "2026-01-01T00:00:00Z",
+        "observed_at_before": "2026-01-02T00:00:00Z",
+        "category": "hardware",
+        "status": "active",
+        "source": "boinc"
+      },
+      "expected": [
+        { "name": "category", "operator": "eq", "value": "hardware" },
+        { "name": "observed_at", "operator": "after", "value": "2026-01-01T00:00:00Z" },
+        { "name": "observed_at", "operator": "before", "value": "2026-01-02T00:00:00Z" },
+        { "name": "source", "operator": "eq", "value": "boinc" },
+        { "name": "status", "operator": "eq", "value": "active" }
+      ]
+    },
+    {
+      "case_id": "unknown_filter",
+      "params": { "bogus": "x" },
+      "expect_error": "unknown_filter"
+    },
+    {
+      "case_id": "unsupported_operator",
+      "params": { "category_gt": "hardware" },
+      "expect_error": "unsupported_operator"
+    },
+    {
+      "case_id": "malformed_range_inverted",
+      "params": { "observed_at_after": "2026-01-02T00:00:00Z", "observed_at_before": "2026-01-01T00:00:00Z" },
+      "expect_error": "malformed_range"
+    },
+    {
+      "case_id": "malformed_range_non_utc",
+      "params": { "observed_at_after": "2026-01-01T00:00:00" },
+      "expect_error": "malformed_range"
+    },
+    {
+      "case_id": "invalid_enum_value",
+      "params": { "status": "bogus" },
+      "expect_error": "invalid_value"
+    }
+  ]
+}
