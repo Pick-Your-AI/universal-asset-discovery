@@ -1,0 +1,2137 @@
+{
+  "schema_version": "1.0.0",
+  "synthetic": true,
+  "description": "Synthetic offline replay fixture for Fleet synchronization (UAD-E09-WP18-T01 / UAD-E09-WP18-T01-ST01). Uses mock REST and recorded osquery evidence only.",
+  "fleet": {
+    "pin": "fleet-v4.62.0",
+    "commit": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+    "docs_url": "https://fleetdm.com/docs/api/rest-api",
+    "osquery_pin": "5.14.1"
+  },
+  "license": {
+    "expression": "MIT AND CC-BY-SA-4.0 AND Fleet-EE-Proprietary",
+    "selected_route": null,
+    "vendored_upstream_source": false
+  },
+  "sync_boundary": {
+    "phase": 2,
+    "requires_phase1_passive_gate": true,
+    "stage_before_checkpoint_advance": true,
+    "removal_policy": "explicit_only",
+    "allow_implicit_pruning": false,
+    "protect_current_reads_during_partial_sync": true,
+    "read_only": true,
+    "allow_writes": false,
+    "follow_redirects": false
+  },
+  "capabilities": {
+    "schema_version": "1.0.0",
+    "fleet_pin": "fleet-v4.62.0",
+    "osquery_pin": "5.14.1",
+    "phase": 2,
+    "requires_phase1_passive_gate": true,
+    "removal_policy": "explicit_only",
+    "allow_implicit_pruning": false,
+    "stage_before_checkpoint_advance": true,
+    "protect_current_reads_during_partial_sync": true,
+    "read_only": true,
+    "allow_writes": false,
+    "follow_redirects": false,
+    "supported_editions": [
+      "free",
+      "premium"
+    ],
+    "supported_host_oses": [
+      "linux",
+      "macos",
+      "windows"
+    ],
+    "allowed_roles": [
+      "observer",
+      "observer_plus"
+    ],
+    "sync_modes": [
+      "incremental",
+      "recorded-osquery",
+      "snapshot"
+    ],
+    "capability_ids": [
+      "fleet-version",
+      "fleet-me",
+      "fleet-hosts-snapshot",
+      "fleet-hosts-incremental",
+      "fleet-hosts-team-sync",
+      "fleet-software-versions-sync",
+      "fleet-host-mdm-sync",
+      "osquery-recorded-snapshot"
+    ]
+  },
+  "cases": [
+    {
+      "id": "snapshot-paginated-commit",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-all",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "max_retries": 2,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "runs": [
+        {
+          "run_id": "run-snap-1",
+          "mode": "snapshot",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "query": {
+                "order_direction": "asc",
+                "order_key": "id",
+                "per_page": 2
+              },
+              "paginate": true
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=2": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 1,
+                      "uuid": "11111111-1111-4111-8111-111111111111",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.1 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T00:01:00Z"
+                    },
+                    {
+                      "id": 2,
+                      "uuid": "22222222-2222-4222-8222-222222222222",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.1 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T00:02:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": true,
+                    "next_cursor": "snap-cur-1",
+                    "page_sequence": 0
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?after=snap-cur-1&order_direction=asc&order_key=id&per_page=2": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 3,
+                      "uuid": "33333333-3333-4333-8333-333333333333",
+                      "platform": "darwin",
+                      "os_version": "macOS 15.1",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T00:03:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": false,
+                    "watermark_cursor": "snap-wm-1",
+                    "page_sequence": 1
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "accepted",
+            "error_type": "none",
+            "active_generation": 1,
+            "active_record_ids": [
+              "fleet:host:1",
+              "fleet:host:2",
+              "fleet:host:3"
+            ],
+            "staged_record_count": 3,
+            "committed_checkpoint_cursor": "snap-wm-1",
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [
+              "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=2",
+              "GET /api/v1/fleet/hosts?after=snap-cur-1&order_direction=asc&order_key=id&per_page=2"
+            ],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "accepted",
+        "final_active_generation": 1,
+        "final_active_record_ids": [
+          "fleet:host:1",
+          "fleet:host:2",
+          "fleet:host:3"
+        ],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": "snap-wm-1",
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 3,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "snapshot-sync",
+        "stage-before-checkpoint"
+      ]
+    },
+    {
+      "id": "incremental-checkpoint-sync",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-incremental",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T01:00:00Z",
+        "max_retries": 2,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "initial_state": {
+        "active_generation": 1,
+        "committed_checkpoint": {
+          "mode": "incremental",
+          "generation": 1,
+          "cursor": "inc-wm-0",
+          "highest_sequence": 0,
+          "committed_at": "2026-01-01T00:10:00Z"
+        },
+        "active_records": [
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:1",
+            "host_id": 1,
+            "status": "online",
+            "observed_at": "2026-01-01T00:01:00Z"
+          },
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:2",
+            "host_id": 2,
+            "status": "online",
+            "observed_at": "2026-01-01T00:02:00Z"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "run_id": "run-inc-1",
+          "mode": "incremental",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "query": {
+                "order_direction": "asc",
+                "order_key": "updated_at",
+                "per_page": 2
+              },
+              "paginate": true
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?after=inc-wm-0&order_direction=asc&order_key=updated_at&per_page=2": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 2,
+                      "uuid": "22222222-2222-4222-8222-222222222222",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.2 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T00:45:00Z"
+                    },
+                    {
+                      "id": 3,
+                      "uuid": "33333333-3333-4333-8333-333333333333",
+                      "platform": "linux",
+                      "os_version": "Debian 12",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T00:50:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": false,
+                    "watermark_cursor": "inc-wm-2",
+                    "page_sequence": 0
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "accepted",
+            "error_type": "none",
+            "active_generation": 2,
+            "active_record_ids": [
+              "fleet:host:1",
+              "fleet:host:2",
+              "fleet:host:3"
+            ],
+            "staged_record_count": 2,
+            "committed_checkpoint_cursor": "inc-wm-2",
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [
+              "GET /api/v1/fleet/hosts?after=inc-wm-0&order_direction=asc&order_key=updated_at&per_page=2"
+            ],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "accepted",
+        "final_active_generation": 2,
+        "final_active_record_ids": [
+          "fleet:host:1",
+          "fleet:host:2",
+          "fleet:host:3"
+        ],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": "inc-wm-2",
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 2,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "incremental-sync"
+      ]
+    },
+    {
+      "id": "crash-after-staged-page-resume",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-resume",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T02:00:00Z",
+        "max_retries": 2,
+        "per_page": 1,
+        "max_pages": 5
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "initial_state": {
+        "active_generation": 1,
+        "committed_checkpoint": {
+          "mode": "snapshot",
+          "generation": 1,
+          "cursor": "gen-1-wm",
+          "highest_sequence": 0,
+          "committed_at": "2026-01-01T01:00:00Z"
+        },
+        "active_records": [
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:1",
+            "host_id": 1,
+            "status": "online",
+            "observed_at": "2026-01-01T01:00:00Z"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "run_id": "run-crash-1",
+          "mode": "snapshot",
+          "crash_point": "after_staged_page",
+          "crash_after_page_index": 0,
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "query": {
+                "order_direction": "asc",
+                "order_key": "id",
+                "per_page": 1
+              },
+              "paginate": true
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=1": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 2,
+                      "uuid": "22222222-2222-4222-8222-222222222222",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.1 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T01:55:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": true,
+                    "next_cursor": "cursor-p1",
+                    "page_sequence": 0
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "interrupted_staged",
+            "error_type": "SyncInterruptedError",
+            "active_generation": 1,
+            "active_record_ids": [
+              "fleet:host:1"
+            ],
+            "staged_record_count": 1,
+            "committed_checkpoint_cursor": "gen-1-wm",
+            "resume_checkpoint_cursor": "cursor-p1",
+            "pages_consumed": [
+              "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=1"
+            ],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        },
+        {
+          "run_id": "run-resume-2",
+          "mode": "snapshot",
+          "resume": true,
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "query": {
+                "order_direction": "asc",
+                "order_key": "id",
+                "per_page": 1
+              },
+              "paginate": true
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?after=cursor-p1&order_direction=asc&order_key=id&per_page=1": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 3,
+                      "uuid": "33333333-3333-4333-8333-333333333333",
+                      "platform": "macos",
+                      "os_version": "macOS 15.1",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T01:59:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": false,
+                    "watermark_cursor": "gen-2-wm",
+                    "page_sequence": 1
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "accepted",
+            "error_type": "none",
+            "active_generation": 2,
+            "active_record_ids": [
+              "fleet:host:1",
+              "fleet:host:2",
+              "fleet:host:3"
+            ],
+            "staged_record_count": 2,
+            "committed_checkpoint_cursor": "gen-2-wm",
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [
+              "GET /api/v1/fleet/hosts?after=cursor-p1&order_direction=asc&order_key=id&per_page=1"
+            ],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "accepted",
+        "final_active_generation": 2,
+        "final_active_record_ids": [
+          "fleet:host:1",
+          "fleet:host:2",
+          "fleet:host:3"
+        ],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": "gen-2-wm",
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 2,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "crash-after-staged-page",
+        "partial-sync-read-protection",
+        "stage-before-checkpoint"
+      ]
+    },
+    {
+      "id": "reordered-pages-replay",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-reordered",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T03:00:00Z",
+        "max_retries": 2,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "runs": [
+        {
+          "run_id": "run-reordered-1",
+          "mode": "snapshot",
+          "allow_page_replay": true,
+          "page_delivery_order": [
+            2,
+            0,
+            1
+          ],
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "query": {
+                "order_direction": "asc",
+                "order_key": "id",
+                "per_page": 2
+              },
+              "paginate": true
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=2": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 1,
+                      "uuid": "11111111-1111-4111-8111-111111111111",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.1 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T00:10:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": true,
+                    "next_cursor": "reord-c1",
+                    "page_sequence": 0
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?after=reord-c1&order_direction=asc&order_key=id&per_page=2": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 2,
+                      "uuid": "22222222-2222-4222-8222-222222222222",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.1 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "offline",
+                      "seen_time": "2026-01-01T01:00:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": true,
+                    "next_cursor": "reord-c2",
+                    "page_sequence": 1
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?after=reord-c2&order_direction=asc&order_key=id&per_page=2": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 2,
+                      "uuid": "22222222-2222-4222-8222-222222222222",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.2 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T02:00:00Z"
+                    },
+                    {
+                      "id": 3,
+                      "uuid": "33333333-3333-4333-8333-333333333333",
+                      "platform": "darwin",
+                      "os_version": "macOS 15.1",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T02:05:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": false,
+                    "watermark_cursor": "wm-seq-2",
+                    "page_sequence": 2
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "accepted",
+            "error_type": "none",
+            "active_generation": 1,
+            "active_record_ids": [
+              "fleet:host:1",
+              "fleet:host:2",
+              "fleet:host:3"
+            ],
+            "staged_record_count": 3,
+            "committed_checkpoint_cursor": "wm-seq-2",
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [
+              "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=2",
+              "GET /api/v1/fleet/hosts?after=reord-c1&order_direction=asc&order_key=id&per_page=2",
+              "GET /api/v1/fleet/hosts?after=reord-c2&order_direction=asc&order_key=id&per_page=2"
+            ],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "accepted",
+        "final_active_generation": 1,
+        "final_active_record_ids": [
+          "fleet:host:1",
+          "fleet:host:2",
+          "fleet:host:3"
+        ],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": "wm-seq-2",
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 3,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "reordered-pages"
+      ]
+    },
+    {
+      "id": "scope-revoked-mid-snapshot",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-revoke",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T04:00:00Z",
+        "max_retries": 2,
+        "per_page": 1,
+        "max_pages": 5
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "initial_state": {
+        "active_generation": 1,
+        "committed_checkpoint": {
+          "mode": "snapshot",
+          "generation": 1,
+          "cursor": "snap-gen-1",
+          "highest_sequence": 1,
+          "committed_at": "2026-01-01T00:10:00Z"
+        },
+        "active_records": [
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:1",
+            "host_id": 1,
+            "status": "online",
+            "observed_at": "2026-01-01T00:01:00Z"
+          },
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:2",
+            "host_id": 2,
+            "status": "online",
+            "observed_at": "2026-01-01T00:02:00Z"
+          },
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:3",
+            "host_id": 3,
+            "status": "online",
+            "observed_at": "2026-01-01T00:03:00Z"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "run_id": "run-revoked-1",
+          "mode": "snapshot",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "query": {
+                "order_direction": "asc",
+                "order_key": "id",
+                "per_page": 1
+              },
+              "paginate": true
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=1": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 1,
+                      "uuid": "11111111-1111-4111-8111-111111111111",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.2 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T03:55:00Z"
+                    }
+                  ],
+                  "explicit_removals": [
+                    {
+                      "source_record_id": "fleet:host:2",
+                      "reason": "host_deleted",
+                      "removed_at": "2026-01-01T03:56:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": true,
+                    "next_cursor": "rev-cur-1",
+                    "page_sequence": 0
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?after=rev-cur-1&order_direction=asc&order_key=id&per_page=1": [
+              {
+                "status": 403,
+                "body": {
+                  "message": "scope revoked mid-snapshot"
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "rejected_scope_revoked",
+            "error_type": "ScopeRevokedError",
+            "active_generation": 1,
+            "active_record_ids": [
+              "fleet:host:1",
+              "fleet:host:2",
+              "fleet:host:3"
+            ],
+            "staged_record_count": 0,
+            "committed_checkpoint_cursor": "snap-gen-1",
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [
+              "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=1"
+            ],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "rejected_scope_revoked",
+        "final_active_generation": 1,
+        "final_active_record_ids": [
+          "fleet:host:1",
+          "fleet:host:2",
+          "fleet:host:3"
+        ],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": "snap-gen-1",
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 0,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "scope-revoked-mid-snapshot",
+        "partial-sync-read-protection"
+      ]
+    },
+    {
+      "id": "explicit-removals-only-snapshot",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-removals",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T05:00:00Z",
+        "max_retries": 2,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "initial_state": {
+        "active_generation": 1,
+        "committed_checkpoint": {
+          "mode": "snapshot",
+          "generation": 1,
+          "cursor": "snap-1",
+          "highest_sequence": 0,
+          "committed_at": "2026-01-01T00:10:00Z"
+        },
+        "active_records": [
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:1",
+            "host_id": 1,
+            "status": "online",
+            "observed_at": "2026-01-01T00:01:00Z"
+          },
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:2",
+            "host_id": 2,
+            "status": "online",
+            "observed_at": "2026-01-01T00:02:00Z"
+          },
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:3",
+            "host_id": 3,
+            "status": "online",
+            "observed_at": "2026-01-01T00:03:00Z"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "run_id": "run-implicit-omit-1",
+          "mode": "snapshot",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "query": {
+                "order_direction": "asc",
+                "order_key": "id",
+                "per_page": 2
+              },
+              "paginate": true
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=2": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 1,
+                      "uuid": "11111111-1111-4111-8111-111111111111",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.1 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T04:50:00Z"
+                    },
+                    {
+                      "id": 3,
+                      "uuid": "33333333-3333-4333-8333-333333333333",
+                      "platform": "darwin",
+                      "os_version": "macOS 15.1",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T04:51:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": false,
+                    "watermark_cursor": "snap-2",
+                    "page_sequence": 0
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "accepted",
+            "error_type": "none",
+            "active_generation": 2,
+            "active_record_ids": [
+              "fleet:host:1",
+              "fleet:host:2",
+              "fleet:host:3"
+            ],
+            "staged_record_count": 2,
+            "committed_checkpoint_cursor": "snap-2",
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [
+              "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=2"
+            ],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        },
+        {
+          "run_id": "run-explicit-remove-2",
+          "mode": "incremental",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "query": {
+                "order_direction": "asc",
+                "order_key": "updated_at",
+                "per_page": 2
+              },
+              "paginate": true
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?after=snap-2&order_direction=asc&order_key=updated_at&per_page=2": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 2,
+                      "status": "removed",
+                      "explicit_removal": true,
+                      "removal_reason": "host_unenrolled",
+                      "removed_at": "2026-01-01T04:55:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": false,
+                    "watermark_cursor": "inc-3",
+                    "page_sequence": 0
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "accepted",
+            "error_type": "none",
+            "active_generation": 3,
+            "active_record_ids": [
+              "fleet:host:1",
+              "fleet:host:3"
+            ],
+            "staged_record_count": 0,
+            "committed_checkpoint_cursor": "inc-3",
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [
+              "GET /api/v1/fleet/hosts?after=snap-2&order_direction=asc&order_key=updated_at&per_page=2"
+            ],
+            "pruned_count": 1,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": false,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "accepted",
+        "final_active_generation": 3,
+        "final_active_record_ids": [
+          "fleet:host:1",
+          "fleet:host:3"
+        ],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": "inc-3",
+        "total_pruned_count": 1,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": false,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 2,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "explicit-removals-only",
+        "snapshot-sync",
+        "incremental-sync"
+      ]
+    },
+    {
+      "id": "tenant-isolation-cross-tenant-rejected",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-tenant",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T06:00:00Z"
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "initial_state": {
+        "active_generation": 1,
+        "committed_checkpoint": {
+          "mode": "snapshot",
+          "generation": 1,
+          "cursor": "tenant-a-wm",
+          "highest_sequence": 0,
+          "committed_at": "2026-01-01T00:10:00Z"
+        },
+        "active_records": [
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:1",
+            "host_id": 1,
+            "status": "online",
+            "observed_at": "2026-01-01T00:01:00Z"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "run_id": "run-cross-tenant-1",
+          "mode": "snapshot",
+          "caller_tenant_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "paginate": false
+            }
+          ],
+          "responses": {},
+          "expected_run": {
+            "disposition": "rejected_tenant_mismatch",
+            "error_type": "TenantIsolationError",
+            "active_generation": 0,
+            "active_record_ids": [],
+            "staged_record_count": 0,
+            "committed_checkpoint_cursor": null,
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "rejected_tenant_mismatch",
+        "final_active_generation": 0,
+        "final_active_record_ids": [],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": null,
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 0,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "tenant-isolation"
+      ]
+    },
+    {
+      "id": "phase1-gate-not-met",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-gate",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": false,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T06:00:00Z"
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "runs": [
+        {
+          "run_id": "run-gate-1",
+          "mode": "snapshot",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "paginate": false
+            }
+          ],
+          "responses": {},
+          "expected_run": {
+            "disposition": "rejected_gate_not_met",
+            "error_type": "PrewireBoundaryError",
+            "active_generation": 0,
+            "active_record_ids": [],
+            "staged_record_count": 0,
+            "committed_checkpoint_cursor": null,
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "rejected_gate_not_met",
+        "final_active_generation": 0,
+        "final_active_record_ids": [],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": null,
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 0,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "phase1-gate"
+      ]
+    },
+    {
+      "id": "version-gate-unverified",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-ver",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T06:00:00Z"
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "runs": [
+        {
+          "run_id": "run-ver-1",
+          "mode": "snapshot",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "paginate": false
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.61.9",
+                  "revision": "0000000000000000000000000000000000000000",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "not-yet-verified",
+            "error_type": "VersionGateError",
+            "active_generation": 0,
+            "active_record_ids": [],
+            "staged_record_count": 0,
+            "committed_checkpoint_cursor": null,
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "not-yet-verified",
+        "final_active_generation": 0,
+        "final_active_record_ids": [],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": null,
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 0,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "capability-gates",
+        "version-gate"
+      ]
+    },
+    {
+      "id": "edition-gate-team-sync",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-team",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T06:00:00Z"
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "runs": [
+        {
+          "run_id": "run-edition-1",
+          "mode": "snapshot",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "query": {
+                "team_id": 7
+              },
+              "paginate": false
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "rejected_edition_gated",
+            "error_type": "EditionGatedError",
+            "active_generation": 0,
+            "active_record_ids": [],
+            "staged_record_count": 0,
+            "committed_checkpoint_cursor": null,
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "rejected_edition_gated",
+        "final_active_generation": 0,
+        "final_active_record_ids": [],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": null,
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 0,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "capability-gates",
+        "edition-gate"
+      ]
+    },
+    {
+      "id": "os-gate-mdm-on-linux",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-mdm",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T06:00:00Z"
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "runs": [
+        {
+          "run_id": "run-os-1",
+          "mode": "snapshot",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts/1/mdm",
+              "paginate": false
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "unsupported_for_os",
+            "error_type": "UnsupportedOsError",
+            "active_generation": 0,
+            "active_record_ids": [],
+            "staged_record_count": 0,
+            "committed_checkpoint_cursor": null,
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "unsupported_for_os",
+        "final_active_generation": 0,
+        "final_active_record_ids": [],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": null,
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 0,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "capability-gates",
+        "os-gate"
+      ]
+    },
+    {
+      "id": "duplicate-cursor-rejected",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-dup-cur",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T06:00:00Z",
+        "per_page": 1,
+        "max_pages": 5
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "initial_state": {
+        "active_generation": 1,
+        "committed_checkpoint": {
+          "mode": "snapshot",
+          "generation": 1,
+          "cursor": "prior-wm",
+          "highest_sequence": 0,
+          "committed_at": "2026-01-01T00:10:00Z"
+        },
+        "active_records": [
+          {
+            "collection_target": "user_data",
+            "source_record_id": "fleet:host:1",
+            "host_id": 1,
+            "status": "online",
+            "observed_at": "2026-01-01T00:01:00Z"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "run_id": "run-dup-cur-1",
+          "mode": "snapshot",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "query": {
+                "order_direction": "asc",
+                "order_key": "id",
+                "per_page": 1
+              },
+              "paginate": true
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=1": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 2,
+                      "uuid": "22222222-2222-4222-8222-222222222222",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.1 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T05:50:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": true,
+                    "next_cursor": "dup-cur",
+                    "page_sequence": 0
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts?after=dup-cur&order_direction=asc&order_key=id&per_page=1": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 3,
+                      "uuid": "33333333-3333-4333-8333-333333333333",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.1 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T05:51:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": true,
+                    "next_cursor": "dup-cur",
+                    "page_sequence": 1
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "rejected_duplicate_cursor",
+            "error_type": "CursorLoopError",
+            "active_generation": 1,
+            "active_record_ids": [
+              "fleet:host:1"
+            ],
+            "staged_record_count": 0,
+            "committed_checkpoint_cursor": "prior-wm",
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [
+              "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=1",
+              "GET /api/v1/fleet/hosts?after=dup-cur&order_direction=asc&order_key=id&per_page=1"
+            ],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "rejected_duplicate_cursor",
+        "final_active_generation": 1,
+        "final_active_record_ids": [
+          "fleet:host:1"
+        ],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": "prior-wm",
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 0,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "duplicate-cursor",
+        "partial-sync-read-protection"
+      ]
+    },
+    {
+      "id": "recorded-osquery-snapshot-unknown-time",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "osquery-system-info",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T07:00:00Z"
+      },
+      "credentials": {
+        "token": null
+      },
+      "runs": [
+        {
+          "run_id": "run-osquery-1",
+          "mode": "recorded-osquery",
+          "operations": [],
+          "responses": {},
+          "recorded_osquery": {
+            "table": "system_info",
+            "query_name": "system_info_snapshot",
+            "rows": [
+              {
+                "source_record_id": "osquery:system_info:host-1",
+                "cpu_type": "x86_64",
+                "cpu_brand": "Example CPU Model",
+                "cpu_physical_cores": 8,
+                "cpu_logical_cores": 16,
+                "hardware_serial": "test-serial-placeholder"
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "accepted",
+            "error_type": "none",
+            "active_generation": 1,
+            "active_record_ids": [
+              "osquery:system_info:host-1"
+            ],
+            "staged_record_count": 1,
+            "committed_checkpoint_cursor": "osquery:system_info:system_info_snapshot",
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [
+              "osquery://snapshot/system_info"
+            ],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "accepted",
+        "final_active_generation": 1,
+        "final_active_record_ids": [
+          "osquery:system_info:host-1"
+        ],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": "osquery:system_info:system_info_snapshot",
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 1,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "recorded-osquery",
+        "missing-observed-at"
+      ]
+    },
+    {
+      "id": "redacted-tokens-and-pii",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-redacted",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T08:00:00Z"
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "runs": [
+        {
+          "run_id": "run-redact-1",
+          "mode": "snapshot",
+          "operations": [
+            {
+              "method": "GET",
+              "path": "/api/v1/fleet/hosts",
+              "paginate": false
+            }
+          ],
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {
+                "status": 200,
+                "body": {
+                  "version": "4.62.0",
+                  "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                  "edition": "free"
+                }
+              }
+            ],
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                  "org_id": "org-example-alpha",
+                  "user": {
+                    "id": 101,
+                    "name": "example-observer",
+                    "api_only": true,
+                    "global_role": "observer",
+                    "teams": []
+                  }
+                }
+              }
+            ],
+            "GET /api/v1/fleet/hosts": [
+              {
+                "status": 200,
+                "body": {
+                  "hosts": [
+                    {
+                      "id": 10,
+                      "uuid": "44444444-4444-4444-8444-444444444444",
+                      "hostname": "example-host-01.internal",
+                      "hardware_serial": "test-serial-placeholder",
+                      "primary_ip": "192.0.2.10",
+                      "primary_mac": "02:00:00:00:00:10",
+                      "node_key": "test-node-key-placeholder",
+                      "enroll_secret": "example-fake-enroll-secret",
+                      "platform": "ubuntu",
+                      "os_version": "Ubuntu 24.04.1 LTS",
+                      "osquery_version": "5.14.1",
+                      "status": "online",
+                      "seen_time": "2026-01-01T07:59:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "has_next_results": false,
+                    "watermark_cursor": "redact-wm-1",
+                    "page_sequence": 0
+                  }
+                }
+              }
+            ]
+          },
+          "expected_run": {
+            "disposition": "accepted",
+            "error_type": "none",
+            "active_generation": 1,
+            "active_record_ids": [
+              "fleet:host:10"
+            ],
+            "staged_record_count": 1,
+            "committed_checkpoint_cursor": "redact-wm-1",
+            "resume_checkpoint_cursor": null,
+            "pages_consumed": [
+              "GET /api/v1/fleet/hosts"
+            ],
+            "pruned_count": 0,
+            "duplicate_count": 0,
+            "existing_inventory_preserved": true,
+            "read_protected": true
+          }
+        }
+      ],
+      "expected": {
+        "final_disposition": "accepted",
+        "final_active_generation": 1,
+        "final_active_record_ids": [
+          "fleet:host:10"
+        ],
+        "final_software_record_ids": [],
+        "final_committed_checkpoint_cursor": "redact-wm-1",
+        "total_pruned_count": 0,
+        "duplicate_count": 0,
+        "existing_inventory_preserved": true,
+        "read_protected_during_partial_sync": true,
+        "envelope_count": 1,
+        "creates_catalog_writes": false
+      },
+      "tags": [
+        "redacted-tokens",
+        "snapshot-sync"
+      ]
+    }
+  ]
+}
