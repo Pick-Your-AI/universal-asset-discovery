@@ -1,81 +1,384 @@
 {
   "schema_version": "1.0.0",
   "description": "Synthetic project workflow cases for UAD-E00-WP06-T01 (#160): intake, blocked/unblocked, terminal transitions, owner-only decisions, duplicate events, invalid transitions, already-closed issues, automation self-writes and manual fallback. Synthetic replay only; zero tokens, zero secrets, zero network.",
+  "fixture_id": "workflows.v1",
+  "issue_refs": ["#160", "#161", "#198"],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "live_operations": false,
+  "collection_boundary": "project_metadata_only",
+  "unsupported_platforms_and_permissions": {
+    "project_v2_automation_unsupported": "manual_fallback",
+    "non_owner_intake_or_terminal_decision": "actor_not_allowed",
+    "live_github_api_mutations": "out_of_scope_offline_replay_only"
+  },
   "cases": [
     {
       "case_id": "wf-01-intake-approval",
+      "kind": "positive",
+      "preconditions": {
+        "initial_status": "status::todo",
+        "note": "Owner approves intake from todo to ready."
+      },
       "initial_status": "status::todo",
       "events": [
         {"event_id": "ev-1", "from_status": "status::todo", "to_status": "status::ready", "actor": "owner", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true}
       ],
-      "expected": {"outcomes": ["applied"], "final_status": "status::ready"}
+      "expected": {"outcomes": ["applied"], "final_status": "status::ready"},
+      "failure_state": null,
+      "observed": {
+        "outcomes": ["applied"],
+        "final_status": "status::ready",
+        "applied_event_ids": ["ev-1"],
+        "manual_task_count": 0,
+        "status": "observed_pass"
+      }
     },
     {
       "case_id": "wf-02-blocked-unblocked",
+      "kind": "positive",
+      "preconditions": {
+        "initial_status": "status::in_progress",
+        "note": "Central writer records dependency block and subsequent resolution."
+      },
       "initial_status": "status::in_progress",
       "events": [
         {"event_id": "ev-2", "from_status": "status::in_progress", "to_status": "status::blocked", "actor": "central_writer", "emitted_by": "central_writer", "evidence": ["dependency_record"], "automation_supported": true},
         {"event_id": "ev-3", "from_status": "status::blocked", "to_status": "status::in_progress", "actor": "central_writer", "emitted_by": "central_writer", "evidence": ["dependency_resolved"], "automation_supported": true}
       ],
-      "expected": {"outcomes": ["applied", "applied"], "final_status": "status::in_progress"}
+      "expected": {"outcomes": ["applied", "applied"], "final_status": "status::in_progress"},
+      "failure_state": null,
+      "observed": {
+        "outcomes": ["applied", "applied"],
+        "final_status": "status::in_progress",
+        "applied_event_ids": ["ev-2", "ev-3"],
+        "manual_task_count": 0,
+        "status": "observed_pass"
+      }
     },
     {
       "case_id": "wf-03-terminal-done-then-already-closed",
+      "kind": "boundary",
+      "preconditions": {
+        "initial_status": "status::in_progress",
+        "note": "Issue reaches terminal done, then subsequent transition is refused as already_closed."
+      },
       "initial_status": "status::in_progress",
       "events": [
         {"event_id": "ev-4", "from_status": "status::in_progress", "to_status": "status::done", "actor": "owner", "emitted_by": "owner", "evidence": ["verification_record"], "automation_supported": true},
         {"event_id": "ev-5", "from_status": "status::done", "to_status": "status::in_progress", "actor": "owner", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true}
       ],
-      "expected": {"outcomes": ["applied", "already_closed"], "final_status": "status::done"}
+      "expected": {"outcomes": ["applied", "already_closed"], "final_status": "status::done"},
+      "failure_state": {
+        "refused_outcomes": ["already_closed"],
+        "status_preserved": "status::done",
+        "reason": "Terminal status::done rejects all outgoing transitions."
+      },
+      "observed": {
+        "outcomes": ["applied", "already_closed"],
+        "final_status": "status::done",
+        "applied_event_ids": ["ev-4"],
+        "manual_task_count": 0,
+        "status": "expected_boundary_observed"
+      }
     },
     {
       "case_id": "wf-04-owner-only-decisions",
+      "kind": "negative",
+      "preconditions": {
+        "initial_status": "status::todo",
+        "note": "Automation lacks permission to execute owner-only intake decision."
+      },
       "initial_status": "status::todo",
       "events": [
         {"event_id": "ev-6", "from_status": "status::todo", "to_status": "status::ready", "actor": "automation", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true}
       ],
-      "expected": {"outcomes": ["actor_not_allowed"], "final_status": "status::todo"}
+      "expected": {"outcomes": ["actor_not_allowed"], "final_status": "status::todo"},
+      "failure_state": {
+        "refused_outcomes": ["actor_not_allowed"],
+        "status_preserved": "status::todo",
+        "reason": "Intake transition requires actor=owner; automation actor is not permitted."
+      },
+      "observed": {
+        "outcomes": ["actor_not_allowed"],
+        "final_status": "status::todo",
+        "applied_event_ids": [],
+        "manual_task_count": 0,
+        "unsupported_platform_or_permission": "non_owner_intake_or_terminal_decision",
+        "status": "expected_failure_observed"
+      }
     },
     {
       "case_id": "wf-05-duplicate-event",
+      "kind": "boundary",
+      "preconditions": {
+        "initial_status": "status::todo",
+        "note": "Replaying an already-applied event_id is ignored idempotently."
+      },
       "initial_status": "status::todo",
       "events": [
         {"event_id": "ev-7", "from_status": "status::todo", "to_status": "status::ready", "actor": "owner", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true},
         {"event_id": "ev-7", "from_status": "status::todo", "to_status": "status::ready", "actor": "owner", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true}
       ],
-      "expected": {"outcomes": ["applied", "duplicate_ignored"], "final_status": "status::ready"}
+      "expected": {"outcomes": ["applied", "duplicate_ignored"], "final_status": "status::ready"},
+      "failure_state": {
+        "refused_outcomes": ["duplicate_ignored"],
+        "status_preserved": "status::ready",
+        "reason": "Duplicate event_id ev-7 ignored after initial application."
+      },
+      "observed": {
+        "outcomes": ["applied", "duplicate_ignored"],
+        "final_status": "status::ready",
+        "applied_event_ids": ["ev-7"],
+        "manual_task_count": 0,
+        "status": "expected_boundary_observed"
+      }
     },
     {
       "case_id": "wf-06-invalid-transition",
+      "kind": "negative",
+      "preconditions": {
+        "initial_status": "status::blocked",
+        "note": "Blocked issue cannot jump directly to status::done."
+      },
       "initial_status": "status::blocked",
       "events": [
         {"event_id": "ev-8", "from_status": "status::blocked", "to_status": "status::done", "actor": "owner", "emitted_by": "owner", "evidence": ["verification_record"], "automation_supported": true}
       ],
-      "expected": {"outcomes": ["invalid_transition"], "final_status": "status::blocked"}
+      "expected": {"outcomes": ["invalid_transition"], "final_status": "status::blocked"},
+      "failure_state": {
+        "refused_outcomes": ["invalid_transition"],
+        "status_preserved": "status::blocked",
+        "reason": "Transition status::blocked -> status::done is absent from transition matrix."
+      },
+      "observed": {
+        "outcomes": ["invalid_transition"],
+        "final_status": "status::blocked",
+        "applied_event_ids": [],
+        "manual_task_count": 0,
+        "status": "expected_failure_observed"
+      }
     },
     {
       "case_id": "wf-07-automation-self-write",
+      "kind": "negative",
+      "preconditions": {
+        "initial_status": "status::ready",
+        "note": "Automation cannot apply an event emitted by automation itself."
+      },
       "initial_status": "status::ready",
       "events": [
         {"event_id": "ev-9", "from_status": "status::ready", "to_status": "status::in_progress", "actor": "automation", "emitted_by": "automation", "evidence": ["work_assignment"], "automation_supported": true}
       ],
-      "expected": {"outcomes": ["automation_self_write"], "final_status": "status::ready"}
+      "expected": {"outcomes": ["automation_self_write"], "final_status": "status::ready"},
+      "failure_state": {
+        "refused_outcomes": ["automation_self_write"],
+        "status_preserved": "status::ready",
+        "reason": "Self-write rejected when actor=automation and emitted_by=automation."
+      },
+      "observed": {
+        "outcomes": ["automation_self_write"],
+        "final_status": "status::ready",
+        "applied_event_ids": [],
+        "manual_task_count": 0,
+        "status": "expected_failure_observed"
+      }
     },
     {
       "case_id": "wf-08-manual-fallback",
+      "kind": "boundary",
+      "preconditions": {
+        "initial_status": "status::ready",
+        "note": "Unsupported Project V2 automation falls back to an explicit manual owner task."
+      },
       "initial_status": "status::ready",
       "events": [
         {"event_id": "ev-10", "from_status": "status::ready", "to_status": "status::in_progress", "actor": "automation", "emitted_by": "owner", "evidence": ["work_assignment"], "automation_supported": false}
       ],
-      "expected": {"outcomes": ["manual_fallback"], "final_status": "status::ready", "manual_task_count": 1}
+      "expected": {"outcomes": ["manual_fallback"], "final_status": "status::ready", "manual_task_count": 1},
+      "failure_state": {
+        "refused_outcomes": ["manual_fallback"],
+        "status_preserved": "status::ready",
+        "manual_tasks": ["apply status::ready -> status::in_progress manually"],
+        "reason": "Project V2 automation unsupported for action; status left unchanged."
+      },
+      "observed": {
+        "outcomes": ["manual_fallback"],
+        "final_status": "status::ready",
+        "applied_event_ids": [],
+        "manual_task_count": 1,
+        "unsupported_platform_or_permission": "project_v2_automation_unsupported",
+        "status": "expected_boundary_observed"
+      }
     },
     {
       "case_id": "wf-09-evidence-missing",
+      "kind": "negative",
+      "preconditions": {
+        "initial_status": "status::todo",
+        "note": "Intake transition without required owner_approval evidence is refused."
+      },
       "initial_status": "status::todo",
       "events": [
         {"event_id": "ev-11", "from_status": "status::todo", "to_status": "status::ready", "actor": "owner", "emitted_by": "owner", "evidence": [], "automation_supported": true}
       ],
-      "expected": {"outcomes": ["evidence_missing"], "final_status": "status::todo"}
+      "expected": {"outcomes": ["evidence_missing"], "final_status": "status::todo"},
+      "failure_state": {
+        "refused_outcomes": ["evidence_missing"],
+        "status_preserved": "status::todo",
+        "reason": "Required evidence owner_approval missing."
+      },
+      "observed": {
+        "outcomes": ["evidence_missing"],
+        "final_status": "status::todo",
+        "applied_event_ids": [],
+        "manual_task_count": 0,
+        "status": "expected_failure_observed"
+      }
+    },
+    {
+      "case_id": "wf-10-ready-to-in-progress-automation",
+      "kind": "positive",
+      "preconditions": {
+        "initial_status": "status::ready",
+        "note": "Automation applies a human-emitted work assignment transition."
+      },
+      "initial_status": "status::ready",
+      "events": [
+        {"event_id": "ev-12", "from_status": "status::ready", "to_status": "status::in_progress", "actor": "automation", "emitted_by": "owner", "evidence": ["work_assignment"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["applied"], "final_status": "status::in_progress"},
+      "failure_state": null,
+      "observed": {
+        "outcomes": ["applied"],
+        "final_status": "status::in_progress",
+        "applied_event_ids": ["ev-12"],
+        "manual_task_count": 0,
+        "status": "observed_pass"
+      }
+    },
+    {
+      "case_id": "wf-11-ready-to-done-terminal",
+      "kind": "positive",
+      "preconditions": {
+        "initial_status": "status::ready",
+        "note": "Owner closes ready work directly with verification_record."
+      },
+      "initial_status": "status::ready",
+      "events": [
+        {"event_id": "ev-13", "from_status": "status::ready", "to_status": "status::done", "actor": "owner", "emitted_by": "owner", "evidence": ["verification_record"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["applied"], "final_status": "status::done"},
+      "failure_state": null,
+      "observed": {
+        "outcomes": ["applied"],
+        "final_status": "status::done",
+        "applied_event_ids": ["ev-13"],
+        "manual_task_count": 0,
+        "status": "observed_pass"
+      }
+    },
+    {
+      "case_id": "wf-12-already-closed-precondition",
+      "kind": "negative",
+      "preconditions": {
+        "initial_status": "status::done",
+        "note": "Issue starts in terminal status::done and rejects any transition."
+      },
+      "initial_status": "status::done",
+      "events": [
+        {"event_id": "ev-14", "from_status": "status::done", "to_status": "status::in_progress", "actor": "owner", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["already_closed"], "final_status": "status::done"},
+      "failure_state": {
+        "refused_outcomes": ["already_closed"],
+        "status_preserved": "status::done",
+        "reason": "Already-closed issue cannot leave terminal status::done."
+      },
+      "observed": {
+        "outcomes": ["already_closed"],
+        "final_status": "status::done",
+        "applied_event_ids": [],
+        "manual_task_count": 0,
+        "status": "expected_failure_observed"
+      }
+    },
+    {
+      "case_id": "wf-13-stale-state-transition",
+      "kind": "negative",
+      "preconditions": {
+        "initial_status": "status::todo",
+        "note": "Valid matrix transition from status::ready is refused when current status is status::todo."
+      },
+      "initial_status": "status::todo",
+      "events": [
+        {"event_id": "ev-15", "from_status": "status::ready", "to_status": "status::in_progress", "actor": "owner", "emitted_by": "owner", "evidence": ["work_assignment"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["stale_state"], "final_status": "status::todo"},
+      "failure_state": {
+        "refused_outcomes": ["stale_state"],
+        "status_preserved": "status::todo",
+        "reason": "Event from_status=status::ready does not match current status::todo."
+      },
+      "observed": {
+        "outcomes": ["stale_state"],
+        "final_status": "status::todo",
+        "applied_event_ids": [],
+        "manual_task_count": 0,
+        "status": "expected_failure_observed"
+      }
+    },
+    {
+      "case_id": "wf-14-terminal-non-owner-refused",
+      "kind": "negative",
+      "preconditions": {
+        "initial_status": "status::in_progress",
+        "note": "Central writer cannot close an issue into status::done even with verification_record."
+      },
+      "initial_status": "status::in_progress",
+      "events": [
+        {"event_id": "ev-16", "from_status": "status::in_progress", "to_status": "status::done", "actor": "central_writer", "emitted_by": "central_writer", "evidence": ["verification_record"], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["actor_not_allowed"], "final_status": "status::in_progress"},
+      "failure_state": {
+        "refused_outcomes": ["actor_not_allowed"],
+        "status_preserved": "status::in_progress",
+        "reason": "Terminal transition requires actor=owner; central_writer lacks permission."
+      },
+      "observed": {
+        "outcomes": ["actor_not_allowed"],
+        "final_status": "status::in_progress",
+        "applied_event_ids": [],
+        "manual_task_count": 0,
+        "unsupported_platform_or_permission": "non_owner_intake_or_terminal_decision",
+        "status": "expected_failure_observed"
+      }
+    },
+    {
+      "case_id": "wf-15-duplicate-event-different-payload-ignored",
+      "kind": "boundary",
+      "preconditions": {
+        "initial_status": "status::todo",
+        "note": "Duplicate event_id is ignored before matrix or state checks even if payload differs."
+      },
+      "initial_status": "status::todo",
+      "events": [
+        {"event_id": "ev-17", "from_status": "status::todo", "to_status": "status::ready", "actor": "owner", "emitted_by": "owner", "evidence": ["owner_approval"], "automation_supported": true},
+        {"event_id": "ev-17", "from_status": "status::blocked", "to_status": "status::done", "actor": "automation", "emitted_by": "automation", "evidence": [], "automation_supported": true}
+      ],
+      "expected": {"outcomes": ["applied", "duplicate_ignored"], "final_status": "status::ready"},
+      "failure_state": {
+        "refused_outcomes": ["duplicate_ignored"],
+        "status_preserved": "status::ready",
+        "reason": "Duplicate event_id ev-17 short-circuits prior to transition validation."
+      },
+      "observed": {
+        "outcomes": ["applied", "duplicate_ignored"],
+        "final_status": "status::ready",
+        "applied_event_ids": ["ev-17"],
+        "manual_task_count": 0,
+        "status": "expected_boundary_observed"
+      }
     }
   ]
 }
