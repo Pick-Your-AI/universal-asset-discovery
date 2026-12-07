@@ -189,6 +189,154 @@
         "schema_version": "1.0.0",
         "source_record_id": "boinc-rec-7"
       }
+    },
+    {
+      "case_id": "chd-08-both-collectors-missing",
+      "classification": "negative",
+      "tenant_id": "tenant-a",
+      "generated_at": "2026-02-10T10:00:00Z",
+      "scenarios": {
+        "boinc": {"client_absent": true},
+        "foldingathome": {"access_denied": true}
+      },
+      "expected": {
+        "view_count": 0,
+        "boinc_status": "unavailable",
+        "boinc_reason": "client_absent",
+        "fah_status": "unavailable",
+        "fah_reason": "access_denied",
+        "outbound_log_count": 0,
+        "control_log_count": 0
+      }
+    },
+    {
+      "case_id": "chd-09-unsupported-and-control-ops-refused",
+      "classification": "negative",
+      "tenant_id": "tenant-a",
+      "generated_at": "2026-02-10T10:00:00Z",
+      "scenarios": {
+        "boinc": {
+          "device_uuid": "88888888-1111-4111-8111-000000000008",
+          "source_id": "boinc",
+          "source_record_id": "boinc-rec-8",
+          "observed_at": "2026-02-10T09:56:00Z",
+          "ingested_at": "2026-02-10T09:56:01Z",
+          "ops": ["set_run_mode", "unknown_read_op"],
+          "payload": {"cpu_model": "Synthetic CPU"}
+        },
+        "foldingathome": {
+          "device_uuid": "88888888-1111-4111-8111-000000000008",
+          "source_id": "foldingathome",
+          "source_record_id": "fah-rec-8",
+          "observed_at": "2026-02-10T09:56:02Z",
+          "ingested_at": "2026-02-10T09:56:03Z",
+          "ops": ["cmd_frame", "read_unsupported_probe"],
+          "payload": {"gpu_count": 1}
+        }
+      },
+      "expected": {
+        "view_count": 0,
+        "control_trapped": ["boinc:set_run_mode", "foldingathome:cmd_frame"],
+        "outbound_unsupported": [
+          "boinc:unknown_read_op:unsupported",
+          "foldingathome:read_unsupported_probe:unsupported"
+        ],
+        "admitted_observations": 0
+      }
+    },
+    {
+      "case_id": "chd-10-provenance-incomplete-rejected",
+      "classification": "negative",
+      "tenant_id": "tenant-a",
+      "device_uuid": "99999999-2222-4222-8222-000000000009",
+      "generated_at": "2026-02-10T10:00:00Z",
+      "observations": [
+        {
+          "input_id": "missing-timestamps-and-versions",
+          "observation": {
+            "device_uuid": "99999999-2222-4222-8222-000000000009",
+            "source_id": "boinc",
+            "payload": {"cpu_model": "Synthetic CPU"}
+          },
+          "expected_admitted": false,
+          "expected_reason": "provenance_incomplete"
+        },
+        {
+          "input_id": "empty-source-record-id",
+          "observation": {
+            "device_uuid": "99999999-2222-4222-8222-000000000009",
+            "source_id": "foldingathome",
+            "source_record_id": "",
+            "observed_at": "2026-02-10T09:57:00Z",
+            "ingested_at": "2026-02-10T09:57:01Z",
+            "adapter_version": "1.0.0",
+            "schema_version": "1.0.0",
+            "payload": {"gpu_count": 1}
+          },
+          "expected_admitted": false,
+          "expected_reason": "provenance_incomplete"
+        }
+      ],
+      "expected": {
+        "view_count": 0,
+        "rejected_count": 2,
+        "rejected_reason": "provenance_incomplete"
+      }
+    },
+    {
+      "case_id": "chd-11-malformed-identity-refused",
+      "classification": "negative",
+      "inputs": [
+        {
+          "input_id": "empty-tenant-id",
+          "tenant_id": "",
+          "device_uuid": "aaaaaaaa-3333-4333-8333-000000000010",
+          "generated_at": "2026-02-10T10:00:00Z",
+          "observation": {},
+          "expected_error": "CombinedHardwareError",
+          "expected_message": "tenant_id must be a non-empty string"
+        },
+        {
+          "input_id": "empty-device-uuid",
+          "tenant_id": "tenant-a",
+          "device_uuid": "",
+          "generated_at": "2026-02-10T10:00:00Z",
+          "observation": {},
+          "expected_error": "CombinedHardwareError",
+          "expected_message": "device_uuid must be a non-empty string"
+        },
+        {
+          "input_id": "empty-generated-at",
+          "tenant_id": "tenant-a",
+          "device_uuid": "aaaaaaaa-3333-4333-8333-000000000010",
+          "generated_at": "",
+          "observation": {},
+          "expected_error": "CombinedHardwareError",
+          "expected_message": "generated_at must be a non-empty string"
+        },
+        {
+          "input_id": "device-uuid-mismatch",
+          "tenant_id": "tenant-a",
+          "device_uuid": "aaaaaaaa-3333-4333-8333-000000000010",
+          "generated_at": "2026-02-10T10:00:00Z",
+          "observation": {
+            "device_uuid": "bbbbbbbb-4444-4444-8444-000000000011",
+            "source_id": "boinc",
+            "source_record_id": "boinc-rec-10",
+            "observed_at": "2026-02-10T09:58:00Z",
+            "ingested_at": "2026-02-10T09:58:01Z",
+            "adapter_version": "1.0.0",
+            "schema_version": "1.0.0",
+            "payload": {"cpu_model": "Synthetic CPU"}
+          },
+          "expected_error": "CombinedHardwareError",
+          "expected_message": "does not match view"
+        }
+      ],
+      "expected": {
+        "view_count": 0,
+        "refused_count": 4
+      }
     }
   ]
 }
