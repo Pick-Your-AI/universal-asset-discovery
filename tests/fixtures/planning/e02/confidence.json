@@ -264,6 +264,665 @@
         "public_spec": "data_architect",
         "verified": "data_architect"
       }
+    },
+    {
+      "name": "CONF-018-NO-EVIDENCE-WITH-CLAIMS-STAYS-UNKNOWN",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "sw.publisher",
+        "evidence": [],
+        "claims": [
+          {"claim_id": "clm-syn-2", "field": "sw.publisher", "value": "example-publisher", "claim_origin": "inferred", "source_id": "heuristic-syn"}
+        ]
+      },
+      "expect": "accept",
+      "expected_tier": "unknown",
+      "expected_state": "unknown",
+      "expected_owner": "agent",
+      "expected_rule": "no_evidence",
+      "expected_evidence_count": 0,
+      "expected_verified_fields": []
+    },
+    {
+      "name": "CONF-019-MULTIPLE-SPECS-CONFIRMATION-DERIVED-FROM-SECOND-SPEC",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.pci_id",
+        "evidence": [
+          {"evidence_id": "ev-spec-8a", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"},
+          {"evidence_id": "ev-spec-8b", "source_id": "vendor-kb-syn", "kind": "public_spec", "field": "hw.pci_id"},
+          {"evidence_id": "ev-conf-7", "source_id": "aggregator-syn", "kind": "independent_confirmation", "field": "hw.pci_id", "derived_from": ["ev-spec-8b"]}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "public_spec",
+      "expected_state": "unverified",
+      "expected_owner": "data_architect",
+      "expected_rule": "public_spec_without_independent_confirmation",
+      "expected_evidence_count": 3,
+      "expected_verified_fields": []
+    },
+    {
+      "name": "CONF-020-DEPENDENT-PLUS-INDEPENDENT-CONFIRMATION-VERIFIES",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.pci_id",
+        "evidence": [
+          {"evidence_id": "ev-spec-9", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"},
+          {"evidence_id": "ev-conf-8", "source_id": "aggregator-syn", "kind": "independent_confirmation", "field": "hw.pci_id", "derived_from": ["ev-spec-9"]},
+          {"evidence_id": "ev-conf-9", "source_id": "vendor-doc-syn", "kind": "independent_confirmation", "field": "hw.pci_id"}
+        ],
+        "claims": []
+      },
+      "expect": "accept",
+      "expected_tier": "verified",
+      "expected_state": "verified",
+      "expected_owner": "data_architect",
+      "expected_rule": "public_spec_with_independent_confirmation",
+      "expected_evidence_count": 3,
+      "expected_verified_fields": ["hw.pci_id"]
+    },
+    {
+      "name": "CONF-021-EVIDENCE-FIELD-MISMATCH-REFUSED",
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": [
+          {"evidence_id": "ev-bad-2", "source_id": "collector-syn-a", "kind": "observation", "field": "hw.pci_id"}
+        ],
+        "claims": []
+      },
+      "expect": "reject",
+      "expect_codes": ["invalid_evidence_shape"]
+    },
+    {
+      "name": "CONF-022-UNKNOWN-OPERATION-REFUSED",
+      "input": {
+        "operation": "invent_probability",
+        "field_id": "hw.family"
+      },
+      "expect": "reject",
+      "expect_codes": ["unknown_operation"]
     }
-  ]
+  ],
+  "work_item": "UAD-E02-WP16-T02",
+  "issue": 285,
+  "parent": {
+    "id": "UAD-E02-WP16",
+    "issue": 91
+  },
+  "subtask": {
+    "id": "UAD-E02-WP16-T02-ST01",
+    "issue": 324
+  },
+  "contains_credentials_or_telemetry": false,
+  "contains_device_or_user_telemetry": false,
+  "live_operations": false,
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "offline_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "numeric_probability_allowed": false,
+    "ordered_tiers": [
+      "unknown",
+      "evidence_backed",
+      "public_spec",
+      "verified"
+    ],
+    "collection_boundaries": {
+      "independent_schemas": [
+        "user_data",
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "unit_specific_schema": "user_data",
+      "catalog_schemas": [
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_endpoint_telemetry": "unsupported_offline_only",
+      "unsupported_platform": "unsupported_platform_plan9_offline_only",
+      "denied_collector_permission": "refused_permission_denied",
+      "invented_numeric_probability": "refused_unknown_operation",
+      "evidenceless_verification": "refused_remains_unknown",
+      "dependent_confirmation_promotion": "refused_remains_public_spec",
+      "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in"
+    }
+  },
+  "boundary_cases": [
+    {
+      "case_id": "CONF-BC-001-NO-EVIDENCE-CANNOT-BE-VERIFIED",
+      "kind": "negative",
+      "case_ref": "CONF-001-NO-EVIDENCE-CANNOT-BE-VERIFIED",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "evidence_present": false,
+        "numeric_probability_allowed": false
+      },
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": [],
+        "claims": [
+          {"claim_id": "clm-syn-bc1", "field": "hw.family", "value": "example-family", "claim_origin": "submitted", "source_id": "vendor-portal-syn"}
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "tier": "unknown",
+        "verification_state": "unknown",
+        "calibration_owner": "agent",
+        "derived_rule": "no_evidence",
+        "evidence_count": 0,
+        "verified_fields": [],
+        "unverified_claims_count": 1
+      },
+      "failure_state": {
+        "verified_promotion_blocked": true,
+        "reason": "no_evidence",
+        "numeric_probability_emitted": false
+      },
+      "observed_outcome": {
+        "disposition": "accepted",
+        "tier": "unknown",
+        "verification_state": "unknown",
+        "calibration_owner": "agent",
+        "derived_rule": "no_evidence",
+        "evidence_count": 0,
+        "verified_fields": [],
+        "unverified_claims_count": 1,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CONF-BC-002-TWO-DEPENDENT-REPORTS-NOT-INDEPENDENT",
+      "kind": "negative",
+      "case_ref": "CONF-007-CONFIRMATION-DERIVED-FROM-SPEC-NOT-INDEPENDENT",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "same_source_check": true,
+        "derived_from_lineage_check": true
+      },
+      "input": {
+        "same_source_pair": {
+          "operation": "assess_field",
+          "field_id": "hw.pci_id",
+          "evidence": [
+            {"evidence_id": "ev-spec-bc2a", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"},
+            {"evidence_id": "ev-conf-bc2a", "source_id": "pci-ids-syn", "kind": "independent_confirmation", "field": "hw.pci_id"}
+          ],
+          "claims": []
+        },
+        "derived_from_pair": {
+          "operation": "assess_field",
+          "field_id": "hw.pci_id",
+          "evidence": [
+            {"evidence_id": "ev-spec-bc2b", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"},
+            {"evidence_id": "ev-conf-bc2b", "source_id": "aggregator-syn", "kind": "independent_confirmation", "field": "hw.pci_id", "derived_from": ["ev-spec-bc2b"]}
+          ],
+          "claims": []
+        }
+      },
+      "expected": {
+        "same_source_tier": "public_spec",
+        "same_source_state": "unverified",
+        "same_source_verified_fields": [],
+        "derived_from_tier": "public_spec",
+        "derived_from_state": "unverified",
+        "derived_from_verified_fields": []
+      },
+      "failure_state": {
+        "independent_confirmation_rejected": true,
+        "reason": "public_spec_without_independent_confirmation",
+        "promoted_to_verified": false
+      },
+      "observed_outcome": {
+        "same_source_tier": "public_spec",
+        "same_source_state": "unverified",
+        "same_source_verified_fields": [],
+        "derived_from_tier": "public_spec",
+        "derived_from_state": "unverified",
+        "derived_from_verified_fields": [],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CONF-BC-003-TWO-INDEPENDENT-OBSERVATIONS-WITHOUT-SPEC",
+      "kind": "boundary",
+      "case_ref": "CONF-009-TWO-INDEPENDENT-OBSERVATIONS-WITHOUT-SPEC",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "public_spec_present": false
+      },
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.family",
+        "evidence": [
+          {"evidence_id": "ev-obs-bc3a", "source_id": "collector-syn-a", "kind": "observation", "field": "hw.family"},
+          {"evidence_id": "ev-obs-bc3b", "source_id": "collector-syn-b", "kind": "observation", "field": "hw.family"}
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "tier": "evidence_backed",
+        "verification_state": "unverified",
+        "calibration_owner": "agent",
+        "derived_rule": "observations_without_public_spec",
+        "evidence_count": 2,
+        "verified_fields": []
+      },
+      "failure_state": {
+        "verified_promotion_blocked": true,
+        "reason": "observations_without_public_spec"
+      },
+      "observed_outcome": {
+        "disposition": "accepted",
+        "tier": "evidence_backed",
+        "verification_state": "unverified",
+        "calibration_owner": "agent",
+        "derived_rule": "observations_without_public_spec",
+        "evidence_count": 2,
+        "verified_fields": [],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CONF-BC-004-SPEC-PLUS-INDEPENDENT-CONFIRMATION-VERIFIES",
+      "kind": "positive",
+      "case_ref": "CONF-005-SPEC-PLUS-INDEPENDENT-CONFIRMATION",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "public_spec_present": true,
+        "independent_confirmation_present": true
+      },
+      "input": {
+        "operation": "assess_field",
+        "field_id": "hw.pci_id",
+        "evidence": [
+          {"evidence_id": "ev-spec-bc4", "source_id": "pci-ids-syn", "kind": "public_spec", "field": "hw.pci_id"},
+          {"evidence_id": "ev-conf-bc4", "source_id": "vendor-doc-syn", "kind": "independent_confirmation", "field": "hw.pci_id"}
+        ],
+        "claims": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "tier": "verified",
+        "verification_state": "verified",
+        "calibration_owner": "data_architect",
+        "derived_rule": "public_spec_with_independent_confirmation",
+        "evidence_count": 2,
+        "verified_fields": ["hw.pci_id"]
+      },
+      "failure_state": {
+        "verified_promotion_blocked": false,
+        "reason": "none"
+      },
+      "observed_outcome": {
+        "disposition": "accepted",
+        "tier": "verified",
+        "verification_state": "verified",
+        "calibration_owner": "data_architect",
+        "derived_rule": "public_spec_with_independent_confirmation",
+        "evidence_count": 2,
+        "verified_fields": ["hw.pci_id"],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CONF-BC-005-ARCHITECTURAL-BOUNDARIES-AND-COMPUTE-OPT-IN",
+      "kind": "boundary",
+      "case_ref": "CONF-012-FIELD-GRANULARITY-NO-CROSS-FIELD-BLEED",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "catalog_schemas": ["hardware_catalog", "software_catalog"]
+      },
+      "input": {
+        "target_schema": "user_data",
+        "catalog_schemas": ["hardware_catalog", "software_catalog"],
+        "unit_keys_in_catalog": [],
+        "raw_payload_lineage_preserved": true,
+        "unverified_fields": {"hw.family": null, "match_confidence": null},
+        "passive_discovery_enabled": true,
+        "compute_opt_in": false
+      },
+      "expected": {
+        "unit_records_isolated_to_user_data": true,
+        "catalog_unit_keys_count": 0,
+        "raw_payload_lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_workload_allowed": false
+      },
+      "failure_state": {
+        "compute_rejected": true,
+        "reason": "compute_opt_in_required",
+        "catalog_leak_occurred": false
+      },
+      "observed_outcome": {
+        "unit_records_isolated_to_user_data": true,
+        "catalog_unit_keys_count": 0,
+        "raw_payload_lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_workload_allowed": false,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CONF-BC-006-UNSUPPORTED-PLATFORM-AND-PERMISSION-DENIED",
+      "kind": "boundary",
+      "case_ref": "CONF-022-UNKNOWN-OPERATION-REFUSED",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "supported_platforms": ["linux", "darwin", "windows"]
+      },
+      "input": {
+        "platform_probe": {
+          "platform": "plan9-synthetic",
+          "supported_platforms": ["linux", "darwin", "windows"]
+        },
+        "permission_probe": {
+          "collector_permission": "denied",
+          "required_scope": "read_hardware_inventory_synthetic"
+        }
+      },
+      "expected": {
+        "platform_status": "unsupported",
+        "platform_failure_state": "unsupported_platform",
+        "permission_status": "inaccessible",
+        "permission_failure_state": "permission_denied",
+        "actions_executed": [],
+        "live_pass": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "not_a_live_pass": true,
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "actions_executed": [],
+        "mutation_applied": false,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E02-WP16-T02",
+    "issue": 285,
+    "parent": {
+      "id": "UAD-E02-WP16",
+      "issue": 91
+    },
+    "subtask": {
+      "id": "UAD-E02-WP16-T02-ST01",
+      "issue": 324
+    },
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "numeric_probability_allowed": false,
+    "separate_compute_opt_in_required": true,
+    "three_collections_separation": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "case_observations": [
+      {
+        "name": "CONF-001-NO-EVIDENCE-CANNOT-BE-VERIFIED",
+        "classification": "negative",
+        "input_preconditions": {"operation": "assess_field", "evidence_count": 0, "claims_count": 0},
+        "expected_outcome": {"disposition": "accepted", "tier": "unknown", "verification_state": "unknown", "verified_fields": []},
+        "failure_state": {"verified_promotion_blocked": true, "reason": "no_evidence"},
+        "observed_outcome": {"disposition": "accepted", "tier": "unknown", "verification_state": "unknown", "verified_fields": [], "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-002-SINGLE-OBSERVATION-EVIDENCE-BACKED",
+        "classification": "positive",
+        "input_preconditions": {"operation": "assess_field", "evidence_count": 1, "kind": "observation"},
+        "expected_outcome": {"disposition": "accepted", "tier": "evidence_backed", "verification_state": "unverified", "verified_fields": []},
+        "failure_state": {"verified_promotion_blocked": true, "reason": "observations_without_public_spec"},
+        "observed_outcome": {"disposition": "accepted", "tier": "evidence_backed", "verification_state": "unverified", "verified_fields": [], "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-003-DUPLICATE-SAME-SOURCE-COUNTS-ONCE",
+        "classification": "boundary",
+        "input_preconditions": {"operation": "assess_field", "raw_entries": 2, "distinct_source_kind_pairs": 1},
+        "expected_outcome": {"disposition": "accepted", "tier": "evidence_backed", "evidence_count": 1},
+        "failure_state": {"duplicate_inflation_blocked": true, "reason": "same_source_deduplicated"},
+        "observed_outcome": {"disposition": "accepted", "tier": "evidence_backed", "evidence_count": 1, "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-004-PUBLIC-SPEC-WITHOUT-CONFIRMATION",
+        "classification": "boundary",
+        "input_preconditions": {"operation": "assess_field", "evidence_count": 1, "kind": "public_spec"},
+        "expected_outcome": {"disposition": "accepted", "tier": "public_spec", "verification_state": "unverified", "calibration_owner": "data_architect"},
+        "failure_state": {"verified_promotion_blocked": true, "reason": "public_spec_without_independent_confirmation"},
+        "observed_outcome": {"disposition": "accepted", "tier": "public_spec", "verification_state": "unverified", "calibration_owner": "data_architect", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-005-SPEC-PLUS-INDEPENDENT-CONFIRMATION",
+        "classification": "positive",
+        "input_preconditions": {"operation": "assess_field", "public_spec_sources": 1, "independent_confirmation_sources": 1},
+        "expected_outcome": {"disposition": "accepted", "tier": "verified", "verification_state": "verified", "verified_fields": ["hw.pci_id"]},
+        "failure_state": {"verified_promotion_blocked": false, "reason": "none"},
+        "observed_outcome": {"disposition": "accepted", "tier": "verified", "verification_state": "verified", "verified_fields": ["hw.pci_id"], "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-006-SAME-SOURCE-CONFIRMATION-NOT-INDEPENDENT",
+        "classification": "negative",
+        "input_preconditions": {"operation": "assess_field", "spec_source": "pci-ids-syn", "confirmation_source": "pci-ids-syn"},
+        "expected_outcome": {"disposition": "accepted", "tier": "public_spec", "verification_state": "unverified"},
+        "failure_state": {"independent_confirmation_rejected": true, "reason": "same_source_as_spec"},
+        "observed_outcome": {"disposition": "accepted", "tier": "public_spec", "verification_state": "unverified", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-007-CONFIRMATION-DERIVED-FROM-SPEC-NOT-INDEPENDENT",
+        "classification": "negative",
+        "input_preconditions": {"operation": "assess_field", "confirmation_derived_from": ["ev-spec-4"]},
+        "expected_outcome": {"disposition": "accepted", "tier": "public_spec", "verification_state": "unverified"},
+        "failure_state": {"independent_confirmation_rejected": true, "reason": "derived_from_spec"},
+        "observed_outcome": {"disposition": "accepted", "tier": "public_spec", "verification_state": "unverified", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-008-CONFIRMATION-DERIVED-FROM-ANY-SPEC-ENTRY-NOT-INDEPENDENT",
+        "classification": "negative",
+        "input_preconditions": {"operation": "assess_field", "confirmation_derived_from": ["ev-spec-5"]},
+        "expected_outcome": {"disposition": "accepted", "tier": "public_spec"},
+        "failure_state": {"independent_confirmation_rejected": true, "reason": "derived_from_spec"},
+        "observed_outcome": {"disposition": "accepted", "tier": "public_spec", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-009-TWO-INDEPENDENT-OBSERVATIONS-WITHOUT-SPEC",
+        "classification": "boundary",
+        "input_preconditions": {"operation": "assess_field", "observation_sources": 2, "public_spec_count": 0},
+        "expected_outcome": {"disposition": "accepted", "tier": "evidence_backed", "verification_state": "unverified", "evidence_count": 2},
+        "failure_state": {"verified_promotion_blocked": true, "reason": "observations_without_public_spec"},
+        "observed_outcome": {"disposition": "accepted", "tier": "evidence_backed", "verification_state": "unverified", "evidence_count": 2, "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-010-CONFIRMATION-WITHOUT-SPEC-NEVER-VERIFIED",
+        "classification": "boundary",
+        "input_preconditions": {"operation": "assess_field", "confirmation_count": 1, "public_spec_count": 0},
+        "expected_outcome": {"disposition": "accepted", "tier": "evidence_backed", "verification_state": "unverified"},
+        "failure_state": {"verified_promotion_blocked": true, "reason": "observations_without_public_spec"},
+        "observed_outcome": {"disposition": "accepted", "tier": "evidence_backed", "verification_state": "unverified", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-011-CLAIMS-NEVER-RAISE-TIER",
+        "classification": "boundary",
+        "input_preconditions": {"operation": "assess_field", "public_spec_count": 1, "claims_count": 1},
+        "expected_outcome": {"disposition": "accepted", "tier": "public_spec", "verification_state": "unverified", "verified_fields": []},
+        "failure_state": {"claim_promotion_blocked": true, "reason": "claims_never_influence_tier"},
+        "observed_outcome": {"disposition": "accepted", "tier": "public_spec", "verification_state": "unverified", "verified_fields": [], "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-012-FIELD-GRANULARITY-NO-CROSS-FIELD-BLEED",
+        "classification": "boundary",
+        "input_preconditions": {"operation": "assess_record", "fields_count": 2},
+        "expected_outcome": {"disposition": "accepted", "tiers": ["verified", "unknown"]},
+        "failure_state": {"cross_field_bleed": false, "reason": "per_field_isolation"},
+        "observed_outcome": {"disposition": "accepted", "tiers": ["verified", "unknown"], "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-013-INVALID-EVIDENCE-KIND",
+        "classification": "negative",
+        "input_preconditions": {"operation": "assess_field", "kind": "gossip"},
+        "expected_outcome": {"disposition": "refused", "reason": "invalid_evidence_kind"},
+        "failure_state": {"refused": true, "reason": "invalid_evidence_kind"},
+        "observed_outcome": {"disposition": "refused", "reason": "invalid_evidence_kind", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-014-INVALID-EVIDENCE-SHAPE",
+        "classification": "negative",
+        "input_preconditions": {"operation": "assess_field", "evidence_type": "string"},
+        "expected_outcome": {"disposition": "refused", "reason": "invalid_evidence_shape"},
+        "failure_state": {"refused": true, "reason": "invalid_evidence_shape"},
+        "observed_outcome": {"disposition": "refused", "reason": "invalid_evidence_shape", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-015-INVALID-CLAIM-SHAPE",
+        "classification": "negative",
+        "input_preconditions": {"operation": "assess_field", "claim_origin": "telepathic"},
+        "expected_outcome": {"disposition": "refused", "reason": "invalid_claim_shape"},
+        "failure_state": {"refused": true, "reason": "invalid_claim_shape"},
+        "observed_outcome": {"disposition": "refused", "reason": "invalid_claim_shape", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-016-MISSING-FIELD-ID",
+        "classification": "negative",
+        "input_preconditions": {"operation": "assess_field", "field_id_present": false},
+        "expected_outcome": {"disposition": "refused", "reason": "missing_field_id"},
+        "failure_state": {"refused": true, "reason": "missing_field_id"},
+        "observed_outcome": {"disposition": "refused", "reason": "missing_field_id", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-017-CALIBRATION-OWNERS",
+        "classification": "positive",
+        "input_preconditions": {"operation": "calibration_owners"},
+        "expected_outcome": {"disposition": "accepted", "calibration_owners": {"unknown": "agent", "evidence_backed": "agent", "public_spec": "data_architect", "verified": "data_architect"}},
+        "failure_state": {"refused": false, "reason": "none"},
+        "observed_outcome": {"disposition": "accepted", "calibration_owners": {"unknown": "agent", "evidence_backed": "agent", "public_spec": "data_architect", "verified": "data_architect"}, "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-018-NO-EVIDENCE-WITH-CLAIMS-STAYS-UNKNOWN",
+        "classification": "boundary",
+        "input_preconditions": {"operation": "assess_field", "evidence_count": 0, "claims_count": 1},
+        "expected_outcome": {"disposition": "accepted", "tier": "unknown", "verification_state": "unknown", "verified_fields": []},
+        "failure_state": {"verified_promotion_blocked": true, "reason": "no_evidence"},
+        "observed_outcome": {"disposition": "accepted", "tier": "unknown", "verification_state": "unknown", "verified_fields": [], "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-019-MULTIPLE-SPECS-CONFIRMATION-DERIVED-FROM-SECOND-SPEC",
+        "classification": "negative",
+        "input_preconditions": {"operation": "assess_field", "public_spec_count": 2, "confirmation_derived_from": ["ev-spec-8b"]},
+        "expected_outcome": {"disposition": "accepted", "tier": "public_spec", "verification_state": "unverified", "evidence_count": 3},
+        "failure_state": {"independent_confirmation_rejected": true, "reason": "derived_from_spec"},
+        "observed_outcome": {"disposition": "accepted", "tier": "public_spec", "verification_state": "unverified", "evidence_count": 3, "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-020-DEPENDENT-PLUS-INDEPENDENT-CONFIRMATION-VERIFIES",
+        "classification": "positive",
+        "input_preconditions": {"operation": "assess_field", "public_spec_count": 1, "dependent_confirmations": 1, "independent_confirmations": 1},
+        "expected_outcome": {"disposition": "accepted", "tier": "verified", "verification_state": "verified", "verified_fields": ["hw.pci_id"]},
+        "failure_state": {"verified_promotion_blocked": false, "reason": "none"},
+        "observed_outcome": {"disposition": "accepted", "tier": "verified", "verification_state": "verified", "verified_fields": ["hw.pci_id"], "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-021-EVIDENCE-FIELD-MISMATCH-REFUSED",
+        "classification": "negative",
+        "input_preconditions": {"operation": "assess_field", "field_id": "hw.family", "entry_field": "hw.pci_id"},
+        "expected_outcome": {"disposition": "refused", "reason": "invalid_evidence_shape"},
+        "failure_state": {"refused": true, "reason": "invalid_evidence_shape"},
+        "observed_outcome": {"disposition": "refused", "reason": "invalid_evidence_shape", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "name": "CONF-022-UNKNOWN-OPERATION-REFUSED",
+        "classification": "negative",
+        "input_preconditions": {"operation": "invent_probability"},
+        "expected_outcome": {"disposition": "refused", "reason": "unknown_operation"},
+        "failure_state": {"refused": true, "reason": "unknown_operation"},
+        "observed_outcome": {"disposition": "refused", "reason": "unknown_operation", "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      }
+    ],
+    "boundary_case_observations": [
+      {
+        "case_id": "CONF-BC-001-NO-EVIDENCE-CANNOT-BE-VERIFIED",
+        "classification": "negative",
+        "input_preconditions": {"offline_replay_only": true, "evidence_present": false, "claims_count": 1},
+        "expected_outcome": {"disposition": "accepted", "tier": "unknown", "verification_state": "unknown", "calibration_owner": "agent", "derived_rule": "no_evidence", "evidence_count": 0, "verified_fields": [], "unverified_claims_count": 1},
+        "failure_state": {"verified_promotion_blocked": true, "reason": "no_evidence", "numeric_probability_emitted": false},
+        "observed_outcome": {"disposition": "accepted", "tier": "unknown", "verification_state": "unknown", "calibration_owner": "agent", "derived_rule": "no_evidence", "evidence_count": 0, "verified_fields": [], "unverified_claims_count": 1, "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "case_id": "CONF-BC-002-TWO-DEPENDENT-REPORTS-NOT-INDEPENDENT",
+        "classification": "negative",
+        "input_preconditions": {"offline_replay_only": true, "same_source_check": true, "derived_from_lineage_check": true},
+        "expected_outcome": {"same_source_tier": "public_spec", "same_source_state": "unverified", "same_source_verified_fields": [], "derived_from_tier": "public_spec", "derived_from_state": "unverified", "derived_from_verified_fields": []},
+        "failure_state": {"independent_confirmation_rejected": true, "reason": "public_spec_without_independent_confirmation", "promoted_to_verified": false},
+        "observed_outcome": {"same_source_tier": "public_spec", "same_source_state": "unverified", "same_source_verified_fields": [], "derived_from_tier": "public_spec", "derived_from_state": "unverified", "derived_from_verified_fields": [], "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "case_id": "CONF-BC-003-TWO-INDEPENDENT-OBSERVATIONS-WITHOUT-SPEC",
+        "classification": "boundary",
+        "input_preconditions": {"offline_replay_only": true, "public_spec_present": false, "observation_sources": 2},
+        "expected_outcome": {"disposition": "accepted", "tier": "evidence_backed", "verification_state": "unverified", "calibration_owner": "agent", "derived_rule": "observations_without_public_spec", "evidence_count": 2, "verified_fields": []},
+        "failure_state": {"verified_promotion_blocked": true, "reason": "observations_without_public_spec"},
+        "observed_outcome": {"disposition": "accepted", "tier": "evidence_backed", "verification_state": "unverified", "calibration_owner": "agent", "derived_rule": "observations_without_public_spec", "evidence_count": 2, "verified_fields": [], "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "case_id": "CONF-BC-004-SPEC-PLUS-INDEPENDENT-CONFIRMATION-VERIFIES",
+        "classification": "positive",
+        "input_preconditions": {"offline_replay_only": true, "public_spec_present": true, "independent_confirmation_present": true},
+        "expected_outcome": {"disposition": "accepted", "tier": "verified", "verification_state": "verified", "calibration_owner": "data_architect", "derived_rule": "public_spec_with_independent_confirmation", "evidence_count": 2, "verified_fields": ["hw.pci_id"]},
+        "failure_state": {"verified_promotion_blocked": false, "reason": "none"},
+        "observed_outcome": {"disposition": "accepted", "tier": "verified", "verification_state": "verified", "calibration_owner": "data_architect", "derived_rule": "public_spec_with_independent_confirmation", "evidence_count": 2, "verified_fields": ["hw.pci_id"], "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "case_id": "CONF-BC-005-ARCHITECTURAL-BOUNDARIES-AND-COMPUTE-OPT-IN",
+        "classification": "boundary",
+        "input_preconditions": {"offline_replay_only": true, "target_schema": "user_data", "compute_opt_in": false},
+        "expected_outcome": {"unit_records_isolated_to_user_data": true, "catalog_unit_keys_count": 0, "raw_payload_lineage_preserved": true, "unverified_fields_explicit": true, "compute_workload_allowed": false},
+        "failure_state": {"compute_rejected": true, "reason": "compute_opt_in_required", "catalog_leak_occurred": false},
+        "observed_outcome": {"unit_records_isolated_to_user_data": true, "catalog_unit_keys_count": 0, "raw_payload_lineage_preserved": true, "unverified_fields_explicit": true, "compute_workload_allowed": false, "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      },
+      {
+        "case_id": "CONF-BC-006-UNSUPPORTED-PLATFORM-AND-PERMISSION-DENIED",
+        "classification": "boundary",
+        "input_preconditions": {"offline_replay_only": true, "platform": "plan9-synthetic", "collector_permission": "denied"},
+        "expected_outcome": {"platform_status": "unsupported", "platform_failure_state": "unsupported_platform", "permission_status": "inaccessible", "permission_failure_state": "permission_denied", "actions_executed": [], "live_pass": false},
+        "failure_state": {"rejected": true, "not_a_live_pass": true, "mutation_applied": false},
+        "observed_outcome": {"actions_executed": [], "mutation_applied": false, "live_pass": false, "telemetry_present": false, "credentials_present": false}
+      }
+    ]
+  }
 }
