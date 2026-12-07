@@ -1,0 +1,859 @@
+{
+  "fixture_id": "planning.e00.preflight.v1",
+  "schema_version": "1.0.0",
+  "description": "Synthetic acceptance evidence for UAD-E00-WP01-T02 (#151) and UAD-E00-WP01-T02-ST01 (#193): read-only GitHub organization and repository preflight under synthetic viewer and owner sessions. Distinguishes 404 name availability from 403 permission denial and 200 existing repositories, keeps unresolved cells explicit, and never triggers creation. Synthetic placeholders only; zero credentials, zero device/user telemetry, zero live operations.",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "collection_scope": "control_plane_only",
+  "data_plane_untouched": true,
+  "read_only_operations": [
+    "get_org",
+    "get_repo",
+    "list_collaborators",
+    "get_branch_protection"
+  ],
+  "forbidden_operations": [
+    "create_repo",
+    "create_org",
+    "update_repo",
+    "delete_repo"
+  ],
+  "cases": [
+    {
+      "case_id": "pf-01-healthy-private-create-allowed",
+      "kind": "positive",
+      "description": "Org exists with owner 2FA enforced, repo name is 404 under both viewer and owner, all 5 collaborator roles and branch protection commit signing are configured.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": true}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "maintain", "write", "triage", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 200, "body": {"required_signatures": true, "enforce_admins": true}}
+        ]
+      },
+      "expected": {
+        "decision": "create_allowed",
+        "signed_off": true,
+        "trigger_creation": false,
+        "reason": "all_checks_resolved",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "decision": "create_allowed",
+        "signed_off": true,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-02-permission-denied-org-and-repo-403",
+      "kind": "negative",
+      "description": "403 permission denied on viewer org lookup and owner repo lookup blocks preflight, stays distinct from 404, leaves dependent cells unresolved, and never triggers creation.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 403, "body": {}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": true}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 403, "body": {}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "maintain", "write", "triage", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 200, "body": {"required_signatures": true, "enforce_admins": true}}
+        ]
+      },
+      "expected": {
+        "decision": "blocked",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "permission_denied_distinct_from_404",
+        "cells": {
+          "org_exists": "permission_denied",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "unresolved",
+          "name_availability": "permission_denied",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "unresolved"
+        },
+        "unresolved": [
+          "project_owner_sanction",
+          "visibility_observed"
+        ],
+        "unsupported_or_denied_permissions": [
+          "viewer:get_org:403",
+          "owner:get_repo:403"
+        ]
+      },
+      "observed": {
+        "decision": "blocked",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "permission_denied",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "unresolved",
+          "name_availability": "permission_denied",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "unresolved"
+        },
+        "unresolved": [
+          "project_owner_sanction",
+          "visibility_observed"
+        ],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-03-permission-denied-collaborators-and-protection-403",
+      "kind": "negative",
+      "description": "Even when repo name check returns 404, 403 on collaborators or branch protection blocks preflight and never triggers creation.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": true}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 403, "body": {}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 403, "body": {}}
+        ]
+      },
+      "expected": {
+        "decision": "blocked",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "permission_denied_distinct_from_404",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "permission_denied",
+          "signing_required": "permission_denied",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [],
+        "unsupported_or_denied_permissions": [
+          "owner:list_collaborators:403",
+          "owner:get_branch_protection:403"
+        ]
+      },
+      "observed": {
+        "decision": "blocked",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "permission_denied",
+          "signing_required": "permission_denied",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-04-existing-private-repo-blocked",
+      "kind": "negative",
+      "description": "Existing private repository (200 private under both viewer and owner) blocks preflight even when visibility matches target and never triggers creation.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": true}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"visibility": "private"}},
+          {"session": "owner", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"visibility": "private"}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "maintain", "write", "triage", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 200, "body": {"required_signatures": true, "enforce_admins": true}}
+        ]
+      },
+      "expected": {
+        "decision": "blocked",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "repo_exists",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "private",
+          "name_availability": "repo_exists",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "decision": "blocked",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "private",
+          "name_availability": "repo_exists",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-05-existing-private-repo-viewer-404-owner-200",
+      "kind": "negative",
+      "description": "Unauthorized viewer receives 404 for a private repo, but authoritative owner session observes 200 private; preflight blocks and never triggers creation.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": true}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"visibility": "private"}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "maintain", "write", "triage", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 200, "body": {"required_signatures": true, "enforce_admins": true}}
+        ]
+      },
+      "expected": {
+        "decision": "blocked",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "repo_exists",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "private",
+          "name_availability": "repo_exists",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [],
+        "unsupported_or_denied_permissions": [
+          "viewer:private_repo_unobservable:404"
+        ]
+      },
+      "observed": {
+        "decision": "blocked",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "private",
+          "name_availability": "repo_exists",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-06-existing-public-repo-visibility-mismatch-blocked",
+      "kind": "negative",
+      "description": "Existing public repo (200 public) when private visibility is targeted blocks preflight for both repo existence and visibility mismatch.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": true}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"visibility": "public"}},
+          {"session": "owner", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"visibility": "public"}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "maintain", "write", "triage", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 200, "body": {"required_signatures": true, "enforce_admins": true}}
+        ]
+      },
+      "expected": {
+        "decision": "blocked",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "repo_exists_and_visibility_mismatch",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "public",
+          "name_availability": "repo_exists",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "decision": "blocked",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "public",
+          "name_availability": "repo_exists",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-07-branch-protection-404-unresolved",
+      "kind": "boundary",
+      "description": "Branch protection returning 404 (no protection configured yet) records signing_required as unresolved rather than an error and blocks sign-off.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": true}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "maintain", "write", "triage", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 404, "body": {}}
+        ]
+      },
+      "expected": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "unresolved_cells_remain",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "resolved",
+          "signing_required": "unresolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [
+          "signing_required"
+        ],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "resolved",
+          "signing_required": "unresolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [
+          "signing_required"
+        ],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-08-org-2fa-disabled-unresolved",
+      "kind": "boundary",
+      "description": "Owner org lookup showing two_factor_required=false leaves org_policy_2fa unresolved and prevents sign-off.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "maintain", "write", "triage", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 200, "body": {"required_signatures": true, "enforce_admins": true}}
+        ]
+      },
+      "expected": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "unresolved_cells_remain",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "unresolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [
+          "org_policy_2fa"
+        ],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "unresolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [
+          "org_policy_2fa"
+        ],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-09-incomplete-collaborator-roles-unresolved",
+      "kind": "boundary",
+      "description": "Collaborators matrix missing maintain and triage roles leaves collaborator_roles unresolved and prevents sign-off.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": true}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "write", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 200, "body": {"required_signatures": true, "enforce_admins": true}}
+        ]
+      },
+      "expected": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "unresolved_cells_remain",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "unresolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [
+          "collaborator_roles"
+        ],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "unresolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [
+          "collaborator_roles"
+        ],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-10-transport-failure-owner-repo-unresolved",
+      "kind": "boundary",
+      "description": "Missing owner repo response simulates a synthetic transport failure, leaving name_availability and visibility_observed unresolved with signed_off=false.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": true}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "maintain", "write", "triage", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 200, "body": {"required_signatures": true, "enforce_admins": true}}
+        ]
+      },
+      "expected": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "unresolved_cells_remain",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "unresolved",
+          "name_availability": "unresolved",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [
+          "name_availability",
+          "visibility_observed"
+        ],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "unresolved",
+          "name_availability": "unresolved",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [
+          "name_availability",
+          "visibility_observed"
+        ],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-11-org-not-found-404-pending-resolution",
+      "kind": "boundary",
+      "description": "404 outside the repo name-availability slot (missing organization) marks org_exists, org_policy_2fa, and project_owner_sanction unresolved and never grants create_allowed.",
+      "input": {
+        "org": "synthetic-missing-org-example",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "private",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "synthetic-missing-org-example", "status": 404, "body": {}},
+          {"session": "owner", "resource": "org", "key": "synthetic-missing-org-example", "status": 404, "body": {}},
+          {"session": "viewer", "resource": "repo", "key": "synthetic-missing-org-example/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "repo", "key": "synthetic-missing-org-example/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "collaborators", "key": "synthetic-missing-org-example/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "maintain", "write", "triage", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "synthetic-missing-org-example/universal-asset-discovery/main", "status": 200, "body": {"required_signatures": true, "enforce_admins": true}}
+        ]
+      },
+      "expected": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "unresolved_cells_remain",
+        "cells": {
+          "org_exists": "unresolved",
+          "org_policy_2fa": "unresolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "unresolved"
+        },
+        "unresolved": [
+          "org_exists",
+          "org_policy_2fa",
+          "project_owner_sanction"
+        ],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "unresolved",
+          "org_policy_2fa": "unresolved",
+          "visibility_target": "resolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "unresolved"
+        },
+        "unresolved": [
+          "org_exists",
+          "org_policy_2fa",
+          "project_owner_sanction"
+        ],
+        "op_log": [
+          "get_org:viewer:synthetic-missing-org-example",
+          "get_org:owner:synthetic-missing-org-example",
+          "get_repo:viewer:synthetic-missing-org-example/universal-asset-discovery",
+          "get_repo:owner:synthetic-missing-org-example/universal-asset-discovery",
+          "list_collaborators:owner:synthetic-missing-org-example/universal-asset-discovery",
+          "get_branch_protection:owner:synthetic-missing-org-example/universal-asset-discovery/main"
+        ]
+      }
+    },
+    {
+      "case_id": "pf-12-empty-visibility-target-unresolved",
+      "kind": "boundary",
+      "description": "Empty visibility_target leaves visibility_target unresolved and blocks sign-off even when all API checks succeed.",
+      "input": {
+        "org": "Pick-Your-AI",
+        "repo_name": "universal-asset-discovery",
+        "visibility_target": "",
+        "preconditions": {
+          "sessions": ["viewer", "owner"],
+          "auth_mode": "synthetic_in_memory_example",
+          "live_network": false
+        },
+        "responses": [
+          {"session": "viewer", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": false}},
+          {"session": "owner", "resource": "org", "key": "Pick-Your-AI", "status": 200, "body": {"two_factor_required": true}},
+          {"session": "viewer", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "repo", "key": "Pick-Your-AI/universal-asset-discovery", "status": 404, "body": {}},
+          {"session": "owner", "resource": "collaborators", "key": "Pick-Your-AI/universal-asset-discovery", "status": 200, "body": {"roles": ["admin", "maintain", "write", "triage", "read"]}},
+          {"session": "owner", "resource": "protection", "key": "Pick-Your-AI/universal-asset-discovery/main", "status": 200, "body": {"required_signatures": true, "enforce_admins": true}}
+        ]
+      },
+      "expected": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "trigger_creation": false,
+        "reason": "unresolved_cells_remain",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "unresolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [
+          "visibility_target"
+        ],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "decision": "pending_resolution",
+        "signed_off": false,
+        "creation_triggered": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass",
+        "cells": {
+          "org_exists": "resolved",
+          "org_policy_2fa": "resolved",
+          "visibility_target": "unresolved",
+          "visibility_observed": "resolved",
+          "name_availability": "available",
+          "collaborator_roles": "resolved",
+          "signing_required": "resolved",
+          "project_owner_sanction": "resolved"
+        },
+        "unresolved": [
+          "visibility_target"
+        ],
+        "op_log": [
+          "get_org:viewer:Pick-Your-AI",
+          "get_org:owner:Pick-Your-AI",
+          "get_repo:viewer:Pick-Your-AI/universal-asset-discovery",
+          "get_repo:owner:Pick-Your-AI/universal-asset-discovery",
+          "list_collaborators:owner:Pick-Your-AI/universal-asset-discovery",
+          "get_branch_protection:owner:Pick-Your-AI/universal-asset-discovery/main"
+        ]
+      }
+    }
+  ]
+}
