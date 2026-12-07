@@ -1,0 +1,295 @@
+{
+  "schema_version": "1.0.0",
+  "fixture_id": "e18-wp22-st01-add-deterministic-seed-failure-r.v1",
+  "work_item": "UAD-E18-WP22-T01-ST01",
+  "parent_work_item": "UAD-E18-WP22-T01",
+  "epic_work_item": "UAD-E18-WP22",
+  "issue": 1429,
+  "parent_issue": 1408,
+  "epic_issue": 1386,
+  "owner": "MACOS_ENGINEER",
+  "evidence_grade": "offline-synthetic",
+  "actual_environment": "offline",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_live_user_or_device_data": false,
+  "operational_approval_granted": false,
+  "passive_discovery_only": true,
+  "compute_opt_in_granted": false,
+  "frozen_clock_utc": "2026-01-15T12:00:00Z",
+  "prng_seed": 220142901,
+  "alternate_prng_seed": 220142999,
+  "logical_tick_start": 0,
+  "tick_step": 1,
+  "three_collections": [
+    "user_data",
+    "hardware_catalog",
+    "software_catalog"
+  ],
+  "allowed_execution_grades": [
+    "offline-synthetic",
+    "approved-isolated-runner"
+  ],
+  "pinned_contract_paths": [
+    "docs/adrs/0001-separate-collections.md",
+    "docs/adrs/0002-passive-source-contract.md",
+    "docs/architecture/three-collections.md",
+    "docs/architecture/contracts/e12-16-replay-history.md",
+    "tests/contracts/e18_wp22_preserve_defect_linked_inventory.py",
+    "tests/fixtures/observations/e18-wp22-defect-linked-inventory.json"
+  ],
+  "positive_controls": [
+    {
+      "control_id": "POS-ST01-01-ISOLATED-RERUNS",
+      "description": "Two isolated reruns under distinct approved synthetic execution grades reproduce identical summary digests and per-regression seed/digest tuples without hosted state",
+      "grade_run_a": "offline-synthetic",
+      "grade_run_b": "approved-isolated-runner",
+      "expected_regressions_verified": 7,
+      "expected_unsupported_recorded": 3,
+      "expected_categories": [
+        "consent_changes",
+        "identity",
+        "passive_sources",
+        "stale_snapshots"
+      ]
+    },
+    {
+      "control_id": "POS-ST01-02-SEEDED-REPLAY-CONVERGENCE",
+      "description": "Permuting golden replay inputs under fixed integer PRNG seeds converges to identical canonical order and replay output digest",
+      "target_regression_id": "REG-E18-WP22-STALE-002",
+      "seeds": [
+        220142901,
+        220142999
+      ]
+    },
+    {
+      "control_id": "POS-ST01-03-FAILURE-RECEIPT-DETERMINISM",
+      "description": "Injected assertion mismatch records integer seed, pinned source revision digests, and failing assertion into a deterministic receipt reproducible across persisted round-trips",
+      "scenarios": [
+        {
+          "scenario_id": "FAIL-ID-001-DEDUP-COUNT",
+          "regression_id": "REG-E18-WP22-ID-001",
+          "expected_field": "dedup_total_keys",
+          "mutated_expected_value": 999
+        },
+        {
+          "scenario_id": "FAIL-STALE-002-PROJECTED-COUNT",
+          "regression_id": "REG-E18-WP22-STALE-002",
+          "expected_field": "projected_row_count",
+          "mutated_expected_value": 99
+        },
+        {
+          "scenario_id": "FAIL-PASSIVE-001-FORBIDDEN-RAISES",
+          "regression_id": "REG-E18-WP22-PASSIVE-001",
+          "expected_field": "forbidden_raises",
+          "mutated_expected_value": false
+        }
+      ]
+    },
+    {
+      "control_id": "POS-ST01-04-RECEIPT-SECRET-SCRUBBING",
+      "description": "Failure receipt sanitizer scrubs sensitive keys, inline token patterns, and local home paths while preserving replay seed, source revision, and failing assertion",
+      "sensitive_key_names": [
+        "api_key",
+        "apikey",
+        "client_secret",
+        "password",
+        "passwd",
+        "pwd",
+        "private_key",
+        "secret",
+        "token",
+        "access_token",
+        "auth_token",
+        "refresh_token",
+        "bearer",
+        "authorization",
+        "passkey",
+        "credential",
+        "pem",
+        "serial_number",
+        "unit_serial",
+        "raw_payload"
+      ],
+      "inline_pattern_specs": [
+        {
+          "kind": "github_token",
+          "prefix": "ghp",
+          "separator": "_",
+          "suffix": "syntheticTestOnly0000000000001"
+        },
+        {
+          "kind": "aws_access_key",
+          "prefix": "AKIA",
+          "separator": "",
+          "suffix": "SYNTHETIC0000000"
+        },
+        {
+          "kind": "slack_token",
+          "prefix": "xoxb",
+          "separator": "-",
+          "suffix": "synthetic-000000-test"
+        },
+        {
+          "kind": "jwt",
+          "prefix": "eyJ",
+          "separator": "",
+          "suffix": "syntheticHeader.eyJsyntheticPayload.syntheticSig01"
+        },
+        {
+          "kind": "private_key_block",
+          "prefix": "-----BEGIN ",
+          "separator": "RSA PRIVATE KEY",
+          "suffix": "----- synthetic-placeholder -----"
+        }
+      ],
+      "home_path_specs": [
+        {
+          "kind": "macos_home",
+          "root": "/Users/",
+          "user": "example",
+          "tail": "/synthetic-worktree/item.json"
+        },
+        {
+          "kind": "linux_home",
+          "root": "/home/",
+          "user": "synthetic",
+          "tail": "/worktree/receipt.json"
+        },
+        {
+          "kind": "windows_home",
+          "root": "C:\\Users\\",
+          "user": "alice",
+          "tail": "\\worktree\\receipt.json"
+        }
+      ]
+    },
+    {
+      "control_id": "POS-ST01-05-THREE-COLLECTION-BOUNDARY",
+      "description": "Unit failure context stays in user_data while hardware_catalog and software_catalog reject unit identifiers",
+      "unit_record": {
+        "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+        "device_id": "11111111-1111-4111-8111-111111111101",
+        "seed": 220142901
+      },
+      "forbidden_catalog_keys": [
+        "device_id",
+        "tenant_id",
+        "serial_number",
+        "mac_address",
+        "raw_payload"
+      ]
+    }
+  ],
+  "negative_controls": [
+    {
+      "control_id": "NEG-ST01-01-MISSING-INTEGER-SEED",
+      "mutation": "clear_regression_seed",
+      "expected_error_code": "missing_deterministic_seed"
+    },
+    {
+      "control_id": "NEG-ST01-02-STRING-SEED-REJECTED",
+      "mutation": "string_regression_seed",
+      "expected_error_code": "missing_deterministic_seed"
+    },
+    {
+      "control_id": "NEG-ST01-03-MISSING-PINNED-CONTRACT",
+      "mutation": "missing_pinned_contract_path",
+      "expected_error_code": "missing_pinned_contract"
+    },
+    {
+      "control_id": "NEG-ST01-04-LIVE-PRODUCTION-GRADE",
+      "mutation": "grade_live_production",
+      "expected_error_code": "unsupported_execution_grade_or_live_evidence"
+    },
+    {
+      "control_id": "NEG-ST01-05-LIVE-DEVICE-GRADE",
+      "mutation": "grade_live_device",
+      "expected_error_code": "unsupported_execution_grade_or_live_evidence"
+    },
+    {
+      "control_id": "NEG-ST01-06-MISSING-TRACKED-ISSUE",
+      "mutation": "clear_tracked_issue",
+      "expected_error_code": "missing_tracked_link"
+    },
+    {
+      "control_id": "NEG-ST01-07-MISSING-TRACKED-DECISION",
+      "mutation": "clear_tracked_decision",
+      "expected_error_code": "missing_tracked_link"
+    },
+    {
+      "control_id": "NEG-ST01-08-FIXTURE-SENSITIVE-LEAK",
+      "mutation": "inject_sensitive_key_in_fixture",
+      "expected_error_code": "fixture_sensitive_leak"
+    },
+    {
+      "control_id": "NEG-ST01-09-STRICT-REPLAY-MISMATCH",
+      "mutation": "mutate_expected_output_strict",
+      "expected_error_code": "regression_mismatch"
+    }
+  ],
+  "receipt_tamper_controls": [
+    {
+      "control_id": "TAMPER-ST01-01-SEED-MODIFIED",
+      "mutation": "tamper_seed",
+      "expected_error_code": "receipt_digest_mismatch"
+    },
+    {
+      "control_id": "TAMPER-ST01-02-ASSERTION-MODIFIED",
+      "mutation": "tamper_failing_assertion",
+      "expected_error_code": "receipt_digest_mismatch"
+    },
+    {
+      "control_id": "TAMPER-ST01-03-REVISION-MODIFIED",
+      "mutation": "tamper_source_revision",
+      "expected_error_code": "receipt_digest_mismatch"
+    },
+    {
+      "control_id": "TAMPER-ST01-04-HOSTED-STATE-TRUE",
+      "mutation": "set_hosted_state_required_true",
+      "expected_error_code": "hosted_state_not_allowed"
+    },
+    {
+      "control_id": "TAMPER-ST01-05-NON-SYNTHETIC-RECEIPT",
+      "mutation": "set_synthetic_only_false",
+      "expected_error_code": "non_synthetic_receipt"
+    },
+    {
+      "control_id": "TAMPER-ST01-06-MISSING-DIGEST",
+      "mutation": "drop_receipt_digest",
+      "expected_error_code": "missing_receipt_digest"
+    }
+  ],
+  "hygiene_boundary_mutations": [
+    {
+      "field": "synthetic_only",
+      "value": false,
+      "expected_error": "synthetic_only_must_be_true"
+    },
+    {
+      "field": "contains_real_pii_or_serials",
+      "value": true,
+      "expected_error": "contains_real_pii_or_serials_must_be_false"
+    },
+    {
+      "field": "contains_live_user_or_device_data",
+      "value": true,
+      "expected_error": "contains_live_user_or_device_data_must_be_false"
+    },
+    {
+      "field": "operational_approval_granted",
+      "value": true,
+      "expected_error": "operational_approval_granted_must_be_false"
+    },
+    {
+      "field": "passive_discovery_only",
+      "value": false,
+      "expected_error": "passive_discovery_only_must_be_true"
+    },
+    {
+      "field": "compute_opt_in_granted",
+      "value": true,
+      "expected_error": "compute_opt_in_granted_must_be_false"
+    }
+  ]
+}
