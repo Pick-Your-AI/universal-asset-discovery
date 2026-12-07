@@ -1,0 +1,366 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E19-WP13-T01",
+  "issue_number": 1422,
+  "parent_work_item": "UAD-E19-WP13",
+  "parent_issue_number": 1400,
+  "subtask_work_item": "UAD-E19-WP13-T01-ST01",
+  "subtask_issue_number": 1443,
+  "synthetic_only": true,
+  "pinned_inputs": [
+    {
+      "path": "schemas/observations/v1.json",
+      "sha256": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417"
+    },
+    {
+      "path": "tests/fixtures/observations/dual-source.json",
+      "sha256": "sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6"
+    },
+    {
+      "path": "docs/architecture/three-collections.md",
+      "sha256": "sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6"
+    },
+    {
+      "path": "docs/quality/strategy.md",
+      "sha256": "sha256:f4c434c540277cff89c563a13b9742772bade2d5316f93cc34dc493ac78aa9d6"
+    },
+    {
+      "path": "docs/security/attribution.md",
+      "sha256": "sha256:882583cc9992f38ce4a39da9e31a96fb6233fa7295d2d43faf1d57d8b95fdd93"
+    },
+    {
+      "path": "docs/release/automation.md",
+      "sha256": "sha256:f8579f885a54b2cefcd28da17b824430857c0c742286926cb39e17736ac0082f"
+    },
+    {
+      "path": ".github/workflows/validate.yml",
+      "sha256": "sha256:cf12622d0f7615dec6264a0b3ca6b87eb70a1e9d3e3add40062d8808b9715056"
+    }
+  ],
+  "scoped_branch_rules": [
+    {
+      "rule_id": "BR-01-ASSIGNMENT",
+      "requirement": "Single open issue claimed in Project #17 with no overlapping writer",
+      "branch_pattern": "<track>/<issue>-<slug> from main",
+      "fail_closed_behavior": "Defer or coordinate before editing shared modules"
+    },
+    {
+      "rule_id": "BR-02-BOUNDED-SCOPE",
+      "requirement": "Modify only files owned by the assigned issue and tests for its contract",
+      "branch_pattern": "One issue per branch; one clean commit per scoped PR",
+      "fail_closed_behavior": "Reject edits to workflows, dev compose, project manifests, or pinned release docs"
+    },
+    {
+      "rule_id": "BR-03-FILE-PLACEMENT",
+      "requirement": "Unique module/test names; no __init__.py in leaf dirs; snake_case under packages/",
+      "branch_pattern": "Repo-relative paths only; database/ instead of top-level db/",
+      "fail_closed_behavior": "Block merge on collection collisions, hyphenated package dirs, or local paths"
+    },
+    {
+      "rule_id": "BR-04-THREE-COLLECTIONS",
+      "requirement": "Unit records stay in user_data; catalogs never admit device UUIDs or serials",
+      "branch_pattern": "Preserve raw payload lineage and explicit null/unknown fields",
+      "fail_closed_behavior": "Block merge on catalog leak, implied compute opt-in, or fabricated unknowns"
+    }
+  ],
+  "local_checks_matrix": [
+    {
+      "check_id": "CHK-DIFF-HYGIENE",
+      "command": "git diff --check <base>...HEAD",
+      "tier": "F0-synthetic-offline",
+      "required_offline": true,
+      "unrun_disposition": "fail_closed",
+      "expected_output": "Exit 0 with zero whitespace or conflict markers"
+    },
+    {
+      "check_id": "CHK-ARTIFACTS",
+      "command": "python3 -B scripts/validation/validate_artifacts.py",
+      "tier": "F0-synthetic-offline",
+      "required_offline": true,
+      "unrun_disposition": "fail_closed",
+      "expected_output": "Exit 0 verifying planned issues, work packages, and dual-source synthetic observations"
+    },
+    {
+      "check_id": "CHK-TARGETED-PYTEST",
+      "command": "PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q <tests>",
+      "tier": "F0-synthetic-offline",
+      "required_offline": true,
+      "unrun_disposition": "fail_closed",
+      "expected_output": "Exit 0 with exact passed count and synthetic-only fixtures"
+    },
+    {
+      "check_id": "CHK-TEST-ALL-SELECTORS",
+      "command": "python3 -B scripts/test-all --work-dir <worktree> --suite unit --suite contracts --junit-xml <junit.xml> --reconcile-json <summary.json>",
+      "tier": "F1-replay-golden",
+      "required_offline": true,
+      "unrun_disposition": "fail_closed",
+      "expected_output": "Exit 0; TEST_ALL_RESULT JSON with exact git HEAD revision and reconciled counts"
+    },
+    {
+      "check_id": "CHK-OPTIONAL-POSTGRES",
+      "command": "python3 -B scripts/test-all --work-dir <worktree> --suite unit --with-postgres --junit-xml <junit.xml>",
+      "tier": "F2-emulator-sandbox",
+      "required_offline": false,
+      "unrun_disposition": "skipped_unsupported",
+      "expected_output": "Named skip when UAD_TEST_PG_CONTAINER and UAD_TEST_PG_DSN are unset; never counted as passed"
+    },
+    {
+      "check_id": "CHK-OPTIONAL-NATIVE-F3",
+      "command": "Separately approved F3 lab host qualification",
+      "tier": "F3-approved-native",
+      "required_offline": false,
+      "unrun_disposition": "not_run",
+      "expected_output": "Explicitly not_run offline; native acceptance never implied from F0/F1/F2"
+    }
+  ],
+  "review_and_protection_boundaries": [
+    {
+      "boundary_id": "BND-INDEPENDENT-REVIEW",
+      "rule": "Reviewer must be distinct from author; advisory AI checks never grant human approval",
+      "enforcement": "author_id != reviewer_id; approval_implied must remain false absent human sign-off",
+      "protected_surface": "PR review and 6A independent gates (6A-SEC, 6A-ARCH, 6A-SRE, 6A-QA)"
+    },
+    {
+      "boundary_id": "BND-SOURCE-ATTRIBUTION",
+      "rule": "Pin upstream sources by 40-hex commit SHA or sha256 digest; keep lineage in user_data",
+      "enforcement": "Mutable refs rejected; retained copyright and SPDX refs required; zero AI commit trailers",
+      "protected_surface": "software_catalog attribution records, git history, and PR evidence"
+    },
+    {
+      "boundary_id": "BND-UNPRIVILEGED-CI",
+      "rule": "PR workflows run with contents: read, zero secrets, and SHA-pinned actions/* only",
+      "enforcement": "No release credentials or publish jobs on pull requests",
+      "protected_surface": ".github/workflows/validate.yml and .github/workflows/verify-planning.yml"
+    },
+    {
+      "boundary_id": "BND-RELEASE-GATES",
+      "rule": "Offline synthetic checks never grant operational approval or permit live publish",
+      "enforcement": "operational_approval_granted=false and publish_allowed=false on contributor PRs",
+      "protected_surface": "Protected main branch, release promotion stages (dev/alpha/beta/prod), and pinned receipts"
+    }
+  ],
+  "change_checklist_fields": [
+    {
+      "field": "issue_and_scope",
+      "separate_required": true,
+      "required_type": "object",
+      "invariant": "Links assigned issue, scoped branch, single-writer confirmation, and bounded changed paths"
+    },
+    {
+      "field": "tested_commit_sha",
+      "separate_required": true,
+      "required_type": "40-hex string",
+      "invariant": "Matches exact verified git HEAD commit; never mutable branch name"
+    },
+    {
+      "field": "source_provenance",
+      "separate_required": true,
+      "required_type": "object",
+      "invariant": "Separate field pinning upstream commit/digest, synthetic/cleared rights, source_bytes_published=false, and user_data lineage"
+    },
+    {
+      "field": "local_checks_runs_vs_skips",
+      "separate_required": true,
+      "required_type": "object",
+      "invariant": "Separates observed_pass runs from skipped/not_run/not_supported lanes with reason and next_action"
+    },
+    {
+      "field": "optional_native_checks",
+      "separate_required": true,
+      "required_type": "object",
+      "invariant": "Separate field tracking F3 status, environment, and native_acceptance_implied=false offline"
+    },
+    {
+      "field": "hosted_ci_status",
+      "separate_required": true,
+      "required_type": "object",
+      "invariant": "Separate field requiring hosted run link and commit match; hosted_pass_implied=false offline"
+    },
+    {
+      "field": "independent_review_status",
+      "separate_required": true,
+      "required_type": "object",
+      "invariant": "Enforces reviewer_id != author_id, advisory_checks_only=true, and approval_implied=false until reviewed"
+    },
+    {
+      "field": "publication_permission",
+      "separate_required": true,
+      "required_type": "object",
+      "invariant": "Separate field enforcing publish_allowed=false and operational_approval_granted=false on contributor PRs"
+    },
+    {
+      "field": "synthetic_data_and_privacy_attestation",
+      "separate_required": true,
+      "required_type": "object",
+      "invariant": "Confirms zero real user/device data, zero secrets/local paths, passive_discovery_only=true, compute_opt_in=false"
+    }
+  ],
+  "checklist_rejection_rules": [
+    {
+      "code": "implied_approval_rejected",
+      "condition": "approval_implied is true, author_id == reviewer_id, or AI advisory check is used as approval",
+      "disposition": "block_merge"
+    },
+    {
+      "code": "implied_native_acceptance_rejected",
+      "condition": "native_acceptance_implied is true or observed_pass_f3 claimed outside approved-native-host",
+      "disposition": "block_merge"
+    },
+    {
+      "code": "implied_hosted_pass_rejected",
+      "condition": "hosted_pass_implied is true or observed_pass_hosted claimed without run URL and matching SHA",
+      "disposition": "block_merge"
+    },
+    {
+      "code": "missing_separate_checklist_field",
+      "condition": "source_provenance, optional_native_checks, or publication_permission is missing or merged",
+      "disposition": "block_merge"
+    },
+    {
+      "code": "unrecorded_or_promoted_skip",
+      "condition": "not_run or skipped item lacks reason/next_action or is counted in passed_count",
+      "disposition": "block_merge"
+    },
+    {
+      "code": "mutable_source_provenance_pin",
+      "condition": "source_provenance pin uses mutable branch/tag instead of 40-hex commit or sha256 digest",
+      "disposition": "block_merge"
+    },
+    {
+      "code": "publication_permission_bypass",
+      "condition": "publish_allowed or operational_approval_granted is true without accepted 6A release gates",
+      "disposition": "block_release"
+    },
+    {
+      "code": "sensitive_or_local_path_leak",
+      "condition": "real device/user data, secret material, AI commit trailer, or local home path appears in checklist",
+      "disposition": "block_merge"
+    },
+    {
+      "code": "architecture_boundary_violation",
+      "condition": "unit records enter catalogs, raw lineage dropped, or compute_opt_in is true without separate grant",
+      "disposition": "block_merge"
+    }
+  ],
+  "walkthrough_sample": {
+    "work_dir": "<worktree>",
+    "synthetic_suite": "unit",
+    "platform": "linux",
+    "expected_validate_artifacts_exit": 0,
+    "expected_diff_check_exit": 0,
+    "expected_test_all_exit": 0,
+    "expected_unit_status": "passed",
+    "expected_postgres_status": "skipped_unsupported"
+  },
+  "synthetic_checklist_example": {
+    "schema_version": "1.0.0",
+    "synthetic_only": true,
+    "issue_and_scope": {
+      "issue_ref": "Refs #1422",
+      "work_item_key": "UAD-E19-WP13-T01",
+      "branch": "bnext/1422-write-fixture-first-contribution",
+      "single_writer_confirmed": true,
+      "changed_paths": [
+        "CONTRIBUTING.md",
+        "tests/fixtures/docs/e19-wp13-t01/contribution-workflow.json",
+        "tests/contracts/e19_wp13_write_fixture_first_contribution.py",
+        "tests/contracts/test_e19_wp13_write_fixture_first_contribution.py"
+      ]
+    },
+    "tested_commit_sha": "845a4548d04906d2df0ff88889c6c109d339efe2",
+    "source_provenance": {
+      "source_id": "synthetic:uad-doc-baseline",
+      "source_commit_sha": "845a4548d04906d2df0ff88889c6c109d339efe2",
+      "pinned_inputs": [
+        {
+          "path": "schemas/observations/v1.json",
+          "sha256": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417"
+        }
+      ],
+      "rights": "synthetic",
+      "source_bytes_published": false,
+      "lineage_preserved_in": "user_data",
+      "unverified_fields": [
+        "hosted_ci_run_url",
+        "f3_native_host_attestation"
+      ]
+    },
+    "local_checks_runs_vs_skips": {
+      "executed": [
+        {
+          "check_id": "CHK-DIFF-HYGIENE",
+          "command": "git diff --check 845a4548d04906d2df0ff88889c6c109d339efe2...HEAD",
+          "disposition": "observed_pass",
+          "exit_code": 0,
+          "tier": "F0-synthetic-offline"
+        },
+        {
+          "check_id": "CHK-ARTIFACTS",
+          "command": "python3 -B scripts/validation/validate_artifacts.py",
+          "disposition": "observed_pass",
+          "exit_code": 0,
+          "tier": "F0-synthetic-offline"
+        },
+        {
+          "check_id": "CHK-TARGETED-PYTEST",
+          "command": "PYTHONPATH=packages pytest -p no:cacheprovider -q tests/contracts/test_e19_wp13_write_fixture_first_contribution.py",
+          "disposition": "observed_pass",
+          "exit_code": 0,
+          "tier": "F0-synthetic-offline"
+        }
+      ],
+      "skipped": [
+        {
+          "check_id": "CHK-OPTIONAL-POSTGRES",
+          "disposition": "skipped_unsupported",
+          "reason": "UAD_TEST_PG_CONTAINER and UAD_TEST_PG_DSN are unset in offline disposable checkout",
+          "next_action": "Run scripts/test-all --with-postgres against throwaway loopback Postgres or unprivileged CI postgres-verify job"
+        },
+        {
+          "check_id": "CHK-OPTIONAL-NATIVE-F3",
+          "disposition": "not_run",
+          "reason": "No approved F3 lab host attached to offline synthetic contributor environment",
+          "next_action": "Schedule separately approved F3 host qualification before claiming native parity"
+        }
+      ],
+      "passed_count": 3,
+      "skipped_count": 2
+    },
+    "optional_native_checks": {
+      "status": "not_run",
+      "environment": "offline",
+      "native_acceptance_implied": false,
+      "reason": "Offline F0/F1 synthetic verification only",
+      "next_action": "Defer F3 native claim until isolated approved host evidence is attached"
+    },
+    "hosted_ci_status": {
+      "status": "not_run",
+      "hosted_pass_implied": false,
+      "run_ref": null,
+      "reason": "Local pre-push validation completed offline; hosted validate.yml awaits PR push",
+      "next_action": "Await unprivileged GitHub Actions validate.yml run on the tested SHA"
+    },
+    "independent_review_status": {
+      "author_id": "example-contributor-01",
+      "reviewer_id": null,
+      "review_state": "pending_independent_human_review",
+      "advisory_checks_only": true,
+      "approval_implied": false,
+      "ai_attribution_trailers_present": false
+    },
+    "publication_permission": {
+      "release_stage_target": "unprivileged_pr_validation_only",
+      "publish_allowed": false,
+      "operational_approval_granted": false,
+      "six_a_gates_satisfied": false,
+      "notes": "Contributor PR has zero release or package publication authority"
+    },
+    "synthetic_data_and_privacy_attestation": {
+      "no_real_user_or_device_data": true,
+      "no_secrets_or_local_paths": true,
+      "passive_discovery_only": true,
+      "compute_opt_in": false,
+      "catalog_unit_keys_present": false
+    }
+  }
+}
