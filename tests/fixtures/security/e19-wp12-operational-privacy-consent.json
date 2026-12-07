@@ -1,0 +1,546 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": [
+    "UAD-E19-WP12",
+    "UAD-E19-WP12-T01",
+    "UAD-E19-WP12-T01-ST01"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "no_real_secrets": true,
+  "operational_approval_granted": false,
+  "pinned_inputs": [
+    {
+      "path": "docs/architecture/three-collections.md",
+      "sha256": "sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6"
+    },
+    {
+      "path": "docs/security/consent.md",
+      "sha256": "sha256:3a836567028534e832c664696685b2a9c76f2825a0a90fea29f654275b1d0e58"
+    },
+    {
+      "path": "docs/security/authorization.md",
+      "sha256": "sha256:0301616459e336d5513f23cc3ed8df36cf6c498b1d819f14429070c659393260"
+    },
+    {
+      "path": "docs/security/tenant-isolation.md",
+      "sha256": "sha256:cf27585d08f360b5e02a9a80d440ad6faa8a7a058df9d03cc877ef9dc9c78b66"
+    },
+    {
+      "path": "docs/security/secrets.md",
+      "sha256": "sha256:998074a6d14748fecf8a3bd68740f02503878cbd61f1159d97142c439d330205"
+    },
+    {
+      "path": "docs/security/audit.md",
+      "sha256": "sha256:755b872fca2010803e525c06eb967a3d7cb2a9a21069b627047e273052409484"
+    },
+    {
+      "path": "docs/security/incident-response.md",
+      "sha256": "sha256:4afdf828b8f52f4273731ddf647cc32d4b1f700bb976168317f6722796590b59"
+    },
+    {
+      "path": "tests/fixtures/security/consent.json",
+      "sha256": "sha256:9c233cd8ed6495bf7b69f7af4fb06bd576efe33e8864b5c9a5e470c0c07b681f"
+    },
+    {
+      "path": "tests/fixtures/security/secrets.json",
+      "sha256": "sha256:817811a64e9040d2110c10eddeb3cd7993cfe321c1b4169edd7f11b9ba532333"
+    },
+    {
+      "path": "tests/fixtures/security/audit.json",
+      "sha256": "sha256:a4308f181793cbc0732c6d543dbe8b7a3a982820a411bf48bae2c8942020c5da"
+    }
+  ],
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "devices": {
+    "device_a": "d1111111-1111-4111-8111-111111111111",
+    "device_b": "d2222222-2222-4222-8222-222222222222"
+  },
+  "inventory_scopes": [
+    {
+      "scope_id": "scope_passive_discovery",
+      "capability_or_action": "passive_discovery (hardware, software)",
+      "collection_boundary": "user_data",
+      "allowed_sources_or_surfaces": "boinc read-only RPC, foldingathome Bastet WS read-only, Phase 2 Fleet GET / osquery",
+      "authorizes_work_execution": "false",
+      "requires_explicit_opt_in": "false",
+      "default_state": "off",
+      "prohibited_fields": "username, user_name, donor, donor_name, account_id, email, unit_serial, serial_number, host_cpid, cpid, passkey, auth_token, hostname, domain_name, ip_addr, mac_address, command, exec, attach_project"
+    },
+    {
+      "scope_id": "scope_compute_participation",
+      "capability_or_action": "compute_participation (compute)",
+      "collection_boundary": "user_data",
+      "allowed_sources_or_surfaces": "Separate opt-in gated workload vault (TZ-EXEC)",
+      "authorizes_work_execution": "true",
+      "requires_explicit_opt_in": "true",
+      "default_state": "off",
+      "prohibited_fields": "unconsented_workload, missing_resource_limits, raw_credentials_in_logs"
+    },
+    {
+      "scope_id": "scope_tenant_inventory_read",
+      "capability_or_action": "inventory:read (tenant:read)",
+      "collection_boundary": "user_data",
+      "allowed_sources_or_surfaces": "GET /api/v1/tenants/{tenant_id}/observations, /devices, /installations via uad_tenant_reader",
+      "authorizes_work_execution": "false",
+      "requires_explicit_opt_in": "false",
+      "default_state": "off",
+      "prohibited_fields": "raw_envelopes_synchronous_read, operator_metadata, cross_tenant_rows"
+    },
+    {
+      "scope_id": "scope_shared_catalog_read",
+      "capability_or_action": "catalog:read",
+      "collection_boundary": "hardware_catalog, software_catalog",
+      "allowed_sources_or_surfaces": "GET /api/v1/hardware/catalog/*, /api/v1/software/catalog/* via uad_catalog_reader",
+      "authorizes_work_execution": "false",
+      "requires_explicit_opt_in": "false",
+      "default_state": "unscoped_public",
+      "prohibited_fields": "tenant_id, user_id, device_id, device_uuid, unit_serial, serial_number, raw_value, raw_payload"
+    },
+    {
+      "scope_id": "scope_catalog_curation",
+      "capability_or_action": "catalog:curate",
+      "collection_boundary": "hardware_catalog, software_catalog",
+      "allowed_sources_or_surfaces": "Service role catalog_maintainer admission gate only",
+      "authorizes_work_execution": "false",
+      "requires_explicit_opt_in": "true",
+      "default_state": "service_only",
+      "prohibited_fields": "tenant_id, user_id, device_id, device_uuid, observation_id, unit_serial, serial_number, raw_value"
+    }
+  ],
+  "sensitive_access_paths": [
+    {
+      "path_id": "PATH-01-DEVICE-ENROLLMENT",
+      "surface_or_interface": "interface_enroll_device (POST /v1/enrollments)",
+      "collection_boundary": "user_data",
+      "control_owner": "Tenant Enrollment Owner",
+      "tenant_boundary_enforcement": "Single-use bootstrap ref (secretref://.../collector-enrollment-bootstrap); binds (tenant_id, device_id) in user_data.enrollments; cross-tenant enrollment unknown",
+      "denied_consent_response": "403 UAD_AUTH_FORBIDDEN; zero device credentials issued; auth.enrollment_created (denied) logged without token bytes",
+      "suspected_leak_response": "tenant_enrollment_responder revokes enrollment + collector credential (active -> revoked), fences duplicate enrollment, creates hash-chained custody receipt (lost_collector_identity)"
+    },
+    {
+      "path_id": "PATH-02-PASSIVE-INGEST",
+      "surface_or_interface": "interface_ingest_submit (POST /v1/observations:batch)",
+      "collection_boundary": "user_data",
+      "control_owner": "Ingestion Service Owner",
+      "tenant_boundary_enforcement": "mTLS + Bearer collector_ingest_device_cred bound to enrollment (tenant_id, device_id); body tenant/device override rejected 403",
+      "denied_consent_response": "403 consent_denied / 422 UAD_PASSIVE_POLICY_VIOLATION; zero envelopes written; workload keys rejected; retry never falls back",
+      "suspected_leak_response": "security_oncall_responder fences device ingest (fence_affected_device_ingest), revokes exposed collector credential, quarantines unverified batches, escalates to incident_commander"
+    },
+    {
+      "path_id": "PATH-03-RAW-ENVELOPE-WRITE",
+      "surface_or_interface": "interface_user_data_ingest_write (user_data.raw_envelopes)",
+      "collection_boundary": "user_data",
+      "control_owner": "Data Platform Owner",
+      "tenant_boundary_enforcement": "uad_ingest_writer (INSERT only, no BYPASSRLS); SET LOCAL uad.tenant_id + FORCE ROW LEVEL SECURITY; idempotency (tenant_id, source_id, source_record_id)",
+      "denied_consent_response": "Refuses new inserts after revoked_at / expires_at (0 rows written); pre-revocation sealed lineage stays in user_data under retention/deletion rules",
+      "suspected_leak_response": "platform_kms_custodian freezes affected KMS key version, quarantines snapshot (quarantine_backup_snapshot), verifies tenant_isolation_verifier scope before recovery"
+    },
+    {
+      "path_id": "PATH-04-NORMALIZE-AND-MATCH",
+      "surface_or_interface": "interface_match_lookup (services/ingest/normalize, matching)",
+      "collection_boundary": "user_data -> catalogs (RO)",
+      "control_owner": "Catalog Owner",
+      "tenant_boundary_enforcement": "Outbox carries IDs only (tenant_id, device_id, envelope_id); strips all unit/tenant keys before read-only hardware_catalog / software_catalog query",
+      "denied_consent_response": "Halts projection for revoked/deleted device (DeletionFence); unmatched/unverified stays catalog_id: null, match_confidence: null",
+      "suspected_leak_response": "Catalog Owner + tenant_isolation_verifier audit catalog projection gate (interface_catalog_promote), purge leaked staging artifacts, freeze promotion pipeline"
+    },
+    {
+      "path_id": "PATH-05-SINGLE-TENANT-READ",
+      "surface_or_interface": "interface_user_lifecycle (GET /api/v1/tenants/{tenant_id}/observations)",
+      "collection_boundary": "user_data",
+      "control_owner": "API and Dashboard Owner",
+      "tenant_boundary_enforcement": "TenantScope.from_principal(principal); path/context mismatch -> 403 UAD_AUTH_TENANT_MISMATCH; foreign object -> 404 UAD_RESOURCE_NOT_FOUND; RLS uad.tenant_id",
+      "denied_consent_response": "403 / withdrawn_consent or expired_consent blocks new read/collection with zero hidden fallback; raw_evidence.disposition = \"redacted\"",
+      "suspected_leak_response": "security_oncall_responder freezes tenant exports (freeze_affected_tenant_exports), revokes exposed session tokens, preserves redacted IR dossier in encrypted_evidence_vault"
+    },
+    {
+      "path_id": "PATH-06-SHARED-CATALOG-READ",
+      "surface_or_interface": "GET /api/v1/hardware/catalog/*, /api/v1/software/catalog/*",
+      "collection_boundary": "hardware_catalog, software_catalog",
+      "control_owner": "API and Dashboard Owner",
+      "tenant_boundary_enforcement": "Tenant context MUST be None; any tenant_id header/query/context fails closed 403 UAD_AUTH_TENANT_MISMATCH; uad_catalog_reader has zero user_data grants",
+      "denied_consent_response": "Not subject to tenant consent; unit/serial/tenant query params rejected 400 / 403",
+      "suspected_leak_response": "platform_security_lead + Catalog Owner halt catalog API release, verify zero user_data fields via hardware_catalog_no_unit_columns, issue approved notice via security_disclosure_approver"
+    },
+    {
+      "path_id": "PATH-07-CONSENT-AND-COMPUTE-GATE",
+      "surface_or_interface": "ConsentRegistry & DispatchGate (TZ-EXEC)",
+      "collection_boundary": "user_data",
+      "control_owner": "Consent Authority Owner",
+      "tenant_boundary_enforcement": "Scoped strictly on (tenant_id, device_id, capability) with independent consent_version; shared device_name never bridges tenants",
+      "denied_consent_response": "Fails closed (revoked_consent / expired_consent / no_inventory_grant_authorizes_work_execution); call_count == 0; emits StopDirective (30s deadline) for accepted work",
+      "suspected_leak_response": "security_oncall_responder immediately disables compute_participation (paused_by_containment), revokes compute_execution_optin_cred, emits consent.execution_denied audit marker"
+    },
+    {
+      "path_id": "PATH-08-ASYNC-RAW-EXPORT",
+      "surface_or_interface": "build_bounded_export / H_UNRESOLVED_RAW_EXPORT",
+      "collection_boundary": "user_data",
+      "control_owner": "Data Platform Owner",
+      "tenant_boundary_enforcement": "Dual-authorized (tenant_id, subject_id); TenantScope mandatory; HARD_ROW_CAP = 10000; opaque cursor; synchronous raw read refused 403",
+      "denied_consent_response": "Denied (403 / withdrawn_consent / DeletionFence); unapproved/unresolved async worker cannot execute",
+      "suspected_leak_response": "security_oncall_responder executes freeze_affected_tenant_exports (sev1_critical), quarantines staging bucket, requires ProductionAuthorization + custody receipts before re-enable"
+    },
+    {
+      "path_id": "PATH-09-AUDIT-LOG-ACCESS",
+      "surface_or_interface": "user_data.audit_logs (audit_writer_service, tenant_audit_reader)",
+      "collection_boundary": "user_data",
+      "control_owner": "Security Audit Owner",
+      "tenant_boundary_enforcement": "Append-only INSERT by audit_writer_service; tenant_audit_reader scoped to own tenant_id (operator_metadata stripped); ordinary_tenant_member denied",
+      "denied_consent_response": "Audit logs remain immutable and retained across consent revocation (audit_logs_immutable); denied consent attempts emit redacted consent.* / denied marker",
+      "suspected_leak_response": "Security Audit Owner + platform_security_lead verify zero credential/raw-body leakage (forbidden_payload_field), restrict audit_operator_reader access to signed opt-in"
+    },
+    {
+      "path_id": "PATH-10-SUBJECT-DELETION",
+      "surface_or_interface": "interface_user_lifecycle (DELETE / subject deletion)",
+      "collection_boundary": "user_data",
+      "control_owner": "User Data Platform Owner",
+      "tenant_boundary_enforcement": "Step-up auth required (step_up_verified = true); principal.tenant_id == request.tenant_id; installs DeletionFence; catalogs untouched",
+      "denied_consent_response": "Revocation triggers expired_consent sweep after consent_grace (unless held); unheld records replaced with payload-free deletion_tombstones",
+      "suspected_leak_response": "incident_commander halts restores containing deleted subjects (reconcile_restore), verifies identifier-free DeletionReceipt (receipt_digest), escalates via private_security_ir_channel"
+    }
+  ],
+  "redaction_rules": [
+    {
+      "surface": "external_auth_error",
+      "allowed_output_fields": "code (UAD_AUTH_UNAUTHENTICATED, UAD_AUTH_FORBIDDEN, UAD_AUTH_TENANT_MISMATCH, UAD_RESOURCE_NOT_FOUND), generic message, details: {}, request_id",
+      "strictly_redacted": "Internal audit_reason, kid, token/assertion bytes, tenant_id, device_id, credential_id, cross-tenant object existence",
+      "failure_disposition": "Renders byte-identical generic RFC 9457 problem document (details: {}); internal audit_reason stays server-side only"
+    },
+    {
+      "surface": "secret_resolver_and_logs",
+      "allowed_output_fields": "{\"reason_code\": \"<code>\"}, OpaqueSecretLease receipt (secret_ref, secret_class, environment, version, redacted_value: \"[REDACTED]\")",
+      "strictly_redacted": "Resolved secret values, os.environ dumps, raw resolver payloads, PEM blocks, JWTs, API keys, passwords",
+      "failure_disposition": "Fails closed (secret_exposure_detected 422 or SecretReasonCode 403/503) with zero secret bytes logged"
+    },
+    {
+      "surface": "security_audit_events",
+      "allowed_output_fields": "event_id, event_type, actor_category, actor_id (pseudonymous), tenant_scope, outcome, observed_at, ingested_at, ingestion_status, correlation_id, redacted metadata (denial_reason)",
+      "strictly_redacted": "password, secret, api_key, access_token, private_key, passkey, cpid, host_cpid, unit_serial, serial_number, raw_value, raw_payload, inline PEM/JWTs; operator_metadata stripped from tenant reads/exports",
+      "failure_disposition": "Sink rejects append fail-closed (forbidden_payload_field); tenant_audit_reader exports strip all operator-only keys"
+    },
+    {
+      "surface": "observation_api_readback",
+      "allowed_output_fields": "observation_id, device_id, source_id, source_record_id, observed_at, ingested_at, normalized_value, catalog_id, match_confidence, quality, raw_evidence: {\"disposition\": \"redacted\"}",
+      "strictly_redacted": "Synchronous raw payload bytes (raw_value), host_cpid, passkey, unit_serial",
+      "failure_disposition": "uad_tenant_reader denied SELECT on raw_envelopes; include_raw refused 403 UAD_AUTH_FORBIDDEN"
+    },
+    {
+      "surface": "deletion_and_ir_receipts",
+      "allowed_output_fields": "receipt_version, receipt_digest (sha256:...), aggregate counts, opaque SHA-256 blocked_backup_classes / blocked_legal_holds",
+      "strictly_redacted": "Raw tenant_id, subject_id, device_id, actor_id, unit_serial, username, email, raw secrets, raw source bodies",
+      "failure_disposition": "Fails closed (receipt_redaction_violation / credential_content_forbidden_in_evidence); public/tenant notices require security_disclosure_approver"
+    }
+  ],
+  "credential_rotation_instructions": [
+    {
+      "secret_class": "collector_ingest_device_cred",
+      "placeholder_reference_format": "secretref://<env_ns>/collector-ingest-device-cred/<synthetic_tenant_scope>#<version>",
+      "holder_role": "role_collector_client",
+      "rotation_interval": "30d_bounded_overlap (max_overlap = 3600s)",
+      "procedure": "1. Verify active enrollment (tenant_id, device_id). 2. Issue <new_version> in OS keystore seal. 3. Set <old_version> to rotate_grace_verify_only (retire_at = min(now + overlap, old_expires_at)). 4. Switch collector egress to <new_version>. 5. Confirm zero traffic on <old_version> and retire.",
+      "revocation_cutoff": "At at >= retire_at -> 401 UAD_AUTH_UNAUTHENTICATED (credential_retired_after_rotation / rotation_grace_expired). Lost device requires active -> revoked before re-enrollment with new device_id."
+    },
+    {
+      "secret_class": "collector_enrollment_bootstrap",
+      "placeholder_reference_format": "secretref://<env_ns>/collector-enrollment-bootstrap/<synthetic_tenant_scope>#<version>",
+      "holder_role": "role_collector_client",
+      "rotation_interval": "single_use_15m_ttl",
+      "procedure": "1. Admin generates single-use bootstrap ref <bootstrap_placeholder_ref> out-of-band. 2. Collector redeems once (issued -> active). 3. Immediately consume/retire bootstrap ref.",
+      "revocation_cutoff": "Any reuse or redeem at at >= expires_at fails closed (secret_revoked / secret_expired)."
+    },
+    {
+      "secret_class": "deploy_release_signing_key",
+      "placeholder_reference_format": "secretref://<env_ns>/deploy-release-signing-key/<synthetic_release_scope>#<kid_version>",
+      "holder_role": "role_release_ops",
+      "rotation_interval": "90d (rollover_grace_seconds <= 3600s)",
+      "procedure": "1. Mint successor key under <new_kid> in HSM/KMS ceremony (not_before <= now < expires_at). 2. Publish public verification key <new_kid> alongside retiring <old_kid> during bounded grace. 3. Sign new artifacts/tokens with <new_kid> only.",
+      "revocation_cutoff": "Unknown kid or at >= expires_at + min(rollover_grace_seconds, max_rollover_grace_seconds) fails closed (401 unknown_kid / key_rollover_expired)."
+    },
+    {
+      "secret_class": "kms_userdata_cmek_handle",
+      "placeholder_reference_format": "secretref://<env_ns>/kms-userdata-cmek-handle/<synthetic_tenant_scope>#<key_version>",
+      "holder_role": "role_user_api",
+      "rotation_interval": "90d_two_key_overlap",
+      "procedure": "1. Obtain ProductionAuthorization + prior custody receipts (if emergency). 2. Activate <new_key_version> in isolated user_data KMS account. 3. Retain <old_key_version> verify_only for re-wrap/decrypt overlap. 4. Disable retired version post-rewrap.",
+      "revocation_cutoff": "Disabled/revoked version fails closed (secret_revoked, zero plaintext fallback per encryption-rest.md)."
+    },
+    {
+      "secret_class": "kms_catalog_key_handle",
+      "placeholder_reference_format": "secretref://<env_ns>/kms-catalog-key-handle/<synthetic_catalog_scope>#<key_version>",
+      "holder_role": "role_catalog_maintainer",
+      "rotation_interval": "90d_two_key_overlap",
+      "procedure": "1. Rotate independently in catalog KMS account (strictly isolated from user_data). 2. Promote <new_key_version> for hardware_catalog / software_catalog.",
+      "revocation_cutoff": "Zero access to user_data; disabled version fails closed (secret_revoked)."
+    },
+    {
+      "secret_class": "db_userdata_service_cred",
+      "placeholder_reference_format": "secretref://<env_ns>/db-userdata-service-cred/<synthetic_db_scope>#<version>",
+      "holder_role": "role_collector_ingest",
+      "rotation_interval": "30d",
+      "procedure": "1. Provision <new_version> via workload identity injector (uad_ingest_writer RLS role). 2. Reload service pool (DISCARD ALL / clean lease). 3. Revoke <old_version> PostgreSQL role credential.",
+      "revocation_cutoff": "Immediate PG role revoke fails closed (secret_revoked); never shares credentials with role_catalog_maintainer."
+    },
+    {
+      "secret_class": "db_catalog_maintainer_cred",
+      "placeholder_reference_format": "secretref://<env_ns>/db-catalog-maintainer-cred/<synthetic_db_scope>#<version>",
+      "holder_role": "role_catalog_maintainer",
+      "rotation_interval": "30d",
+      "procedure": "1. Rotate <new_version> via workload identity injector scoped to hardware_catalog / software_catalog only. 2. Revoke <old_version>.",
+      "revocation_cutoff": "Immediate PG role revoke; zero user_data privileges."
+    },
+    {
+      "secret_class": "compute_execution_optin_cred",
+      "placeholder_reference_format": "secretref://<env_ns>/compute-execution-optin-cred/<synthetic_device_scope>#<version>",
+      "holder_role": "role_compute_worker",
+      "rotation_interval": "7d_short_lived",
+      "procedure": "1. Verify active compute_participation consent + valid resource_limits. 2. Issue short-lived <new_version> to opt_in_gated_workload_vault. 3. Retire previous version immediately.",
+      "revocation_cutoff": "Immediate revoke on compute_participation withdrawal (secret_revoked + StopDirective)."
+    }
+  ],
+  "consent_expiry_walkthrough": [
+    {
+      "step_id": "CE-01-GRANT",
+      "timestamp_utc": "2026-06-01T00:00:00Z",
+      "consent_state": "active",
+      "expected_decision": "allowed",
+      "expected_reason": "consent_active",
+      "future_collection_allowed": true,
+      "persisted_evidence_retained": true,
+      "audit_event_type": "consent.passive_discovery_granted"
+    },
+    {
+      "step_id": "CE-02-READ-ACTIVE",
+      "timestamp_utc": "2026-06-05T12:00:00Z",
+      "consent_state": "active",
+      "expected_decision": "allowed",
+      "expected_reason": "consent_active",
+      "future_collection_allowed": true,
+      "persisted_evidence_retained": true,
+      "audit_event_type": null
+    },
+    {
+      "step_id": "CE-03-REVOKE-BEFORE-NEXT-READ",
+      "timestamp_utc": "2026-06-10T08:00:00Z",
+      "consent_state": "revoked",
+      "expected_decision": "revoked",
+      "expected_reason": "withdrawn_consent",
+      "future_collection_allowed": false,
+      "persisted_evidence_retained": true,
+      "audit_event_type": "consent.passive_discovery_revoked"
+    },
+    {
+      "step_id": "CE-04-BOUNDARY-READ-DENIED",
+      "timestamp_utc": "2026-06-10T08:00:00Z",
+      "consent_state": "revoked",
+      "expected_decision": "denied",
+      "expected_reason": "withdrawn_consent",
+      "future_collection_allowed": false,
+      "persisted_evidence_retained": true,
+      "audit_event_type": "consent.execution_denied"
+    },
+    {
+      "step_id": "CE-05-POST-REVOKE-DENIED",
+      "timestamp_utc": "2026-06-10T09:00:00Z",
+      "consent_state": "revoked",
+      "expected_decision": "denied",
+      "expected_reason": "withdrawn_consent",
+      "future_collection_allowed": false,
+      "persisted_evidence_retained": true,
+      "audit_event_type": "consent.execution_denied"
+    },
+    {
+      "step_id": "CE-06-EXPIRED-BOUNDARY",
+      "timestamp_utc": "2026-06-15T12:00:00Z",
+      "consent_state": "expired",
+      "expected_decision": "denied",
+      "expected_reason": "expired_consent",
+      "future_collection_allowed": false,
+      "persisted_evidence_retained": true,
+      "audit_event_type": "consent.execution_denied"
+    }
+  ],
+  "persisted_vs_stopped": [
+    {
+      "artifact_or_capability": "future_passive_discovery_reads",
+      "status_after_revocation_or_expiry": "stopped_immediately (0 new reads or probes admitted)",
+      "collection": "user_data"
+    },
+    {
+      "artifact_or_capability": "future_compute_execution",
+      "status_after_revocation_or_expiry": "stopped_immediately (call_count == 0, StopDirective for accepted work)",
+      "collection": "user_data"
+    },
+    {
+      "artifact_or_capability": "historical_consent_grant_record",
+      "status_after_revocation_or_expiry": "persisted (withdrawn_at / expires_at recorded; never deleted)",
+      "collection": "user_data"
+    },
+    {
+      "artifact_or_capability": "pre_revocation_observations_and_raw_envelopes",
+      "status_after_revocation_or_expiry": "persisted_until_retention_or_deletion (subject to consent_grace + legal hold)",
+      "collection": "user_data"
+    },
+    {
+      "artifact_or_capability": "security_audit_logs",
+      "status_after_revocation_or_expiry": "persisted_immutable (redacted denial & revocation markers retained)",
+      "collection": "user_data"
+    },
+    {
+      "artifact_or_capability": "curated_catalog_definitions",
+      "status_after_revocation_or_expiry": "persisted_unaffected (zero unit/tenant identifiers present)",
+      "collection": "hardware_catalog, software_catalog"
+    }
+  ],
+  "consent_replay_fixture": {
+    "policy_version": "notice-2026-06",
+    "stale_policy_version": "notice-2026-05",
+    "synthetic_grant": {
+      "grant_id": "00000000-0000-4000-8000-00000000e191",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor": "synthetic-admin-alpha",
+      "purpose": "passive_discovery",
+      "category": "hardware",
+      "policy_version": "notice-2026-06",
+      "effective_at": "2026-06-01T00:00:00Z",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "expires_at": "2026-06-15T12:00:00Z",
+      "withdrawn_at": null
+    },
+    "foreign_tenant_active_grant": {
+      "grant_id": "00000000-0000-4000-8000-00000000e192",
+      "schema_version": "1.0.0",
+      "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "actor": "synthetic-admin-beta",
+      "purpose": "passive_discovery",
+      "category": "hardware",
+      "policy_version": "notice-2026-06",
+      "effective_at": "2026-06-01T00:00:00Z",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "expires_at": "2026-12-31T23:59:59Z",
+      "withdrawn_at": null
+    },
+    "stale_notice_prior_grant": {
+      "grant_id": "00000000-0000-4000-8000-00000000e193",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor": "synthetic-admin-alpha",
+      "purpose": "passive_discovery",
+      "category": "hardware",
+      "policy_version": "notice-2026-05",
+      "effective_at": "2026-05-01T00:00:00Z",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "expires_at": "2026-12-31T23:59:59Z",
+      "withdrawn_at": null
+    },
+    "expiry_only_grant": {
+      "grant_id": "00000000-0000-4000-8000-00000000e194",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor": "synthetic-admin-alpha",
+      "purpose": "passive_discovery",
+      "category": "hardware",
+      "policy_version": "notice-2026-06",
+      "effective_at": "2026-06-01T00:00:00Z",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "expires_at": "2026-06-15T12:00:00Z",
+      "withdrawn_at": null
+    },
+    "revoke_at": "2026-06-10T08:00:00Z",
+    "read_active_at": "2026-06-05T12:00:00Z",
+    "read_boundary_at": "2026-06-10T08:00:00Z",
+    "read_post_revoke_at": "2026-06-10T09:00:00Z",
+    "expiry_just_before_at": "2026-06-15T11:59:59Z",
+    "expiry_boundary_at": "2026-06-15T12:00:00Z"
+  },
+  "tabletop_scenarios": [
+    {
+      "scenario_id": "TT-01-CONSENT-REVOKED-BEFORE-READ",
+      "control_path": "PATH-02, PATH-05, ST01",
+      "synthetic_token_ref": "secretref://staging/collector-ingest-device-cred/synthetic-tenant-a-dev-01#v2026-06-01",
+      "synthetic_bearer_placeholder": "placeholder-collector-token-example-tt01",
+      "expected_outcome": "denied_fail_closed",
+      "expected_reason_code": "withdrawn_consent"
+    },
+    {
+      "scenario_id": "TT-02-CONSENT-EXPIRED-BOUNDARY",
+      "control_path": "PATH-07, ST01",
+      "synthetic_token_ref": "secretref://staging/collector-ingest-device-cred/synthetic-tenant-a-dev-01#v2026-06-01",
+      "synthetic_bearer_placeholder": "placeholder-collector-token-example-tt02",
+      "expected_outcome": "denied_fail_closed",
+      "expected_reason_code": "expired_consent"
+    },
+    {
+      "scenario_id": "TT-03-PASSIVE-TO-COMPUTE-BLOCKED",
+      "control_path": "PATH-07 (ConsentGate)",
+      "synthetic_token_ref": "secretref://staging/collector-ingest-device-cred/synthetic-tenant-a-dev-01#v2026-06-01",
+      "synthetic_bearer_placeholder": "placeholder-passive-token-example-tt03",
+      "expected_outcome": "denied_fail_closed",
+      "expected_reason_code": "no_inventory_grant_authorizes_work_execution"
+    },
+    {
+      "scenario_id": "TT-04-CROSS-TENANT-TOKEN-PROBE",
+      "control_path": "PATH-05, PATH-06",
+      "synthetic_token_ref": "secretref://staging/collector-ingest-device-cred/synthetic-tenant-b-dev-01#v2026-06-01",
+      "synthetic_bearer_placeholder": "placeholder-tenant-b-token-example-tt04",
+      "expected_outcome": "denied_fail_closed",
+      "expected_reason_code": "UAD_AUTH_TENANT_MISMATCH"
+    },
+    {
+      "scenario_id": "TT-05-CREDENTIAL-ROTATION-GRACE-AND-REVOKE",
+      "control_path": "secrets.md, PATH-02",
+      "synthetic_token_ref": "secretref://staging/collector-ingest-device-cred/synthetic-scope-01",
+      "synthetic_bearer_placeholder": "placeholder-rotation-sentinel-example-tt05",
+      "expected_outcome": "denied_fail_closed",
+      "expected_reason_code": "rotation_grace_expired"
+    },
+    {
+      "scenario_id": "TT-06-SUSPECTED-LEAK-CONTAINMENT-AND-REDACTION",
+      "control_path": "PATH-03, PATH-08, PATH-09",
+      "synthetic_token_ref": "secretref://staging/kms-userdata-cmek-handle/synthetic-tenant-a-01#v2026-06-01",
+      "synthetic_bearer_placeholder": "placeholder-exposed-token-example-tt06",
+      "expected_outcome": "contained_and_redacted",
+      "expected_reason_code": "forbidden_payload_field"
+    }
+  ],
+  "rotation_drill_fixture": {
+    "secret_ref_base": "secretref://staging/collector-ingest-device-cred/synthetic-scope-01",
+    "secret_class": "collector_ingest_device_cred",
+    "environment": "staging",
+    "caller_role": "role_collector_client",
+    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "device_id": "d1111111-1111-4111-8111-111111111111",
+    "versions": [
+      {
+        "version": "v2026-05-01",
+        "state": "rotate_grace_verify_only",
+        "not_before": "2026-05-01T00:00:00Z",
+        "expires_at": "2026-06-01T00:00:00Z",
+        "grace_seconds": 3600,
+        "fabricated_sentinel": "placeholder-sentinel-old-v2026-05-01-test"
+      },
+      {
+        "version": "v2026-06-01",
+        "state": "active",
+        "not_before": "2026-06-01T00:00:00Z",
+        "expires_at": "2026-07-01T00:00:00Z",
+        "grace_seconds": 3600,
+        "fabricated_sentinel": "placeholder-sentinel-new-v2026-06-01-test"
+      },
+      {
+        "version": "v2026-04-01",
+        "state": "revoked",
+        "not_before": "2026-04-01T00:00:00Z",
+        "expires_at": "2026-05-01T00:00:00Z",
+        "grace_seconds": 3600,
+        "fabricated_sentinel": "placeholder-sentinel-revoked-v2026-04-01-test"
+      }
+    ],
+    "within_grace_at": "2026-06-01T00:30:00Z",
+    "grace_expired_at": "2026-06-01T01:00:00Z"
+  }
+}
