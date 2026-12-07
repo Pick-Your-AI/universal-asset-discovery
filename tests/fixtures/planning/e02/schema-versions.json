@@ -47,5 +47,557 @@
     {"name": "writer-may-emit-current-version", "registry": "reader-knows-n-1-and-n", "op": "write", "schema_id": "uad.synthetic-sample@1.2.0", "at": "2026-06-15T00:00:00+00:00", "expect": "allowed"},
     {"name": "writer-past-its-window-refused", "registry": "reader-knows-n-1-and-n", "op": "write", "schema_id": "uad.synthetic-sample@1.1.0", "at": "2026-06-15T00:00:00+00:00", "expect": "outside_writer_window"},
     {"name": "writer-unknown-version-refused", "registry": "reader-knows-n-1-and-n", "op": "write", "schema_id": "uad.synthetic-sample@1.3.0", "at": "2026-06-15T00:00:00+00:00", "expect": "unknown_version"}
+  ],
+  "fixture_id": "schema-versions.v1",
+  "work_item": "UAD-E02-WP12-T02",
+  "issue": 256,
+  "parent": {
+    "id": "UAD-E02-WP12",
+    "issue": 87
+  },
+  "subtask": {
+    "id": "UAD-E02-WP12-T02-ST01",
+    "issue": 320
+  },
+  "synthetic_only": true,
+  "contains_credentials_or_telemetry": false,
+  "contains_device_or_user_telemetry": false,
+  "live_operations": false,
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "offline_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "max_log_entries": 16,
+    "schema_id_grammar": "<family>@<major>.<minor>.<patch>",
+    "no_silent_coercion": true,
+    "collection_boundaries": {
+      "independent_schemas": [
+        "user_data",
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "unit_specific_schema": "user_data",
+      "catalog_schemas": [
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_registry_or_database_sync": "unsupported_offline_only",
+      "durable_parked_queue_storage": "out_of_scope_in_memory_only",
+      "unsupported_platform": "unsupported_platform_plan9_offline_only",
+      "denied_registry_mutation_permission": "refused_permission_denied",
+      "unknown_incompatible_major_without_converter": "refused_incompatible_version",
+      "envelope_v1_to_v2_without_tenant_id": "refused_incompatible_version_no_tenant_invented",
+      "silent_type_coercion": "refused_type_mismatch",
+      "conversion_log_overflow": "refused_conversion_log_limit",
+      "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in"
+    }
+  },
+  "boundary_cases": [
+    {
+      "case_id": "SV-001-MIXED-QUEUE-NO-LOSS-AND-DEFAULTS",
+      "kind": "boundary",
+      "case_ref": "reader-n-processes-mixed-queue",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "registry": "reader-knows-n-1-and-n",
+        "reader": "uad.synthetic-sample@1.2.0",
+        "at": "2026-06-15T00:00:00+00:00"
+      },
+      "input": {
+        "queue": [
+          "e-n-minus-1",
+          "e-n",
+          "e-n-plus-1",
+          "e-next-major",
+          "e-retired",
+          "e-unregistered-older",
+          "e-malformed",
+          "e-string-number",
+          "e-missing-required"
+        ]
+      },
+      "expected": {
+        "accepted": [
+          "e-n-minus-1",
+          "e-n",
+          "e-n-plus-1"
+        ],
+        "parked": [
+          ["e-next-major", "incompatible_version"],
+          ["e-retired", "outside_reader_window"],
+          ["e-unregistered-older", "unknown_version"],
+          ["e-malformed", "malformed_schema_id"],
+          ["e-string-number", "type_mismatch"],
+          ["e-missing-required", "missing_required_field"]
+        ],
+        "total_envelopes_preserved": 9,
+        "defaults_applied": {
+          "e-n-minus-1": {"quality": {"state": "unknown", "reasons": []}},
+          "e-n-plus-1": {"quality": {"state": "unknown", "reasons": []}}
+        },
+        "unknown_fields_preserved": {
+          "e-n-plus-1": {"labels": ["synthetic-label"]}
+        }
+      },
+      "failure_state": {
+        "envelopes_dropped": 0,
+        "parked_envelopes_mutated": false,
+        "rejected_reasons": [
+          "incompatible_version",
+          "outside_reader_window",
+          "unknown_version",
+          "malformed_schema_id",
+          "type_mismatch",
+          "missing_required_field"
+        ]
+      },
+      "observed_outcome": {
+        "accepted": [
+          "e-n-minus-1",
+          "e-n",
+          "e-n-plus-1"
+        ],
+        "parked": [
+          ["e-next-major", "incompatible_version"],
+          ["e-retired", "outside_reader_window"],
+          ["e-unregistered-older", "unknown_version"],
+          ["e-malformed", "malformed_schema_id"],
+          ["e-string-number", "type_mismatch"],
+          ["e-missing-required", "missing_required_field"]
+        ],
+        "total_envelopes_preserved": 9,
+        "parked_envelopes_unchanged": true,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "SV-002-REPLAY-PARKED-AFTER-MAJOR-2-CONVERTER",
+      "kind": "positive",
+      "case_ref": "replay-parked-after-registry-learns-major-2",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "registry": "reader-knows-major-2",
+        "reader": "uad.synthetic-sample@2.0.0",
+        "at": "2026-06-15T00:00:00+00:00"
+      },
+      "input": {
+        "queue": [
+          "e-next-major",
+          "e-n",
+          "e-n-minus-1"
+        ]
+      },
+      "expected": {
+        "accepted": [
+          "e-next-major",
+          "e-n",
+          "e-n-minus-1"
+        ],
+        "parked": [],
+        "converted_records": {
+          "e-n": {
+            "device_label": "synthetic-host-b",
+            "converted_from": "uad.synthetic-sample@1.2.0",
+            "log_ops": ["rename"]
+          },
+          "e-n-minus-1": {
+            "device_label": "synthetic-host-a",
+            "quality": {"state": "unknown", "reasons": []},
+            "converted_from": "uad.synthetic-sample@1.1.0",
+            "log_ops": ["rename", "default"]
+          }
+        }
+      },
+      "failure_state": {
+        "parked_count": 0,
+        "converter_missing": false
+      },
+      "observed_outcome": {
+        "accepted": [
+          "e-next-major",
+          "e-n",
+          "e-n-minus-1"
+        ],
+        "parked": [],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "SV-003-ROLLBACK-READER-N-MINUS-1-PRESERVES-UNKNOWN-FIELDS",
+      "kind": "boundary",
+      "case_ref": "rollback-reader-to-n-minus-1-preserves-newer-fields",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "registry": "reader-knows-n-1-and-n",
+        "reader": "uad.synthetic-sample@1.1.0",
+        "at": "2026-06-15T00:00:00+00:00"
+      },
+      "input": {
+        "queue": ["e-n"]
+      },
+      "expected": {
+        "accepted": ["e-n"],
+        "parked": [],
+        "unknown_fields": {
+          "e-n": {"quality": {"state": "observed", "reasons": []}}
+        },
+        "log_ops": ["preserved_unknown_field"]
+      },
+      "failure_state": {
+        "newer_fields_dropped": false
+      },
+      "observed_outcome": {
+        "accepted": ["e-n"],
+        "parked": [],
+        "unknown_fields_preserved": true,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "SV-004-ENVELOPE-V1-TO-V2-INCOMPATIBLE-NO-TENANT-INVENTED",
+      "kind": "negative",
+      "case_ref": "envelope-v1-cannot-become-v2",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "registry": "envelope-v1-and-v2",
+        "reader": "uad.observation-envelope@2.0.0",
+        "at": "2026-06-15T00:00:00+00:00"
+      },
+      "input": {
+        "queue": ["env-v1"]
+      },
+      "expected": {
+        "accepted": [],
+        "parked": [["env-v1", "incompatible_version"]],
+        "tenant_invented": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "incompatible_version",
+        "envelope_preserved_unchanged": true
+      },
+      "observed_outcome": {
+        "accepted": [],
+        "parked": [["env-v1", "incompatible_version"]],
+        "tenant_invented": false,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "SV-005-WRITER-WINDOWS-ALLOWED-RETIRED-AND-UNKNOWN",
+      "kind": "boundary",
+      "case_ref": "writer-may-emit-current-version",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "registry": "reader-knows-n-1-and-n",
+        "window_semantics": "half_open_start_inclusive_end_exclusive"
+      },
+      "input": {
+        "checks": [
+          {"schema_id": "uad.synthetic-sample@1.2.0", "at": "2026-04-01T00:00:00+00:00"},
+          {"schema_id": "uad.synthetic-sample@1.2.0", "at": "2026-06-15T00:00:00+00:00"},
+          {"schema_id": "uad.synthetic-sample@1.2.0", "at": "2026-03-31T23:59:59+00:00"},
+          {"schema_id": "uad.synthetic-sample@1.1.0", "at": "2026-01-01T00:00:00+00:00"},
+          {"schema_id": "uad.synthetic-sample@1.1.0", "at": "2026-05-01T00:00:00+00:00"},
+          {"schema_id": "uad.synthetic-sample@1.1.0", "at": "2026-06-15T00:00:00+00:00"},
+          {"schema_id": "uad.synthetic-sample@1.3.0", "at": "2026-06-15T00:00:00+00:00"}
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          "allowed",
+          "allowed",
+          "outside_writer_window",
+          "allowed",
+          "outside_writer_window",
+          "outside_writer_window",
+          "unknown_version"
+        ]
+      },
+      "failure_state": {
+        "expired_or_unknown_writes_blocked": true
+      },
+      "observed_outcome": {
+        "outcomes": [
+          "allowed",
+          "allowed",
+          "outside_writer_window",
+          "allowed",
+          "outside_writer_window",
+          "outside_writer_window",
+          "unknown_version"
+        ],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "SV-006-NO-SILENT-TYPE-COERCION",
+      "kind": "negative",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "registry": "reader-knows-n-1-and-n",
+        "reader": "uad.synthetic-sample@1.2.0",
+        "at": "2026-06-15T00:00:00+00:00"
+      },
+      "input": {
+        "envelopes": [
+          {
+            "envelope_id": "e-synth-coerce-str",
+            "payload": {"schema_version": "uad.synthetic-sample@1.2.0", "sample_id": "synth-s-10", "value": "8"}
+          },
+          {
+            "envelope_id": "e-synth-coerce-bool",
+            "payload": {"schema_version": "uad.synthetic-sample@1.2.0", "sample_id": "synth-s-11", "value": true}
+          },
+          {
+            "envelope_id": "e-synth-coerce-float",
+            "payload": {"schema_version": "uad.synthetic-sample@1.2.0", "sample_id": "synth-s-12", "value": 8.5}
+          },
+          {
+            "envelope_id": "e-synth-coerce-null",
+            "payload": {"schema_version": "uad.synthetic-sample@1.2.0", "sample_id": "synth-s-13", "value": null}
+          }
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "parked": [
+          ["e-synth-coerce-str", "type_mismatch"],
+          ["e-synth-coerce-bool", "type_mismatch"],
+          ["e-synth-coerce-float", "type_mismatch"],
+          ["e-synth-coerce-null", "type_mismatch"]
+        ]
+      },
+      "failure_state": {
+        "coercion_occurred": false,
+        "reason": "type_mismatch"
+      },
+      "observed_outcome": {
+        "accepted": [],
+        "parked": [
+          ["e-synth-coerce-str", "type_mismatch"],
+          ["e-synth-coerce-bool", "type_mismatch"],
+          ["e-synth-coerce-float", "type_mismatch"],
+          ["e-synth-coerce-null", "type_mismatch"]
+        ],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "SV-007-BOUNDED-CONVERSION-LOG-LIMIT",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "max_log_entries": 16,
+        "reader": "uad.synthetic-sample@2.0.0",
+        "at": "2026-06-15T00:00:00+00:00"
+      },
+      "input": {
+        "envelope": {
+          "envelope_id": "e-synth-log-limit",
+          "payload": {
+            "schema_version": "uad.synthetic-sample@1.2.0",
+            "sample_id": "synth-s-14",
+            "value": 16,
+            "quality": {"state": "observed", "reasons": []}
+          }
+        },
+        "step_counts": {
+          "at_limit": 16,
+          "over_limit": 17
+        }
+      },
+      "expected": {
+        "at_limit": {"accepted": ["e-synth-log-limit"], "log_length": 16},
+        "over_limit": {"accepted": [], "parked": [["e-synth-log-limit", "conversion_log_limit"]]}
+      },
+      "failure_state": {
+        "truncated": false,
+        "over_limit_reason": "conversion_log_limit"
+      },
+      "observed_outcome": {
+        "at_limit_accepted": true,
+        "over_limit_parked_reason": "conversion_log_limit",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "SV-008-WRONG-FAMILY-AND-UNEXPECTED-FIELDS",
+      "kind": "negative",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "registry": "reader-knows-n-1-and-n",
+        "reader": "uad.synthetic-sample@1.2.0",
+        "at": "2026-06-15T00:00:00+00:00"
+      },
+      "input": {
+        "envelopes": [
+          {
+            "envelope_id": "e-synth-wrong-family",
+            "payload": {
+              "schema_version": "uad.observation-envelope@1.0.0",
+              "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+              "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+              "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae"
+            }
+          },
+          {
+            "envelope_id": "e-synth-unexpected-field",
+            "payload": {
+              "schema_version": "uad.synthetic-sample@1.2.0",
+              "sample_id": "synth-s-15",
+              "value": 32,
+              "unexpected_extra": "synthetic-extra"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "parked": [
+          ["e-synth-wrong-family", "wrong_family"],
+          ["e-synth-unexpected-field", "unexpected_fields"]
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "reasons": ["wrong_family", "unexpected_fields"]
+      },
+      "observed_outcome": {
+        "accepted": [],
+        "parked": [
+          ["e-synth-wrong-family", "wrong_family"],
+          ["e-synth-unexpected-field", "unexpected_fields"]
+        ],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "SV-009-STRICT-SEMVER-AND-READER-WINDOW-BOUNDARIES",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "registry": "reader-knows-n-1-and-n",
+        "reader": "uad.synthetic-sample@1.2.0"
+      },
+      "input": {
+        "valid_schema_id": "uad.synthetic-sample@1.2.0",
+        "malformed_schema_ids": [
+          "uad.synthetic-sample@1.2",
+          "uad.synthetic-sample@01.2.0",
+          "uad.synthetic-sample@1.2.0-rc.1",
+          "uad.synthetic-sample@1.2.0+build.1",
+          "1.2.0",
+          "Upper@1.0.0",
+          ""
+        ],
+        "reader_window_checks": [
+          {"envelope_id": "e-retired", "at": "2026-02-28T23:59:59+00:00"},
+          {"envelope_id": "e-retired", "at": "2026-03-01T00:00:00+00:00"}
+        ]
+      },
+      "expected": {
+        "valid_parsed": ["uad.synthetic-sample", [1, 2, 0]],
+        "malformed_reason": "malformed_schema_id",
+        "reader_window_outcomes": [
+          "accepted",
+          "outside_reader_window"
+        ]
+      },
+      "failure_state": {
+        "malformed_rejected": true,
+        "retired_reader_window_rejected_at_end": true
+      },
+      "observed_outcome": {
+        "malformed_count_rejected": 7,
+        "reader_window_outcomes": [
+          "accepted",
+          "outside_reader_window"
+        ],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "SV-010-UNSUPPORTED-PLATFORM-PERMISSION-AND-OPT-IN-BOUNDARY",
+      "kind": "negative",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "compute_opt_in_granted": false,
+        "target_schema": "user_data",
+        "catalog_schemas": ["hardware_catalog", "software_catalog"]
+      },
+      "input": {
+        "platform": "plan9",
+        "requested_action": "live_registry_sync_and_compute_participation",
+        "permission_state": "denied_unprivileged_registry_write",
+        "compute_opt_in_granted": false
+      },
+      "expected": {
+        "status": "refused",
+        "live_pass": false,
+        "reasons": [
+          "unsupported_platform_plan9_offline_only",
+          "refused_permission_denied",
+          "unsupported_offline_only",
+          "refused_requires_separate_opt_in"
+        ],
+        "unit_records_schema": "user_data",
+        "catalog_mutation": false
+      },
+      "failure_state": {
+        "live_operation_attempted": false,
+        "silent_catalog_write": false,
+        "compute_started_without_opt_in": false
+      },
+      "observed_outcome": {
+        "status": "refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "platform_identified": "plan9",
+        "permission_identified": "denied_unprivileged_registry_write"
+      }
+    }
   ]
 }
