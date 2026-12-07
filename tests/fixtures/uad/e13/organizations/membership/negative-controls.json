@@ -1,0 +1,245 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 981,
+  "work_item": "UAD-E13-WP05-T01-ST01",
+  "parent_work_item": "UAD-E13-WP05-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "controls": [
+    {
+      "control_id": "NC-ORG-001-MOCKED-MEMBERSHIP-REMOVAL-FAILS-CLOSED",
+      "category": "mocked_membership_removal",
+      "synthetic": true,
+      "description": "Revoking, expiring, or removing an active membership immediately revokes list, detail, and patch access with 403 UAD_AUTH_FORBIDDEN and zero cached items or membership fields.",
+      "operation": "removal_fails_closed",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "subjects": [
+        {"principal": "bob_admin", "removal_status": "revoked"},
+        {"principal": "carol_member", "removal_status": "expired"},
+        {"principal": "dave_member", "removal_status": "deleted"}
+      ],
+      "expected": {
+        "must_deny": true,
+        "before_http_status": 200,
+        "after_http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "forbidden_response_keys": ["items", "membership", "audit_event"],
+        "audit_events_added": 0
+      }
+    },
+    {
+      "control_id": "NC-ORG-002-MEMBER-PEER-ENUMERATION-INDISTINGUISHABLE",
+      "category": "leader_member_difference",
+      "synthetic": true,
+      "description": "Ordinary member fetching or filtering a peer returns the exact same 404 UAD_RESOURCE_NOT_FOUND problem document as querying an unknown UUID.",
+      "operation": "indistinguishable_peer_lookup",
+      "principal": "carol_member",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "peer_target": "dave_member",
+      "unknown_member_id": "99999999-9999-4999-8999-999999999999",
+      "expected": {
+        "must_deny": true,
+        "http_status": 404,
+        "code": "UAD_RESOURCE_NOT_FOUND",
+        "byte_identical_error_docs": true
+      }
+    },
+    {
+      "control_id": "NC-ORG-003-MEMBER-ROSTER-FILTER-FORBIDDEN",
+      "category": "leader_member_difference",
+      "synthetic": true,
+      "description": "Ordinary member attempting role, status, or organization_id list filters is rejected with 403 UAD_AUTH_FORBIDDEN.",
+      "operation": "forbidden_member_filters",
+      "principal": "carol_member",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "queries": [
+        "role=owner",
+        "status=active",
+        "organization_id=0f000000-0000-4000-8000-000000000001"
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN"
+      }
+    },
+    {
+      "control_id": "NC-ORG-004-LEADER-VS-MEMBER-ROLE-MUTATION-DENIED",
+      "category": "leader_member_difference",
+      "synthetic": true,
+      "description": "Admins and ordinary members cannot change any role (peer promotion/demotion, owner modification, or self-escalation); state and audit log remain untouched.",
+      "operation": "unauthorized_role_mutations",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "attempts": [
+        {
+          "principal": "bob_admin",
+          "target": "carol_member",
+          "body": {"expected_version": 1, "role": "admin", "reason": "Synthetic unauthorized admin promotion"}
+        },
+        {
+          "principal": "bob_admin",
+          "target": "alice_owner",
+          "body": {"expected_version": 2, "role": "member", "reason": "Synthetic unauthorized owner demotion"}
+        },
+        {
+          "principal": "bob_admin",
+          "target": "bob_admin",
+          "body": {"expected_version": 1, "role": "owner", "reason": "Synthetic unauthorized admin self-escalation"}
+        },
+        {
+          "principal": "carol_member",
+          "target": "carol_member",
+          "body": {"expected_version": 1, "role": "owner", "reason": "Synthetic unauthorized member self-escalation"}
+        },
+        {
+          "principal": "carol_member",
+          "target": "dave_member",
+          "body": {"expected_version": 3, "role": "admin", "reason": "Synthetic unauthorized member peer edit"}
+        }
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "audit_events_added": 0
+      }
+    },
+    {
+      "control_id": "NC-ORG-005-LAST-OWNER-PROTECTION-WITH-REVOKED-COOWNER",
+      "category": "last_owner_protection",
+      "synthetic": true,
+      "description": "Sole active owner Alice cannot self-demote even though revoked owner Grace exists in the store; owner self-patch to owner is also forbidden.",
+      "operation": "last_owner_and_self_promotion_guard",
+      "principal": "alice_owner",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "demote_body": {"expected_version": 2, "role": "member", "reason": "Synthetic last-owner self-demotion attempt"},
+      "self_owner_body": {"expected_version": 2, "role": "owner", "reason": "Synthetic owner self-patch attempt"},
+      "expected": {
+        "must_deny": true,
+        "demote_http_status": 409,
+        "demote_code": "UAD_CONFLICT",
+        "demote_reason": "last_owner",
+        "self_owner_http_status": 403,
+        "self_owner_code": "UAD_AUTH_FORBIDDEN",
+        "audit_events_added": 0
+      }
+    },
+    {
+      "control_id": "NC-ORG-006-UNAUTHENTICATED-AND-COLLECTOR-CALLERS",
+      "category": "authentication_boundary",
+      "synthetic": true,
+      "description": "Unauthenticated requests (None or non-interactive principal) return 401 UAD_AUTH_UNAUTHENTICATED; collector service principals return 403 UAD_AUTH_FORBIDDEN.",
+      "operation": "auth_boundary_matrix",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "expected": {
+        "must_deny": true,
+        "unauthenticated_status": 401,
+        "unauthenticated_code": "UAD_AUTH_UNAUTHENTICATED",
+        "collector_status": 403,
+        "collector_code": "UAD_AUTH_FORBIDDEN"
+      }
+    },
+    {
+      "control_id": "NC-ORG-007-CROSS-TENANT-ISOLATION-AND-OVERRIDE-REJECTION",
+      "category": "tenant_isolation",
+      "synthetic": true,
+      "description": "Path/context tenant mismatches, shared-catalog plane, query tenant overrides, and cross-tenant targets fail closed without leaking any tenant UUID.",
+      "operation": "tenant_isolation_matrix",
+      "principal": "alice_owner",
+      "home_tenant": "tenant_alpha",
+      "other_tenant": "tenant_beta",
+      "cross_tenant_target": "erin_owner_b",
+      "override_queries": [
+        "tenant_id=bbbbbbbb-bbbb-4bbb-8bbb-200000000002",
+        "tenant=bbbbbbbb-bbbb-4bbb-8bbb-200000000002",
+        "tenant_uuid=bbbbbbbb-bbbb-4bbb-8bbb-200000000002"
+      ],
+      "expected": {
+        "must_deny": true,
+        "mismatch_http_status": 403,
+        "mismatch_code": "UAD_AUTH_TENANT_MISMATCH",
+        "cross_target_http_status": 404,
+        "cross_target_code": "UAD_RESOURCE_NOT_FOUND",
+        "no_tenant_id_in_responses": true
+      }
+    },
+    {
+      "control_id": "NC-ORG-008-STALE-VERSION-VALIDATION-AND-FORBIDDEN-UNIT-PARAMS",
+      "category": "input_validation",
+      "synthetic": true,
+      "description": "Stale versions return 409 with current_version; invalid roles/reasons/versions/unknown fields, forbidden unit/credential query keys, and unsupported HTTP methods are rejected.",
+      "operation": "validation_and_method_matrix",
+      "principal": "alice_owner",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "target": "carol_member",
+      "stale_body": {"expected_version": 99, "role": "admin", "reason": "Synthetic stale version test"},
+      "invalid_bodies": [
+        {"expected_version": 1, "role": "superuser", "reason": "Synthetic invalid role"},
+        {"expected_version": 1, "role": "admin", "reason": "no"},
+        {"expected_version": 1, "role": "admin"},
+        {"expected_version": 0, "role": "admin", "reason": "Synthetic zero version"},
+        {"expected_version": true, "role": "admin", "reason": "Synthetic boolean version"},
+        {"expected_version": 1, "role": "admin", "reason": "Synthetic unknown field", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-200000000002"}
+      ],
+      "forbidden_queries": [
+        "serial=synthetic-test-placeholder",
+        "device_id=15941709-aeca-49bd-bad5-7bda6f21a620",
+        "token=synthetic-test-placeholder",
+        "password=synthetic-test-placeholder",
+        "secret=synthetic-test-placeholder",
+        "credential=synthetic-test-placeholder"
+      ],
+      "disallowed_methods": ["POST", "DELETE"],
+      "expected": {
+        "must_deny": true,
+        "stale_http_status": 409,
+        "stale_code": "UAD_CONFLICT",
+        "stale_current_version": 1,
+        "invalid_http_status": 400,
+        "invalid_code": "UAD_REQ_INVALID_FORMAT",
+        "method_http_status": 403,
+        "method_code": "UAD_AUTH_FORBIDDEN",
+        "audit_events_added": 0
+      }
+    },
+    {
+      "control_id": "NC-ORG-009-CURSOR-TAMPER-AND-SCOPE-BINDING",
+      "category": "pagination_security",
+      "synthetic": true,
+      "description": "Opaque cursors are bound to tenant, viewer, viewer role, and filter parameters; malformed query cursors and tampered or cross-scope cursor replays fail with UAD_REQ_INVALID_CURSOR.",
+      "operation": "cursor_binding_matrix",
+      "owner_principal": "alice_owner",
+      "admin_principal": "bob_admin",
+      "member_principal": "carol_member",
+      "path_tenant": "tenant_alpha",
+      "other_tenant": "tenant_beta",
+      "context_tenant": "tenant_alpha",
+      "malformed_short_cursor": "invalid-synthetic-cursor",
+      "expected": {
+        "must_deny": true,
+        "http_status": 400,
+        "code": "UAD_REQ_INVALID_CURSOR"
+      }
+    },
+    {
+      "control_id": "NC-ORG-010-INVALID-STORE-RECORDS-AND-NON-SYNTHETIC-FIXTURE",
+      "category": "contract_integrity",
+      "synthetic": true,
+      "description": "MembershipStore rejects duplicate keys, invalid roles/statuses, non-positive versions, malformed timestamps, and inverted effective ranges; load_fixture rejects non-synthetic payloads.",
+      "operation": "store_and_fixture_validation",
+      "expected": {
+        "must_deny": true,
+        "error_type": "MembershipContractError"
+      }
+    }
+  ]
+}
