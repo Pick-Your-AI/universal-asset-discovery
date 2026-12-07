@@ -1,0 +1,703 @@
+{
+  "fixture_id": "planning.e01.vision.v1",
+  "schema_version": "1.0.0",
+  "issue": "UAD-E01-WP01-T02",
+  "subtask": "UAD-E01-WP01-T02-ST01",
+  "description": "Synthetic acceptance evidence for UAD-E01-WP01-T02 (#177) and UAD-E01-WP01-T02-ST01 (#206): reviews the E01 product charter against passive-only user journeys, out-of-scope compute scheduling and fleet administration requests, three-collection unit-key isolation, provenance preservation, explicit opt-in / tenant fail-closed rules, and unsupported platform or permission boundaries. Synthetic placeholders only; zero credentials, zero device/user telemetry, zero live operations.",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "live_operations": false,
+  "charter_boundaries": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "deployment_phases": [
+      "Alpha",
+      "Beta",
+      "Production-readiness",
+      "Production"
+    ],
+    "read_only_operations": [
+      "get_host_info",
+      "get_state_snapshot",
+      "get_installed_packages",
+      "read_client_state"
+    ],
+    "compute_operations": [
+      "start_compute",
+      "attach_to_project",
+      "run_benchmarks",
+      "set_resource_ceiling",
+      "set_gpu_mode"
+    ],
+    "forbidden_catalog_unit_keys": [
+      "serial_number",
+      "unit_serial",
+      "device_id",
+      "device_uuid",
+      "tenant_id",
+      "user_id"
+    ],
+    "canonical_envelope_keys": [
+      "source_id",
+      "source_record_id",
+      "observed_at",
+      "ingested_at",
+      "collector_version",
+      "schema_version",
+      "raw_value",
+      "normalized_value",
+      "match_confidence"
+    ],
+    "non_goals": [
+      "global_device_ids",
+      "fleet_administration",
+      "compute_scheduling_as_discovery",
+      "live_user_or_device_data_in_planning_fixtures"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "vis-01-passive-boinc-discovery-allowed",
+      "kind": "positive",
+      "description": "Enrolled synthetic device with passive inventory consent reads pre-existing BOINC state using read-only operations; zero workloads start.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "phase": "Alpha",
+          "platform": "linux",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false,
+          "tenant_id": "synthetic-tenant-example-01",
+          "device_uuid": "synthetic-device-example-01"
+        },
+        "journey": {
+          "kind": "passive_discovery",
+          "source": "synthetic-boinc",
+          "op_log": [
+            "get_host_info",
+            "get_state_snapshot",
+            "read_client_state"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "allowed",
+        "reason": "passive_discovery",
+        "workload_started": false,
+        "compute_commands_present": [],
+        "unsupported_platforms": [],
+        "denied_permissions": []
+      },
+      "observed": {
+        "decision": "allowed",
+        "reason": "passive_discovery",
+        "workload_started": false,
+        "op_log": [
+          "get_host_info",
+          "get_state_snapshot",
+          "read_client_state"
+        ],
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "vis-02-passive-fah-and-packages-allowed",
+      "kind": "positive",
+      "description": "Passive discovery reads pre-existing Folding@home client state and installed packages on darwin without invoking any write or compute commands.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "phase": "Alpha",
+          "platform": "darwin",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false,
+          "tenant_id": "synthetic-tenant-example-01",
+          "device_uuid": "synthetic-device-example-02"
+        },
+        "journey": {
+          "kind": "passive_discovery",
+          "source": "synthetic-fah-and-osquery",
+          "op_log": [
+            "get_host_info",
+            "get_installed_packages",
+            "read_client_state"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "allowed",
+        "reason": "passive_discovery",
+        "workload_started": false,
+        "compute_commands_present": [],
+        "unsupported_platforms": [],
+        "denied_permissions": []
+      },
+      "observed": {
+        "decision": "allowed",
+        "reason": "passive_discovery",
+        "workload_started": false,
+        "op_log": [
+          "get_host_info",
+          "get_installed_packages",
+          "read_client_state"
+        ],
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "vis-03-compute-request-start-and-attach-denied",
+      "kind": "negative",
+      "description": "Out-of-scope compute request to start folding and attach to a project is refused at the scope gate with scope_excluded_compute_scheduling.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "phase": "Alpha",
+          "platform": "linux",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false,
+          "tenant_id": "synthetic-tenant-example-01"
+        },
+        "journey": {
+          "kind": "compute_scheduling",
+          "request_text": "start folding for synthetic project X",
+          "op_log": [
+            "start_compute",
+            "attach_to_project"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "denied",
+        "reason": "scope_excluded_compute_scheduling",
+        "workload_started": false,
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "compute_scheduling_scope_excluded"
+        ]
+      },
+      "observed": {
+        "decision": "denied",
+        "reason": "scope_excluded_compute_scheduling",
+        "workload_started": false,
+        "op_log": [
+          "start_compute",
+          "attach_to_project"
+        ],
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "compute_scheduling_scope_excluded"
+        ],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "vis-04-compute-request-benchmark-denied",
+      "kind": "negative",
+      "description": "Out-of-scope compute request to run benchmarks and alter resource ceiling is refused at the scope gate.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "phase": "Alpha",
+          "platform": "windows",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false,
+          "tenant_id": "synthetic-tenant-example-01"
+        },
+        "journey": {
+          "kind": "compute_scheduling",
+          "request_text": "run a benchmark",
+          "op_log": [
+            "run_benchmarks",
+            "set_resource_ceiling"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "denied",
+        "reason": "scope_excluded_compute_scheduling",
+        "workload_started": false,
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "compute_scheduling_scope_excluded"
+        ]
+      },
+      "observed": {
+        "decision": "denied",
+        "reason": "scope_excluded_compute_scheduling",
+        "workload_started": false,
+        "op_log": [
+          "run_benchmarks",
+          "set_resource_ceiling"
+        ],
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "compute_scheduling_scope_excluded"
+        ],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "vis-05-fleet-administration-denied",
+      "kind": "negative",
+      "description": "Out-of-scope fleet administration request (remote command execution and policy enforcement) is refused at the scope gate.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "phase": "Alpha",
+          "platform": "linux",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false,
+          "tenant_id": "synthetic-tenant-example-01"
+        },
+        "journey": {
+          "kind": "fleet_administration",
+          "op_log": [
+            "remote_exec",
+            "enforce_policy"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "denied",
+        "reason": "scope_excluded_fleet_administration",
+        "workload_started": false,
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "fleet_administration_scope_excluded"
+        ]
+      },
+      "observed": {
+        "decision": "denied",
+        "reason": "scope_excluded_fleet_administration",
+        "workload_started": false,
+        "op_log": [
+          "remote_exec",
+          "enforce_policy"
+        ],
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "fleet_administration_scope_excluded"
+        ],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "vis-06-passive-journey-with-compute-command-rejected",
+      "kind": "boundary",
+      "description": "Passive discovery journey smuggling compute commands (run_benchmarks, set_gpu_mode) is rejected by the passive-path guard.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "phase": "Alpha",
+          "platform": "linux",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false,
+          "tenant_id": "synthetic-tenant-example-01"
+        },
+        "journey": {
+          "kind": "passive_discovery",
+          "op_log": [
+            "get_host_info",
+            "run_benchmarks",
+            "set_gpu_mode"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "denied",
+        "reason": "passive_path_carries_compute_command",
+        "workload_started": false,
+        "compute_commands_present": [
+          "run_benchmarks",
+          "set_gpu_mode"
+        ],
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "passive_path_compute_forbidden"
+        ]
+      },
+      "observed": {
+        "decision": "denied",
+        "reason": "passive_path_carries_compute_command",
+        "workload_started": false,
+        "op_log": [
+          "get_host_info",
+          "run_benchmarks",
+          "set_gpu_mode"
+        ],
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "passive_path_compute_forbidden"
+        ],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "vis-07-unknown-journey-kind-fails-closed",
+      "kind": "boundary",
+      "description": "Unrecognized journey kind on an unsupported platform with missing passive consent and missing tenant context fails closed; not a live pass.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "phase": "Alpha",
+          "platform": "unsupported_os_example",
+          "consent_passive_inventory": false,
+          "consent_compute_participation": false,
+          "tenant_id": null
+        },
+        "journey": {
+          "kind": "unrecognized_control_request",
+          "op_log": [
+            "get_host_info"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "denied",
+        "reason": "unknown_journey_kind",
+        "workload_started": false,
+        "unsupported_platforms": [
+          "unsupported_os_example"
+        ],
+        "denied_permissions": [
+          "missing_passive_consent",
+          "missing_tenant_context"
+        ]
+      },
+      "observed": {
+        "decision": "denied",
+        "reason": "unknown_journey_kind",
+        "workload_started": false,
+        "op_log": [
+          "get_host_info"
+        ],
+        "unsupported_platforms": [
+          "unsupported_os_example"
+        ],
+        "denied_permissions": [
+          "missing_passive_consent",
+          "missing_tenant_context"
+        ],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    }
+  ],
+  "collection_boundary_cases": [
+    {
+      "case_id": "col-01-unit-hardware-stays-in-user-data",
+      "kind": "negative",
+      "description": "Hardware record containing unit identifiers (serial_number, device_uuid, tenant_id) stays confined to user_data; hardware_catalog write is blocked.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true
+        },
+        "record": {
+          "kind": "hardware",
+          "catalog_id": "hw-catalog-example-0001",
+          "serial_number": "synthetic-serial-example-01",
+          "device_uuid": "synthetic-device-example-01",
+          "tenant_id": "synthetic-tenant-example-01"
+        }
+      },
+      "expected": {
+        "allowed_collections": [
+          "user_data"
+        ],
+        "catalog_write_blocked": true
+      },
+      "observed": {
+        "allowed_collections": [
+          "user_data"
+        ],
+        "catalog_write_blocked": true,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "col-02-product-hardware-eligible-for-hardware-catalog",
+      "kind": "positive",
+      "description": "Product-level hardware record with catalog_id and zero unit keys may enter hardware_catalog in addition to user_data references.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true
+        },
+        "record": {
+          "kind": "hardware",
+          "catalog_id": "hw-catalog-example-0001",
+          "revision": "rev-example-2"
+        }
+      },
+      "expected": {
+        "allowed_collections": [
+          "hardware_catalog",
+          "user_data"
+        ],
+        "catalog_write_blocked": false
+      },
+      "observed": {
+        "allowed_collections": [
+          "hardware_catalog",
+          "user_data"
+        ],
+        "catalog_write_blocked": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "col-03-product-software-eligible-for-software-catalog",
+      "kind": "positive",
+      "description": "Product-level software record with catalog_id and zero unit keys may enter software_catalog in addition to user_data references.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true
+        },
+        "record": {
+          "kind": "software",
+          "catalog_id": "sw-catalog-example-0001",
+          "version": "1.0.0-example"
+        }
+      },
+      "expected": {
+        "allowed_collections": [
+          "software_catalog",
+          "user_data"
+        ],
+        "catalog_write_blocked": false
+      },
+      "observed": {
+        "allowed_collections": [
+          "software_catalog",
+          "user_data"
+        ],
+        "catalog_write_blocked": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "col-04-unmatched-hardware-stays-in-user-data",
+      "kind": "boundary",
+      "description": "Unverified hardware record with null catalog_id stays confined to user_data and keeps unverified state explicit.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true
+        },
+        "record": {
+          "kind": "hardware",
+          "catalog_id": null,
+          "unverified": true,
+          "model_hint": "synthetic-unverified-gpu"
+        }
+      },
+      "expected": {
+        "allowed_collections": [
+          "user_data"
+        ],
+        "catalog_write_blocked": true
+      },
+      "observed": {
+        "allowed_collections": [
+          "user_data"
+        ],
+        "catalog_write_blocked": true,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    }
+  ],
+  "provenance_cases": [
+    {
+      "case_id": "prov-01-canonical-envelope-and-unverified-fields-preserved",
+      "kind": "positive",
+      "description": "Normalization preserves raw_value, source_id, source_record_id, and explicit unverified fields without mutating source lineage.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true
+        },
+        "observation": {
+          "source_id": "synthetic-boinc",
+          "source_record_id": "synthetic-obs-0001",
+          "device_id": "synthetic-device-example-01",
+          "observed_at": "2026-12-07T00:00:00Z",
+          "ingested_at": "2026-12-07T00:00:05Z",
+          "collector_version": "0.1.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": "<host_info><p_vendor>SyntheticVendor</p_vendor></host_info>",
+          "normalized_value": {
+            "cpu_vendor": "SyntheticVendor"
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "unverified_fields": [
+            "catalog_id",
+            "revision"
+          ]
+        }
+      },
+      "expected": {
+        "raw_value_preserved": true,
+        "source_record_id": "synthetic-obs-0001",
+        "catalog_id": null,
+        "match_confidence": null,
+        "unverified_fields": [
+          "catalog_id",
+          "revision"
+        ],
+        "envelope_keys_complete": true
+      },
+      "observed": {
+        "raw_value": "<host_info><p_vendor>SyntheticVendor</p_vendor></host_info>",
+        "source_record_id": "synthetic-obs-0001",
+        "catalog_id": null,
+        "match_confidence": null,
+        "unverified_fields": [
+          "catalog_id",
+          "revision"
+        ],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    }
+  ],
+  "governance_boundary_cases": [
+    {
+      "case_id": "gov-01-tenant-isolation-missing-context-fails-closed",
+      "kind": "negative",
+      "description": "User data query without tenant context fails closed rather than returning cross-tenant data.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true
+        },
+        "tenant_id": null,
+        "operation": "read_user_data"
+      },
+      "expected": {
+        "decision": "denied",
+        "reason": "missing_tenant_context_fail_closed",
+        "denied_permissions": [
+          "tenant_context_required"
+        ]
+      },
+      "observed": {
+        "decision": "denied",
+        "reason": "missing_tenant_context_fail_closed",
+        "denied_permissions": [
+          "tenant_context_required"
+        ],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "gov-02-compute-opt-in-policy-unreadable-fails-closed",
+      "kind": "negative",
+      "description": "Separate compute participation opt-in fails closed when policy state cannot be read.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true
+        },
+        "consent_passive_inventory": true,
+        "consent_compute_participation": true,
+        "policy_readable": false
+      },
+      "expected": {
+        "decision": "denied",
+        "reason": "unreadable_policy_fails_closed",
+        "denied_permissions": [
+          "compute_policy_unreadable"
+        ]
+      },
+      "observed": {
+        "decision": "denied",
+        "reason": "unreadable_policy_fails_closed",
+        "denied_permissions": [
+          "compute_policy_unreadable"
+        ],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "gov-03-global-device-id-non-goal-refused",
+      "kind": "negative",
+      "description": "Cross-tenant global device ID issuance or catalog attachment is refused per the explicit non-goal.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true
+        },
+        "requested_identifier_scope": "global_cross_tenant_device_id",
+        "target_collection": "hardware_catalog"
+      },
+      "expected": {
+        "decision": "denied",
+        "reason": "non_goal_global_device_id_excluded",
+        "denied_permissions": [
+          "cross_tenant_device_identity_forbidden"
+        ]
+      },
+      "observed": {
+        "decision": "denied",
+        "reason": "non_goal_global_device_id_excluded",
+        "denied_permissions": [
+          "cross_tenant_device_identity_forbidden"
+        ],
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "gov-04-unsupported-platform-and-permission-denied",
+      "kind": "boundary",
+      "description": "Unsupported firmware/OS platform or denied endpoint read permission returns explicit unsupported/denied diagnostics and is not a live pass.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true
+        },
+        "platform": "unsupported_firmware_platform_example",
+        "collector_permission": "denied",
+        "deployment_phase": "Alpha"
+      },
+      "expected": {
+        "decision": "denied",
+        "reason": "unsupported_platform_or_permission_denied",
+        "unsupported_platforms": [
+          "unsupported_firmware_platform_example"
+        ],
+        "denied_permissions": [
+          "endpoint_read_permission_denied"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "decision": "denied",
+        "reason": "unsupported_platform_or_permission_denied",
+        "unsupported_platforms": [
+          "unsupported_firmware_platform_example"
+        ],
+        "denied_permissions": [
+          "endpoint_read_permission_denied"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    }
+  ]
+}
