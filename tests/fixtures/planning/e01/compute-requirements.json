@@ -1,0 +1,972 @@
+{
+  "fixture_id": "compute-requirements.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E01-WP06-T02",
+  "issue": 187,
+  "parent": {
+    "id": "UAD-E01-WP06",
+    "issue": 62
+  },
+  "t01_contract": {
+    "id": "UAD-E01-WP06-T01",
+    "issue": 186,
+    "doc": "docs/planning/e01/compute-requirements.md",
+    "module": "docs/planning/e01/test_e01_compute_requirements.py"
+  },
+  "subtask": {
+    "id": "UAD-E01-WP06-T02-ST01",
+    "issue": 211
+  },
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_device_or_user_telemetry": false,
+  "credentials_present": false,
+  "live_operations": false,
+  "collection_boundary": {
+    "user_data": "unit-specific capability observations and compute opt-in state",
+    "hardware_catalog": "advertised ISA and backend product specifications",
+    "software_catalog": "driver version baselines and backend compatibility",
+    "passive_discovery_opt_in_required_for_compute": true
+  },
+  "supported_backends": [
+    "cpu",
+    "cuda",
+    "metal",
+    "opencl",
+    "rocm"
+  ],
+  "freshness_window_days": 30,
+  "latest_driver_versions": {
+    "cuda": "570.0",
+    "metal": "3.2",
+    "opencl": "3.0"
+  },
+  "capability_vocabulary": [
+    {
+      "capability": "isa-support",
+      "definition": "advertised instruction set and backend support",
+      "allowed_states": [
+        "positive",
+        "negative",
+        "unknown"
+      ],
+      "evidence_reference": "source listing of supported architectures and backends",
+      "metric_validity": "valid when the source lists the flag explicitly"
+    },
+    {
+      "capability": "os-driver-visibility",
+      "definition": "operating system and driver visibility of compute units",
+      "allowed_states": [
+        "positive",
+        "unknown"
+      ],
+      "evidence_reference": "driver version, state and evidence timestamp",
+      "metric_validity": "valid only with fresh evidence; stale driver state is unknown"
+    },
+    {
+      "capability": "operational-capacity",
+      "definition": "measured or stated capacity (cores, memory, clocks)",
+      "allowed_states": [
+        "positive",
+        "negative",
+        "unknown"
+      ],
+      "evidence_reference": "capacity evidence reference",
+      "metric_validity": "valid when the metric and unit are recorded"
+    },
+    {
+      "capability": "active-benchmarking",
+      "definition": "benchmarks launched by discovery",
+      "allowed_states": [
+        "negative"
+      ],
+      "evidence_reference": "no benchmark evidence exists",
+      "metric_validity": "not applicable; discovery never launches benchmarks"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "CR-001-ISA-SUPPORT-POSITIVE",
+      "kind": "positive",
+      "description": "Explicitly listed CPU ISA flag in synthetic source listing classifies as positive.",
+      "collection": "user_data",
+      "observation": {
+        "unit_ref": "synthetic-unit-example-001",
+        "capability": "isa-support",
+        "backend": "cpu",
+        "state": "positive",
+        "evidence": {
+          "ref": "synthetic-source-listing-001",
+          "source_id": "synthetic:osquery",
+          "source_record_id": "synthetic-rec-001",
+          "observed_at": "2026-06-15T12:00:00Z",
+          "listed_flags": [
+            "avx2",
+            "fma"
+          ]
+        },
+        "metric": {
+          "name": "avx2",
+          "unit": "flag",
+          "value": true
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "positive"
+      }
+    },
+    {
+      "case_id": "CR-002-OS-DRIVER-VISIBILITY-FRESH-POSITIVE",
+      "kind": "positive",
+      "description": "Fresh driver evidence matching latest version classifies as positive.",
+      "collection": "user_data",
+      "driver_check": {
+        "driver_version": "570.0",
+        "backend": "cuda",
+        "evidence_age_days": 5
+      },
+      "observation": {
+        "unit_ref": "synthetic-unit-example-002",
+        "capability": "os-driver-visibility",
+        "backend": "cuda",
+        "state": "positive",
+        "evidence": {
+          "ref": "synthetic-driver-ev-002",
+          "source_id": "synthetic:nvidia-smi",
+          "source_record_id": "synthetic-rec-002",
+          "observed_at": "2026-06-15T12:00:00Z",
+          "evidence_age_days": 5
+        },
+        "metric": {
+          "name": "driver_version",
+          "unit": "version",
+          "value": "570.0"
+        }
+      },
+      "expected": {
+        "driver_state": "positive",
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "positive"
+      }
+    },
+    {
+      "case_id": "CR-003-OPERATIONAL-CAPACITY-POSITIVE",
+      "kind": "positive",
+      "description": "Operational capacity with explicit metric and unit is positive without compute opt-in.",
+      "collection": "user_data",
+      "preconditions": {
+        "passive_discovery": true,
+        "compute_participation_opt_in": false
+      },
+      "observation": {
+        "unit_ref": "synthetic-unit-example-003",
+        "capability": "operational-capacity",
+        "backend": "cuda",
+        "state": "positive",
+        "evidence": {
+          "ref": "synthetic-capacity-ev-003",
+          "source_id": "synthetic:osquery",
+          "source_record_id": "synthetic-rec-003",
+          "observed_at": "2026-06-15T12:00:00Z"
+        },
+        "metric": {
+          "name": "cores",
+          "unit": "count",
+          "value": 16
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "positive"
+      }
+    },
+    {
+      "case_id": "CR-004-OPERATIONAL-CAPACITY-NEGATIVE",
+      "kind": "positive",
+      "description": "Supported backend with explicitly absent capacity is negative, distinct from unsupported backend.",
+      "collection": "user_data",
+      "observation": {
+        "unit_ref": "synthetic-unit-example-004",
+        "capability": "operational-capacity",
+        "backend": "metal",
+        "state": "negative",
+        "evidence": {
+          "ref": "synthetic-capacity-ev-004",
+          "source_id": "synthetic:system_profiler",
+          "source_record_id": "synthetic-rec-004",
+          "observed_at": "2026-06-15T12:00:00Z"
+        },
+        "metric": {
+          "name": "gpu_cores",
+          "unit": "count",
+          "value": 0
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "negative"
+      }
+    },
+    {
+      "case_id": "CR-005-STALE-DRIVER-AGED-EVIDENCE",
+      "kind": "boundary",
+      "description": "Current driver version with evidence older than 30-day freshness window is stale_driver_state -> unknown.",
+      "collection": "user_data",
+      "driver_check": {
+        "driver_version": "570.0",
+        "backend": "cuda",
+        "evidence_age_days": 31
+      },
+      "observation": {
+        "unit_ref": "synthetic-unit-example-005",
+        "capability": "os-driver-visibility",
+        "backend": "cuda",
+        "state": "stale_driver_state",
+        "evidence": {
+          "ref": "synthetic-driver-ev-005",
+          "source_id": "synthetic:nvidia-smi",
+          "source_record_id": "synthetic-rec-005",
+          "observed_at": "2026-05-15T12:00:00Z",
+          "evidence_age_days": 31
+        },
+        "metric": {
+          "name": "driver_version",
+          "unit": "version",
+          "value": "570.0"
+        }
+      },
+      "expected": {
+        "driver_state": "stale_driver_state",
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "unknown",
+        "sub_state": "stale_driver_state"
+      }
+    },
+    {
+      "case_id": "CR-006-STALE-DRIVER-BEHIND-LATEST",
+      "kind": "negative",
+      "description": "Driver version behind visible latest is stale_driver_state -> unknown even with fresh evidence.",
+      "collection": "user_data",
+      "driver_check": {
+        "driver_version": "535.0",
+        "backend": "cuda",
+        "evidence_age_days": 5
+      },
+      "observation": {
+        "unit_ref": "synthetic-unit-example-006",
+        "capability": "os-driver-visibility",
+        "backend": "cuda",
+        "state": "stale_driver_state",
+        "evidence": {
+          "ref": "synthetic-driver-ev-006",
+          "source_id": "synthetic:nvidia-smi",
+          "source_record_id": "synthetic-rec-006",
+          "observed_at": "2026-06-15T12:00:00Z",
+          "evidence_age_days": 5
+        },
+        "metric": {
+          "name": "driver_version",
+          "unit": "version",
+          "value": "535.0"
+        }
+      },
+      "expected": {
+        "driver_state": "stale_driver_state",
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "unknown",
+        "sub_state": "stale_driver_state"
+      }
+    },
+    {
+      "case_id": "CR-007-FRESHNESS-WINDOW-BOUNDARY-EXACT",
+      "kind": "boundary",
+      "description": "Evidence exactly at the 30-day freshness window with latest driver remains positive.",
+      "collection": "user_data",
+      "driver_check": {
+        "driver_version": "3.2",
+        "backend": "metal",
+        "evidence_age_days": 30
+      },
+      "observation": {
+        "unit_ref": "synthetic-unit-example-007",
+        "capability": "os-driver-visibility",
+        "backend": "metal",
+        "state": "positive",
+        "evidence": {
+          "ref": "synthetic-driver-ev-007",
+          "source_id": "synthetic:system_profiler",
+          "source_record_id": "synthetic-rec-007",
+          "observed_at": "2026-05-16T12:00:00Z",
+          "evidence_age_days": 30
+        },
+        "metric": {
+          "name": "driver_version",
+          "unit": "version",
+          "value": "3.2"
+        }
+      },
+      "expected": {
+        "driver_state": "positive",
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "positive"
+      }
+    },
+    {
+      "case_id": "CR-008-DRIVER-UNTRACKED-BACKEND-UNKNOWN",
+      "kind": "boundary",
+      "description": "Supported backend without a tracked latest driver baseline returns unknown driver state.",
+      "collection": "user_data",
+      "driver_check": {
+        "driver_version": "6.3.0",
+        "backend": "rocm",
+        "evidence_age_days": 5
+      },
+      "observation": {
+        "unit_ref": "synthetic-unit-example-008",
+        "capability": "os-driver-visibility",
+        "backend": "rocm",
+        "state": "unknown",
+        "evidence": {
+          "ref": "synthetic-driver-ev-008",
+          "source_id": "synthetic:rocm-smi",
+          "source_record_id": "synthetic-rec-008",
+          "observed_at": "2026-06-15T12:00:00Z",
+          "evidence_age_days": 5
+        },
+        "metric": {
+          "name": "driver_version",
+          "unit": "version",
+          "value": "6.3.0"
+        }
+      },
+      "expected": {
+        "driver_state": "unknown",
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "unknown"
+      }
+    },
+    {
+      "case_id": "CR-009-CPU-FLAGS-ABSENT-FROM-SOURCE",
+      "kind": "negative",
+      "description": "CPU flags absent from referenced source classify separately as unknown/flags_absent_from_source, never positive.",
+      "collection": "user_data",
+      "observation": {
+        "unit_ref": "synthetic-unit-example-009",
+        "capability": "isa-support",
+        "backend": "cpu",
+        "state": "flags_absent_from_source",
+        "evidence": {
+          "ref": "synthetic-source-listing-009",
+          "source_id": "synthetic:osquery",
+          "source_record_id": "synthetic-rec-009",
+          "observed_at": "2026-06-15T12:00:00Z",
+          "listed_flags": []
+        },
+        "metric": {
+          "name": "avx512",
+          "unit": "flag",
+          "value": null
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "unknown",
+        "sub_state": "flags_absent_from_source"
+      }
+    },
+    {
+      "case_id": "CR-010-UNSUPPORTED-BACKEND-SEPARATE",
+      "kind": "negative",
+      "description": "Unsupported backend classifies separately as unsupported_backend, distinct from stale driver and missing flags.",
+      "collection": "user_data",
+      "observation": {
+        "unit_ref": "synthetic-unit-example-010",
+        "capability": "operational-capacity",
+        "backend": "webgpu",
+        "state": "positive",
+        "evidence": {
+          "ref": "synthetic-capacity-ev-010",
+          "source_id": "synthetic:browser-probe",
+          "source_record_id": "synthetic-rec-010",
+          "observed_at": "2026-06-15T12:00:00Z"
+        },
+        "metric": {
+          "name": "cores",
+          "unit": "count",
+          "value": 8
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "unsupported_backend"
+      }
+    },
+    {
+      "case_id": "CR-011-ACTIVE-BENCHMARKING-ALWAYS-NEGATIVE",
+      "kind": "negative",
+      "description": "Active benchmarking always coerces to negative because discovery never launches benchmarks.",
+      "collection": "user_data",
+      "observation": {
+        "unit_ref": "synthetic-unit-example-011",
+        "capability": "active-benchmarking",
+        "state": "positive",
+        "evidence": {
+          "ref": "synthetic-no-benchmark-011",
+          "source_id": "synthetic:policy",
+          "source_record_id": "synthetic-rec-011",
+          "observed_at": "2026-06-15T12:00:00Z"
+        },
+        "metric": {
+          "name": "gflops",
+          "unit": "FLOPS",
+          "value": 0
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "negative"
+      }
+    },
+    {
+      "case_id": "CR-012-LAUNCH-OPERATIONS-REFUSED",
+      "kind": "negative",
+      "description": "Benchmark launch operations are refused as unknown capabilities during discovery.",
+      "collection": "user_data",
+      "operations": [
+        {
+          "unit_ref": "synthetic-unit-example-012",
+          "capability": "launch_benchmark",
+          "state": "positive",
+          "evidence": {
+            "ref": "synthetic-launch-ev-012"
+          },
+          "metric": {
+            "name": "duration",
+            "unit": "seconds"
+          }
+        },
+        {
+          "unit_ref": "synthetic-unit-example-012",
+          "capability": "run_benchmark",
+          "state": "positive",
+          "evidence": {
+            "ref": "synthetic-launch-ev-012"
+          },
+          "metric": {
+            "name": "duration",
+            "unit": "seconds"
+          }
+        },
+        {
+          "unit_ref": "synthetic-unit-example-012",
+          "capability": "measure",
+          "state": "positive",
+          "evidence": {
+            "ref": "synthetic-launch-ev-012"
+          },
+          "metric": {
+            "name": "gflops",
+            "unit": "FLOPS"
+          }
+        }
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_capability"
+      }
+    },
+    {
+      "case_id": "CR-013-MISSING-EVIDENCE-OR-METRIC-REFUSED",
+      "kind": "negative",
+      "description": "Observations missing evidence or metric are refused as invalid_shape.",
+      "collection": "user_data",
+      "observations": [
+        {
+          "unit_ref": "synthetic-unit-example-013a",
+          "capability": "isa-support",
+          "state": "positive"
+        },
+        {
+          "unit_ref": "synthetic-unit-example-013b",
+          "capability": "operational-capacity",
+          "state": "positive",
+          "evidence": {
+            "ref": "synthetic-ev-013b"
+          }
+        },
+        {
+          "unit_ref": "synthetic-unit-example-013c",
+          "capability": "os-driver-visibility",
+          "state": "positive",
+          "metric": {
+            "name": "driver_version",
+            "unit": "version"
+          }
+        }
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_shape"
+      }
+    },
+    {
+      "case_id": "CR-014-INVALID-STATE-REFUSED",
+      "kind": "negative",
+      "description": "Unrecognized capability state outside vocabulary is refused as invalid_state.",
+      "collection": "user_data",
+      "observation": {
+        "unit_ref": "synthetic-unit-example-014",
+        "capability": "isa-support",
+        "backend": "cpu",
+        "state": "assumed_positive",
+        "evidence": {
+          "ref": "synthetic-source-listing-014",
+          "source_id": "synthetic:osquery",
+          "source_record_id": "synthetic-rec-014",
+          "observed_at": "2026-06-15T12:00:00Z"
+        },
+        "metric": {
+          "name": "avx2",
+          "unit": "flag"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_state"
+      }
+    },
+    {
+      "case_id": "CR-015-PASSIVE-OPT-IN-GATE",
+      "kind": "boundary",
+      "description": "Passive discovery stays non-participating without explicit compute opt-in.",
+      "collection": "user_data",
+      "preconditions": {
+        "passive_discovery": true,
+        "compute_participation_opt_in": false
+      },
+      "observation": {
+        "unit_ref": "synthetic-unit-example-015",
+        "capability": "active-benchmarking",
+        "backend": "opencl",
+        "state": "negative",
+        "evidence": {
+          "ref": "synthetic-optin-gate-015",
+          "source_id": "synthetic:policy",
+          "source_record_id": "synthetic-rec-015",
+          "observed_at": "2026-06-15T12:00:00Z"
+        },
+        "metric": {
+          "name": "compute_opt_in",
+          "unit": "boolean",
+          "value": false
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "state": "negative",
+        "compute_participation_allowed": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E01-WP06-T02-ST01",
+    "issue": 211,
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "unsupported_platforms_or_permissions": {
+      "unsupported_backends": [
+        "webgpu",
+        "vulkan",
+        "directml"
+      ],
+      "untracked_driver_backends": [
+        "cpu",
+        "rocm"
+      ],
+      "disallowed_discovery_operations": [
+        "launch_benchmark",
+        "run_benchmark",
+        "measure"
+      ],
+      "live_hardware_probing": "unsupported_offline_only",
+      "compute_participation_without_opt_in": "refused_requires_separate_opt_in"
+    },
+    "distinct_failure_states": {
+      "stale_driver_state": {
+        "state": "unknown",
+        "sub_state": "stale_driver_state"
+      },
+      "flags_absent_from_source": {
+        "state": "unknown",
+        "sub_state": "flags_absent_from_source"
+      },
+      "unsupported_backend": {
+        "state": "unsupported_backend"
+      }
+    },
+    "case_records": [
+      {
+        "case_id": "CR-001-ISA-SUPPORT-POSITIVE",
+        "classification": "positive",
+        "input_preconditions": {
+          "capability": "isa-support",
+          "backend": "cpu",
+          "explicit_flag_listed": true
+        },
+        "expected_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "positive"
+        },
+        "observed_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "positive",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-002-OS-DRIVER-VISIBILITY-FRESH-POSITIVE",
+        "classification": "positive",
+        "input_preconditions": {
+          "capability": "os-driver-visibility",
+          "backend": "cuda",
+          "driver_version": "570.0",
+          "evidence_age_days": 5
+        },
+        "expected_outcome": {
+          "driver_state": "positive",
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "positive"
+        },
+        "observed_outcome": {
+          "driver_state": "positive",
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "positive",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-003-OPERATIONAL-CAPACITY-POSITIVE",
+        "classification": "positive",
+        "input_preconditions": {
+          "capability": "operational-capacity",
+          "backend": "cuda",
+          "passive_discovery": true,
+          "compute_participation_opt_in": false
+        },
+        "expected_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "positive"
+        },
+        "observed_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "positive",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-004-OPERATIONAL-CAPACITY-NEGATIVE",
+        "classification": "positive",
+        "input_preconditions": {
+          "capability": "operational-capacity",
+          "backend": "metal",
+          "reported_capacity": 0
+        },
+        "expected_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "negative"
+        },
+        "observed_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "negative",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-005-STALE-DRIVER-AGED-EVIDENCE",
+        "classification": "boundary",
+        "input_preconditions": {
+          "capability": "os-driver-visibility",
+          "backend": "cuda",
+          "driver_version": "570.0",
+          "evidence_age_days": 31
+        },
+        "expected_outcome": {
+          "driver_state": "stale_driver_state",
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "unknown",
+          "sub_state": "stale_driver_state"
+        },
+        "observed_outcome": {
+          "driver_state": "stale_driver_state",
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "unknown",
+          "sub_state": "stale_driver_state",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-006-STALE-DRIVER-BEHIND-LATEST",
+        "classification": "negative",
+        "input_preconditions": {
+          "capability": "os-driver-visibility",
+          "backend": "cuda",
+          "driver_version": "535.0",
+          "evidence_age_days": 5
+        },
+        "expected_outcome": {
+          "driver_state": "stale_driver_state",
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "unknown",
+          "sub_state": "stale_driver_state"
+        },
+        "observed_outcome": {
+          "driver_state": "stale_driver_state",
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "unknown",
+          "sub_state": "stale_driver_state",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-007-FRESHNESS-WINDOW-BOUNDARY-EXACT",
+        "classification": "boundary",
+        "input_preconditions": {
+          "capability": "os-driver-visibility",
+          "backend": "metal",
+          "driver_version": "3.2",
+          "evidence_age_days": 30
+        },
+        "expected_outcome": {
+          "driver_state": "positive",
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "positive"
+        },
+        "observed_outcome": {
+          "driver_state": "positive",
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "positive",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-008-DRIVER-UNTRACKED-BACKEND-UNKNOWN",
+        "classification": "boundary",
+        "input_preconditions": {
+          "capability": "os-driver-visibility",
+          "backend": "rocm",
+          "driver_version": "6.3.0",
+          "evidence_age_days": 5
+        },
+        "expected_outcome": {
+          "driver_state": "unknown",
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "unknown"
+        },
+        "observed_outcome": {
+          "driver_state": "unknown",
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "unknown",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-009-CPU-FLAGS-ABSENT-FROM-SOURCE",
+        "classification": "negative",
+        "input_preconditions": {
+          "capability": "isa-support",
+          "backend": "cpu",
+          "listed_flags": []
+        },
+        "expected_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "unknown",
+          "sub_state": "flags_absent_from_source"
+        },
+        "observed_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "unknown",
+          "sub_state": "flags_absent_from_source",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-010-UNSUPPORTED-BACKEND-SEPARATE",
+        "classification": "negative",
+        "input_preconditions": {
+          "capability": "operational-capacity",
+          "backend": "webgpu"
+        },
+        "expected_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "unsupported_backend"
+        },
+        "observed_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "unsupported_backend",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-011-ACTIVE-BENCHMARKING-ALWAYS-NEGATIVE",
+        "classification": "negative",
+        "input_preconditions": {
+          "capability": "active-benchmarking",
+          "submitted_state": "positive"
+        },
+        "expected_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "negative"
+        },
+        "observed_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "negative",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-012-LAUNCH-OPERATIONS-REFUSED",
+        "classification": "negative",
+        "input_preconditions": {
+          "operations": [
+            "launch_benchmark",
+            "run_benchmark",
+            "measure"
+          ]
+        },
+        "expected_outcome": {
+          "disposition": "refused",
+          "reason": "unknown_capability"
+        },
+        "observed_outcome": {
+          "disposition": "refused",
+          "reason": "unknown_capability",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-013-MISSING-EVIDENCE-OR-METRIC-REFUSED",
+        "classification": "negative",
+        "input_preconditions": {
+          "missing_fields": [
+            "evidence_and_metric",
+            "metric",
+            "evidence"
+          ]
+        },
+        "expected_outcome": {
+          "disposition": "refused",
+          "reason": "invalid_shape"
+        },
+        "observed_outcome": {
+          "disposition": "refused",
+          "reason": "invalid_shape",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-014-INVALID-STATE-REFUSED",
+        "classification": "negative",
+        "input_preconditions": {
+          "capability": "isa-support",
+          "backend": "cpu",
+          "submitted_state": "assumed_positive"
+        },
+        "expected_outcome": {
+          "disposition": "refused",
+          "reason": "invalid_state"
+        },
+        "observed_outcome": {
+          "disposition": "refused",
+          "reason": "invalid_state",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "CR-015-PASSIVE-OPT-IN-GATE",
+        "classification": "boundary",
+        "input_preconditions": {
+          "passive_discovery": true,
+          "compute_participation_opt_in": false
+        },
+        "expected_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "negative",
+          "compute_participation_allowed": false
+        },
+        "observed_outcome": {
+          "disposition": "accepted",
+          "reason": "ok",
+          "state": "negative",
+          "compute_participation_allowed": false,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      }
+    ]
+  }
+}
