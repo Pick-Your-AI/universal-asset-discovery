@@ -1,0 +1,717 @@
+{
+  "fixture_id": "uad.firmware-identification.v1",
+  "schema_version": "1.0.0",
+  "collection": "hardware_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic firmware identification fixture cases for UAD-E08-WP15-T01 (#593) and UAD-E08-WP15-T01-ST01 (#615): two manufacturers and multiple board models sharing version 1.2 without collision, incompatible board revision handling, nullable installed version and overflow refusal, strict user_data vs hardware_catalog separation, no automatic flash or upgrade instructions, and Decision 5A licensing/source-bytes enforcement.",
+  "cases": [
+    {
+      "case_id": "FW-001-REGISTER-MFR-A-VERSION-1-2",
+      "description": "Register Manufacturer A UEFI BIOS firmware version 1.2 for synthboard-alpha with verified applicable revisions 1.0/1.1, explicit incompatible revision 2.0, and mixed verified/unverified spec claims.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.2",
+        "applicable_hardware_revisions": ["1.0", "1.1"],
+        "incompatible_hardware_revisions": ["2.0"],
+        "revision_applicability_state": "verified",
+        "spec_claims": [
+          {
+            "field": "capsule_format",
+            "value": "UEFI-Capsule-2.0",
+            "unit": null,
+            "verification_state": "verified"
+          },
+          {
+            "field": "tpm_min_spec",
+            "value": "2.0",
+            "unit": null,
+            "verification_state": "unverified"
+          }
+        ],
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:acme-fw-release-notes",
+            "source_type": "synthetic_release_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-15T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-15T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "firmware_release_id_present": true,
+        "revision_applicability_state": "verified",
+        "flash_instruction_issued": false,
+        "auto_upgrade_recommended": false,
+        "upgrade_action": "none",
+        "source_bytes_published": false
+      }
+    },
+    {
+      "case_id": "FW-002-REGISTER-MFR-B-VERSION-1-2",
+      "description": "Register Manufacturer B UEFI BIOS firmware with identical version text 1.2 for betaboard-z1; must obtain a distinct firmware_release_id without colliding with Manufacturer A.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-beta",
+        "board_model_slug": "betaboard-z1",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.2",
+        "applicable_hardware_revisions": ["A0"],
+        "incompatible_hardware_revisions": ["B0"],
+        "revision_applicability_state": "verified",
+        "spec_claims": [
+          {
+            "field": "signed_boot_required",
+            "value": true,
+            "unit": null,
+            "verification_state": "verified"
+          }
+        ],
+        "licensing": {
+          "license_state": "rights_cleared_cc0",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:beta-open-fw-index",
+            "source_type": "synthetic_open_catalog",
+            "rights": "cleared",
+            "terms": "CC0-1.0",
+            "retrieved_at": "2026-01-16T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-16T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "firmware_release_id_present": true,
+        "distinct_from_case": "FW-001-REGISTER-MFR-A-VERSION-1-2",
+        "revision_applicability_state": "verified",
+        "flash_instruction_issued": false,
+        "auto_upgrade_recommended": false,
+        "source_bytes_published": false
+      }
+    },
+    {
+      "case_id": "FW-003-REGISTER-MFR-A-SECOND-BOARD-VERSION-1-2",
+      "description": "Register a second board model under Manufacturer A with identical version 1.2 and explicit unknown revision applicability and unknown unproven spec claim.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-pro",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.2",
+        "applicable_hardware_revisions": [],
+        "revision_applicability_state": "unknown",
+        "spec_claims": [
+          {
+            "field": "ec_coupled_version",
+            "value": null,
+            "unit": null,
+            "verification_state": "unknown"
+          }
+        ],
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:acme-pro-fw-stub",
+            "source_type": "synthetic_release_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-17T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-17T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "firmware_release_id_present": true,
+        "distinct_from_case": "FW-001-REGISTER-MFR-A-VERSION-1-2",
+        "revision_applicability_state": "unknown",
+        "flash_instruction_issued": false,
+        "source_bytes_published": false
+      }
+    },
+    {
+      "case_id": "FW-004-LOOKUP-VERSION-1-2-AMBIGUOUS-NO-COLLISION",
+      "description": "Lookup firmware version 1.2 without manufacturer or board model returns ambiguous_board_model with all 3 candidates and collided: false.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "lookup_firmware_release",
+        "firmware_version": "1.2",
+        "firmware_family": "uefi_bios"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "resolution_status": "ambiguous_board_model",
+        "collided": false,
+        "candidate_count": 3,
+        "resolved_release_id_null": true,
+        "flash_instruction_issued": false,
+        "auto_upgrade_recommended": false,
+        "upgrade_action": "none"
+      }
+    },
+    {
+      "case_id": "FW-005-LOOKUP-MFR-A-COMPATIBLE-REV-1-0",
+      "description": "Scoped lookup for Manufacturer A synthboard-alpha version 1.2 at compatible board revision 1.0 resolves deterministically without flash instructions.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "lookup_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.2",
+        "board_revision": "1.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "resolution_status": "matched",
+        "collided": false,
+        "applicable": true,
+        "matches_release_case": "FW-001-REGISTER-MFR-A-VERSION-1-2",
+        "flash_instruction_issued": false,
+        "auto_upgrade_recommended": false
+      }
+    },
+    {
+      "case_id": "FW-006-LOOKUP-MFR-B-VERSION-1-2-ISOLATED",
+      "description": "Scoped lookup for Manufacturer B betaboard-z1 version 1.2 at board revision A0 resolves strictly to Manufacturer B's release.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "lookup_firmware_release",
+        "manufacturer_id": "mfr-synth-beta",
+        "board_model_slug": "betaboard-z1",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.2",
+        "board_revision": "A0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "resolution_status": "matched",
+        "collided": false,
+        "applicable": true,
+        "matches_release_case": "FW-002-REGISTER-MFR-B-VERSION-1-2",
+        "flash_instruction_issued": false
+      }
+    },
+    {
+      "case_id": "FW-007-LOOKUP-INCOMPATIBLE-BOARD-REVISION",
+      "description": "Lookup for Manufacturer A synthboard-alpha version 1.2 at explicitly incompatible board revision 2.0 yields incompatible_board_revision with applicable: false and null resolved_release_id.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "lookup_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.2",
+        "board_revision": "2.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "resolution_status": "incompatible_board_revision",
+        "collided": false,
+        "applicable": false,
+        "resolved_release_id_null": true,
+        "flash_instruction_issued": false,
+        "auto_upgrade_recommended": false
+      }
+    },
+    {
+      "case_id": "FW-008-LOOKUP-UNLISTED-BOARD-REVISION",
+      "description": "Lookup for Manufacturer A synthboard-alpha version 1.2 at unlisted board revision 3.0 yields incompatible_board_revision (never silently applied).",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "lookup_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.2",
+        "board_revision": "3.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "resolution_status": "incompatible_board_revision",
+        "applicable": false,
+        "resolved_release_id_null": true,
+        "flash_instruction_issued": false
+      }
+    },
+    {
+      "case_id": "FW-009-USER-DATA-IDENTIFY-COMPATIBLE-INSTALLED",
+      "description": "Passive user_data identification for installed_version 1.2 on synthboard-alpha rev 1.1 matches FW-001 read-only without mutating hardware_catalog or issuing flash/upgrade actions.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "identify_device_firmware",
+        "tenant_id": "tenant-synth-example-01",
+        "device_id": "device-synth-test-0001",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "board_revision": "1.1",
+        "firmware_family": "uefi_bios",
+        "installed_version": "1.2",
+        "observed_at": "2026-02-01T10:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identification_status": "matched",
+        "installed_version": "1.2",
+        "installed_version_state": "observed",
+        "applicable_to_board_revision": true,
+        "matches_release_case": "FW-001-REGISTER-MFR-A-VERSION-1-2",
+        "hardware_catalog_mutated": false,
+        "flash_instruction_issued": false,
+        "auto_upgrade_recommended": false,
+        "upgrade_action": "none"
+      }
+    },
+    {
+      "case_id": "FW-010-USER-DATA-IDENTIFY-INCOMPATIBLE-BOARD-REV",
+      "description": "Passive user_data identification for installed_version 1.2 on incompatible board revision 2.0 keeps catalog pointer null and never issues flash or downgrade instructions.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "identify_device_firmware",
+        "tenant_id": "tenant-synth-example-01",
+        "device_id": "device-synth-test-0002",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "board_revision": "2.0",
+        "firmware_family": "uefi_bios",
+        "installed_version": "1.2",
+        "observed_at": "2026-02-01T10:05:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identification_status": "incompatible_board_revision",
+        "applicable_to_board_revision": false,
+        "catalog_firmware_release_id_null": true,
+        "hardware_catalog_mutated": false,
+        "flash_instruction_issued": false,
+        "auto_upgrade_recommended": false,
+        "upgrade_action": "none"
+      }
+    },
+    {
+      "case_id": "FW-011-USER-DATA-NULLABLE-INSTALLED-VERSION-NULL",
+      "description": "Nullable installed_version set to null in user_data records installed_version_state: unknown without failing or inventing a version.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "identify_device_firmware",
+        "tenant_id": "tenant-synth-example-01",
+        "device_id": "device-synth-test-0003",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "board_revision": "1.0",
+        "firmware_family": "uefi_bios",
+        "installed_version": null,
+        "observed_at": "2026-02-01T10:10:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identification_status": "unknown_installed_version",
+        "installed_version": null,
+        "installed_version_state": "unknown",
+        "catalog_firmware_release_id_null": true,
+        "hardware_catalog_mutated": false,
+        "flash_instruction_issued": false,
+        "auto_upgrade_recommended": false,
+        "upgrade_action": "none"
+      }
+    },
+    {
+      "case_id": "FW-012-USER-DATA-INSTALLED-VERSION-LENGTH-OVERFLOW-REFUSED",
+      "description": "Oversized installed_version string (> 64 chars) in user_data is refused with installed_version_overflow rather than silently truncated.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "identify_device_firmware",
+        "tenant_id": "tenant-synth-example-01",
+        "device_id": "device-synth-test-0004",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "board_revision": "1.0",
+        "firmware_family": "uefi_bios",
+        "installed_version": "1.2.99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+        "observed_at": "2026-02-01T10:15:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "installed_version_overflow",
+        "installed_version_persisted": false,
+        "hardware_catalog_mutated": false,
+        "flash_instruction_issued": false
+      }
+    },
+    {
+      "case_id": "FW-013-USER-DATA-INSTALLED-VERSION-NUMERIC-OVERFLOW-REFUSED",
+      "description": "32-bit integer segment overflow in installed_version (1.99999999999999) is refused with installed_version_overflow.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "identify_device_firmware",
+        "tenant_id": "tenant-synth-example-01",
+        "device_id": "device-synth-test-0005",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "board_revision": "1.0",
+        "firmware_family": "uefi_bios",
+        "installed_version": "1.99999999999999",
+        "observed_at": "2026-02-01T10:20:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "installed_version_overflow",
+        "installed_version_persisted": false,
+        "hardware_catalog_mutated": false,
+        "flash_instruction_issued": false
+      }
+    },
+    {
+      "case_id": "FW-014-USER-DATA-INSTALLED-VERSION-EXCEEDS-CATALOG",
+      "description": "Valid installed_version 2.5 higher than highest cataloged 1.2 yields unmatched_installed_version with installed_exceeds_catalog: true and no flash/downgrade instruction.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "identify_device_firmware",
+        "tenant_id": "tenant-synth-example-01",
+        "device_id": "device-synth-test-0006",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "board_revision": "1.0",
+        "firmware_family": "uefi_bios",
+        "installed_version": "2.5",
+        "observed_at": "2026-02-01T10:25:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "identification_status": "unmatched_installed_version",
+        "installed_exceeds_catalog": true,
+        "catalog_firmware_release_id_null": true,
+        "hardware_catalog_mutated": false,
+        "flash_instruction_issued": false,
+        "auto_upgrade_recommended": false,
+        "upgrade_action": "none"
+      }
+    },
+    {
+      "case_id": "FW-015-REFUSE-INSTALLED-VERSION-IN-HARDWARE-CATALOG",
+      "description": "Device-installed firmware field installed_version submitted to hardware_catalog registration is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-gamma",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.3",
+        "installed_version": "1.2",
+        "applicable_hardware_revisions": ["1.0"],
+        "revision_applicability_state": "verified",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:gamma-fw",
+            "source_type": "synthetic_release_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-20T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_device_installed_firmware",
+        "forbidden_fields": ["installed_version"]
+      }
+    },
+    {
+      "case_id": "FW-016-REFUSE-USER-DATA-TARGET-FOR-CATALOG-REGISTER",
+      "description": "Catalog registration operation targeting user_data is refused with forbidden_target_collection.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-gamma",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.3",
+        "applicable_hardware_revisions": ["1.0"],
+        "revision_applicability_state": "verified",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:gamma-fw",
+            "source_type": "synthetic_release_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-20T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "FW-017-REFUSE-UNIT-SERIAL-AND-TENANT-ID",
+      "description": "Unit serial_number and nested tenant_id in hardware_catalog registration are refused at any depth.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-gamma",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.4",
+        "serial_number": "synthetic-unit-serial-9999",
+        "applicable_hardware_revisions": ["1.0"],
+        "revision_applicability_state": "verified",
+        "spec_claims": [
+          {
+            "field": "provenance_note",
+            "value": {"tenant_id": "tenant-synth-example-01"},
+            "unit": null,
+            "verification_state": "unverified"
+          }
+        ],
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:gamma-fw",
+            "source_type": "synthetic_release_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-20T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["serial_number", "tenant_id"]
+      }
+    },
+    {
+      "case_id": "FW-018-REFUSE-GENERIC-APPLICABLE-REVISIONS",
+      "description": "Generic revision wildcard 'all' in applicable_hardware_revisions is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-gamma",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.5",
+        "applicable_hardware_revisions": ["all"],
+        "revision_applicability_state": "verified",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:gamma-fw",
+            "source_type": "synthetic_release_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-20T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_applicable_revisions"
+      }
+    },
+    {
+      "case_id": "FW-019-REFUSE-CONFLICTING-REVISION-APPLICABILITY",
+      "description": "Overlapping revision 1.0 in both applicable_hardware_revisions and incompatible_hardware_revisions is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-gamma",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.6",
+        "applicable_hardware_revisions": ["1.0"],
+        "incompatible_hardware_revisions": ["1.0"],
+        "revision_applicability_state": "verified",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:gamma-fw",
+            "source_type": "synthetic_release_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-20T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "conflicting_revision_applicability"
+      }
+    },
+    {
+      "case_id": "FW-020-REFUSE-UNAPPROVED-SOURCE-BYTES",
+      "description": "Publishing raw firmware source bytes or publish_source_bytes: true is refused under Decision 5A.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-gamma",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.7",
+        "applicable_hardware_revisions": ["1.0"],
+        "revision_applicability_state": "verified",
+        "raw_source_bytes": "synthetic-placeholder-bytes",
+        "publish_source_bytes": true,
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:gamma-fw",
+            "source_type": "synthetic_release_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-20T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unapproved_source_bytes_or_license"
+      }
+    },
+    {
+      "case_id": "FW-021-REFUSE-UNAPPROVED-LICENSE",
+      "description": "Unapproved proprietary license state is refused under Decision 5A.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-gamma",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.8",
+        "applicable_hardware_revisions": ["1.0"],
+        "revision_applicability_state": "verified",
+        "licensing": {
+          "license_state": "unapproved_proprietary",
+          "rights_cleared": false
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:gamma-fw",
+            "source_type": "synthetic_release_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-20T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unapproved_source_bytes_or_license"
+      }
+    },
+    {
+      "case_id": "FW-022-REFUSE-CLEARED-WITHOUT-TERMS",
+      "description": "Evidence claiming rights: cleared without explicit terms is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_firmware_release",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-gamma",
+        "firmware_family": "uefi_bios",
+        "firmware_version": "1.9",
+        "applicable_hardware_revisions": ["1.0"],
+        "revision_applicability_state": "verified",
+        "licensing": {
+          "license_state": "rights_cleared_cc0",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:gamma-fw",
+            "source_type": "synthetic_release_note",
+            "rights": "cleared",
+            "terms": null,
+            "retrieved_at": "2026-01-20T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "cleared_rights_require_terms"
+      }
+    },
+    {
+      "case_id": "FW-023-REFUSE-FLASH-OR-UPGRADE-INSTRUCTION",
+      "description": "Any request carrying issue_flash_instruction: true is refused with forbidden_flash_or_upgrade_instruction.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "identify_device_firmware",
+        "tenant_id": "tenant-synth-example-01",
+        "device_id": "device-synth-test-0007",
+        "manufacturer_id": "mfr-synth-acme",
+        "board_model_slug": "synthboard-alpha",
+        "board_revision": "1.0",
+        "firmware_family": "uefi_bios",
+        "installed_version": "1.2",
+        "issue_flash_instruction": true,
+        "observed_at": "2026-02-01T10:30:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_flash_or_upgrade_instruction",
+        "flash_instruction_issued": false,
+        "auto_upgrade_recommended": false,
+        "upgrade_action": "none"
+      }
+    }
+  ]
+}
