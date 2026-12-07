@@ -1,0 +1,433 @@
+{
+  "fixture_version": "1.0.0",
+  "work_item": "UAD-E17-WP18-T01-ST01",
+  "issue": 1318,
+  "parent_work_item": "UAD-E17-WP18-T01",
+  "parent_issue": 1295,
+  "epic_work_item": "UAD-E17-WP18",
+  "epic_issue": 1274,
+  "deliverables": [
+    "ops/backup/backup-policy.yaml"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_real_user_data": false,
+  "contains_production_keys": false,
+  "operational_approval_granted": false,
+  "architectural_invariants": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "required_tables": [
+      "user_data.tenants",
+      "user_data.devices",
+      "user_data.raw_envelopes",
+      "user_data.observations",
+      "hardware_catalog.hardware_products",
+      "software_catalog.software_releases"
+    ],
+    "unit_records_confined_to": "user_data",
+    "preserve_source_payload_lineage": true,
+    "keep_unverified_fields_explicit": true,
+    "passive_discovery_only": true,
+    "compute_opt_in_required": true,
+    "compute_execution_controls_present": false
+  },
+  "recovery_role_cases": [
+    {
+      "case_id": "role_pos_uad_backup_reader",
+      "role": "uad_backup_reader",
+      "expected_allowed": true,
+      "expected_privileges": {
+        "login": false,
+        "bypassrls": true,
+        "superuser": false,
+        "createdb": false,
+        "createrole": false,
+        "schema_usage": [
+          "user_data",
+          "hardware_catalog",
+          "software_catalog"
+        ],
+        "table_privileges": [
+          "SELECT"
+        ],
+        "sequence_privileges": [
+          "SELECT"
+        ],
+        "write_privileges_allowed": false
+      },
+      "expected_export_error": null,
+      "expected_manifest_error": null
+    },
+    {
+      "case_id": "role_neg_uad_tenant_reader",
+      "role": "uad_tenant_reader",
+      "expected_allowed": false,
+      "expected_export_error": "not permitted",
+      "expected_manifest_error": "backup_role"
+    },
+    {
+      "case_id": "role_neg_uad_ingest_writer",
+      "role": "uad_ingest_writer",
+      "expected_allowed": false,
+      "expected_export_error": "not permitted",
+      "expected_manifest_error": "backup_role"
+    },
+    {
+      "case_id": "role_neg_uad_raw_envelope_reader",
+      "role": "uad_raw_envelope_reader",
+      "expected_allowed": false,
+      "expected_export_error": "not permitted",
+      "expected_manifest_error": "backup_role"
+    },
+    {
+      "case_id": "role_neg_uad_hw_catalog_writer",
+      "role": "uad_hw_catalog_writer",
+      "expected_allowed": false,
+      "expected_export_error": "not permitted",
+      "expected_manifest_error": "backup_role"
+    },
+    {
+      "case_id": "role_neg_uad_sw_catalog_writer",
+      "role": "uad_sw_catalog_writer",
+      "expected_allowed": false,
+      "expected_export_error": "not permitted",
+      "expected_manifest_error": "backup_role"
+    },
+    {
+      "case_id": "role_neg_uad_catalog_reader",
+      "role": "uad_catalog_reader",
+      "expected_allowed": false,
+      "expected_export_error": "not permitted",
+      "expected_manifest_error": "backup_role"
+    },
+    {
+      "case_id": "role_neg_uad_app_reader",
+      "role": "uad_app_reader",
+      "expected_allowed": false,
+      "expected_export_error": "not permitted",
+      "expected_manifest_error": "backup_role"
+    },
+    {
+      "case_id": "role_neg_uad_migrator",
+      "role": "uad_migrator",
+      "expected_allowed": false,
+      "expected_export_error": "not permitted",
+      "expected_manifest_error": "backup_role"
+    },
+    {
+      "case_id": "role_neg_unlisted_recovery_role",
+      "role": "uad_unlisted_recovery_role",
+      "expected_allowed": false,
+      "expected_export_error": "not permitted",
+      "expected_manifest_error": "backup_role"
+    }
+  ],
+  "positive_key_refs": [
+    {
+      "provider": "synthetic-kms",
+      "key_ref": "kms://synthetic-kms/uad-backup-primary",
+      "key_version": "v2026-12-07",
+      "status": "active",
+      "wrapped_key_ref": "kms://synthetic-kms/uad-backup-primary/wrapped/20261207",
+      "allow_encrypt": true,
+      "allow_decrypt": true
+    },
+    {
+      "provider": "synthetic-vault",
+      "key_ref": "vault://synthetic-vault/uad-backup-archive",
+      "key_version": "v2026-12-07",
+      "status": "active",
+      "wrapped_key_ref": "vault://synthetic-vault/uad-backup-archive/wrapped/20261207",
+      "allow_encrypt": true,
+      "allow_decrypt": true
+    },
+    {
+      "provider": "example-kms",
+      "key_ref": "kms://example-kms/uad-backup-rotated",
+      "key_version": "v2026-11-01",
+      "status": "decrypt_only_authorized",
+      "wrapped_key_ref": null,
+      "allow_encrypt": false,
+      "allow_decrypt": true
+    }
+  ],
+  "negative_key_custody_cases": [
+    {
+      "case_id": "key_neg_invalid_scheme_file",
+      "mode": "ring_register",
+      "provider": "synthetic-kms",
+      "candidate_parts": ["file://", "/var/synthetic/backup.key"],
+      "key_version": "v2026-12-07",
+      "status": "active",
+      "expected_error": "Invalid key_ref format"
+    },
+    {
+      "case_id": "key_neg_invalid_scheme_s3",
+      "mode": "manifest_key_ref",
+      "candidate_parts": ["s3://", "synthetic-bucket/uad-backup.key"],
+      "expected_error": "kms:// or vault://"
+    },
+    {
+      "case_id": "key_neg_prod_kms_in_fixture",
+      "mode": "fixture_hygiene",
+      "candidate_parts": ["kms://", "prod", "-kms/uad-backup-primary"],
+      "expected_error": "production key_ref"
+    },
+    {
+      "case_id": "key_neg_live_vault_in_fixture",
+      "mode": "fixture_hygiene",
+      "candidate_parts": ["vault://", "live", "-vault/uad-backup-primary"],
+      "expected_error": "production key_ref"
+    },
+    {
+      "case_id": "key_neg_non_synthetic_prefix",
+      "mode": "fixture_hygiene",
+      "candidate_parts": ["kms://", "staging", "-kms/uad-backup-primary"],
+      "expected_error": "synthetic/example/test prefix"
+    },
+    {
+      "case_id": "key_neg_raw_key_field_in_manifest_kms",
+      "mode": "manifest_kms_inject",
+      "field_parts": ["plaintext", "key"],
+      "value_kind": "synthetic_32_byte_hex",
+      "expected_error": "secret"
+    },
+    {
+      "case_id": "key_neg_key_material_field_in_manifest_kms",
+      "mode": "manifest_kms_inject",
+      "field_parts": ["key", "material"],
+      "value_kind": "synthetic_base64_blob",
+      "expected_error": "secret"
+    },
+    {
+      "case_id": "key_neg_dek_field_in_receipt",
+      "mode": "receipt_inject",
+      "field_parts": ["dek"],
+      "value_kind": "synthetic_32_byte_hex",
+      "expected_error": "secret"
+    },
+    {
+      "case_id": "key_neg_pem_blob_in_receipt",
+      "mode": "receipt_inject",
+      "field_parts": ["diagnostic_note"],
+      "value_kind": "synthetic_pem_marker",
+      "expected_error": "PEM key block"
+    },
+    {
+      "case_id": "key_neg_secret_in_audit_log_detail",
+      "mode": "audit_event_inject",
+      "value_kind": "synthetic_pg_dsn",
+      "expected_error": "Audit event rejected"
+    }
+  ],
+  "positive_backup_profiles": [
+    {
+      "profile_id": "st01_pos_base_backup_kms_staging",
+      "backup_id": "uad-st01-synthetic-wal-001",
+      "environment": "staging",
+      "method": "base_backup_with_wal",
+      "source_revision": "git-synthetic-e17-wp18-rev-001",
+      "migration_version": "20261207_001_three_collections",
+      "retention_class": "platform_backups",
+      "backup_role": "uad_backup_reader",
+      "provider": "synthetic-kms",
+      "key_ref": "kms://synthetic-kms/uad-backup-primary",
+      "key_version": "v2026-12-07",
+      "wrapped_key_ref": "kms://synthetic-kms/uad-backup-primary/wrapped/20261207",
+      "created_at_utc": "2026-12-07T08:00:00Z",
+      "completed_at_utc": "2026-12-07T08:00:12Z"
+    },
+    {
+      "profile_id": "st01_pos_logical_dump_vault_local",
+      "backup_id": "uad-st01-synthetic-dump-002",
+      "environment": "local_test",
+      "method": "logical_dump",
+      "source_revision": "git-synthetic-e17-wp18-rev-002",
+      "migration_version": "20261207_002_lineage_indexes",
+      "retention_class": "platform_backups",
+      "backup_role": "uad_backup_reader",
+      "provider": "synthetic-vault",
+      "key_ref": "vault://synthetic-vault/uad-backup-archive",
+      "key_version": "v2026-12-07",
+      "wrapped_key_ref": "vault://synthetic-vault/uad-backup-archive/wrapped/20261207",
+      "created_at_utc": "2026-12-07T09:00:00+00:00",
+      "completed_at_utc": "2026-12-07T09:00:15+00:00"
+    }
+  ],
+  "negative_metadata_controls": [
+    {
+      "case_id": "meta_neg_missing_source_revision",
+      "mutation": "delete_source_revision",
+      "expected_error_substring": "source_revision"
+    },
+    {
+      "case_id": "meta_neg_blank_source_revision",
+      "mutation": "blank_source_revision",
+      "expected_error_substring": "source_revision"
+    },
+    {
+      "case_id": "meta_neg_missing_retention_class",
+      "mutation": "delete_retention_class",
+      "expected_error_substring": "retention_class"
+    },
+    {
+      "case_id": "meta_neg_wrong_retention_class",
+      "mutation": "wrong_retention_class",
+      "expected_error_substring": "retention_class"
+    },
+    {
+      "case_id": "meta_neg_malformed_ciphertext_digest",
+      "mutation": "malformed_ciphertext_sha256",
+      "expected_error_substring": "ciphertext_sha256"
+    },
+    {
+      "case_id": "meta_neg_missing_plaintext_digest",
+      "mutation": "empty_plaintext_sha256",
+      "expected_error_substring": "plaintext_sha256"
+    },
+    {
+      "case_id": "meta_neg_missing_aad_digest",
+      "mutation": "empty_aad_sha256",
+      "expected_error_substring": "aad_sha256"
+    },
+    {
+      "case_id": "meta_neg_verification_status_pending",
+      "mutation": "pending_verification_status",
+      "expected_error_substring": "verification.status"
+    },
+    {
+      "case_id": "meta_neg_test_decrypt_false",
+      "mutation": "test_decrypt_false",
+      "expected_error_substring": "test_decrypt_verified"
+    },
+    {
+      "case_id": "meta_neg_missing_software_catalog",
+      "mutation": "drop_software_catalog_schema",
+      "expected_error_substring": "coverage.schemas"
+    },
+    {
+      "case_id": "meta_neg_unscoped_table_in_coverage",
+      "mutation": "add_unscoped_table",
+      "expected_error_substring": "outside the three collections"
+    },
+    {
+      "case_id": "meta_neg_unsupported_environment",
+      "mutation": "invalid_environment",
+      "expected_error_substring": "environment"
+    }
+  ],
+  "archive_tamper_controls": [
+    {
+      "case_id": "tamper_flip_ct_blocks_pre_decrypt",
+      "tamper_kind": "flip_ciphertext_byte",
+      "recompute_manifest_sha": false,
+      "expected_error_substring": "Checksum mismatch blocks retrieval",
+      "must_block_before_decrypt": true
+    },
+    {
+      "case_id": "tamper_truncate_blocks_pre_decrypt",
+      "tamper_kind": "truncate_archive",
+      "recompute_manifest_sha": false,
+      "expected_error_substring": "Checksum mismatch blocks retrieval",
+      "must_block_before_decrypt": true
+    },
+    {
+      "case_id": "tamper_append_blocks_pre_decrypt",
+      "tamper_kind": "append_byte",
+      "recompute_manifest_sha": false,
+      "expected_error_substring": "Checksum mismatch blocks retrieval",
+      "must_block_before_decrypt": true
+    },
+    {
+      "case_id": "tamper_corrupt_magic_recomputed_sha",
+      "tamper_kind": "corrupt_magic_header",
+      "recompute_manifest_sha": true,
+      "expected_error_substring": "Invalid or truncated encrypted archive envelope",
+      "must_block_before_decrypt": false
+    },
+    {
+      "case_id": "tamper_flip_ct_recomputed_sha_aead",
+      "tamper_kind": "flip_ciphertext_byte",
+      "recompute_manifest_sha": true,
+      "expected_error_substring": "AEAD authentication tag mismatch",
+      "must_block_before_decrypt": false
+    },
+    {
+      "case_id": "tamper_flip_tag_recomputed_sha_aead",
+      "tamper_kind": "flip_tag_byte",
+      "recompute_manifest_sha": true,
+      "expected_error_substring": "AEAD authentication tag mismatch",
+      "must_block_before_decrypt": false
+    },
+    {
+      "case_id": "tamper_aad_migration_ver_pre_import",
+      "tamper_kind": "mutate_aad_migration_version",
+      "recompute_manifest_sha": false,
+      "expected_error_substring": "aad_sha256",
+      "must_block_before_decrypt": true
+    },
+    {
+      "case_id": "tamper_table_digest_pre_import",
+      "tamper_kind": "mutate_table_sha256",
+      "recompute_manifest_sha": false,
+      "expected_error_substring": "Table digest or row count mismatch",
+      "must_block_before_decrypt": false
+    },
+    {
+      "case_id": "tamper_plaintext_sha_pre_import",
+      "tamper_kind": "mutate_plaintext_sha256",
+      "recompute_manifest_sha": false,
+      "expected_error_substring": "Decrypted plaintext size or sha256 mismatch",
+      "must_block_before_decrypt": false
+    }
+  ],
+  "three_collection_scope_expectations": {
+    "forbidden_catalog_columns": [
+      "serial",
+      "serial_number",
+      "unit_serial",
+      "device_id",
+      "tenant_id",
+      "raw_payload",
+      "raw_value"
+    ],
+    "required_observation_lineage_fields": [
+      "observation_id",
+      "device_id",
+      "tenant_id",
+      "source_id",
+      "source_record_id",
+      "observed_at",
+      "ingested_at",
+      "collector_version",
+      "schema_version"
+    ],
+    "required_raw_envelope_lineage_fields": [
+      "envelope_id",
+      "device_id",
+      "source_id",
+      "source_record_id",
+      "observed_at",
+      "ingested_at",
+      "collector_version",
+      "schema_version",
+      "raw_digest"
+    ],
+    "expected_unverified_observation_defaults": {
+      "catalog_id": null,
+      "match_confidence": null,
+      "unverified": 1
+    },
+    "expected_unverified_hardware_defaults": {
+      "revision": "unknown",
+      "verification_state": "unverified"
+    },
+    "expected_passive_discovery_device_defaults": {
+      "compute_opt_in": 0
+    }
+  }
+}
