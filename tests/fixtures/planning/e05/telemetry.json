@@ -209,7 +209,7 @@
         "observed_at": "2026-02-01T22:00:00Z",
         "snapshot": {
           "info": {"version": "8.5.7", "connected": true},
-          "config": {"auth": {"passkey": "synthetic-passkey-value", "access_token": "synthetic-token-value"}},
+          "config": {"auth": {"passkey": "synthetic-example-passkey-value", "access_token": "synthetic-example-token-value"}},
           "units": [{"state": "ready"}]
         }
       },
@@ -264,5 +264,971 @@
         "reason": "unknown_operation"
       }
     }
-  ]
+  ],
+  "fixture_id": "uad.e05.telemetry.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E05-WP10-T02",
+  "issue": 425,
+  "parent": {
+    "id": "UAD-E05-WP10",
+    "issue": 138,
+    "impl_issue": 424
+  },
+  "subtask": {
+    "id": "UAD-E05-WP10-T02-ST01",
+    "issue": 455
+  },
+  "issue_refs": [
+    "UAD-E05-WP10-T01",
+    "UAD-E05-WP10-T02",
+    "UAD-E05-WP10-T02-ST01"
+  ],
+  "upstream_references": [
+    "https://github.com/FoldingAtHome/fah-client-bastet",
+    "https://github.com/CauldronDevelopmentLLC/cbang"
+  ],
+  "live_operations": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "passive_receive_only": true,
+    "control_plane_commands_allowed": false,
+    "workload_executed": false,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "forbidden_commands": ["state", "config", "link", "dump", "reset", "viz", "log", "fold", "pause", "finish"],
+    "forbidden_control_plane_modules": ["websocket", "websockets", "requests", "aiohttp"]
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "observation_envelope_schema_version": "1.0.0",
+    "source_payload_lineage_preserved": true,
+    "raw_payload_retained": false,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false,
+    "privacy_gated_fields_excluded_from_catalogs": true,
+    "privacy_gated_fields_excluded_from_emitted_records": true
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_client_websocket_or_http_telemetry": {
+      "supported": false,
+      "disposition": "forbidden_live_operation",
+      "not_a_live_pass": true,
+      "reason": "Offline synthetic acceptance forbids opening sockets, connecting to ws://127.0.0.1:7396/api/websocket, or importing websocket/HTTP client libraries."
+    },
+    "fah_control_or_folding_commands": {
+      "supported": false,
+      "disposition": "control_plane_frame",
+      "not_a_live_pass": true,
+      "reason": "Receive-only adapter refuses command frames (state, config, link, dump, reset, viz, log, fold, pause, finish)."
+    },
+    "legacy_v7_tcp_port_36330": {
+      "supported": false,
+      "disposition": "unsupported_legacy_transport",
+      "not_a_live_pass": true,
+      "reason": "Legacy v7 TCP port 36330 is unsupported; no fallback is attempted."
+    },
+    "permission_denied_or_cors_rejected": {
+      "supported": true,
+      "disposition": "permission_denied",
+      "not_a_live_pass": true,
+      "reason": "Permission-denied client state maps to explicit record status permission_denied with zero unit data and never edits config.xml."
+    },
+    "connection_state_unreported": {
+      "supported": true,
+      "disposition": "unknown",
+      "not_a_live_pass": true,
+      "reason": "Snapshot without connected flag remains explicit status unknown instead of guessing."
+    },
+    "disconnected_client_state": {
+      "supported": true,
+      "disposition": "offline",
+      "not_a_live_pass": true,
+      "reason": "Disconnected client (connected=false) yields explicit status offline while preserving observed_at."
+    },
+    "missing_or_non_utc_observed_at": {
+      "supported": false,
+      "disposition": "missing_timestamp",
+      "not_a_live_pass": true,
+      "reason": "Telemetry without a valid ISO-8601 UTC observed_at timestamp fails closed with missing_timestamp."
+    },
+    "malformed_or_non_object_snapshot": {
+      "supported": false,
+      "disposition": "malformed_snapshot",
+      "not_a_live_pass": true,
+      "reason": "Non-object snapshots or snapshots missing info.version fail closed with malformed_snapshot."
+    },
+    "unbounded_unit_records_above_2048": {
+      "supported": false,
+      "disposition": "unbounded_telemetry",
+      "not_a_live_pass": true,
+      "reason": "Snapshots with more than 2048 units fail closed with unbounded_telemetry instead of silent truncation."
+    },
+    "tampered_or_missing_lineage_digest": {
+      "supported": false,
+      "disposition": "lineage_mismatch",
+      "not_a_live_pass": true,
+      "reason": "Tampered records fail verify_lineage with lineage_mismatch; missing digest fails with missing_lineage_digest; non-dict fails with invalid_record_shape."
+    },
+    "privacy_gated_donor_project_token_fields": {
+      "supported": false,
+      "disposition": "redacted_and_excluded",
+      "not_a_live_pass": true,
+      "reason": "Donor/account IDs, project/workunit fields, credentials/tokens, and network identifiers are redacted at any depth and never emitted."
+    },
+    "unverified_compute_tier_or_opt_in": {
+      "supported": false,
+      "disposition": "opt_in_required",
+      "not_a_live_pass": true,
+      "reason": "Passive telemetry discovery never grants compute opt-in or triggers compute participation."
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "TEL-ACC-001-POSITIVE-HEALTHY-ALLOWLISTED-STATUS",
+      "classification": "positive",
+      "description": "Connected Bastet v8.5 snapshot maps to allowlisted status fields in user_data with minimized lineage digest and zero redactions.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "authorized_endpoint": "ws://127.0.0.1:7396/api/websocket"
+      },
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T12:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true, "paused": false, "cpus": 8},
+          "units": [{"state": "running"}, {"state": "ready"}]
+        },
+        "synthetic_observation": {
+          "source_id": "550e8400-e29b-41d4-a716-446655440010",
+          "source_record_id": "fah-tel-acc-001",
+          "device_id": "550e8400-e29b-41d4-a716-446655440001",
+          "observation_id": "550e8400-e29b-41d4-a716-446655440101",
+          "observed_at": "2026-02-01T12:00:00Z",
+          "ingested_at": "2026-02-01T12:00:05Z",
+          "collector_version": "1.0.0",
+          "schema_version": "1.0.0",
+          "raw_value": {"info": {"version": "8.5.7", "connected": true, "paused": false, "cpus": 8}, "units": [{"state": "running"}, {"state": "ready"}]},
+          "normalized_value": {"collection": "user_data", "status": "healthy", "units_total": 2, "units_running": 1, "units_ready": 1},
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {"state": "observed", "reasons": ["synthetic_passive_telemetry_allowlisted"]}
+        }
+      },
+      "expected_outcome": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "collection": "user_data",
+        "record_status": "healthy",
+        "connected": true,
+        "paused": false,
+        "cpus": 8,
+        "units_total": 2,
+        "units_running": 1,
+        "units_ready": 1,
+        "units_finished": 0,
+        "units_error": 0,
+        "units_paused": 0,
+        "lineage_digest_prefix": "sha256:",
+        "redacted_keys": [],
+        "raw_payload_retained": false,
+        "exported_to_hardware_catalog": [],
+        "exported_to_software_catalog": []
+      },
+      "failure_state": {
+        "error": null,
+        "refusal_reason": null,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "collection": "user_data",
+        "record_status": "healthy",
+        "units_total": 2,
+        "units_running": 1,
+        "units_ready": 1,
+        "lineage_verified": true,
+        "redacted_keys": [],
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "TEL-ACC-002-NEGATIVE-REDACTION-BLOCKS-DONOR-IDS",
+      "classification": "negative",
+      "description": "Redaction blocks accidental donor and account identifiers (user, username, donor, account, account_id, team, cpid, host_cpid, email) from emitted records.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T12:10:00Z",
+        "snapshot": {
+          "info": {
+            "version": "8.5.7",
+            "connected": true,
+            "user": "synthetic-example-donor-user",
+            "username": "synthetic-example-username",
+            "donor": "synthetic-example-donor",
+            "account": "synthetic-example-account",
+            "account_id": "synthetic-example-account-id",
+            "team": "999999",
+            "cpid": "SYNTH-EXAMPLE-CPID-002",
+            "host_cpid": "SYNTH-EXAMPLE-HOST-CPID-002",
+            "email": "donor@example.invalid"
+          },
+          "units": [{"state": "running"}]
+        },
+        "forbidden_sentinels": [
+          "synthetic-example-donor-user",
+          "synthetic-example-username",
+          "synthetic-example-donor",
+          "synthetic-example-account",
+          "synthetic-example-account-id",
+          "999999",
+          "SYNTH-EXAMPLE-CPID-002",
+          "SYNTH-EXAMPLE-HOST-CPID-002",
+          "donor@example.invalid"
+        ]
+      },
+      "expected_outcome": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "collection": "user_data",
+        "record_status": "healthy",
+        "units_running": 1,
+        "units_total": 1,
+        "redacted_keys": ["account", "account_id", "cpid", "donor", "email", "host_cpid", "team", "user", "username"],
+        "leaked_sentinels": [],
+        "exported_to_hardware_catalog": [],
+        "exported_to_software_catalog": []
+      },
+      "failure_state": {
+        "error": null,
+        "refusal_reason": null,
+        "redaction_enforced": true,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "record_status": "healthy",
+        "redacted_keys": ["account", "account_id", "cpid", "donor", "email", "host_cpid", "team", "user", "username"],
+        "leaked_sentinels": [],
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "TEL-ACC-003-NEGATIVE-REDACTION-BLOCKS-PROJECT-AND-WORKUNIT-DATA",
+      "classification": "negative",
+      "description": "Redaction blocks raw work unit, project, core, and assignment fields while still aggregating safe unit-state counts.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T12:20:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true},
+          "units": [
+            {
+              "state": "running",
+              "project": "synthetic-example-project",
+              "project_id": "18999",
+              "core": "0x24",
+              "workunit": "synthetic-example-workunit",
+              "wu": "synthetic-example-wu",
+              "unit": "synthetic-example-unit-id",
+              "assignment": "synthetic-example-assignment"
+            },
+            {"state": "finished"}
+          ]
+        },
+        "forbidden_sentinels": [
+          "synthetic-example-project",
+          "18999",
+          "0x24",
+          "synthetic-example-workunit",
+          "synthetic-example-wu",
+          "synthetic-example-unit-id",
+          "synthetic-example-assignment"
+        ]
+      },
+      "expected_outcome": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "collection": "user_data",
+        "record_status": "healthy",
+        "units_total": 2,
+        "units_running": 1,
+        "units_finished": 1,
+        "redacted_keys": ["assignment", "core", "project", "project_id", "unit", "workunit", "wu"],
+        "leaked_sentinels": [],
+        "exported_to_hardware_catalog": [],
+        "exported_to_software_catalog": []
+      },
+      "failure_state": {
+        "error": null,
+        "refusal_reason": null,
+        "redaction_enforced": true,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "record_status": "healthy",
+        "units_total": 2,
+        "units_running": 1,
+        "units_finished": 1,
+        "redacted_keys": ["assignment", "core", "project", "project_id", "unit", "workunit", "wu"],
+        "leaked_sentinels": [],
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "TEL-ACC-004-NEGATIVE-REDACTION-BLOCKS-NESTED-TOKENS-AND-NETWORK-IDS",
+      "classification": "negative",
+      "description": "Redaction detects credentials, tokens, substring-matched token/passkey keys, and network identity fields at arbitrary nesting depth.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T12:30:00Z",
+        "snapshot": {
+          "info": {
+            "version": "8.5.7",
+            "connected": true,
+            "hostname": "synthetic-example-host",
+            "domain_name": "synthetic.example.invalid",
+            "ip_addr": "203.0.113.10",
+            "mac_address": "02:00:00:00:00:01"
+          },
+          "config": {
+            "auth": {
+              "passkey": "synthetic-example-passkey-value",
+              "token": "synthetic-example-token-value",
+              "access_token": "synthetic-example-access-token",
+              "api_key": "synthetic-example-api-key",
+              "secret": "synthetic-example-secret-value",
+              "password": "synthetic-example-password-value",
+              "certificate": "synthetic-example-certificate-value",
+              "nested": {
+                "custom_donor_token": "synthetic-example-nested-token"
+              }
+            }
+          },
+          "units": [{"state": "ready"}]
+        },
+        "forbidden_sentinels": [
+          "synthetic-example-host",
+          "synthetic.example.invalid",
+          "203.0.113.10",
+          "02:00:00:00:00:01",
+          "synthetic-example-passkey-value",
+          "synthetic-example-token-value",
+          "synthetic-example-access-token",
+          "synthetic-example-api-key",
+          "synthetic-example-secret-value",
+          "synthetic-example-password-value",
+          "synthetic-example-certificate-value",
+          "synthetic-example-nested-token"
+        ]
+      },
+      "expected_outcome": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "collection": "user_data",
+        "record_status": "healthy",
+        "units_ready": 1,
+        "units_total": 1,
+        "redacted_keys": [
+          "access_token",
+          "api_key",
+          "certificate",
+          "custom_donor_token",
+          "domain_name",
+          "hostname",
+          "ip_addr",
+          "mac_address",
+          "passkey",
+          "password",
+          "secret",
+          "token"
+        ],
+        "leaked_sentinels": [],
+        "exported_to_hardware_catalog": [],
+        "exported_to_software_catalog": []
+      },
+      "failure_state": {
+        "error": null,
+        "refusal_reason": null,
+        "redaction_enforced": true,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "record_status": "healthy",
+        "redacted_keys": [
+          "access_token",
+          "api_key",
+          "certificate",
+          "custom_donor_token",
+          "domain_name",
+          "hostname",
+          "ip_addr",
+          "mac_address",
+          "passkey",
+          "password",
+          "secret",
+          "token"
+        ],
+        "leaked_sentinels": [],
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "TEL-ACC-005-BOUNDARY-REDACT-OP-NEVER-EMITS-RECORD",
+      "classification": "boundary",
+      "description": "redact_telemetry reports forbidden keys on valid and malformed snapshots without emitting any telemetry record.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "redact_telemetry",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true, "hostname": "synthetic-example-host", "ip_addr": "203.0.113.11"},
+          "config": {"auth": {"passkey": "synthetic-example-passkey-005"}},
+          "units": []
+        },
+        "malformed_snapshot": {
+          "info": {"user": "synthetic-example-donor-005"},
+          "units": []
+        }
+      },
+      "expected_outcome": {
+        "valid_disposition": "accepted",
+        "valid_redacted_keys": ["hostname", "ip_addr", "passkey"],
+        "valid_record_emitted": false,
+        "malformed_disposition": "refused",
+        "malformed_reason": "malformed_snapshot",
+        "malformed_redacted_keys": ["user"],
+        "malformed_record_emitted": false
+      },
+      "failure_state": {
+        "malformed_refusal_reason": "malformed_snapshot",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "valid_disposition": "accepted",
+        "valid_redacted_keys": ["hostname", "ip_addr", "passkey"],
+        "malformed_disposition": "refused",
+        "malformed_reason": "malformed_snapshot",
+        "malformed_redacted_keys": ["user"],
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "TEL-ACC-006-BOUNDARY-EXPLICIT-DISPOSITIONS-OFFLINE-PAUSED-ERROR-UNKNOWN",
+      "classification": "boundary",
+      "description": "Explicit dispositions distinguish offline, paused, error (count only, never error text), and unknown when connected is unreported.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T13:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": false, "paused": false},
+          "units": [{"state": "running"}]
+        },
+        "paused_snapshot": {
+          "info": {"version": "8.5.7", "connected": true, "paused": true},
+          "units": [{"state": "paused"}]
+        },
+        "error_snapshot": {
+          "info": {"version": "8.5.7", "connected": true, "paused": false},
+          "units": [{"state": "running"}, {"state": "error", "description": "synthetic-example-error-text-never-emitted"}]
+        },
+        "unknown_snapshot": {
+          "info": {"version": "8.5.7"},
+          "units": []
+        },
+        "synthetic_observation": {
+          "source_id": "550e8400-e29b-41d4-a716-446655440010",
+          "source_record_id": "fah-tel-acc-006",
+          "device_id": "550e8400-e29b-41d4-a716-446655440001",
+          "observation_id": "550e8400-e29b-41d4-a716-446655440106",
+          "observed_at": "2026-02-01T13:00:00Z",
+          "ingested_at": "2026-02-01T13:00:05Z",
+          "collector_version": "1.0.0",
+          "schema_version": "1.0.0",
+          "raw_value": {"info": {"version": "8.5.7"}, "units": []},
+          "normalized_value": {"collection": "user_data", "status": "unknown", "units_total": 0},
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {"state": "unknown", "reasons": ["connection_flag_absent_not_guessed"]}
+        }
+      },
+      "expected_outcome": {
+        "offline_status": "offline",
+        "offline_connected": false,
+        "paused_status": "paused",
+        "paused_units": 1,
+        "error_status": "error",
+        "error_units": 1,
+        "error_description_emitted": false,
+        "unknown_status": "unknown",
+        "unknown_units_total": 0
+      },
+      "failure_state": {
+        "error_text_suppressed": true,
+        "unreported_connection_not_guessed": true,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "offline_status": "offline",
+        "paused_status": "paused",
+        "error_status": "error",
+        "unknown_status": "unknown",
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "TEL-ACC-007-NEGATIVE-PERMISSION-DENIED-AND-UNSUPPORTED-NON-LIVE",
+      "classification": "negative",
+      "description": "Permission-denied client state emits explicit permission_denied status with zero unit data and remains non-live without modifying config.xml.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T14:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "state": "permission_denied"},
+          "units": []
+        },
+        "synthetic_observation": {
+          "source_id": "550e8400-e29b-41d4-a716-446655440010",
+          "source_record_id": "fah-tel-acc-007",
+          "device_id": "550e8400-e29b-41d4-a716-446655440001",
+          "observation_id": "550e8400-e29b-41d4-a716-446655440107",
+          "observed_at": "2026-02-01T14:00:00Z",
+          "ingested_at": "2026-02-01T14:00:05Z",
+          "collector_version": "1.0.0",
+          "schema_version": "1.0.0",
+          "raw_value": {"info": {"version": "8.5.7", "state": "permission_denied"}, "units": []},
+          "normalized_value": {"collection": "user_data", "status": "permission_denied", "units_total": 0},
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {"state": "partial", "reasons": ["permission_denied_no_config_xml_edit"]}
+        }
+      },
+      "expected_outcome": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "record_status": "permission_denied",
+        "units_total": 0,
+        "redacted_keys": [],
+        "config_xml_modified": false,
+        "legacy_v7_fallback_attempted": false
+      },
+      "failure_state": {
+        "permission_state": "permission_denied",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "disposition": "accepted",
+        "record_status": "permission_denied",
+        "units_total": 0,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "TEL-ACC-008-NEGATIVE-MALFORMED-SNAPSHOT-AND-MISSING-TIMESTAMP",
+      "classification": "negative",
+      "description": "Malformed snapshots (missing info.version, non-object) and missing or non-UTC observed_at fail closed.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T15:00:00Z",
+        "snapshot": {"units": []},
+        "non_object_snapshot": ["not-an-object"],
+        "missing_timestamp_observed_at": "",
+        "non_utc_observed_at": "2026-02-01T15:00:00+02:00",
+        "valid_snapshot": {"info": {"version": "8.5.7", "connected": true}, "units": []},
+        "synthetic_observation": {
+          "source_id": "550e8400-e29b-41d4-a716-446655440010",
+          "source_record_id": "fah-tel-acc-008",
+          "device_id": "550e8400-e29b-41d4-a716-446655440001",
+          "observation_id": "550e8400-e29b-41d4-a716-446655440108",
+          "observed_at": "2026-02-01T15:00:00Z",
+          "ingested_at": "2026-02-01T15:00:05Z",
+          "collector_version": "1.0.0",
+          "schema_version": "1.0.0",
+          "raw_value": {"units": []},
+          "normalized_value": {"disposition": "refused", "reason": "malformed_snapshot"},
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {"state": "unknown", "reasons": ["fail_closed_malformed_snapshot"]}
+        }
+      },
+      "expected_outcome": {
+        "missing_version_disposition": "refused",
+        "missing_version_reason": "malformed_snapshot",
+        "non_object_disposition": "refused",
+        "non_object_reason": "malformed_snapshot",
+        "missing_ts_disposition": "refused",
+        "missing_ts_reason": "missing_timestamp",
+        "non_utc_ts_disposition": "refused",
+        "non_utc_ts_reason": "missing_timestamp",
+        "fabricated_records": 0
+      },
+      "failure_state": {
+        "refused": true,
+        "reasons": ["malformed_snapshot", "missing_timestamp"],
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "missing_version_reason": "malformed_snapshot",
+        "non_object_reason": "malformed_snapshot",
+        "missing_ts_reason": "missing_timestamp",
+        "non_utc_ts_reason": "missing_timestamp",
+        "fabricated_records": 0,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "TEL-ACC-009-NEGATIVE-CONTROL-PLANE-FRAME-AND-UNKNOWN-OP",
+      "classification": "negative",
+      "description": "Control-plane command frames and unknown operations fail closed with zero websocket or HTTP client imports.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "parse_command_frame": {"operation": "parse_telemetry", "observed_at": "2026-02-01T16:00:00Z", "snapshot": {"cmd": "state", "action": "fold"}},
+        "redact_command_frame": {"operation": "redact_telemetry", "snapshot": {"cmd": "config"}},
+        "unknown_operation": {"operation": "start_compute"},
+        "forbidden_control_plane_modules": ["websocket", "websockets", "requests", "aiohttp"]
+      },
+      "expected_outcome": {
+        "parse_cmd_disposition": "refused",
+        "parse_cmd_reason": "control_plane_frame",
+        "redact_cmd_disposition": "refused",
+        "redact_cmd_reason": "control_plane_frame",
+        "unknown_op_disposition": "refused",
+        "unknown_op_reason": "unknown_operation",
+        "control_plane_modules_loaded": []
+      },
+      "failure_state": {
+        "refused": true,
+        "reasons": ["control_plane_frame", "unknown_operation"],
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "parse_cmd_reason": "control_plane_frame",
+        "redact_cmd_reason": "control_plane_frame",
+        "unknown_op_reason": "unknown_operation",
+        "control_plane_modules_loaded": [],
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "TEL-ACC-010-BOUNDARY-BOUNDED-AGGREGATION-MAX-2048",
+      "classification": "boundary",
+      "description": "Unit aggregation accepts exactly 2048 records and refuses 2049 records with unbounded_telemetry instead of silent truncation.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T17:00:00Z",
+        "info": {"version": "8.5.7", "connected": true},
+        "unit_template": {"state": "running"},
+        "max_unit_records": 2048,
+        "over_limit_unit_records": 2049
+      },
+      "expected_outcome": {
+        "at_limit_disposition": "accepted",
+        "at_limit_units_running": 2048,
+        "over_limit_disposition": "refused",
+        "over_limit_reason": "unbounded_telemetry",
+        "silent_truncation": false
+      },
+      "failure_state": {
+        "over_limit_refused": true,
+        "over_limit_reason": "unbounded_telemetry",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "at_limit_disposition": "accepted",
+        "at_limit_units_running": 2048,
+        "over_limit_disposition": "refused",
+        "over_limit_reason": "unbounded_telemetry",
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "TEL-ACC-011-LINEAGE-VERIFICATION-AND-TAMPER-DETECTION",
+      "classification": "positive",
+      "description": "Minimized lineage digest verifies on unmodified records and fails closed on tampered, missing-digest, or non-dict inputs.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "parse_telemetry",
+        "observed_at": "2026-02-01T18:00:00Z",
+        "snapshot": {
+          "info": {"version": "8.5.7", "connected": true},
+          "units": [{"state": "finished"}]
+        },
+        "tamper_field": "units_finished",
+        "tamper_value": 99
+      },
+      "expected_outcome": {
+        "parse_disposition": "accepted",
+        "verify_valid_disposition": "accepted",
+        "verify_valid_reason": "ok",
+        "verify_tampered_disposition": "refused",
+        "verify_tampered_reason": "lineage_mismatch",
+        "verify_missing_digest_disposition": "refused",
+        "verify_missing_digest_reason": "missing_lineage_digest",
+        "verify_invalid_shape_disposition": "refused",
+        "verify_invalid_shape_reason": "invalid_record_shape"
+      },
+      "failure_state": {
+        "tamper_refused": true,
+        "reasons": ["lineage_mismatch", "missing_lineage_digest", "invalid_record_shape"],
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "verify_valid_disposition": "accepted",
+        "verify_tampered_reason": "lineage_mismatch",
+        "verify_missing_digest_reason": "missing_lineage_digest",
+        "verify_invalid_shape_reason": "invalid_record_shape",
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E05-WP10-T02",
+    "issue": 425,
+    "subtask": {
+      "id": "UAD-E05-WP10-T02-ST01",
+      "issue": 455
+    },
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "synthetic_replay_only": true,
+    "workload_executed": false,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "separate_compute_opt_in_required": true,
+    "redaction_blocks_donor_project_and_tokens": true,
+    "case_observations": [
+      {
+        "case_id": "TEL-ACC-001-POSITIVE-HEALTHY-ALLOWLISTED-STATUS",
+        "classification": "positive",
+        "preconditions_ref": "acceptance_cases[0].preconditions",
+        "input_ref": "acceptance_cases[0].input",
+        "expected_outcome_ref": "acceptance_cases[0].expected_outcome",
+        "failure_state_ref": "acceptance_cases[0].failure_state",
+        "observed_outcome": {"disposition": "accepted", "record_status": "healthy", "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      },
+      {
+        "case_id": "TEL-ACC-002-NEGATIVE-REDACTION-BLOCKS-DONOR-IDS",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[1].preconditions",
+        "input_ref": "acceptance_cases[1].input",
+        "expected_outcome_ref": "acceptance_cases[1].expected_outcome",
+        "failure_state_ref": "acceptance_cases[1].failure_state",
+        "observed_outcome": {"disposition": "accepted", "leaked_sentinels": [], "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      },
+      {
+        "case_id": "TEL-ACC-003-NEGATIVE-REDACTION-BLOCKS-PROJECT-AND-WORKUNIT-DATA",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[2].preconditions",
+        "input_ref": "acceptance_cases[2].input",
+        "expected_outcome_ref": "acceptance_cases[2].expected_outcome",
+        "failure_state_ref": "acceptance_cases[2].failure_state",
+        "observed_outcome": {"disposition": "accepted", "leaked_sentinels": [], "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      },
+      {
+        "case_id": "TEL-ACC-004-NEGATIVE-REDACTION-BLOCKS-NESTED-TOKENS-AND-NETWORK-IDS",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[3].preconditions",
+        "input_ref": "acceptance_cases[3].input",
+        "expected_outcome_ref": "acceptance_cases[3].expected_outcome",
+        "failure_state_ref": "acceptance_cases[3].failure_state",
+        "observed_outcome": {"disposition": "accepted", "leaked_sentinels": [], "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      },
+      {
+        "case_id": "TEL-ACC-005-BOUNDARY-REDACT-OP-NEVER-EMITS-RECORD",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[4].preconditions",
+        "input_ref": "acceptance_cases[4].input",
+        "expected_outcome_ref": "acceptance_cases[4].expected_outcome",
+        "failure_state_ref": "acceptance_cases[4].failure_state",
+        "observed_outcome": {"valid_record_emitted": false, "malformed_reason": "malformed_snapshot", "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      },
+      {
+        "case_id": "TEL-ACC-006-BOUNDARY-EXPLICIT-DISPOSITIONS-OFFLINE-PAUSED-ERROR-UNKNOWN",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[5].preconditions",
+        "input_ref": "acceptance_cases[5].input",
+        "expected_outcome_ref": "acceptance_cases[5].expected_outcome",
+        "failure_state_ref": "acceptance_cases[5].failure_state",
+        "observed_outcome": {"dispositions_verified": ["offline", "paused", "error", "unknown"], "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      },
+      {
+        "case_id": "TEL-ACC-007-NEGATIVE-PERMISSION-DENIED-AND-UNSUPPORTED-NON-LIVE",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[6].preconditions",
+        "input_ref": "acceptance_cases[6].input",
+        "expected_outcome_ref": "acceptance_cases[6].expected_outcome",
+        "failure_state_ref": "acceptance_cases[6].failure_state",
+        "observed_outcome": {"record_status": "permission_denied", "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      },
+      {
+        "case_id": "TEL-ACC-008-NEGATIVE-MALFORMED-SNAPSHOT-AND-MISSING-TIMESTAMP",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[7].preconditions",
+        "input_ref": "acceptance_cases[7].input",
+        "expected_outcome_ref": "acceptance_cases[7].expected_outcome",
+        "failure_state_ref": "acceptance_cases[7].failure_state",
+        "observed_outcome": {"disposition": "refused", "fabricated_records": 0, "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      },
+      {
+        "case_id": "TEL-ACC-009-NEGATIVE-CONTROL-PLANE-FRAME-AND-UNKNOWN-OP",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[8].preconditions",
+        "input_ref": "acceptance_cases[8].input",
+        "expected_outcome_ref": "acceptance_cases[8].expected_outcome",
+        "failure_state_ref": "acceptance_cases[8].failure_state",
+        "observed_outcome": {"disposition": "refused", "control_plane_modules_loaded": [], "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      },
+      {
+        "case_id": "TEL-ACC-010-BOUNDARY-BOUNDED-AGGREGATION-MAX-2048",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[9].preconditions",
+        "input_ref": "acceptance_cases[9].input",
+        "expected_outcome_ref": "acceptance_cases[9].expected_outcome",
+        "failure_state_ref": "acceptance_cases[9].failure_state",
+        "observed_outcome": {"at_limit_disposition": "accepted", "over_limit_reason": "unbounded_telemetry", "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      },
+      {
+        "case_id": "TEL-ACC-011-LINEAGE-VERIFICATION-AND-TAMPER-DETECTION",
+        "classification": "positive",
+        "preconditions_ref": "acceptance_cases[10].preconditions",
+        "input_ref": "acceptance_cases[10].input",
+        "expected_outcome_ref": "acceptance_cases[10].expected_outcome",
+        "failure_state_ref": "acceptance_cases[10].failure_state",
+        "observed_outcome": {"verify_valid_disposition": "accepted", "verify_tampered_reason": "lineage_mismatch", "live_pass": false, "not_a_live_pass": true, "workload_executed": false}
+      }
+    ]
+  }
 }
