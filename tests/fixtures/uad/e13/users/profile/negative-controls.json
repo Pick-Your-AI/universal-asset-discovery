@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 947,
+  "work_item": "UAD-E13-WP04-T01-ST01",
+  "parent_work_item": "UAD-E13-WP04-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for E13-04 user self-profile contract (#947).",
+  "controls": [
+    {
+      "control_id": "NC-USR-001-CROSS-USER-INDISTINGUISHABLE",
+      "category": "forbidden_cross_user_fetch",
+      "synthetic": true,
+      "description": "Same-tenant cross-user fetch, cross-tenant cross-user fetch, and unknown principal fetch must produce byte-identical 404 RFC 9457 problem documents.",
+      "operation": "cross_user_indistinguishable",
+      "caller_principal": "user_alpha_1",
+      "caller_membership": "active_alpha",
+      "target_principals": ["user_alpha_2", "user_beta_1"],
+      "unknown_principal_id": "99999999-9999-4999-8999-999999999999",
+      "expected": {
+        "http_status": 404,
+        "code": "UAD_RESOURCE_NOT_FOUND",
+        "details": {},
+        "forbidden_substrings": [
+          "Example Synthetic User Alpha 2",
+          "Example Synthetic User Beta 1",
+          "synthetic-alpha-2@example.invalid",
+          "11111111-1111-4111-8111-111111111111",
+          "22222222-2222-4222-8222-222222222222"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-USR-002-STALE-VERSION-ZERO-MUTATION",
+      "category": "stale_edit_version",
+      "synthetic": true,
+      "description": "Stale, ahead, zero, negative, and boolean expected_version payloads must fail closed without altering version, preferences, or updated_at.",
+      "operation": "stale_version_matrix",
+      "principal": "user_alpha_1",
+      "membership": "active_alpha",
+      "probes": [
+        {"expected_version": 1, "http_status": 409, "code": "UAD_CONFLICT", "current_version": 3},
+        {"expected_version": 2, "http_status": 409, "code": "UAD_CONFLICT", "current_version": 3},
+        {"expected_version": 4, "http_status": 409, "code": "UAD_CONFLICT", "current_version": 3},
+        {"expected_version": 0, "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"expected_version": -1, "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"expected_version": true, "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"}
+      ],
+      "expected": {
+        "preserved_version": 3,
+        "preserved_updated_at": "2026-01-01T00:00:00Z",
+        "preserved_preferences": {"theme": "dark", "items_per_page": 25}
+      }
+    },
+    {
+      "control_id": "NC-USR-003-HIDDEN-FIELD-WRITE-REFUSED",
+      "category": "hidden_field_write",
+      "synthetic": true,
+      "description": "Privileged/hidden field writes (both inside changes and at top-level) must be refused with 403 UAD_AUTH_FORBIDDEN and zero state mutation.",
+      "operation": "hidden_field_matrix",
+      "principal": "user_alpha_1",
+      "membership": "active_alpha",
+      "nested_forbidden_changes": {
+        "role": "admin",
+        "roles": ["owner"],
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "scopes": ["admin:all"],
+        "permissions": ["users:write"],
+        "is_admin": true,
+        "password": "example-fake-password-placeholder",
+        "access_token": "example-fake-token-placeholder",
+        "credential_id": "example-fake-credential-placeholder",
+        "email": "attacker@example.invalid",
+        "principal_id": "aaaa2222-aaaa-4aaa-8aaa-aaaaaaaa2222",
+        "membership": {"status": "active"},
+        "device_id": "dddd1111-dddd-4ddd-8ddd-dddddddd1111"
+      },
+      "top_level_forbidden_fields": {
+        "role": "admin",
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "principal_id": "aaaa2222-aaaa-4aaa-8aaa-aaaaaaaa2222",
+        "is_admin": true,
+        "email": "attacker@example.invalid"
+      },
+      "expected": {
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "preserved_version": 3,
+        "preserved_updated_at": "2026-01-01T00:00:00Z"
+      }
+    },
+    {
+      "control_id": "NC-USR-004-NO-TENANT-OR-CREDENTIAL-PROJECTION-LEAK",
+      "category": "synthetic_users",
+      "synthetic": true,
+      "description": "Every response projection and error document must exclude tenant UUIDs, membership metadata, scopes, session IDs, credential IDs, and other principals.",
+      "operation": "projection_isolation_scan",
+      "forbidden_keys": [
+        "tenant_id",
+        "tenants",
+        "memberships",
+        "membership",
+        "roles",
+        "role",
+        "scopes",
+        "credential_id",
+        "session_id",
+        "password",
+        "access_token"
+      ],
+      "expected": {
+        "projection_keys": [
+          "principal_id",
+          "display_name",
+          "email",
+          "preferences",
+          "explicit_preferences",
+          "version",
+          "updated_at"
+        ],
+        "must_not_contain_tenant_uuids": true
+      }
+    },
+    {
+      "control_id": "NC-USR-005-PREFERENCE-BOUNDARY-AND-TYPE-SAFETY",
+      "category": "hidden_field_write",
+      "synthetic": true,
+      "description": "Preference validation must reject booleans for integer fields, out-of-range ints, unknown enum values, malformed timezones/locales, empty changes, and invalid idempotency keys.",
+      "operation": "preference_validation_matrix",
+      "principal": "user_alpha_1",
+      "membership": "active_alpha",
+      "invalid_bodies": [
+        {"expected_version": 3, "changes": {}},
+        {"expected_version": 3, "changes": {"items_per_page": true}},
+        {"expected_version": 3, "changes": {"items_per_page": 9}},
+        {"expected_version": 3, "changes": {"items_per_page": 201}},
+        {"expected_version": 3, "changes": {"theme": "midnight"}},
+        {"expected_version": 3, "changes": {"density": "ultra"}},
+        {"expected_version": 3, "changes": {"notifications_email": "yes"}},
+        {"expected_version": 3, "changes": {"timezone": "UTC;DROP TABLE"}},
+        {"expected_version": 3, "changes": {"locale": "123"}},
+        {"expected_version": 3, "changes": {"theme": "light"}, "idempotency_key": "short"}
+      ],
+      "expected": {
+        "http_status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "preserved_version": 3
+      }
+    },
+    {
+      "control_id": "NC-USR-006-STORE-AND-FIXTURE-VALIDATION",
+      "category": "synthetic_users",
+      "synthetic": true,
+      "description": "ProfileStore and load_fixture must fail closed on non-synthetic fixtures, missing keys, duplicate principals, non-UUID IDs, invalid versions, and undocumented preferences.",
+      "operation": "store_and_fixture_validation",
+      "expected": {
+        "error_type": "ProfileContractError"
+      }
+    }
+  ]
+}
