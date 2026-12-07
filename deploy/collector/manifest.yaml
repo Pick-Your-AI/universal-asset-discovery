@@ -1,0 +1,792 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_id": "uad-passive-collector-rollout",
+  "work_item": "UAD-E17-WP10-T01",
+  "parent_work_item": "UAD-E17-WP10",
+  "subtask_work_item": "UAD-E17-WP10-T01-ST01",
+  "rollout_policy": {
+    "passive_discovery_only": true,
+    "separate_compute_opt_in_required": true,
+    "compute_participation_default": false,
+    "automatic_rollout": false,
+    "implicit_enablement_allowed": false,
+    "fail_closed_on_disabled_tenant": true,
+    "fail_closed_on_missing_or_revoked_consent": true,
+    "fail_closed_on_unavailable_source": true,
+    "fail_closed_on_unknown_platform": true,
+    "repeated_prompts_allowed": false,
+    "max_prompts_per_eligibility_cycle": 1,
+    "launch_jobs_on_lifecycle_actions": false,
+    "subprocess_exec_allowed": false,
+    "lifecycle_actions": {
+      "install": {
+        "launch_jobs": false,
+        "subprocess_exec": false,
+        "starts_compute": false,
+        "default_enabled": false,
+        "requires_opt_in": true,
+        "preserves_consent_state": true,
+        "reprompts_user": false
+      },
+      "pause": {
+        "launch_jobs": false,
+        "subprocess_exec": false,
+        "starts_compute": false,
+        "suspends_reads": true,
+        "suspends_transmissions": true,
+        "preserves_lineage": true,
+        "reprompts_user": false
+      },
+      "upgrade": {
+        "launch_jobs": false,
+        "subprocess_exec": false,
+        "starts_compute": false,
+        "preserves_consent_state": true,
+        "preserves_revocation": true,
+        "preserves_pause_state": true,
+        "reprompts_user": false
+      },
+      "revoke": {
+        "launch_jobs": false,
+        "subprocess_exec": false,
+        "starts_compute": false,
+        "blocks_reads": true,
+        "blocks_transmissions": true,
+        "suppresses_future_prompts": true,
+        "preserves_audit_history": true
+      }
+    }
+  },
+  "collection_boundaries": {
+    "unit_records_schema": "user_data",
+    "forbidden_unit_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "preserve_source_lineage": true,
+    "explicit_unknowns": true,
+    "required_lineage_fields": [
+      "source_id",
+      "source_record_id",
+      "device_id",
+      "observed_at",
+      "ingested_at",
+      "collector_version",
+      "schema_version",
+      "raw_value",
+      "normalized_value"
+    ]
+  },
+  "canary_policy": {
+    "canary_cohort_id": "cohort-synthetic-canary-01",
+    "allow_single_source_scoping": true,
+    "fail_closed_on_unpermitted_source": true,
+    "max_concurrent_canary_sources_default": 1,
+    "require_explicit_tenant_opt_in": true,
+    "require_explicit_device_opt_in": true
+  },
+  "status_taxonomy": {
+    "allowed": {
+      "category": "permitted",
+      "read_permitted": true,
+      "transmit_permitted": true,
+      "jobs_launched": 0
+    },
+    "tenant_disabled": {
+      "category": "blocked_tenant",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    },
+    "consent_unavailable": {
+      "category": "blocked_consent",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    },
+    "consent_revoked": {
+      "category": "blocked_consent",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    },
+    "paused": {
+      "category": "paused",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    },
+    "source_unavailable": {
+      "category": "unavailable_source",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    },
+    "adapter_gated": {
+      "category": "gated_wave",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    },
+    "source_not_permitted_for_canary": {
+      "category": "canary_scope_blocked",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    },
+    "platform_unsupported": {
+      "category": "unsupported_platform",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    },
+    "platform_unknown": {
+      "category": "unknown_platform",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    },
+    "compute_opt_in_blocked": {
+      "category": "compute_boundary_blocked",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    },
+    "invalid_collection_boundary": {
+      "category": "collection_boundary_blocked",
+      "read_permitted": false,
+      "transmit_permitted": false,
+      "jobs_launched": 0
+    }
+  },
+  "rollout_waves": [
+    {
+      "wave_order": 1,
+      "wave_id": "wave-1-boinc-fah",
+      "name": "Phase 1 Passive Compute Discovery",
+      "sources": [
+        "boinc",
+        "foldingathome"
+      ],
+      "gate_status": "opt_in_eligible",
+      "requires_separate_gate": false,
+      "gate_id": "e17-wp10-wave1-boinc-fah-opt-in",
+      "prerequisite_waves": [],
+      "separate_compute_opt_in_required": true
+    },
+    {
+      "wave_order": 2,
+      "wave_id": "wave-2-fleet-osquery",
+      "name": "Phase 2 Managed Endpoint Inventory",
+      "sources": [
+        "fleet",
+        "osquery"
+      ],
+      "gate_status": "gated_separate_approval",
+      "requires_separate_gate": true,
+      "gate_id": "e17-wp10-wave2-fleet-osquery-gate",
+      "prerequisite_waves": [
+        1
+      ],
+      "separate_compute_opt_in_required": true
+    },
+    {
+      "wave_order": 3,
+      "wave_id": "wave-3-later-adapters",
+      "name": "Phase 3 Later Platform and Network Adapters",
+      "sources": [
+        "apple-mdm",
+        "android",
+        "network"
+      ],
+      "gate_status": "gated_separate_approval",
+      "requires_separate_gate": true,
+      "gate_id": "e17-wp10-wave3-later-adapters-gate",
+      "prerequisite_waves": [
+        1,
+        2
+      ],
+      "separate_compute_opt_in_required": true
+    }
+  ],
+  "sources": {
+    "boinc": {
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "wave": 1,
+      "rollout_gate": "opt_in_eligible",
+      "collector_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "capability_boundary": "passive_discovery",
+      "compute_opt_in_separate": true,
+      "allowed_read_operations": [
+        "get_host_info",
+        "get_state",
+        "get_cc_status",
+        "get_disk_usage"
+      ],
+      "forbidden_operations": [
+        "project_attach",
+        "run_benchmarks",
+        "set_run_mode",
+        "set_gpu_mode",
+        "fetch_work",
+        "execute_compute"
+      ],
+      "synthetic_source_markers": [
+        "client_state.json",
+        "host_info.json"
+      ],
+      "supported_platforms": [
+        "linux-x86_64",
+        "linux-arm64",
+        "windows-x86_64",
+        "macos-apple-silicon",
+        "macos-intel"
+      ],
+      "unsupported_platforms": [
+        "windows-arm64",
+        "android",
+        "ios",
+        "ipados",
+        "network-device"
+      ]
+    },
+    "foldingathome": {
+      "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+      "wave": 1,
+      "rollout_gate": "opt_in_eligible",
+      "collector_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "capability_boundary": "passive_discovery",
+      "compute_opt_in_separate": true,
+      "allowed_read_operations": [
+        "read_info",
+        "read_gpus",
+        "read_groups",
+        "read_config_non_secret",
+        "read_units_consented"
+      ],
+      "forbidden_operations": [
+        "fold",
+        "pause",
+        "finish",
+        "fetch_work_unit",
+        "set_power",
+        "legacy_v7_tcp_36330"
+      ],
+      "synthetic_source_markers": [
+        "bastet_snapshot.json"
+      ],
+      "supported_platforms": [
+        "linux-x86_64",
+        "windows-x86_64",
+        "macos-apple-silicon",
+        "macos-intel"
+      ],
+      "unsupported_platforms": [
+        "linux-arm64",
+        "windows-arm64",
+        "android",
+        "ios",
+        "ipados",
+        "network-device"
+      ]
+    },
+    "fleet": {
+      "source_id": "3e2f5b10-0002-4000-8000-000000000003",
+      "wave": 2,
+      "rollout_gate": "gated_separate_approval",
+      "collector_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "capability_boundary": "passive_discovery",
+      "compute_opt_in_separate": true,
+      "allowed_read_operations": [
+        "get_hosts_readonly",
+        "get_software_readonly"
+      ],
+      "forbidden_operations": [
+        "scripts_run",
+        "queries_run",
+        "host_lock",
+        "host_wipe"
+      ],
+      "synthetic_source_markers": [
+        "fleet_hosts_readonly.json"
+      ],
+      "supported_platforms": [
+        "linux-x86_64",
+        "linux-arm64",
+        "windows-x86_64",
+        "windows-arm64",
+        "macos-apple-silicon",
+        "macos-intel"
+      ],
+      "unsupported_platforms": [
+        "android",
+        "ios",
+        "ipados",
+        "network-device"
+      ]
+    },
+    "osquery": {
+      "source_id": "4f306c21-0003-4000-8000-000000000004",
+      "wave": 2,
+      "rollout_gate": "gated_separate_approval",
+      "collector_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "capability_boundary": "passive_discovery",
+      "compute_opt_in_separate": true,
+      "allowed_read_operations": [
+        "read_allowlisted_pack"
+      ],
+      "forbidden_operations": [
+        "arbitrary_sql",
+        "osqueryd_write",
+        "launch_daemon"
+      ],
+      "synthetic_source_markers": [
+        "osquery_pack_snapshot.json"
+      ],
+      "supported_platforms": [
+        "linux-x86_64",
+        "linux-arm64",
+        "windows-x86_64",
+        "macos-apple-silicon",
+        "macos-intel"
+      ],
+      "unsupported_platforms": [
+        "windows-arm64",
+        "android",
+        "ios",
+        "ipados",
+        "network-device"
+      ]
+    },
+    "apple-mdm": {
+      "source_id": "5a417d32-0004-4000-8000-000000000005",
+      "wave": 3,
+      "rollout_gate": "gated_separate_approval",
+      "collector_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "capability_boundary": "passive_discovery",
+      "compute_opt_in_separate": true,
+      "allowed_read_operations": [
+        "read_device_information",
+        "read_installed_application_list"
+      ],
+      "forbidden_operations": [
+        "device_lock",
+        "device_wipe",
+        "install_profile"
+      ],
+      "synthetic_source_markers": [
+        "apple_mdm_readonly.json"
+      ],
+      "supported_platforms": [
+        "ios",
+        "ipados",
+        "macos-apple-silicon",
+        "macos-intel"
+      ],
+      "unsupported_platforms": [
+        "linux-x86_64",
+        "linux-arm64",
+        "windows-x86_64",
+        "windows-arm64",
+        "android",
+        "network-device"
+      ]
+    },
+    "android": {
+      "source_id": "6b528e43-0005-4000-8000-000000000006",
+      "wave": 3,
+      "rollout_gate": "gated_separate_approval",
+      "collector_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "capability_boundary": "passive_discovery",
+      "compute_opt_in_separate": true,
+      "allowed_read_operations": [
+        "read_package_visibility_inventory"
+      ],
+      "forbidden_operations": [
+        "read_privileged_phone_state",
+        "build_get_serial_unprivileged"
+      ],
+      "synthetic_source_markers": [
+        "android_inventory_readonly.json"
+      ],
+      "supported_platforms": [
+        "android"
+      ],
+      "unsupported_platforms": [
+        "linux-x86_64",
+        "linux-arm64",
+        "windows-x86_64",
+        "windows-arm64",
+        "macos-apple-silicon",
+        "macos-intel",
+        "ios",
+        "ipados",
+        "network-device"
+      ]
+    },
+    "network": {
+      "source_id": "7c639f54-0006-4000-8000-000000000007",
+      "wave": 3,
+      "rollout_gate": "gated_separate_approval",
+      "collector_version": "1.0.0",
+      "schema_version": "1.0.0",
+      "capability_boundary": "passive_discovery",
+      "compute_opt_in_separate": true,
+      "allowed_read_operations": [
+        "read_signed_owner_export"
+      ],
+      "forbidden_operations": [
+        "snmp_v1_v2c_community",
+        "snmp_set",
+        "active_network_scan"
+      ],
+      "synthetic_source_markers": [
+        "network_export_readonly.json"
+      ],
+      "supported_platforms": [
+        "network-device"
+      ],
+      "unsupported_platforms": [
+        "linux-x86_64",
+        "linux-arm64",
+        "windows-x86_64",
+        "windows-arm64",
+        "macos-apple-silicon",
+        "macos-intel",
+        "android",
+        "ios",
+        "ipados"
+      ]
+    }
+  },
+  "platforms": {
+    "linux-x86_64": {
+      "packaging_model": "separated_permissions_and_enablement",
+      "source_permissions": {
+        "boinc": {
+          "privilege_scope": "unprivileged_user_read",
+          "transport_scope": "loopback_rpc_127_0_0_1_or_readonly_state_dir",
+          "allowed_read_operations": ["get_host_info", "get_state", "get_cc_status", "get_disk_usage"],
+          "forbidden_operations": ["project_attach", "run_benchmarks", "set_run_mode", "set_gpu_mode", "fetch_work", "execute_compute"],
+          "redacted_fields": ["gui_rpc_auth_secret", "host_cpid", "ip_addr"]
+        },
+        "foldingathome": {
+          "privilege_scope": "unprivileged_user_read",
+          "transport_scope": "loopback_bastet_v8_5_ws_127_0_0_1_7396",
+          "allowed_read_operations": ["read_info", "read_gpus", "read_groups", "read_config_non_secret", "read_units_consented"],
+          "forbidden_operations": ["fold", "pause", "finish", "fetch_work_unit", "set_power", "legacy_v7_tcp_36330"],
+          "redacted_fields": ["account_token", "passkey", "machine_name"]
+        },
+        "fleet": {
+          "privilege_scope": "tenant_observer_readonly_token",
+          "transport_scope": "https_get_only",
+          "allowed_read_operations": ["get_hosts_readonly", "get_software_readonly"],
+          "forbidden_operations": ["scripts_run", "queries_run", "host_lock", "host_wipe"],
+          "redacted_fields": ["authorization_header", "hardware_serial", "primary_ip"]
+        },
+        "osquery": {
+          "privilege_scope": "allowlisted_pack_readonly",
+          "transport_scope": "recorded_pack_snapshot",
+          "allowed_read_operations": ["read_allowlisted_pack"],
+          "forbidden_operations": ["arbitrary_sql", "osqueryd_write", "launch_daemon"],
+          "redacted_fields": ["hardware_serial", "node_key", "hostname"]
+        }
+      },
+      "enablement": {
+        "boinc": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": true},
+        "foldingathome": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": true},
+        "fleet": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "osquery": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "apple-mdm": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "android": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "network": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"}
+      }
+    },
+    "linux-arm64": {
+      "packaging_model": "separated_permissions_and_enablement",
+      "source_permissions": {
+        "boinc": {
+          "privilege_scope": "unprivileged_user_read",
+          "transport_scope": "loopback_rpc_127_0_0_1_or_readonly_state_dir",
+          "allowed_read_operations": ["get_host_info", "get_state", "get_cc_status", "get_disk_usage"],
+          "forbidden_operations": ["project_attach", "run_benchmarks", "set_run_mode", "set_gpu_mode", "fetch_work", "execute_compute"],
+          "redacted_fields": ["gui_rpc_auth_secret", "host_cpid", "ip_addr"]
+        },
+        "fleet": {
+          "privilege_scope": "tenant_observer_readonly_token",
+          "transport_scope": "https_get_only",
+          "allowed_read_operations": ["get_hosts_readonly", "get_software_readonly"],
+          "forbidden_operations": ["scripts_run", "queries_run", "host_lock", "host_wipe"],
+          "redacted_fields": ["authorization_header", "hardware_serial", "primary_ip"]
+        },
+        "osquery": {
+          "privilege_scope": "allowlisted_pack_readonly",
+          "transport_scope": "recorded_pack_snapshot",
+          "allowed_read_operations": ["read_allowlisted_pack"],
+          "forbidden_operations": ["arbitrary_sql", "osqueryd_write", "launch_daemon"],
+          "redacted_fields": ["hardware_serial", "node_key", "hostname"]
+        }
+      },
+      "enablement": {
+        "boinc": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": true},
+        "foldingathome": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "fleet": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "osquery": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "apple-mdm": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "android": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "network": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"}
+      }
+    },
+    "windows-x86_64": {
+      "packaging_model": "separated_permissions_and_enablement",
+      "source_permissions": {
+        "boinc": {
+          "privilege_scope": "standard_user_acl_readonly",
+          "transport_scope": "loopback_rpc_127_0_0_1",
+          "allowed_read_operations": ["get_host_info", "get_state", "get_cc_status", "get_disk_usage"],
+          "forbidden_operations": ["project_attach", "run_benchmarks", "set_run_mode", "set_gpu_mode", "fetch_work", "execute_compute"],
+          "redacted_fields": ["gui_rpc_auth_secret", "host_cpid", "ip_addr"]
+        },
+        "foldingathome": {
+          "privilege_scope": "standard_user_acl_readonly",
+          "transport_scope": "loopback_bastet_v8_5_ws_127_0_0_1_7396",
+          "allowed_read_operations": ["read_info", "read_gpus", "read_groups", "read_config_non_secret", "read_units_consented"],
+          "forbidden_operations": ["fold", "pause", "finish", "fetch_work_unit", "set_power", "legacy_v7_tcp_36330"],
+          "redacted_fields": ["account_token", "passkey", "machine_name"]
+        },
+        "fleet": {
+          "privilege_scope": "tenant_observer_readonly_token",
+          "transport_scope": "https_get_only",
+          "allowed_read_operations": ["get_hosts_readonly", "get_software_readonly"],
+          "forbidden_operations": ["scripts_run", "queries_run", "host_lock", "host_wipe"],
+          "redacted_fields": ["authorization_header", "hardware_serial", "primary_ip"]
+        },
+        "osquery": {
+          "privilege_scope": "allowlisted_pack_readonly",
+          "transport_scope": "recorded_pack_snapshot",
+          "allowed_read_operations": ["read_allowlisted_pack"],
+          "forbidden_operations": ["arbitrary_sql", "osqueryd_write", "launch_daemon"],
+          "redacted_fields": ["hardware_serial", "node_key", "hostname"]
+        }
+      },
+      "enablement": {
+        "boinc": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": true},
+        "foldingathome": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": true},
+        "fleet": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "osquery": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "apple-mdm": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "android": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "network": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"}
+      }
+    },
+    "windows-arm64": {
+      "packaging_model": "separated_permissions_and_enablement",
+      "source_permissions": {
+        "fleet": {
+          "privilege_scope": "tenant_observer_readonly_token",
+          "transport_scope": "https_get_only",
+          "allowed_read_operations": ["get_hosts_readonly", "get_software_readonly"],
+          "forbidden_operations": ["scripts_run", "queries_run", "host_lock", "host_wipe"],
+          "redacted_fields": ["authorization_header", "hardware_serial", "primary_ip"]
+        }
+      },
+      "enablement": {
+        "boinc": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "foldingathome": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "fleet": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "osquery": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "apple-mdm": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "android": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "network": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"}
+      }
+    },
+    "macos-apple-silicon": {
+      "packaging_model": "separated_permissions_and_enablement",
+      "source_permissions": {
+        "boinc": {
+          "privilege_scope": "sandbox_app_group_readonly",
+          "transport_scope": "loopback_rpc_127_0_0_1",
+          "allowed_read_operations": ["get_host_info", "get_state", "get_cc_status", "get_disk_usage"],
+          "forbidden_operations": ["project_attach", "run_benchmarks", "set_run_mode", "set_gpu_mode", "fetch_work", "execute_compute"],
+          "redacted_fields": ["gui_rpc_auth_secret", "host_cpid", "ip_addr"]
+        },
+        "foldingathome": {
+          "privilege_scope": "sandbox_app_group_readonly",
+          "transport_scope": "loopback_bastet_v8_5_ws_127_0_0_1_7396",
+          "allowed_read_operations": ["read_info", "read_gpus", "read_groups", "read_config_non_secret", "read_units_consented"],
+          "forbidden_operations": ["fold", "pause", "finish", "fetch_work_unit", "set_power", "legacy_v7_tcp_36330"],
+          "redacted_fields": ["account_token", "passkey", "machine_name"]
+        },
+        "fleet": {
+          "privilege_scope": "tenant_observer_readonly_token",
+          "transport_scope": "https_get_only",
+          "allowed_read_operations": ["get_hosts_readonly", "get_software_readonly"],
+          "forbidden_operations": ["scripts_run", "queries_run", "host_lock", "host_wipe"],
+          "redacted_fields": ["authorization_header", "hardware_serial", "primary_ip"]
+        },
+        "osquery": {
+          "privilege_scope": "tcc_scoped_allowlisted_pack_readonly",
+          "transport_scope": "recorded_pack_snapshot",
+          "allowed_read_operations": ["read_allowlisted_pack"],
+          "forbidden_operations": ["arbitrary_sql", "osqueryd_write", "launch_daemon"],
+          "redacted_fields": ["hardware_serial", "node_key", "hostname"]
+        },
+        "apple-mdm": {
+          "privilege_scope": "declarative_mdm_readonly",
+          "transport_scope": "mdm_channel_readonly",
+          "allowed_read_operations": ["read_device_information", "read_installed_application_list"],
+          "forbidden_operations": ["device_lock", "device_wipe", "install_profile"],
+          "redacted_fields": ["udid", "serial_number"]
+        }
+      },
+      "enablement": {
+        "boinc": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": true},
+        "foldingathome": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": true},
+        "fleet": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "osquery": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "apple-mdm": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "android": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "network": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"}
+      }
+    },
+    "macos-intel": {
+      "packaging_model": "separated_permissions_and_enablement",
+      "source_permissions": {
+        "boinc": {
+          "privilege_scope": "sandbox_app_group_readonly",
+          "transport_scope": "loopback_rpc_127_0_0_1",
+          "allowed_read_operations": ["get_host_info", "get_state", "get_cc_status", "get_disk_usage"],
+          "forbidden_operations": ["project_attach", "run_benchmarks", "set_run_mode", "set_gpu_mode", "fetch_work", "execute_compute"],
+          "redacted_fields": ["gui_rpc_auth_secret", "host_cpid", "ip_addr"]
+        },
+        "foldingathome": {
+          "privilege_scope": "sandbox_app_group_readonly",
+          "transport_scope": "loopback_bastet_v8_5_ws_127_0_0_1_7396",
+          "allowed_read_operations": ["read_info", "read_gpus", "read_groups", "read_config_non_secret", "read_units_consented"],
+          "forbidden_operations": ["fold", "pause", "finish", "fetch_work_unit", "set_power", "legacy_v7_tcp_36330"],
+          "redacted_fields": ["account_token", "passkey", "machine_name"]
+        },
+        "fleet": {
+          "privilege_scope": "tenant_observer_readonly_token",
+          "transport_scope": "https_get_only",
+          "allowed_read_operations": ["get_hosts_readonly", "get_software_readonly"],
+          "forbidden_operations": ["scripts_run", "queries_run", "host_lock", "host_wipe"],
+          "redacted_fields": ["authorization_header", "hardware_serial", "primary_ip"]
+        },
+        "osquery": {
+          "privilege_scope": "tcc_scoped_allowlisted_pack_readonly",
+          "transport_scope": "recorded_pack_snapshot",
+          "allowed_read_operations": ["read_allowlisted_pack"],
+          "forbidden_operations": ["arbitrary_sql", "osqueryd_write", "launch_daemon"],
+          "redacted_fields": ["hardware_serial", "node_key", "hostname"]
+        },
+        "apple-mdm": {
+          "privilege_scope": "declarative_mdm_readonly",
+          "transport_scope": "mdm_channel_readonly",
+          "allowed_read_operations": ["read_device_information", "read_installed_application_list"],
+          "forbidden_operations": ["device_lock", "device_wipe", "install_profile"],
+          "redacted_fields": ["udid", "serial_number"]
+        }
+      },
+      "enablement": {
+        "boinc": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": true},
+        "foldingathome": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": true},
+        "fleet": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "osquery": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "apple-mdm": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "android": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "network": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"}
+      }
+    },
+    "android": {
+      "packaging_model": "separated_permissions_and_enablement",
+      "source_permissions": {
+        "android": {
+          "privilege_scope": "android_api35_declared_package_visibility_readonly",
+          "transport_scope": "local_package_manager_readonly",
+          "allowed_read_operations": ["read_package_visibility_inventory"],
+          "forbidden_operations": ["read_privileged_phone_state", "build_get_serial_unprivileged"],
+          "redacted_fields": ["android_id", "imei", "serial_number"]
+        }
+      },
+      "enablement": {
+        "boinc": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "foldingathome": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "fleet": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "osquery": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "apple-mdm": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "android": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "network": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"}
+      }
+    },
+    "ios": {
+      "packaging_model": "separated_permissions_and_enablement",
+      "source_permissions": {
+        "apple-mdm": {
+          "privilege_scope": "supervised_mdm_readonly",
+          "transport_scope": "mdm_channel_readonly",
+          "allowed_read_operations": ["read_device_information", "read_installed_application_list"],
+          "forbidden_operations": ["device_lock", "device_wipe", "install_profile"],
+          "redacted_fields": ["udid", "serial_number"]
+        }
+      },
+      "enablement": {
+        "boinc": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "foldingathome": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "fleet": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "osquery": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "apple-mdm": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "android": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "network": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"}
+      }
+    },
+    "ipados": {
+      "packaging_model": "separated_permissions_and_enablement",
+      "source_permissions": {
+        "apple-mdm": {
+          "privilege_scope": "supervised_mdm_readonly",
+          "transport_scope": "mdm_channel_readonly",
+          "allowed_read_operations": ["read_device_information", "read_installed_application_list"],
+          "forbidden_operations": ["device_lock", "device_wipe", "install_profile"],
+          "redacted_fields": ["udid", "serial_number"]
+        }
+      },
+      "enablement": {
+        "boinc": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "foldingathome": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "fleet": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "osquery": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "apple-mdm": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false},
+        "android": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "network": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"}
+      }
+    },
+    "network-device": {
+      "packaging_model": "separated_permissions_and_enablement",
+      "source_permissions": {
+        "network": {
+          "privilege_scope": "owner_signed_export_readonly",
+          "transport_scope": "offline_signed_snmpv3_authpriv_export",
+          "allowed_read_operations": ["read_signed_owner_export"],
+          "forbidden_operations": ["snmp_v1_v2c_community", "snmp_set", "active_network_scan"],
+          "redacted_fields": ["serial_number", "mac_address"]
+        }
+      },
+      "enablement": {
+        "boinc": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "foldingathome": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 1, "gate_status": "opt_in_eligible", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "fleet": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "osquery": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 2, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "apple-mdm": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "android": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false, "unsupported_reason": "platform_unsupported"},
+        "network": {"default_enabled": false, "opt_in_required": true, "rollout_wave": 3, "gate_status": "gated_separate_approval", "eligible_for_opt_in": false}
+      }
+    }
+  }
+}
