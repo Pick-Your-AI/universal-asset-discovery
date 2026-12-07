@@ -42,5 +42,514 @@
       "stub": {"request": "set_run_mode"},
       "expected": {"disposition": "refused", "reason": "control_trap"}
     }
-  ]
+  ],
+  "fixture_id": "boinc-research.v1",
+  "live_operations": false,
+  "work_item": "UAD-E01-WP08-T02",
+  "issue": 191,
+  "subtask": {
+    "id": "UAD-E01-WP08-T02-ST01",
+    "issue": 213
+  },
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "boinc_client_command_runs": false,
+    "execution_mode": "read_only_passive_stub_replay",
+    "transport_contract": {
+      "endpoint_pattern": "127.0.0.1:31416 (synthetic stub only, no socket opened)",
+      "frame_encoding": "4_byte_length_prefixed_xml",
+      "default_auth_mode": "gui_rpc_auth_required",
+      "unauthenticated_remote_rpc_flag": "--allow_remote_gui_rpc (degraded, consent_gated)"
+    },
+    "collection_boundaries": {
+      "independent_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+      "unit_specific_schema": "user_data",
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_boinc_client_execution": "unsupported_offline_only",
+      "gui_rpc_client_absent": "unavailable (client_absent)",
+      "gui_rpc_auth_denied": "unavailable (access_denied)",
+      "client_below_call_min_version": "unsupported (version_below_minimum)",
+      "unauthenticated_remote_gui_rpc": "degraded_consent_gated",
+      "mutation_surfaces": "refused (control_trap)"
+    }
+  },
+  "boundary_cases": [
+    {
+      "case_id": "br-06-host-xml-excluded-pii-and-unverified-fields",
+      "kind": "boundary",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "boinc_client_command_runs": false,
+        "consent_for_cpid": false
+      },
+      "input": {
+        "client_version": "7.24.1",
+        "stub": {
+          "request": "get_host_info",
+          "response_xml": "<host_info><p_ncpus>8</p_ncpus><p_vendor>AuthenticAMD</p_vendor><p_model>Synthetic EPYC Example</p_model><p_fpops>2.4e10</p_fpops><m_nbytes>6.8e10</m_nbytes><m_cache>3.2e7</m_cache><m_swap>8.0e9</m_swap><d_total>1.0e12</d_total><d_free>4.5e11</d_free><os_name>Linux</os_name><os_version>6.8</os_version><p_vm_extensions_disabled>0</p_vm_extensions_disabled><host_cpid>synthetic-cpid-example-01</host_cpid><hostinfo_cpid>synthetic-hostinfo-cpid-example-01</hostinfo_cpid><domain_name>synthetic-host.example.invalid</domain_name><ip_addr>192.0.2.10</ip_addr></host_info>"
+        },
+        "target_schema": "user_data",
+        "catalog_id": null,
+        "match_confidence": null
+      },
+      "expected": {
+        "disposition": "ok",
+        "fields": {
+          "p_ncpus": "8",
+          "p_vendor": "AuthenticAMD",
+          "p_model": "Synthetic EPYC Example",
+          "os_name": "Linux",
+          "os_version": "6.8",
+          "p_vm_extensions_disabled": "0"
+        },
+        "excluded_fields": ["host_cpid", "hostinfo_cpid", "domain_name", "ip_addr"],
+        "unverified_fields_explicit": true,
+        "target_schema": "user_data"
+      },
+      "failure_state": {
+        "rejected": false,
+        "pii_fields_stripped": ["host_cpid", "hostinfo_cpid", "domain_name", "ip_addr"],
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "disposition": "ok",
+        "excluded_fields_absent": true,
+        "unverified_fields_explicit": true,
+        "target_schema": "user_data",
+        "boinc_client_command_runs": false,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "br-07-version-gate-boundary-exact-vs-below",
+      "kind": "boundary",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "boinc_client_command_runs": false,
+        "min_client_version": "6.10"
+      },
+      "input": {
+        "stub": {"request": "get_simple_gui_info"},
+        "below_minimum_version": "6.9.9",
+        "exact_minimum_version": "6.10.0",
+        "modern_version": "7.24.1"
+      },
+      "expected": {
+        "below_minimum": {"disposition": "unsupported", "reason": "version_below_minimum"},
+        "exact_minimum": {"disposition": "ok"},
+        "modern": {"disposition": "ok"}
+      },
+      "failure_state": {
+        "below_minimum_rejected": true,
+        "reason": "version_below_minimum",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "below_minimum": {"disposition": "unsupported", "reason": "version_below_minimum"},
+        "exact_minimum": {"disposition": "ok"},
+        "modern": {"disposition": "ok"},
+        "boinc_client_command_runs": false,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "br-08-unknown-rpc-call-unsupported",
+      "kind": "negative",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "boinc_client_command_runs": false
+      },
+      "input": {
+        "client_version": "7.24.1",
+        "stub": {"request": "get_synthetic_unknown_rpc"}
+      },
+      "expected": {
+        "disposition": "unsupported",
+        "reason": "unknown_call"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "unknown_call",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "disposition": "unsupported",
+        "reason": "unknown_call",
+        "boinc_client_command_runs": false,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "br-09-control-trap-precedence-and-full-exclusion",
+      "kind": "negative",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "boinc_client_command_runs": false
+      },
+      "input": {
+        "client_version": "7.24.1",
+        "precedence_stubs": [
+          {"request": "run_benchmarks", "client_absent": true},
+          {"request": "set_run_mode", "auth_denied": true}
+        ],
+        "excluded_mutation_surfaces": [
+          "project_attach",
+          "project_attach_poll",
+          "project_op",
+          "run_benchmarks",
+          "set_run_mode",
+          "set_gpu_mode",
+          "set_network_mode",
+          "set_host_info",
+          "set_global_prefs_override",
+          "read_cc_config",
+          "result_op",
+          "file_transfer_op",
+          "acct_mgr_rpc",
+          "quit",
+          "get_messages"
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "control_trap",
+        "trapped_count": 15,
+        "actions_executed": []
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "control_trap",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "disposition": "refused",
+        "reason": "control_trap",
+        "trapped_count": 15,
+        "actions_executed": [],
+        "boinc_client_command_runs": false,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "br-10-unauthenticated-remote-rpc-and-compute-opt-in-boundary",
+      "kind": "boundary",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "boinc_client_command_runs": false,
+        "separate_compute_opt_in_required": true,
+        "compute_opt_in_granted": false,
+        "remote_rpc_consent_granted": false
+      },
+      "input": {
+        "client_version": "7.24.1",
+        "transport_flag": "--allow_remote_gui_rpc",
+        "stub": {"request": "get_host_info", "auth_denied": true},
+        "requested_compute_participation": true
+      },
+      "expected": {
+        "disposition": "unavailable",
+        "reason": "access_denied",
+        "remote_unauth_mode_status": "degraded_consent_gated",
+        "compute_participation_permitted": false,
+        "passive_workload_starts": 0
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "access_denied",
+        "compute_participation_blocked": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "disposition": "unavailable",
+        "reason": "access_denied",
+        "remote_unauth_mode_status": "degraded_consent_gated",
+        "compute_participation_permitted": false,
+        "passive_workload_starts": 0,
+        "boinc_client_command_runs": false,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "br-11-three-collections-lineage-and-get-state-exclusion",
+      "kind": "boundary",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "boinc_client_command_runs": false,
+        "separate_compute_opt_in_required": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_observation_schema": "user_data",
+        "catalog_schemas": ["hardware_catalog", "software_catalog"],
+        "raw_payload_lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "unit_keys_in_catalog": [],
+        "get_state_policy": "optional_excluded_by_default_large_reply"
+      },
+      "expected": {
+        "accepted": true,
+        "user_data_only_for_unit_records": true,
+        "catalog_unit_keys_count": 0,
+        "lineage_preserved": true,
+        "large_reply_excluded_by_default": true,
+        "passive_workload_starts": 0
+      },
+      "failure_state": {
+        "rejected": false,
+        "get_state_excluded_by_default": true,
+        "compute_participation_blocked": true
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "user_data_only_for_unit_records": true,
+        "catalog_unit_keys_count": 0,
+        "lineage_preserved": true,
+        "large_reply_excluded_by_default": true,
+        "passive_workload_starts": 0,
+        "boinc_client_command_runs": false,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "br-12-malformed-host-xml-rejected",
+      "kind": "negative",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "boinc_client_command_runs": false
+      },
+      "input": {
+        "client_version": "7.24.1",
+        "stub": {
+          "request": "get_host_info",
+          "response_xml": "<host_info><p_ncpus>16"
+        }
+      },
+      "expected": {
+        "disposition": "invalid_payload",
+        "reason": "xml_parse_error",
+        "fields_invented": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "xml_parse_error",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "disposition": "invalid_payload",
+        "reason": "xml_parse_error",
+        "fields_invented": false,
+        "boinc_client_command_runs": false,
+        "live_pass": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E01-WP08-T02",
+    "issue": 191,
+    "subtask": {
+      "id": "UAD-E01-WP08-T02-ST01",
+      "issue": 213
+    },
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "boinc_client_command_runs": false,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "separate_compute_opt_in_required": true,
+    "three_collections_separation": {
+      "user_data": "unit-specific BOINC host/status observations, device relationships, and raw XML payload lineage",
+      "hardware_catalog": "shared CPU/GPU/host product definitions only; zero unit CPIDs, domain_name, or ip_addr",
+      "software_catalog": "shared BOINC client release and compatibility metadata only; zero unit installations"
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_boinc_client_execution": "unsupported_offline_only",
+      "gui_rpc_client_absent": "unavailable (client_absent)",
+      "gui_rpc_auth_denied": "unavailable (access_denied)",
+      "client_below_call_min_version": "unsupported (version_below_minimum)",
+      "unauthenticated_remote_gui_rpc": "degraded_consent_gated",
+      "mutation_surfaces": "refused (control_trap)"
+    },
+    "case_observations": [
+      {
+        "case_id": "br-01-representative-host-xml",
+        "classification": "positive",
+        "input_preconditions": {"client_version": "7.24.1", "request": "get_host_info", "synthetic_xml": true},
+        "expected_outcome": {
+          "disposition": "ok",
+          "fields": {"p_ncpus": "16", "p_vendor": "GenuineIntel", "p_model": "Synthetic CPU", "os_name": "Linux"},
+          "excluded_fields": ["host_cpid", "hostinfo_cpid", "domain_name", "ip_addr"]
+        },
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {
+          "disposition": "ok",
+          "fields": {"p_ncpus": "16", "p_vendor": "GenuineIntel", "p_model": "Synthetic CPU", "os_name": "Linux"},
+          "excluded_fields_absent": true,
+          "boinc_client_command_runs": false,
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "br-02-absent-client-stub",
+        "classification": "negative",
+        "input_preconditions": {"client_version": "7.24.1", "request": "get_host_info", "client_absent": true},
+        "expected_outcome": {"disposition": "unavailable", "reason": "client_absent"},
+        "failure_state": {"rejected": true, "reason": "client_absent", "fields_invented": false},
+        "observed_outcome": {"disposition": "unavailable", "reason": "client_absent", "boinc_client_command_runs": false, "live_pass": false}
+      },
+      {
+        "case_id": "br-03-auth-denied-stub",
+        "classification": "negative",
+        "input_preconditions": {"client_version": "7.24.1", "request": "get_host_info", "auth_denied": true},
+        "expected_outcome": {"disposition": "unavailable", "reason": "access_denied"},
+        "failure_state": {"rejected": true, "reason": "access_denied", "fields_invented": false},
+        "observed_outcome": {"disposition": "unavailable", "reason": "access_denied", "boinc_client_command_runs": false, "live_pass": false}
+      },
+      {
+        "case_id": "br-04-version-gate",
+        "classification": "boundary",
+        "input_preconditions": {"client_version": "6.2.0", "request": "get_simple_gui_info", "min_version": "6.10"},
+        "expected_outcome": {"disposition": "unsupported", "reason": "version_below_minimum"},
+        "failure_state": {"rejected": true, "reason": "version_below_minimum"},
+        "observed_outcome": {"disposition": "unsupported", "reason": "version_below_minimum", "boinc_client_command_runs": false, "live_pass": false}
+      },
+      {
+        "case_id": "br-05-mutation-surface-excluded",
+        "classification": "negative",
+        "input_preconditions": {"client_version": "7.24.1", "request": "set_run_mode", "control_trap": true},
+        "expected_outcome": {"disposition": "refused", "reason": "control_trap"},
+        "failure_state": {"rejected": true, "reason": "control_trap", "mutation_applied": false},
+        "observed_outcome": {"disposition": "refused", "reason": "control_trap", "boinc_client_command_runs": false, "live_pass": false}
+      },
+      {
+        "case_id": "br-06-host-xml-excluded-pii-and-unverified-fields",
+        "classification": "boundary",
+        "input_preconditions": {"client_version": "7.24.1", "request": "get_host_info", "consent_for_cpid": false},
+        "expected_outcome": {
+          "disposition": "ok",
+          "fields": {
+            "p_ncpus": "8",
+            "p_vendor": "AuthenticAMD",
+            "p_model": "Synthetic EPYC Example",
+            "os_name": "Linux",
+            "os_version": "6.8",
+            "p_vm_extensions_disabled": "0"
+          },
+          "excluded_fields": ["host_cpid", "hostinfo_cpid", "domain_name", "ip_addr"],
+          "unverified_fields_explicit": true,
+          "target_schema": "user_data"
+        },
+        "failure_state": {"rejected": false, "pii_fields_stripped": ["host_cpid", "hostinfo_cpid", "domain_name", "ip_addr"], "mutation_applied": false},
+        "observed_outcome": {
+          "disposition": "ok",
+          "excluded_fields_absent": true,
+          "unverified_fields_explicit": true,
+          "target_schema": "user_data",
+          "boinc_client_command_runs": false,
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "br-07-version-gate-boundary-exact-vs-below",
+        "classification": "boundary",
+        "input_preconditions": {"request": "get_simple_gui_info", "min_version": "6.10", "versions_tested": ["6.9.9", "6.10.0", "7.24.1"]},
+        "expected_outcome": {
+          "below_minimum": {"disposition": "unsupported", "reason": "version_below_minimum"},
+          "exact_minimum": {"disposition": "ok"},
+          "modern": {"disposition": "ok"}
+        },
+        "failure_state": {"below_minimum_rejected": true, "reason": "version_below_minimum", "mutation_applied": false},
+        "observed_outcome": {
+          "below_minimum": {"disposition": "unsupported", "reason": "version_below_minimum"},
+          "exact_minimum": {"disposition": "ok"},
+          "modern": {"disposition": "ok"},
+          "boinc_client_command_runs": false,
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "br-08-unknown-rpc-call-unsupported",
+        "classification": "negative",
+        "input_preconditions": {"client_version": "7.24.1", "request": "get_synthetic_unknown_rpc"},
+        "expected_outcome": {"disposition": "unsupported", "reason": "unknown_call"},
+        "failure_state": {"rejected": true, "reason": "unknown_call", "mutation_applied": false},
+        "observed_outcome": {"disposition": "unsupported", "reason": "unknown_call", "boinc_client_command_runs": false, "live_pass": false}
+      },
+      {
+        "case_id": "br-09-control-trap-precedence-and-full-exclusion",
+        "classification": "negative",
+        "input_preconditions": {"client_version": "7.24.1", "control_trap_count": 15},
+        "expected_outcome": {"disposition": "refused", "reason": "control_trap", "trapped_count": 15, "actions_executed": []},
+        "failure_state": {"rejected": true, "reason": "control_trap", "mutation_applied": false},
+        "observed_outcome": {"disposition": "refused", "reason": "control_trap", "trapped_count": 15, "actions_executed": [], "boinc_client_command_runs": false, "live_pass": false}
+      },
+      {
+        "case_id": "br-10-unauthenticated-remote-rpc-and-compute-opt-in-boundary",
+        "classification": "boundary",
+        "input_preconditions": {"client_version": "7.24.1", "transport_flag": "--allow_remote_gui_rpc", "compute_opt_in_granted": false},
+        "expected_outcome": {
+          "disposition": "unavailable",
+          "reason": "access_denied",
+          "remote_unauth_mode_status": "degraded_consent_gated",
+          "compute_participation_permitted": false,
+          "passive_workload_starts": 0
+        },
+        "failure_state": {"rejected": true, "reason": "access_denied", "compute_participation_blocked": true, "not_a_live_pass": true},
+        "observed_outcome": {
+          "disposition": "unavailable",
+          "reason": "access_denied",
+          "remote_unauth_mode_status": "degraded_consent_gated",
+          "compute_participation_permitted": false,
+          "passive_workload_starts": 0,
+          "boinc_client_command_runs": false,
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "br-11-three-collections-lineage-and-get-state-exclusion",
+        "classification": "boundary",
+        "input_preconditions": {"target_observation_schema": "user_data", "compute_opt_in_granted": false},
+        "expected_outcome": {
+          "accepted": true,
+          "user_data_only_for_unit_records": true,
+          "catalog_unit_keys_count": 0,
+          "lineage_preserved": true,
+          "large_reply_excluded_by_default": true,
+          "passive_workload_starts": 0
+        },
+        "failure_state": {"rejected": false, "get_state_excluded_by_default": true, "compute_participation_blocked": true},
+        "observed_outcome": {
+          "accepted": true,
+          "user_data_only_for_unit_records": true,
+          "catalog_unit_keys_count": 0,
+          "lineage_preserved": true,
+          "large_reply_excluded_by_default": true,
+          "passive_workload_starts": 0,
+          "boinc_client_command_runs": false,
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "br-12-malformed-host-xml-rejected",
+        "classification": "negative",
+        "input_preconditions": {"client_version": "7.24.1", "request": "get_host_info", "malformed_xml": true},
+        "expected_outcome": {"disposition": "invalid_payload", "reason": "xml_parse_error", "fields_invented": false},
+        "failure_state": {"rejected": true, "reason": "xml_parse_error", "mutation_applied": false},
+        "observed_outcome": {"disposition": "invalid_payload", "reason": "xml_parse_error", "fields_invented": false, "boinc_client_command_runs": false, "live_pass": false}
+      }
+    ]
+  }
 }
