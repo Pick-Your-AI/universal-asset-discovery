@@ -1,0 +1,134 @@
+{
+  "contract": "uad.e12.auth.collector",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP03-T01-ST01",
+  "issue": 875,
+  "synthetic": true,
+  "note": "Synthetic negative controls for UAD-E12-WP03-T01-ST01 (#875). Every check-removal mutation and boundary refusal uses synthetic-only identifiers and zero real credentials or telemetry.",
+  "mutation_controls": [
+    {
+      "name": "remove-enrollment-status-check",
+      "removed_check": "enrollment status",
+      "target_snippet": "        if enrollment[\"status\"] != ACTIVE_ENROLLMENT:\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "revoked-enrollment",
+        "suspended-enrollment",
+        "re-enrollment-old-credential"
+      ],
+      "expect": "mutated module fails to deny affected cases as expected"
+    },
+    {
+      "name": "remove-assertion-lifetime-cap",
+      "removed_check": "assertion lifetime cap",
+      "target_snippet": "        if (principal.expires_at - principal.issued_at).total_seconds() > MAX_ASSERTION_TTL_SECONDS:   # 3\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "assertion-lifetime-too-long"
+      ],
+      "expect": "mutated module fails to deny affected cases as expected"
+    },
+    {
+      "name": "remove-scope-subset-check",
+      "removed_check": "scope subset",
+      "target_snippet": "        if not principal.scopes <= credential.scopes:",
+      "replacement_snippet": "        if False:",
+      "affected_cases": [
+        "scope-exceeds-grant"
+      ],
+      "expect": "mutated module fails to deny affected cases as expected"
+    },
+    {
+      "name": "remove-rotation-retire-time-check",
+      "removed_check": "rotation retire time",
+      "target_snippet": "        if credential.retire_at is not None and now >= credential.retire_at:\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "rotation-old-retire-instant",
+        "rotation-revoking-new-does-not-revive-old"
+      ],
+      "expect": "mutated module fails to deny affected cases as expected"
+    },
+    {
+      "name": "remove-credential-expiry-check",
+      "removed_check": "credential expiry",
+      "target_snippet": "        if now >= credential.expires_at:\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "expired-credential"
+      ],
+      "expect": "mutated module fails to deny affected cases as expected"
+    },
+    {
+      "name": "remove-credential-revocation-check",
+      "removed_check": "credential revocation",
+      "target_snippet": "        if credential.revoked_at is not None and credential.revoked_at <= now:\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "revoked-credential",
+        "rotation-new-revoked"
+      ],
+      "expect": "mutated module fails to deny affected cases as expected"
+    },
+    {
+      "name": "remove-collector-type-check",
+      "removed_check": "collector type",
+      "target_snippet": "        if enrollment[\"collector\"].get(\"type\") != principal.collector_type:",
+      "replacement_snippet": "        if False:",
+      "affected_cases": [
+        "collector-type-mismatch"
+      ],
+      "expect": "mutated module fails to deny affected cases as expected"
+    },
+    {
+      "name": "remove-future-iat-check",
+      "removed_check": "future iat",
+      "target_snippet": "        if principal.issued_at > now + skew:",
+      "replacement_snippet": "        if False:",
+      "affected_cases": [
+        "assertion-issued-in-future"
+      ],
+      "expect": "mutated module fails to deny affected cases as expected"
+    },
+    {
+      "name": "remove-credential-not-before-check",
+      "removed_check": "credential not-before",
+      "target_snippet": "        if now < credential.not_before or principal.issued_at < credential.not_before - skew:",
+      "replacement_snippet": "        if False:",
+      "affected_cases": [
+        "assertion-older-than-credential"
+      ],
+      "expect": "mutated module fails to deny affected cases as expected"
+    }
+  ],
+  "boundary_negative_controls": [
+    {
+      "name": "cross-tenant-enrollment-issuance-refused",
+      "synthetic_marker": "synthetic-boundary-cross-tenant",
+      "op": "issue_foreign_enrollment",
+      "expect": "CredentialError"
+    },
+    {
+      "name": "revoked-credential-cannot-rotate",
+      "synthetic_marker": "synthetic-boundary-revoked-rotate",
+      "op": "rotate_revoked_credential",
+      "expect": "CredentialError"
+    },
+    {
+      "name": "expired-credential-cannot-rotate",
+      "synthetic_marker": "synthetic-boundary-expired-rotate",
+      "op": "rotate_expired_credential",
+      "expect": "CredentialError"
+    },
+    {
+      "name": "zero-overlap-rotation-retires-old-immediately",
+      "synthetic_marker": "synthetic-boundary-zero-overlap",
+      "op": "rotate_zero_overlap",
+      "expect": {
+        "old_outcome": "denied",
+        "old_audit_reason": "credential_retired_after_rotation",
+        "new_outcome": "accepted"
+      }
+    }
+  ]
+}
