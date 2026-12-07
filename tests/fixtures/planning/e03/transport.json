@@ -1,0 +1,622 @@
+{
+  "fixture_id": "uad.e03.transport.v1",
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E03-WP11-T02",
+  "issue": 313,
+  "parent": {
+    "id": "UAD-E03-WP11",
+    "issue": 105
+  },
+  "parent_implementation": {
+    "id": "UAD-E03-WP11-T01",
+    "issue": 312,
+    "package": "uad_transport",
+    "module": "packages/uad_transport/transport.py",
+    "reference_fixture": "tests/fixtures/security/transport/fixtures.json",
+    "reference_doc": "docs/planning/e03/transport.md"
+  },
+  "subtask": {
+    "id": "UAD-E03-WP11-T02-ST01",
+    "issue": 338
+  },
+  "collection": "user_data",
+  "synthetic": true,
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "network_access": "disabled_ephemeral_socketpair_only",
+    "ephemeral_trust_material": {
+      "generator": "openssl CLI in pytest tmp_path",
+      "committed_key_material": false,
+      "roles": {
+        "ca_throwaway": "self-signed synthetic CA (CN=UAD Ephemeral Test CA)",
+        "server_valid": "self-signed synthetic server (CN/SAN=collector.synthetic.uad.invalid)",
+        "server_wrong_host": "self-signed synthetic server (CN/SAN=wrong-host.synthetic.uad.invalid)",
+        "server_expired": "CA-issued synthetic server with past dates (20250101000000Z..20251101000000Z)",
+        "client_collector": "self-signed synthetic mTLS client (CN=synthetic-collector-client.synthetic.uad.invalid)"
+      }
+    },
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "transport_profile": {
+      "min_tls_version": "TLSv1.3",
+      "verify_peer": true,
+      "check_hostname": true,
+      "scheme": "https",
+      "trust_anchor_mode": "ephemeral_pem_in_tmp_path",
+      "pinned_leaf_sha256_mode": "runtime_der_sha256",
+      "allowed_destinations": [
+        [
+          "127.0.0.1",
+          8443
+        ]
+      ],
+      "allowed_methods": [
+        "GET",
+        "POST"
+      ],
+      "connect_timeout_s": 5.0,
+      "max_payload_bytes": 262144,
+      "max_retries": 2,
+      "base_backoff_s": 0.01,
+      "max_backoff_s": 0.05
+    }
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_network_ingestion_endpoint": "unsupported_offline_synthetic_only_not_a_live_pass",
+    "live_device_or_user_telemetry": "prohibited_offline_synthetic_only_not_a_live_pass",
+    "committed_private_keys_or_credentials": "prohibited_ephemeral_tmp_path_certs_only",
+    "arbitrary_verification_callbacks_or_overrides": "unsupported_rejected_fail_closed",
+    "sandboxed_or_unprivileged_tcp_loopback": "synthetic_socketpair_tls_handshake_only_not_a_live_pass",
+    "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in"
+  },
+  "synthetic_envelope": {
+    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    "source_id": "synthetic:transport-test-collector",
+    "source_record_id": "syn-trn-rec-001",
+    "collector_version": "1.0.0",
+    "schema_version": "1.0.0",
+    "collection": "user_data",
+    "compute_opt_in_granted": false,
+    "payload": {
+      "passive_observation": "synthetic_cpu_probe",
+      "catalog_id": null,
+      "match_confidence": null,
+      "verification_status": "unverified",
+      "raw_lineage": {
+        "source_id": "synthetic:transport-test-collector",
+        "source_record_id": "syn-trn-rec-001"
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "TRN-T02-001-VALID-TRUSTED-CERT-PASS",
+      "classification": "positive",
+      "description": "Valid trusted test cert with matching SAN, TLS 1.3, verification enabled, and matching leaf pin passes.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "server_cert_role": "server_valid",
+        "trust_anchor_role": "server_valid",
+        "pin_mode": "matching_leaf_der_sha256",
+        "method": "GET",
+        "destination": [
+          "127.0.0.1",
+          8443
+        ],
+        "path": "/status",
+        "server_hostname": "collector.synthetic.uad.invalid"
+      },
+      "expected_outcome": {
+        "handshake_succeeded": true,
+        "response_contains": "ok",
+        "tls_version": "TLSv1.3",
+        "no_downgrade": true
+      },
+      "failure_state": {
+        "failed": false,
+        "error_code": "none",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "handshake_succeeded": true,
+        "response_contains": "ok",
+        "tls_version": "TLSv1.3",
+        "attempts": 1
+      }
+    },
+    {
+      "case_id": "TRN-T02-002-WRONG-HOSTNAME-FAILS-CLOSED",
+      "classification": "negative",
+      "description": "Trusted certificate presenting wrong SAN hostname fails closed without downgrade or retry.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "server_cert_role": "server_wrong_host",
+        "trust_anchor_role": "server_wrong_host",
+        "pin_mode": "matching_leaf_der_sha256",
+        "method": "GET",
+        "destination": [
+          "127.0.0.1",
+          8443
+        ],
+        "path": "/status",
+        "server_hostname": "collector.synthetic.uad.invalid"
+      },
+      "expected_outcome": {
+        "handshake_succeeded": false,
+        "rejected": true,
+        "error_code": "hostname_mismatch",
+        "retryable": false,
+        "no_downgrade": true,
+        "attempts": 1
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "rejected_fail_closed",
+        "error_code": "hostname_mismatch",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "handshake_succeeded": false,
+        "rejected": true,
+        "error_code": "hostname_mismatch",
+        "retryable": false,
+        "no_downgrade": true,
+        "attempts": 1
+      }
+    },
+    {
+      "case_id": "TRN-T02-003-EXPIRED-CERT-FAILS-CLOSED-NO-DOWNGRADE",
+      "classification": "negative",
+      "description": "Expired CA-issued certificate fails closed without TLS or verification downgrade and without retry.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "server_cert_role": "server_expired",
+        "trust_anchor_role": "ca_throwaway",
+        "pin_mode": "matching_expired_leaf_der_sha256",
+        "method": "GET",
+        "destination": [
+          "127.0.0.1",
+          8443
+        ],
+        "path": "/status",
+        "server_hostname": "collector.synthetic.uad.invalid"
+      },
+      "expected_outcome": {
+        "handshake_succeeded": false,
+        "rejected": true,
+        "error_code": "expired_certificate",
+        "retryable": false,
+        "no_downgrade": true,
+        "attempts": 1
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "rejected_fail_closed",
+        "error_code": "expired_certificate",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "handshake_succeeded": false,
+        "rejected": true,
+        "error_code": "expired_certificate",
+        "retryable": false,
+        "no_downgrade": true,
+        "attempts": 1
+      }
+    },
+    {
+      "case_id": "TRN-T02-004-LEAF-PIN-MISMATCH-REJECTED",
+      "classification": "negative",
+      "description": "Valid trusted certificate whose DER SHA-256 differs from pinned_leaf_sha256 fails closed.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "server_cert_role": "server_valid",
+        "trust_anchor_role": "server_valid",
+        "pin_mode": "mismatched_zero_digest",
+        "method": "GET",
+        "destination": [
+          "127.0.0.1",
+          8443
+        ],
+        "path": "/status",
+        "server_hostname": "collector.synthetic.uad.invalid"
+      },
+      "expected_outcome": {
+        "handshake_succeeded": false,
+        "rejected": true,
+        "error_code": "untrusted_certificate",
+        "retryable": false,
+        "no_downgrade": true,
+        "attempts": 1
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "rejected_fail_closed",
+        "error_code": "untrusted_certificate",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "handshake_succeeded": false,
+        "rejected": true,
+        "error_code": "untrusted_certificate",
+        "retryable": false,
+        "no_downgrade": true,
+        "attempts": 1
+      }
+    },
+    {
+      "case_id": "TRN-T02-005-UNTRUSTED-ANCHOR-REJECTED",
+      "classification": "negative",
+      "description": "Server certificate not signed by the configured trust anchor fails closed with untrusted_certificate.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "server_cert_role": "server_valid",
+        "trust_anchor_role": "ca_throwaway",
+        "pin_mode": "empty",
+        "method": "GET",
+        "destination": [
+          "127.0.0.1",
+          8443
+        ],
+        "path": "/status",
+        "server_hostname": "collector.synthetic.uad.invalid"
+      },
+      "expected_outcome": {
+        "handshake_succeeded": false,
+        "rejected": true,
+        "error_code": "untrusted_certificate",
+        "retryable": false,
+        "no_downgrade": true,
+        "attempts": 1
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "rejected_fail_closed",
+        "error_code": "untrusted_certificate",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "handshake_succeeded": false,
+        "rejected": true,
+        "error_code": "untrusted_certificate",
+        "retryable": false,
+        "no_downgrade": true,
+        "attempts": 1
+      }
+    },
+    {
+      "case_id": "TRN-T02-006-INSECURE-PROFILES-AND-DOWNGRADE-REJECTED",
+      "classification": "negative",
+      "description": "Insecure transport profile mutations (verify override, hostname check off, TLS downgrade, http scheme, invalid bounds, unpaired mTLS) fail closed at construction.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mutations": [
+          {"verify_peer": false},
+          {"check_hostname": false},
+          {"min_tls_version": "TLSv1.2"},
+          {"min_tls_version": "TLSv1"},
+          {"scheme": "http"},
+          {"trust_anchor_pem": ""},
+          {"allowed_destinations": []},
+          {"allowed_destinations": [["", 8443]]},
+          {"allowed_destinations": [["127.0.0.1", 0]]},
+          {"allowed_destinations": [["127.0.0.1", 65536]]},
+          {"pinned_leaf_sha256": "zz_invalid_hex_placeholder_for_test_only_0000000000000000000000"},
+          {"max_payload_bytes": 0},
+          {"max_retries": -1},
+          {"base_backoff_s": -0.1},
+          {"max_backoff_s": -0.1},
+          {"connect_timeout_s": 0},
+          {"client_cert_pem": "synthetic-client-only.pem", "client_key_pem": ""},
+          {"client_cert_pem": "", "client_key_pem": "synthetic-client-only.key"}
+        ]
+      },
+      "expected_outcome": {
+        "all_rejected": true,
+        "error_code": "insecure_configuration",
+        "retryable": false,
+        "no_downgrade": true
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "rejected_at_validation",
+        "error_code": "insecure_configuration",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "all_rejected": true,
+        "rejected_count": 18,
+        "error_code": "insecure_configuration"
+      }
+    },
+    {
+      "case_id": "TRN-T02-007-DESTINATION-ALLOWLIST-AND-SCOPED-METHODS",
+      "classification": "negative",
+      "description": "Off-allowlist destinations and HTTP methods outside GET/POST fail closed before any socket is created.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "allowed_destinations": [
+          [
+            "127.0.0.1",
+            8443
+          ]
+        ],
+        "off_allowlist_targets": [
+          [
+            "127.0.0.1",
+            65529
+          ],
+          [
+            "evil.synthetic.uad.invalid",
+            8443
+          ]
+        ],
+        "disallowed_methods": [
+          "DELETE",
+          "PUT",
+          "PATCH"
+        ]
+      },
+      "expected_outcome": {
+        "sockets_created": 0,
+        "off_allowlist_error_code": "destination_not_allowed",
+        "disallowed_method_error_code": "insecure_configuration",
+        "retryable": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "rejected_pre_connect",
+        "error_code": "destination_not_allowed",
+        "disallowed_method_error_code": "insecure_configuration",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "sockets_created": 0,
+        "off_allowlist_error_code": "destination_not_allowed",
+        "disallowed_method_error_code": "insecure_configuration"
+      }
+    },
+    {
+      "case_id": "TRN-T02-008-PAYLOAD-BOUNDARY-EXACT-AND-OVERSIZED",
+      "classification": "boundary",
+      "description": "Payload size exactly equal to max_payload_bytes (262144) succeeds; +1 byte request or oversized response fails closed with payload_too_large.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "max_payload_bytes": 262144,
+        "exact_request_bytes": 262144,
+        "oversized_request_bytes": 262145,
+        "oversized_response_bytes": 300000
+      },
+      "expected_outcome": {
+        "exact_request_succeeded": true,
+        "oversized_request_error_code": "payload_too_large",
+        "oversized_response_error_code": "payload_too_large",
+        "retryable": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "rejected_on_boundary_exceeded",
+        "error_code": "payload_too_large",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "exact_request_succeeded": true,
+        "oversized_request_error_code": "payload_too_large",
+        "oversized_response_error_code": "payload_too_large"
+      }
+    },
+    {
+      "case_id": "TRN-T02-009-RETRY-BOUNDED-EXHAUSTION-AND-RECOVERY",
+      "classification": "boundary",
+      "description": "Transient connection_failed retries with capped exponential backoff and recovers if an attempt succeeds, or fails closed with retry_exhausted after max_retries+1 attempts.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "max_retries": 2,
+        "base_backoff_s": 0.01,
+        "max_backoff_s": 0.05,
+        "transient_refuse_count": 2,
+        "persistent_refuse_count": 3
+      },
+      "expected_outcome": {
+        "transient_recovered": true,
+        "transient_attempts": 3,
+        "backoff_schedule_s": [
+          0.01,
+          0.02
+        ],
+        "exhausted_error_code": "retry_exhausted",
+        "exhausted_attempts": 3,
+        "retryable_on_exhausted": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "retry_exhausted_fail_closed",
+        "error_code": "retry_exhausted",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "transient_recovered": true,
+        "transient_attempts": 3,
+        "backoff_schedule_s": [
+          0.01,
+          0.02
+        ],
+        "exhausted_error_code": "retry_exhausted",
+        "exhausted_attempts": 3
+      }
+    },
+    {
+      "case_id": "TRN-T02-010-MTLS-CLIENT-BINDING-REQUIRED",
+      "classification": "negative",
+      "description": "Server requiring mTLS client certificate rejects a credential-less collector client without downgrade.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "server_cert_role": "server_valid",
+        "require_client_cert": true,
+        "client_cert_present": false,
+        "max_retries": 0,
+        "server_hostname": "collector.synthetic.uad.invalid"
+      },
+      "expected_outcome": {
+        "handshake_succeeded": false,
+        "rejected": true,
+        "error_code": "connection_failed",
+        "retryable": true,
+        "no_downgrade": true
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "rejected_missing_client_credential",
+        "error_code": "connection_failed",
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "handshake_succeeded": false,
+        "rejected": true,
+        "error_code": "connection_failed"
+      }
+    },
+    {
+      "case_id": "TRN-T02-011-MTLS-CLIENT-BINDING-SUCCEEDS",
+      "classification": "positive",
+      "description": "Collector client bound with matching mTLS client certificate and private key succeeds against CERT_REQUIRED server.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "server_cert_role": "server_valid",
+        "require_client_cert": true,
+        "client_cert_present": true,
+        "server_hostname": "collector.synthetic.uad.invalid"
+      },
+      "expected_outcome": {
+        "handshake_succeeded": true,
+        "response_contains": "ok",
+        "no_downgrade": true
+      },
+      "failure_state": {
+        "failed": false,
+        "error_code": "none",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "handshake_succeeded": true,
+        "response_contains": "ok"
+      }
+    },
+    {
+      "case_id": "TRN-T02-012-NO-OVERRIDE-SURFACE-AND-USER-DATA-LINEAGE",
+      "classification": "boundary",
+      "description": "Transport API exposes zero verification override or callback hooks, and POST payload keeps passive unit observations in user_data with raw lineage and explicit unverified fields.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "method": "POST",
+        "path": "/ingest",
+        "envelope_ref": "synthetic_envelope",
+        "server_hostname": "collector.synthetic.uad.invalid"
+      },
+      "expected_outcome": {
+        "override_or_callback_params_absent": true,
+        "post_succeeded": true,
+        "collection": "user_data",
+        "lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_opt_in_granted": false
+      },
+      "failure_state": {
+        "failed": false,
+        "error_code": "none",
+        "retryable": false,
+        "no_downgrade": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "override_or_callback_params_absent": true,
+        "post_succeeded": true,
+        "collection": "user_data",
+        "lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_opt_in_granted": false
+      }
+    }
+  ]
+}
