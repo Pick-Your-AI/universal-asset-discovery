@@ -1,5 +1,7 @@
 {
   "contract_version": "1.0.0",
+  "synthetic": true,
+  "contains_real_pii_or_serials": false,
   "events": [
     { "tenant_id": "t1", "actor": "user-a", "action": "access", "reason": "read device facts", "target_reference": "device-1", "event_time": "2026-01-01T00:00:00Z", "correlation_id": "corr-1" },
     { "tenant_id": "t1", "actor": "user-a", "action": "export", "reason": "authorized export", "target_reference": "device-1", "event_time": "2026-01-01T00:00:01Z", "correlation_id": "corr-2" },
@@ -7,5 +9,251 @@
     { "tenant_id": "t1", "actor": "user-a", "action": "deletion", "reason": "requested deletion", "target_reference": "device-1", "event_time": "2026-01-01T00:00:03Z", "correlation_id": "corr-4" },
     { "tenant_id": "t1", "actor": "user-a", "action": "association", "reason": "bind user to device", "target_reference": "device-1", "event_time": "2026-01-01T00:00:04Z", "correlation_id": "corr-5" },
     { "tenant_id": "t2", "actor": "user-b", "action": "access", "reason": "read device facts", "target_reference": "device-2", "event_time": "2026-01-01T00:00:05Z", "correlation_id": "corr-6" }
+  ],
+  "cases": [
+    {
+      "case_id": "AUDIT-001-PERMITTED-ACTIONS-AND-DIGEST-CHAIN",
+      "description": "Replay all permitted sensitive actions (access, export, correction, deletion, association) across tenants and verify contiguous SHA-256 digest chain.",
+      "operation": "replay_events",
+      "input": {
+        "use_fixture_events": true
+      },
+      "expected_disposition": "accepted",
+      "expected": {
+        "event_count": 6,
+        "actions_recorded": ["access", "association", "correction", "deletion", "export"],
+        "genesis_prev_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "contiguous_prev_digests": true,
+        "chain_verified": true
+      }
+    },
+    {
+      "case_id": "AUDIT-002-TENANT-SCOPED-QUERY-ISOLATION",
+      "description": "Tenant-scoped reads return only the caller tenant records; cross-tenant and unknown tenants return empty results.",
+      "operation": "tenant_query",
+      "input": {
+        "queries": [
+          { "tenant_id": "t1" },
+          { "tenant_id": "t2" },
+          { "tenant_id": "t3" }
+        ]
+      },
+      "expected_disposition": "accepted",
+      "expected": {
+        "counts_by_tenant": {
+          "t1": 5,
+          "t2": 1,
+          "t3": 0
+        },
+        "cross_tenant_leaked": false
+      }
+    },
+    {
+      "case_id": "AUDIT-003-SEARCHABLE-CORRELATION-AND-ACTION-FILTER",
+      "description": "Searchable correlation_id and action filters resolve access/export/correction/deletion/association decisions within tenant scope and block cross-tenant correlation lookup.",
+      "operation": "correlation_query",
+      "input": {
+        "lookups": [
+          { "tenant_id": "t1", "correlation_id": "corr-1" },
+          { "tenant_id": "t1", "correlation_id": "corr-2" },
+          { "tenant_id": "t1", "correlation_id": "corr-3" },
+          { "tenant_id": "t1", "correlation_id": "corr-4" },
+          { "tenant_id": "t1", "correlation_id": "corr-5" },
+          { "tenant_id": "t2", "correlation_id": "corr-1" },
+          { "tenant_id": "t1", "action": "export", "correlation_id": "corr-2" },
+          { "tenant_id": "t1", "action": "deletion", "correlation_id": "corr-1" }
+        ]
+      },
+      "expected_disposition": "accepted",
+      "expected": {
+        "matched_actions": [
+          ["access"],
+          ["export"],
+          ["correction"],
+          ["deletion"],
+          ["association"],
+          [],
+          ["export"],
+          []
+        ]
+      }
+    },
+    {
+      "case_id": "AUDIT-004-SECRET-AND-RAW-PII-FIELD-REDACTION",
+      "description": "Secret, credential, and raw-PII fields (including nested objects/lists and substring matches) are redacted before persistence while safe metadata remains intact.",
+      "operation": "append_with_redaction",
+      "input": {
+        "tenant_id": "t1",
+        "actor": "user-a",
+        "action": "export",
+        "reason": "synthetic diagnostic export",
+        "target_reference": "device-1",
+        "event_time": "2026-01-01T00:00:06Z",
+        "correlation_id": "corr-redact-example-1",
+        "detail": {
+          "api_key": "example-placeholder-api-key",
+          "token": "fake-test-token-value",
+          "password": "placeholder-password-value",
+          "passwd": "dummy-passwd-value",
+          "secret": "example-secret-value",
+          "credential": "test-credential-value",
+          "raw_value": "example-raw-payload-value",
+          "raw_payload": { "sample": "nonprod-raw-data" },
+          "serial_number": "TEST-FAKE-SERIAL-0001",
+          "hardware_serial_hint": "PLACEHOLDER-SN-0002",
+          "client_secret_ref": "example-client-secret-ref",
+          "nested": {
+            "auth_token": "fake-nested-token-value",
+            "safe_label": "synthetic-workstation"
+          },
+          "items": [
+            { "password": "test-list-password-value", "role": "viewer" },
+            "plain-string-entry"
+          ],
+          "device_name": "synthetic-laptop-01",
+          "record_count": 3
+        }
+      },
+      "expected_disposition": "accepted_redacted",
+      "expected": {
+        "redacted_keys": [
+          "api_key",
+          "token",
+          "password",
+          "passwd",
+          "secret",
+          "credential",
+          "raw_value",
+          "raw_payload",
+          "serial_number",
+          "hardware_serial_hint",
+          "client_secret_ref"
+        ],
+        "preserved_safe_fields": {
+          "device_name": "synthetic-laptop-01",
+          "record_count": 3
+        },
+        "nested_redacted_key": "auth_token",
+        "nested_preserved": { "safe_label": "synthetic-workstation" },
+        "list_item_redacted_key": "password",
+        "list_item_preserved": "plain-string-entry",
+        "forbidden_plaintext_absent": [
+          "example-placeholder-api-key",
+          "fake-test-token-value",
+          "placeholder-password-value",
+          "dummy-passwd-value",
+          "example-secret-value",
+          "test-credential-value",
+          "example-raw-payload-value",
+          "nonprod-raw-data",
+          "TEST-FAKE-SERIAL-0001",
+          "PLACEHOLDER-SN-0002",
+          "example-client-secret-ref",
+          "fake-nested-token-value",
+          "test-list-password-value"
+        ],
+        "chain_verified": true
+      }
+    },
+    {
+      "case_id": "AUDIT-005-DENIED-UNKNOWN-ACTIONS-REFUSED",
+      "description": "Denied or unknown actions fail closed with ValueError and leave the audit chain unchanged.",
+      "operation": "append_denied_actions",
+      "input": {
+        "attempts": [
+          {
+            "tenant_id": "t1",
+            "actor": "user-a",
+            "action": "bogus",
+            "reason": "synthetic invalid action",
+            "target_reference": "device-1",
+            "event_time": "2026-01-01T00:00:07Z",
+            "correlation_id": "corr-deny-1"
+          },
+          {
+            "tenant_id": "t1",
+            "actor": "business-user-a",
+            "action": "update",
+            "reason": "attempted history edit",
+            "target_reference": "device-1",
+            "event_time": "2026-01-01T00:00:08Z",
+            "correlation_id": "corr-deny-2"
+          },
+          {
+            "tenant_id": "t1",
+            "actor": "business-user-a",
+            "action": "delete",
+            "reason": "attempted history delete",
+            "target_reference": "device-1",
+            "event_time": "2026-01-01T00:00:09Z",
+            "correlation_id": "corr-deny-3"
+          },
+          {
+            "tenant_id": "t1",
+            "actor": "user-a",
+            "action": "",
+            "reason": "empty action",
+            "target_reference": "device-1",
+            "event_time": "2026-01-01T00:00:10Z",
+            "correlation_id": "corr-deny-4"
+          }
+        ]
+      },
+      "expected_disposition": "refused",
+      "expected": {
+        "error_type": "ValueError",
+        "message_prefix": "unknown action",
+        "event_count_delta": 0,
+        "chain_verified": true
+      }
+    },
+    {
+      "case_id": "AUDIT-006-APPEND-ONLY-AND-TAMPER-EVIDENT",
+      "description": "Business user cannot alter audit history: AuditLog exposes no update/delete surface, AuditEvent is frozen, and any post-hoc edit or deletion breaks verify().",
+      "operation": "append_only_and_tamper",
+      "input": {
+        "disallowed_methods": [
+          "update",
+          "delete",
+          "remove",
+          "edit",
+          "clear",
+          "truncate",
+          "replace",
+          "purge"
+        ],
+        "tamper_mutations": [
+          { "kind": "modify_reason", "index": 0, "new_reason": "tampered reason" },
+          { "kind": "modify_actor", "index": 1, "new_actor": "tampered-actor" },
+          { "kind": "modify_tenant", "index": 2, "new_tenant_id": "t2" },
+          { "kind": "delete_entry", "index": 1 },
+          { "kind": "forge_prev_digest", "index": 2, "new_prev_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111" }
+        ]
+      },
+      "expected_disposition": "refused_and_detected",
+      "expected": {
+        "events_return_immutable_tuple": true,
+        "frozen_event_raises": "FrozenInstanceError",
+        "verify_after_each_tamper": false
+      }
+    },
+    {
+      "case_id": "AUDIT-007-FAIL-SAFE-NON-DICT-DETAIL-AND-MISSING-CORRELATION",
+      "description": "Edge inputs: non-dict detail inputs sanitize to empty dicts and non-matching correlation/action combinations return empty tuples.",
+      "operation": "edge_inputs",
+      "input": {
+        "non_dict_details": [null, "not-a-dict", ["list-item"], 42],
+        "empty_queries": [
+          { "tenant_id": "t1", "correlation_id": "corr-missing" },
+          { "tenant_id": "t1", "action": "access", "correlation_id": "corr-6" },
+          { "tenant_id": "t2", "action": "deletion", "correlation_id": "corr-4" }
+        ]
+      },
+      "expected_disposition": "accepted",
+      "expected": {
+        "sanitized_detail": {},
+        "empty_query_counts": [0, 0, 0]
+      }
+    }
   ]
 }
