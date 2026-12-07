@@ -1,0 +1,748 @@
+{
+  "contract": "uad.e12.dedup.idempotency",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP07-T01-ST01",
+  "issue": 883,
+  "parent_issue": 859,
+  "synthetic": true,
+  "description": "Synthetic offline idempotency fixtures with explicit expected outputs covering crash replay, two tenants sharing a key, concurrent identical batch, canonical JSON stability, and binary conflict variant preservation.",
+  "namespaces": {
+    "tenant_alpha_boinc": {
+      "tenant_id": "00000000-0000-4000-8000-000000000001",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "label": "synthetic-tenant-alpha-boinc"
+    },
+    "tenant_beta_boinc": {
+      "tenant_id": "00000000-0000-4000-8000-000000000002",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "label": "synthetic-tenant-beta-boinc"
+    },
+    "tenant_alpha_fah": {
+      "tenant_id": "00000000-0000-4000-8000-000000000001",
+      "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+      "label": "synthetic-tenant-alpha-fah"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "ST01-IDEM-IDENTICAL-RETRY-CANONICAL",
+      "category": "identical_retry",
+      "synthetic": true,
+      "description": "Identical retry and canonical JSON key-reordered retry share one digest, one key, and return the exact same receipt.",
+      "deliveries": [
+        {
+          "step_id": "d1",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-record-retry-001",
+          "payload_type": "json",
+          "payload": {
+            "collector": "boinc-synthetic",
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "accepted",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/650678a33d71eca3ccfb6052909ca95518511fd6ba9aecf354cf127564cab3fd",
+            "payload_digest": "sha256:8735c0b649ba2c7f06302c9d079ffcb79bcf5143573f7ae7966545dd3f1dc755",
+            "receipt_id": "uad-receipt-v1/1f90c9de636d80cca10c4a070b5a138dc9dd53d962960f0b35c6f47e8fe3b1af",
+            "variants": [
+              "sha256:8735c0b649ba2c7f06302c9d079ffcb79bcf5143573f7ae7966545dd3f1dc755"
+            ]
+          }
+        },
+        {
+          "step_id": "d2",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-record-retry-001",
+          "payload_type": "json",
+          "payload": {
+            "collector": "boinc-synthetic",
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "duplicate",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/650678a33d71eca3ccfb6052909ca95518511fd6ba9aecf354cf127564cab3fd",
+            "payload_digest": "sha256:8735c0b649ba2c7f06302c9d079ffcb79bcf5143573f7ae7966545dd3f1dc755",
+            "receipt_id": "uad-receipt-v1/1f90c9de636d80cca10c4a070b5a138dc9dd53d962960f0b35c6f47e8fe3b1af",
+            "variants": [
+              "sha256:8735c0b649ba2c7f06302c9d079ffcb79bcf5143573f7ae7966545dd3f1dc755"
+            ]
+          }
+        },
+        {
+          "step_id": "d3",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-record-retry-001",
+          "payload_type": "json",
+          "payload": {
+            "passive_only": true,
+            "logical_cpus": 8,
+            "collector": "boinc-synthetic"
+          },
+          "expected": {
+            "outcome": "duplicate",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/650678a33d71eca3ccfb6052909ca95518511fd6ba9aecf354cf127564cab3fd",
+            "payload_digest": "sha256:8735c0b649ba2c7f06302c9d079ffcb79bcf5143573f7ae7966545dd3f1dc755",
+            "receipt_id": "uad-receipt-v1/1f90c9de636d80cca10c4a070b5a138dc9dd53d962960f0b35c6f47e8fe3b1af",
+            "variants": [
+              "sha256:8735c0b649ba2c7f06302c9d079ffcb79bcf5143573f7ae7966545dd3f1dc755"
+            ]
+          }
+        }
+      ],
+      "expected_final": {
+        "total_keys": 1,
+        "total_events": 3,
+        "records": [
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/650678a33d71eca3ccfb6052909ca95518511fd6ba9aecf354cf127564cab3fd",
+            "status": "single",
+            "deliveries": 3,
+            "first_receipt": "uad-receipt-v1/1f90c9de636d80cca10c4a070b5a138dc9dd53d962960f0b35c6f47e8fe3b1af",
+            "variants": [
+              "sha256:8735c0b649ba2c7f06302c9d079ffcb79bcf5143573f7ae7966545dd3f1dc755"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "ST01-IDEM-TWO-TENANTS-SHARED-KEY",
+      "category": "two_tenants_shared_key",
+      "synthetic": true,
+      "description": "Two tenants sharing the exact same source_id, source_record_id, and identical payload bytes produce distinct keys and receipts; a subsequent conflict in tenant beta never affects tenant alpha.",
+      "deliveries": [
+        {
+          "step_id": "d1",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-shared-key-record-002",
+          "payload_type": "json",
+          "payload": {
+            "device_class": "synthetic-node",
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "accepted",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/bd37a1013555197603fe4926efaf44daa862b5b6ac8127ecfc3c912b69c6a83b",
+            "payload_digest": "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980",
+            "receipt_id": "uad-receipt-v1/2698e14a89b93b9d37e46cd887d0c5b163911dcd6bf71056ffa3ef286acba99d",
+            "variants": [
+              "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980"
+            ]
+          }
+        },
+        {
+          "step_id": "d2",
+          "namespace": "tenant_beta_boinc",
+          "source_record_id": "synthetic-shared-key-record-002",
+          "payload_type": "json",
+          "payload": {
+            "device_class": "synthetic-node",
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "accepted",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000002/bd37a1013555197603fe4926efaf44daa862b5b6ac8127ecfc3c912b69c6a83b",
+            "payload_digest": "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980",
+            "receipt_id": "uad-receipt-v1/dd03cfcd2f359984df4f03e794b391d70fefe6fe5222b7903833d3bc153d4947",
+            "variants": [
+              "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980"
+            ]
+          }
+        },
+        {
+          "step_id": "d3",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-shared-key-record-002",
+          "payload_type": "json",
+          "payload": {
+            "device_class": "synthetic-node",
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "duplicate",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/bd37a1013555197603fe4926efaf44daa862b5b6ac8127ecfc3c912b69c6a83b",
+            "payload_digest": "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980",
+            "receipt_id": "uad-receipt-v1/2698e14a89b93b9d37e46cd887d0c5b163911dcd6bf71056ffa3ef286acba99d",
+            "variants": [
+              "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980"
+            ]
+          }
+        },
+        {
+          "step_id": "d4",
+          "namespace": "tenant_beta_boinc",
+          "source_record_id": "synthetic-shared-key-record-002",
+          "payload_type": "json",
+          "payload": {
+            "device_class": "synthetic-node",
+            "logical_cpus": 16,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "conflict",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000002/bd37a1013555197603fe4926efaf44daa862b5b6ac8127ecfc3c912b69c6a83b",
+            "payload_digest": "sha256:65b930f3e7e2fee49597cb599448abd0491c0a8493f9e0a1baeaabfc4c0830f9",
+            "receipt_id": "uad-receipt-v1/09bd792f55e515a490ce9b8b973bae0c12bb1d6ed0d2eb84e00745b2d753ea04",
+            "variants": [
+              "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980",
+              "sha256:65b930f3e7e2fee49597cb599448abd0491c0a8493f9e0a1baeaabfc4c0830f9"
+            ]
+          }
+        },
+        {
+          "step_id": "d5",
+          "namespace": "tenant_beta_boinc",
+          "source_record_id": "synthetic-shared-key-record-002",
+          "payload_type": "json",
+          "payload": {
+            "device_class": "synthetic-node",
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "duplicate",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000002/bd37a1013555197603fe4926efaf44daa862b5b6ac8127ecfc3c912b69c6a83b",
+            "payload_digest": "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980",
+            "receipt_id": "uad-receipt-v1/dd03cfcd2f359984df4f03e794b391d70fefe6fe5222b7903833d3bc153d4947",
+            "variants": [
+              "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980",
+              "sha256:65b930f3e7e2fee49597cb599448abd0491c0a8493f9e0a1baeaabfc4c0830f9"
+            ]
+          }
+        }
+      ],
+      "cross_tenant_checks": {
+        "distinct_keys": ["d1", "d2"],
+        "distinct_receipts": ["d1", "d2"],
+        "same_digest": ["d1", "d2"]
+      },
+      "expected_final": {
+        "total_keys": 2,
+        "total_events": 5,
+        "records": [
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/bd37a1013555197603fe4926efaf44daa862b5b6ac8127ecfc3c912b69c6a83b",
+            "status": "single",
+            "deliveries": 2,
+            "first_receipt": "uad-receipt-v1/2698e14a89b93b9d37e46cd887d0c5b163911dcd6bf71056ffa3ef286acba99d",
+            "variants": [
+              "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980"
+            ]
+          },
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000002/bd37a1013555197603fe4926efaf44daa862b5b6ac8127ecfc3c912b69c6a83b",
+            "status": "conflicted",
+            "deliveries": 3,
+            "first_receipt": "uad-receipt-v1/dd03cfcd2f359984df4f03e794b391d70fefe6fe5222b7903833d3bc153d4947",
+            "variants": [
+              "sha256:9a1de2c33bdf1cca1bff8cda7a8a393ad5d33555372a7b103d29586873ecf980",
+              "sha256:65b930f3e7e2fee49597cb599448abd0491c0a8493f9e0a1baeaabfc4c0830f9"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "ST01-IDEM-TWO-SOURCES-SAME-TENANT",
+      "category": "two_sources_same_tenant",
+      "synthetic": true,
+      "description": "Same tenant across two distinct source_ids sharing source_record_id and identical payload produces two isolated keys and receipts.",
+      "deliveries": [
+        {
+          "step_id": "d1",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-shared-record-003",
+          "payload_type": "json",
+          "payload": {
+            "logical_cpus": 12,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "accepted",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/396493efbb167318ba05bf9bf830abe65f6596b254846b4b0bedfddeb2155f15",
+            "payload_digest": "sha256:e9eb3103953e19376d5321974828aad70a6e2f67db8e96542c1dd6e14c3367f6",
+            "receipt_id": "uad-receipt-v1/1edb8f211940a82b0c2d6fd50877e443f773fb98603069a304ecb0919396a40f",
+            "variants": [
+              "sha256:e9eb3103953e19376d5321974828aad70a6e2f67db8e96542c1dd6e14c3367f6"
+            ]
+          }
+        },
+        {
+          "step_id": "d2",
+          "namespace": "tenant_alpha_fah",
+          "source_record_id": "synthetic-shared-record-003",
+          "payload_type": "json",
+          "payload": {
+            "logical_cpus": 12,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "accepted",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/f3cc31d396b80b4606e01c6d86e3826d3e514d4fed6afb25d5b9d7070e0f879c",
+            "payload_digest": "sha256:e9eb3103953e19376d5321974828aad70a6e2f67db8e96542c1dd6e14c3367f6",
+            "receipt_id": "uad-receipt-v1/52e3a873c07ce9c3614bd895eb3689f642a0456b3f5e3800900366da80486050",
+            "variants": [
+              "sha256:e9eb3103953e19376d5321974828aad70a6e2f67db8e96542c1dd6e14c3367f6"
+            ]
+          }
+        }
+      ],
+      "cross_tenant_checks": {
+        "distinct_keys": ["d1", "d2"],
+        "distinct_receipts": ["d1", "d2"],
+        "same_digest": ["d1", "d2"]
+      },
+      "expected_final": {
+        "total_keys": 2,
+        "total_events": 2,
+        "records": [
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/396493efbb167318ba05bf9bf830abe65f6596b254846b4b0bedfddeb2155f15",
+            "status": "single",
+            "deliveries": 1,
+            "first_receipt": "uad-receipt-v1/1edb8f211940a82b0c2d6fd50877e443f773fb98603069a304ecb0919396a40f",
+            "variants": [
+              "sha256:e9eb3103953e19376d5321974828aad70a6e2f67db8e96542c1dd6e14c3367f6"
+            ]
+          },
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/f3cc31d396b80b4606e01c6d86e3826d3e514d4fed6afb25d5b9d7070e0f879c",
+            "status": "single",
+            "deliveries": 1,
+            "first_receipt": "uad-receipt-v1/52e3a873c07ce9c3614bd895eb3689f642a0456b3f5e3800900366da80486050",
+            "variants": [
+              "sha256:e9eb3103953e19376d5321974828aad70a6e2f67db8e96542c1dd6e14c3367f6"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "ST01-IDEM-CONCURRENT-IDENTICAL-BATCH",
+      "category": "concurrent_identical_batch",
+      "synthetic": true,
+      "description": "16 concurrent threads delivering the identical binding behind a barrier produce one durable record, one receipt id, 1 accepted outcome, and 15 duplicate outcomes.",
+      "concurrency": {
+        "threads": 16,
+        "namespace": "tenant_alpha_boinc",
+        "source_record_id": "synthetic-concurrent-batch-004",
+        "payload_type": "json",
+        "payload_variants": [
+          {
+            "batch_id": "synthetic-batch-004",
+            "logical_cpus": 32,
+            "passive_only": true
+          }
+        ]
+      },
+      "expected_final": {
+        "total_keys": 1,
+        "total_events": 16,
+        "unique_receipts": 1,
+        "accepted_count": 1,
+        "duplicate_count": 15,
+        "conflict_count": 0,
+        "records": [
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/fba472c303812bc52c7c49dc2c8603bdd1cc9b2edc840981eda1e84b1a779f10",
+            "status": "single",
+            "deliveries": 16,
+            "first_receipt": "uad-receipt-v1/a634ef9f87c2623a8bc45c3533b40388aba8502a40f132b2264809b8ccfbb24b",
+            "variants": [
+              "sha256:5f9bec8fa64457845511e7c6318e2c5fdcdd18e0afaaf1738cb4c137530eff18"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "ST01-IDEM-CONCURRENT-REORDERED-BATCH",
+      "category": "concurrent_identical_batch",
+      "synthetic": true,
+      "description": "12 concurrent threads delivering semantically identical JSON payloads with alternating key orders converge to one durable record and one receipt id.",
+      "concurrency": {
+        "threads": 12,
+        "namespace": "tenant_beta_boinc",
+        "source_record_id": "synthetic-concurrent-reordered-005",
+        "payload_type": "json",
+        "payload_variants": [
+          {
+            "a_collector": "boinc-synthetic",
+            "b_cpus": 16,
+            "c_passive_only": true
+          },
+          {
+            "c_passive_only": true,
+            "a_collector": "boinc-synthetic",
+            "b_cpus": 16
+          }
+        ]
+      },
+      "expected_final": {
+        "total_keys": 1,
+        "total_events": 12,
+        "unique_receipts": 1,
+        "accepted_count": 1,
+        "duplicate_count": 11,
+        "conflict_count": 0,
+        "records": [
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000002/565b9daf5de9e6d70d0a46464bcad666efabd088859144d1b68ab4a49cb0186d",
+            "status": "single",
+            "deliveries": 12,
+            "first_receipt": "uad-receipt-v1/5c94e9fda5741069c8edba98c8e1b845dce1c73a2227f64cc1797fff1f261237",
+            "variants": [
+              "sha256:4a8793b8d2185a19343cabd972d47d26a66c152f7365ffeac80c0bce8f085b12"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "ST01-IDEM-CRASH-REPLAY",
+      "category": "crash_replay",
+      "synthetic": true,
+      "description": "Crash replay from persisted StoreEvent log rebuilds identical multi-tenant, conflicted, and binary-payload state; post-crash retries return pre-crash receipts and never overwrite first_receipt.",
+      "pre_crash_deliveries": [
+        {
+          "step_id": "d1",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-crash-record-006",
+          "payload_type": "json",
+          "payload": {
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "accepted",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "payload_digest": "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+            "receipt_id": "uad-receipt-v1/be8e8e1cc51feddcda4595c5a7960d9232ddc97fd3939f4a8beaf4f31677836b",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139"
+            ]
+          }
+        },
+        {
+          "step_id": "d2",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-crash-record-006",
+          "payload_type": "json",
+          "payload": {
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "duplicate",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "payload_digest": "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+            "receipt_id": "uad-receipt-v1/be8e8e1cc51feddcda4595c5a7960d9232ddc97fd3939f4a8beaf4f31677836b",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139"
+            ]
+          }
+        },
+        {
+          "step_id": "d3",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-crash-record-006",
+          "payload_type": "json",
+          "payload": {
+            "logical_cpus": 16,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "conflict",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "payload_digest": "sha256:8e7b80d4f51eed2a1eaa176660fac2687fa783c1f436274b945978c7ab6c7be4",
+            "receipt_id": "uad-receipt-v1/1e5e135457fb0aff6e41b9ee47a1965a7de8c298268e38ff1f67d6e2db1e8da0",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+              "sha256:8e7b80d4f51eed2a1eaa176660fac2687fa783c1f436274b945978c7ab6c7be4"
+            ]
+          }
+        },
+        {
+          "step_id": "d4",
+          "namespace": "tenant_beta_boinc",
+          "source_record_id": "synthetic-crash-record-006",
+          "payload_type": "json",
+          "payload": {
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "accepted",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000002/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "payload_digest": "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+            "receipt_id": "uad-receipt-v1/5bdb22f56b94ed015d467645e77e7278ec08228a3e0af5795c40839846670434",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139"
+            ]
+          }
+        },
+        {
+          "step_id": "d5",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-crash-binary-007",
+          "payload_type": "bytes",
+          "payload_utf8": "{\"synthetic\":\"binary-crash-007\"}",
+          "expected": {
+            "outcome": "accepted",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/fde687e176e4d6fd3421d831064c5ce44ecbb0de17f9fc1df4ce934ed3093949",
+            "payload_digest": "sha256:a80eee2a2097a7ef970bc7adf1d060a6b6fdd02b7f584474370d0616069b80c6",
+            "receipt_id": "uad-receipt-v1/abcc7fd5192e2455ac16ee2302af5714ed3cf6193423840c8228a9282fbed594",
+            "variants": [
+              "sha256:a80eee2a2097a7ef970bc7adf1d060a6b6fdd02b7f584474370d0616069b80c6"
+            ]
+          }
+        }
+      ],
+      "expected_pre_crash": {
+        "total_keys": 3,
+        "total_events": 5,
+        "records": [
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "status": "conflicted",
+            "deliveries": 3,
+            "first_receipt": "uad-receipt-v1/be8e8e1cc51feddcda4595c5a7960d9232ddc97fd3939f4a8beaf4f31677836b",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+              "sha256:8e7b80d4f51eed2a1eaa176660fac2687fa783c1f436274b945978c7ab6c7be4"
+            ]
+          },
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000002/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "status": "single",
+            "deliveries": 1,
+            "first_receipt": "uad-receipt-v1/5bdb22f56b94ed015d467645e77e7278ec08228a3e0af5795c40839846670434",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139"
+            ]
+          },
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/fde687e176e4d6fd3421d831064c5ce44ecbb0de17f9fc1df4ce934ed3093949",
+            "status": "single",
+            "deliveries": 1,
+            "first_receipt": "uad-receipt-v1/abcc7fd5192e2455ac16ee2302af5714ed3cf6193423840c8228a9282fbed594",
+            "variants": [
+              "sha256:a80eee2a2097a7ef970bc7adf1d060a6b6fdd02b7f584474370d0616069b80c6"
+            ]
+          }
+        ]
+      },
+      "post_crash_deliveries": [
+        {
+          "step_id": "p1",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-crash-record-006",
+          "payload_type": "json",
+          "payload": {
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "duplicate",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "payload_digest": "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+            "receipt_id": "uad-receipt-v1/be8e8e1cc51feddcda4595c5a7960d9232ddc97fd3939f4a8beaf4f31677836b",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+              "sha256:8e7b80d4f51eed2a1eaa176660fac2687fa783c1f436274b945978c7ab6c7be4"
+            ]
+          }
+        },
+        {
+          "step_id": "p2",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-crash-record-006",
+          "payload_type": "json",
+          "payload": {
+            "logical_cpus": 16,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "duplicate",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "payload_digest": "sha256:8e7b80d4f51eed2a1eaa176660fac2687fa783c1f436274b945978c7ab6c7be4",
+            "receipt_id": "uad-receipt-v1/1e5e135457fb0aff6e41b9ee47a1965a7de8c298268e38ff1f67d6e2db1e8da0",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+              "sha256:8e7b80d4f51eed2a1eaa176660fac2687fa783c1f436274b945978c7ab6c7be4"
+            ]
+          }
+        },
+        {
+          "step_id": "p3",
+          "namespace": "tenant_beta_boinc",
+          "source_record_id": "synthetic-crash-record-006",
+          "payload_type": "json",
+          "payload": {
+            "logical_cpus": 8,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "duplicate",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000002/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "payload_digest": "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+            "receipt_id": "uad-receipt-v1/5bdb22f56b94ed015d467645e77e7278ec08228a3e0af5795c40839846670434",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139"
+            ]
+          }
+        },
+        {
+          "step_id": "p4",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-crash-binary-007",
+          "payload_type": "bytes",
+          "payload_utf8": "{\"synthetic\":\"binary-crash-007\"}",
+          "expected": {
+            "outcome": "duplicate",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/fde687e176e4d6fd3421d831064c5ce44ecbb0de17f9fc1df4ce934ed3093949",
+            "payload_digest": "sha256:a80eee2a2097a7ef970bc7adf1d060a6b6fdd02b7f584474370d0616069b80c6",
+            "receipt_id": "uad-receipt-v1/abcc7fd5192e2455ac16ee2302af5714ed3cf6193423840c8228a9282fbed594",
+            "variants": [
+              "sha256:a80eee2a2097a7ef970bc7adf1d060a6b6fdd02b7f584474370d0616069b80c6"
+            ]
+          }
+        },
+        {
+          "step_id": "p5",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-crash-record-006",
+          "payload_type": "json",
+          "payload": {
+            "logical_cpus": 32,
+            "passive_only": true
+          },
+          "expected": {
+            "outcome": "conflict",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "payload_digest": "sha256:c6294aaeb5ee994703bbbfee9c8c7d6d6f88c462bf47325eeb475d2bef53c458",
+            "receipt_id": "uad-receipt-v1/f80cfc4f08cdc6cf491564ac86945832ef2ef4121dcfcdd8717aa83891a6c520",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+              "sha256:8e7b80d4f51eed2a1eaa176660fac2687fa783c1f436274b945978c7ab6c7be4",
+              "sha256:c6294aaeb5ee994703bbbfee9c8c7d6d6f88c462bf47325eeb475d2bef53c458"
+            ]
+          }
+        }
+      ],
+      "expected_post_crash": {
+        "total_keys": 3,
+        "records": [
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "status": "conflicted",
+            "deliveries": 6,
+            "first_receipt": "uad-receipt-v1/be8e8e1cc51feddcda4595c5a7960d9232ddc97fd3939f4a8beaf4f31677836b",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139",
+              "sha256:8e7b80d4f51eed2a1eaa176660fac2687fa783c1f436274b945978c7ab6c7be4",
+              "sha256:c6294aaeb5ee994703bbbfee9c8c7d6d6f88c462bf47325eeb475d2bef53c458"
+            ]
+          },
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000002/11fc4fcb958efecd1bf33c1d37693b59651f041c68153dd6bdbd68fe41006b4d",
+            "status": "single",
+            "deliveries": 2,
+            "first_receipt": "uad-receipt-v1/5bdb22f56b94ed015d467645e77e7278ec08228a3e0af5795c40839846670434",
+            "variants": [
+              "sha256:c43cb92c4cc6aac5cf039720633d7177235253ebc8bee1bb412c2ee5ec0bf139"
+            ]
+          },
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/fde687e176e4d6fd3421d831064c5ce44ecbb0de17f9fc1df4ce934ed3093949",
+            "status": "single",
+            "deliveries": 2,
+            "first_receipt": "uad-receipt-v1/abcc7fd5192e2455ac16ee2302af5714ed3cf6193423840c8228a9282fbed594",
+            "variants": [
+              "sha256:a80eee2a2097a7ef970bc7adf1d060a6b6fdd02b7f584474370d0616069b80c6"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "ST01-IDEM-BINARY-BYTES-AND-CONFLICT",
+      "category": "conflict_and_binary",
+      "synthetic": true,
+      "description": "Binary bytes payloads are digested byte-for-byte without JSON canonicalization; differing whitespace produces a conflict while preserving all variants and original receipt.",
+      "deliveries": [
+        {
+          "step_id": "d1",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-binary-008",
+          "payload_type": "bytes",
+          "payload_utf8": "{\"a\":1,\"b\":2}",
+          "expected": {
+            "outcome": "accepted",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/54b0beb02a87f29562377bd453142ebd85c50ba30fe1ccb9a24c0b0291293f8c",
+            "payload_digest": "sha256:43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777",
+            "receipt_id": "uad-receipt-v1/4ef2ff2c46cb2c1d1c0670a395d5a716e049ef298e4c89a1a843c41e96f7d9c2",
+            "variants": [
+              "sha256:43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+            ]
+          }
+        },
+        {
+          "step_id": "d2",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-binary-008",
+          "payload_type": "bytes",
+          "payload_utf8": "{\"b\": 2, \"a\": 1}",
+          "expected": {
+            "outcome": "conflict",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/54b0beb02a87f29562377bd453142ebd85c50ba30fe1ccb9a24c0b0291293f8c",
+            "payload_digest": "sha256:d5b8aed265256c893850d31609a884cd910a452df090e34ce4d318c9ef5bd771",
+            "receipt_id": "uad-receipt-v1/620f775e09751c8482669029c63e70ea4ab0ff641610b649b1c078aef1384bf4",
+            "variants": [
+              "sha256:43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777",
+              "sha256:d5b8aed265256c893850d31609a884cd910a452df090e34ce4d318c9ef5bd771"
+            ]
+          }
+        },
+        {
+          "step_id": "d3",
+          "namespace": "tenant_alpha_boinc",
+          "source_record_id": "synthetic-binary-008",
+          "payload_type": "bytes",
+          "payload_utf8": "{\"a\":1,\"b\":2}",
+          "expected": {
+            "outcome": "duplicate",
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/54b0beb02a87f29562377bd453142ebd85c50ba30fe1ccb9a24c0b0291293f8c",
+            "payload_digest": "sha256:43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777",
+            "receipt_id": "uad-receipt-v1/4ef2ff2c46cb2c1d1c0670a395d5a716e049ef298e4c89a1a843c41e96f7d9c2",
+            "variants": [
+              "sha256:43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777",
+              "sha256:d5b8aed265256c893850d31609a884cd910a452df090e34ce4d318c9ef5bd771"
+            ]
+          }
+        }
+      ],
+      "expected_final": {
+        "total_keys": 1,
+        "total_events": 3,
+        "records": [
+          {
+            "idempotency_key": "uad-idem-v1/00000000-0000-4000-8000-000000000001/54b0beb02a87f29562377bd453142ebd85c50ba30fe1ccb9a24c0b0291293f8c",
+            "status": "conflicted",
+            "deliveries": 3,
+            "first_receipt": "uad-receipt-v1/4ef2ff2c46cb2c1d1c0670a395d5a716e049ef298e4c89a1a843c41e96f7d9c2",
+            "variants": [
+              "sha256:43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777",
+              "sha256:d5b8aed265256c893850d31609a884cd910a452df090e34ce4d318c9ef5bd771"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
