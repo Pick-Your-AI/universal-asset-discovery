@@ -1,0 +1,423 @@
+{
+  "contract": "uad.e12.matching.conflicts",
+  "contract_version": "1.0.0",
+  "policy_version": "uad.conflict-policy@1.0.0",
+  "work_item": "UAD-E12-WP11-T01-ST01",
+  "issue": 923,
+  "synthetic": true,
+  "note": "Synthetic negative controls for UAD-E12-WP11-T01-ST01 (#923): invalid claims, refused adjudications/reverts, non-mutation, and weakened-policy checks.",
+  "refusal_controls": [
+    {
+      "control_id": "NC-DUP-CLAIM-ID",
+      "synthetic": true,
+      "description": "Duplicate claim_id is refused; append-only store never overwrites existing claim.",
+      "setup_claims": [
+        {
+          "claim_id": "syn-nc-dup-1",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-orig",
+          "source_kind": "mdm",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "raw_digest": "sha256:6161616161616161616161616161616161616161616161616161616161616161"
+        }
+      ],
+      "op": "claim",
+      "claim": {
+        "claim_id": "syn-nc-dup-1",
+        "tenant_id": "00000000-0000-4000-8000-000000000301",
+        "device_id": "00000000-0000-4000-8000-000000000401",
+        "field": "hardware_catalog_id",
+        "value": "hw-catalog-example-overwrite",
+        "source_kind": "boinc",
+        "confidence_tier": "evidence_backed",
+        "precision": "exact",
+        "observed_at": "2026-01-02T00:00:00+00:00",
+        "raw_digest": "sha256:6262626262626262626262626262626262626262626262626262626262626262"
+      },
+      "expect_error": "ValueError",
+      "expect_claim_count": 1
+    },
+    {
+      "control_id": "NC-EMPTY-RAW-DIGEST",
+      "synthetic": true,
+      "description": "Claim with empty raw_digest is refused to preserve source provenance lineage.",
+      "setup_claims": [],
+      "op": "claim",
+      "claim": {
+        "claim_id": "syn-nc-digest-1",
+        "tenant_id": "00000000-0000-4000-8000-000000000301",
+        "device_id": "00000000-0000-4000-8000-000000000401",
+        "field": "hardware_catalog_id",
+        "value": "hw-catalog-example-v",
+        "source_kind": "boinc",
+        "confidence_tier": "evidence_backed",
+        "precision": "exact",
+        "observed_at": "2026-01-01T00:00:00+00:00",
+        "raw_digest": ""
+      },
+      "expect_error": "ValueError",
+      "expect_claim_count": 0
+    },
+    {
+      "control_id": "NC-MISSING-OBSERVED-AT-KEY",
+      "synthetic": true,
+      "description": "Claim omitting observed_at key is refused; unknown timestamps must be explicitly null.",
+      "setup_claims": [],
+      "op": "claim",
+      "claim": {
+        "claim_id": "syn-nc-obs-1",
+        "tenant_id": "00000000-0000-4000-8000-000000000301",
+        "device_id": "00000000-0000-4000-8000-000000000401",
+        "field": "hardware_catalog_id",
+        "value": "hw-catalog-example-v",
+        "source_kind": "boinc",
+        "confidence_tier": "evidence_backed",
+        "precision": "exact",
+        "raw_digest": "sha256:6363636363636363636363636363636363636363636363636363636363636363"
+      },
+      "expect_error": "ValueError",
+      "expect_claim_count": 0
+    },
+    {
+      "control_id": "NC-UNKNOWN-CONFIDENCE-TIER",
+      "synthetic": true,
+      "description": "Claim with an unrecognized confidence_tier is refused.",
+      "setup_claims": [],
+      "op": "claim",
+      "claim": {
+        "claim_id": "syn-nc-tier-1",
+        "tenant_id": "00000000-0000-4000-8000-000000000301",
+        "device_id": "00000000-0000-4000-8000-000000000401",
+        "field": "hardware_catalog_id",
+        "value": "hw-catalog-example-v",
+        "source_kind": "boinc",
+        "confidence_tier": "synthetic_invalid_tier",
+        "precision": "exact",
+        "observed_at": "2026-01-01T00:00:00+00:00",
+        "raw_digest": "sha256:6464646464646464646464646464646464646464646464646464646464646464"
+      },
+      "expect_error": "ValueError",
+      "expect_claim_count": 0
+    },
+    {
+      "control_id": "NC-ADJ-MISSING-ACTOR",
+      "synthetic": true,
+      "description": "Adjudication without an actor is refused.",
+      "setup_claims": [
+        {
+          "claim_id": "syn-nc-a1",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-a",
+          "source_kind": "mdm",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "raw_digest": "sha256:6565656565656565656565656565656565656565656565656565656565656565"
+        },
+        {
+          "claim_id": "syn-nc-a2",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-b",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-02T00:00:00+00:00",
+          "raw_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+        }
+      ],
+      "op": "adjudicate",
+      "tenant_id": "00000000-0000-4000-8000-000000000301",
+      "device_id": "00000000-0000-4000-8000-000000000401",
+      "field": "hardware_catalog_id",
+      "adjudication_id": "syn-nc-adj-1",
+      "actor": "",
+      "reason": "synthetic reason",
+      "evidence": [{"source": "synthetic-ticket"}],
+      "at": "2026-01-05T00:00:00+00:00",
+      "chosen_claim_id": "syn-nc-a2",
+      "expect_error": "AdjudicationRefused",
+      "expect_claim_count": 2
+    },
+    {
+      "control_id": "NC-ADJ-MISSING-EVIDENCE",
+      "synthetic": true,
+      "description": "Adjudication without evidence is refused.",
+      "setup_claims": [
+        {
+          "claim_id": "syn-nc-e1",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-a",
+          "source_kind": "mdm",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "raw_digest": "sha256:6767676767676767676767676767676767676767676767676767676767676767"
+        },
+        {
+          "claim_id": "syn-nc-e2",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-b",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-02T00:00:00+00:00",
+          "raw_digest": "sha256:6868686868686868686868686868686868686868686868686868686868686868"
+        }
+      ],
+      "op": "adjudicate",
+      "tenant_id": "00000000-0000-4000-8000-000000000301",
+      "device_id": "00000000-0000-4000-8000-000000000401",
+      "field": "hardware_catalog_id",
+      "adjudication_id": "syn-nc-adj-2",
+      "actor": "synthetic-reviewer",
+      "reason": "synthetic reason",
+      "evidence": [],
+      "at": "2026-01-05T00:00:00+00:00",
+      "chosen_claim_id": "syn-nc-e2",
+      "expect_error": "AdjudicationRefused",
+      "expect_claim_count": 2
+    },
+    {
+      "control_id": "NC-ADJ-NO-CONFLICT",
+      "synthetic": true,
+      "description": "Adjudication choosing an existing claim when all claims already agree is refused.",
+      "setup_claims": [
+        {
+          "claim_id": "syn-nc-agree-1",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-same",
+          "source_kind": "mdm",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "raw_digest": "sha256:6969696969696969696969696969696969696969696969696969696969696969"
+        },
+        {
+          "claim_id": "syn-nc-agree-2",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-same",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-02T00:00:00+00:00",
+          "raw_digest": "sha256:7070707070707070707070707070707070707070707070707070707070707070"
+        }
+      ],
+      "op": "adjudicate",
+      "tenant_id": "00000000-0000-4000-8000-000000000301",
+      "device_id": "00000000-0000-4000-8000-000000000401",
+      "field": "hardware_catalog_id",
+      "adjudication_id": "syn-nc-adj-3",
+      "actor": "synthetic-reviewer",
+      "reason": "synthetic reason",
+      "evidence": [{"source": "synthetic-ticket"}],
+      "at": "2026-01-05T00:00:00+00:00",
+      "chosen_claim_id": "syn-nc-agree-1",
+      "expect_error": "AdjudicationRefused",
+      "expect_claim_count": 2
+    },
+    {
+      "control_id": "NC-ADJ-FOREIGN-CLAIM-ID",
+      "synthetic": true,
+      "description": "Adjudication referencing a claim_id belonging to another tenant is refused.",
+      "setup_claims": [
+        {
+          "claim_id": "syn-nc-f1",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-a",
+          "source_kind": "mdm",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "raw_digest": "sha256:7171717171717171717171717171717171717171717171717171717171717171"
+        },
+        {
+          "claim_id": "syn-nc-f2",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-b",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-02T00:00:00+00:00",
+          "raw_digest": "sha256:7272727272727272727272727272727272727272727272727272727272727272"
+        },
+        {
+          "claim_id": "syn-nc-foreign",
+          "tenant_id": "00000000-0000-4000-8000-000000000399",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-foreign",
+          "source_kind": "mdm",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-02T00:00:00+00:00",
+          "raw_digest": "sha256:7373737373737373737373737373737373737373737373737373737373737373"
+        }
+      ],
+      "op": "adjudicate",
+      "tenant_id": "00000000-0000-4000-8000-000000000301",
+      "device_id": "00000000-0000-4000-8000-000000000401",
+      "field": "hardware_catalog_id",
+      "adjudication_id": "syn-nc-adj-4",
+      "actor": "synthetic-reviewer",
+      "reason": "synthetic reason",
+      "evidence": [{"source": "synthetic-ticket"}],
+      "at": "2026-01-05T00:00:00+00:00",
+      "chosen_claim_id": "syn-nc-foreign",
+      "expect_error": "AdjudicationRefused",
+      "expect_claim_count": 3
+    },
+    {
+      "control_id": "NC-ADJ-CORRECTION-NO-CLAIM-ID",
+      "synthetic": true,
+      "description": "User correction without correction_claim_id is refused.",
+      "setup_claims": [
+        {
+          "claim_id": "syn-nc-c1",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-a",
+          "source_kind": "mdm",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "raw_digest": "sha256:7474747474747474747474747474747474747474747474747474747474747474"
+        },
+        {
+          "claim_id": "syn-nc-c2",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-b",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-02T00:00:00+00:00",
+          "raw_digest": "sha256:7575757575757575757575757575757575757575757575757575757575757575"
+        }
+      ],
+      "op": "adjudicate",
+      "tenant_id": "00000000-0000-4000-8000-000000000301",
+      "device_id": "00000000-0000-4000-8000-000000000401",
+      "field": "hardware_catalog_id",
+      "adjudication_id": "syn-nc-adj-5",
+      "actor": "synthetic-reviewer",
+      "reason": "synthetic reason",
+      "evidence": [{"source": "synthetic-ticket"}],
+      "at": "2026-01-05T00:00:00+00:00",
+      "corrected_value": "hw-catalog-example-override",
+      "correction_claim_id": null,
+      "expect_error": "AdjudicationRefused",
+      "expect_claim_count": 2
+    },
+    {
+      "control_id": "NC-REVERT-UNKNOWN-ADJ",
+      "synthetic": true,
+      "description": "Reverting an unknown or inactive adjudication_id is refused.",
+      "setup_claims": [
+        {
+          "claim_id": "syn-nc-r1",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-a",
+          "source_kind": "mdm",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "raw_digest": "sha256:7676767676767676767676767676767676767676767676767676767676767676"
+        },
+        {
+          "claim_id": "syn-nc-r2",
+          "tenant_id": "00000000-0000-4000-8000-000000000301",
+          "device_id": "00000000-0000-4000-8000-000000000401",
+          "field": "hardware_catalog_id",
+          "value": "hw-catalog-example-b",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-02T00:00:00+00:00",
+          "raw_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+        }
+      ],
+      "op": "revert",
+      "tenant_id": "00000000-0000-4000-8000-000000000301",
+      "device_id": "00000000-0000-4000-8000-000000000401",
+      "field": "hardware_catalog_id",
+      "adjudication_id": "syn-adj-nonexistent",
+      "revert_id": "syn-rev-invalid",
+      "actor": "synthetic-reviewer",
+      "reason": "synthetic revert attempt",
+      "at": "2026-01-06T00:00:00+00:00",
+      "expect_error": "AdjudicationRefused",
+      "expect_claim_count": 2
+    }
+  ],
+  "invariant_controls": [
+    {
+      "control_id": "NC-UNINVOLVED-SOURCE-REVOCATION",
+      "synthetic": true,
+      "description": "Revoking a source name absent from claims produces empty revoked_claim_ids and keeps active resolution unchanged.",
+      "revoked_sources": ["synthetic-uninvolved-source"],
+      "target_case_id": "ST01-DISAGREE-CONFIDENCE-BEATS-FRESHNESS"
+    },
+    {
+      "control_id": "NC-INPUT-NON-MUTATION",
+      "synthetic": true,
+      "description": "resolve_matching_conflict never mutates or deletes items from the caller's claims list or claim dictionaries.",
+      "revoked_sources": ["boinc", "fah"],
+      "target_case_id": "ST01-REVOKED-MULTI-CLAIM-PRESERVES-ALL"
+    }
+  ],
+  "policy_regression_controls": [
+    {
+      "control_id": "NC-POLICY-FRESHNESS-FIRST",
+      "synthetic": true,
+      "description": "Putting freshness ahead of confidence_tier must fail ST01-DISAGREE-CONFIDENCE-BEATS-FRESHNESS.",
+      "target_case_id": "ST01-DISAGREE-CONFIDENCE-BEATS-FRESHNESS",
+      "mutation": "freshness_first"
+    },
+    {
+      "control_id": "NC-TIE-ORDER-DEPENDENT",
+      "synthetic": true,
+      "description": "Breaking ties by arrival order instead of smallest claim_id must fail ST01-TIE-EQUAL-TIMESTAMP.",
+      "target_case_id": "ST01-TIE-EQUAL-TIMESTAMP",
+      "mutation": "arrival_order_tie_break"
+    },
+    {
+      "control_id": "NC-REVOKE-DELETES-EVIDENCE",
+      "synthetic": true,
+      "description": "Removing revoked claims from all_claim_ids must fail ST01-REVOKED-HIGHER-TIER-EXCLUDED.",
+      "target_case_id": "ST01-REVOKED-HIGHER-TIER-EXCLUDED",
+      "mutation": "drop_revoked_from_all_claim_ids"
+    },
+    {
+      "control_id": "NC-REVERT-ERASES-HISTORY",
+      "synthetic": true,
+      "description": "Erasing adjudication history during revert must fail ST01-STORE-REVERSIBLE-ADJUDICATION.",
+      "target_case_id": "ST01-STORE-REVERSIBLE-ADJUDICATION",
+      "mutation": "erase_history_on_revert"
+    }
+  ]
+}
