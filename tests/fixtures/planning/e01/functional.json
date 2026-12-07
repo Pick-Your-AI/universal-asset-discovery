@@ -1,0 +1,2488 @@
+{
+  "fixture_id": "functional.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E01-WP14-T02",
+  "issue": 224,
+  "parent": {
+    "id": "UAD-E01-WP14",
+    "issue": 71
+  },
+  "t01_contract": {
+    "id": "UAD-E01-WP14-T01",
+    "issue": 223,
+    "doc": "docs/planning/e01/functional.md",
+    "module": "docs/planning/e01/test_e01_specify_functional_requirements_inputs_expected.py"
+  },
+  "subtask": {
+    "id": "UAD-E01-WP14-T02-ST01",
+    "issue": 262
+  },
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_device_or_user_telemetry": false,
+  "credentials_present": false,
+  "live_operations": false,
+  "preconditions": {
+    "offline_replay_only": true,
+    "live_operations": false,
+    "live_pass": false,
+    "passive_read_only_discovery": true,
+    "credentials_committed": false,
+    "device_or_user_telemetry": false,
+    "compute_participation_opt_in_separate": true,
+    "preserve_source_payload_lineage": true,
+    "unverified_fields_explicit": true,
+    "collection_boundary": {
+      "user_data": "unit-specific records including tenant/device identity, consent, raw/normalized observations, installations, correction history, tombstones, and exports",
+      "hardware_catalog": "distinct hardware products, revisions, identifiers, aliases, and verified datasheet specifications (no unit identifiers)",
+      "software_catalog": "distinct software publishers, products, versions, editions, compatibility, and SPDX/license metadata (no unit installations)",
+      "passive_discovery_opt_in_required_for_compute": true
+    },
+    "unsupported_or_blocked_conditions": [
+      "unsupported_platform_source_combination",
+      "permission_denied_never_collapsed_to_absent",
+      "stale_evidence_beyond_freshness_window",
+      "conflicting_source_observations_never_collapsed_to_absent",
+      "unverified_hardware_revision_or_software_alias",
+      "unconsented_compute_or_active_benchmarking",
+      "unit_identifier_in_catalog_write",
+      "cross_tenant_or_unauthorized_mutation_or_export",
+      "tombstoned_deleted_device_export",
+      "live_endpoint_or_telemetry_collection"
+    ]
+  },
+  "phases": [
+    {
+      "phase": "consent",
+      "req_id": "FR-CON-1",
+      "owner_gate": "device-owner / privacy-owner",
+      "collections": ["user_data"],
+      "out_of_scope_response": "scope_excluded_compute_scheduling"
+    },
+    {
+      "phase": "inventory",
+      "req_id": "FR-INV-1",
+      "owner_gate": "collector-platform / fleet-admin",
+      "collections": ["user_data"],
+      "out_of_scope_response": "scope_excluded_passive_only"
+    },
+    {
+      "phase": "normalization",
+      "req_id": "FR-NRM-1",
+      "owner_gate": "normalization-owner / platform",
+      "collections": ["user_data"],
+      "out_of_scope_response": "scope_excluded_destructive_or_fabricated_normalization"
+    },
+    {
+      "phase": "catalog_match",
+      "req_id": "FR-MAT-1",
+      "owner_gate": "catalog-curator / privacy-owner",
+      "collections": ["user_data", "hardware_catalog", "software_catalog"],
+      "out_of_scope_response": "scope_excluded_unit_in_catalog"
+    },
+    {
+      "phase": "correction",
+      "req_id": "FR-COR-1",
+      "owner_gate": "auditor / device-owner / catalog-curator",
+      "collections": ["user_data", "hardware_catalog", "software_catalog"],
+      "out_of_scope_response": "scope_excluded_unauthorized_or_destructive_mutation"
+    },
+    {
+      "phase": "export",
+      "req_id": "FR-EXP-1",
+      "owner_gate": "privacy-owner / fleet-admin / auditor",
+      "collections": ["user_data"],
+      "out_of_scope_response": "scope_excluded_unauthorized_export"
+    }
+  ],
+  "feature_mapping": [
+    {
+      "feature": "per-source-passive-consent",
+      "phase": "consent",
+      "req_id": "FR-CON-1",
+      "out_of_scope_response": "scope_excluded_compute_scheduling",
+      "boundary_rule": "Passive discovery consent never authorizes compute scheduling or workload attachment",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "tenant_id": "synthetic-tenant-01",
+          "device_id": "synthetic-device-01",
+          "purpose": "compute_scheduling",
+          "from_passive_consent": true
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "per-source-passive-consent",
+        "req_id": "FR-CON-1",
+        "reason": "scope_excluded_compute_scheduling"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "per-source-passive-consent",
+        "req_id": "FR-CON-1",
+        "reason": "scope_excluded_compute_scheduling",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_compute_scheduling"
+    },
+    {
+      "feature": "separate-compute-opt-in-gate",
+      "phase": "consent",
+      "req_id": "FR-CON-2",
+      "out_of_scope_response": "scope_excluded_unconsented_compute",
+      "boundary_rule": "Compute participation requires separate recorded informed consent and resource ceiling",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "tenant_id": "synthetic-tenant-01",
+          "device_id": "synthetic-device-01",
+          "purpose": "compute_scheduling",
+          "separate_compute_opt_in": false
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "separate-compute-opt-in-gate",
+        "req_id": "FR-CON-2",
+        "reason": "scope_excluded_unconsented_compute"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "separate-compute-opt-in-gate",
+        "req_id": "FR-CON-2",
+        "reason": "scope_excluded_unconsented_compute",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unconsented_compute"
+    },
+    {
+      "feature": "passive-inventory-collection",
+      "phase": "inventory",
+      "req_id": "FR-INV-1",
+      "out_of_scope_response": "scope_excluded_passive_only",
+      "boundary_rule": "Only read-only inventory ops allowed; benchmarks, remote exec, and write commands refuse",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "tenant_id": "synthetic-tenant-01",
+          "op_log": ["get_host_info", "run_benchmarks"]
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "passive-inventory-collection",
+        "req_id": "FR-INV-1",
+        "reason": "scope_excluded_passive_only"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "passive-inventory-collection",
+        "req_id": "FR-INV-1",
+        "reason": "scope_excluded_passive_only",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_passive_only"
+    },
+    {
+      "feature": "discovery-state-resolution",
+      "phase": "inventory",
+      "req_id": "FR-INV-2",
+      "out_of_scope_response": "scope_excluded_collapsed_inaccessible",
+      "boundary_rule": "Inaccessible, stale, or conflicting sources never collapse into absent",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "tenant_id": "synthetic-tenant-01",
+          "collapse_inaccessible_to_absent": true
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "discovery-state-resolution",
+        "req_id": "FR-INV-2",
+        "reason": "scope_excluded_collapsed_inaccessible"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "discovery-state-resolution",
+        "req_id": "FR-INV-2",
+        "reason": "scope_excluded_collapsed_inaccessible",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_collapsed_inaccessible"
+    },
+    {
+      "feature": "canonical-unit-normalization",
+      "phase": "normalization",
+      "req_id": "FR-NRM-1",
+      "out_of_scope_response": "scope_excluded_destructive_or_fabricated_normalization",
+      "boundary_rule": "Normalization uses canonical units (count, Hz, B) and never deletes raw_value",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "source_id": "osquery",
+          "source_record_id": "synthetic-rec-001",
+          "raw_value": {"memory": "32 GiB"},
+          "drop_raw_value": true
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "canonical-unit-normalization",
+        "req_id": "FR-NRM-1",
+        "reason": "scope_excluded_destructive_or_fabricated_normalization"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "canonical-unit-normalization",
+        "req_id": "FR-NRM-1",
+        "reason": "scope_excluded_destructive_or_fabricated_normalization",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_destructive_or_fabricated_normalization"
+    },
+    {
+      "feature": "explicit-unknown-preservation",
+      "phase": "normalization",
+      "req_id": "FR-NRM-2",
+      "out_of_scope_response": "scope_excluded_fabricated_field",
+      "boundary_rule": "Missing or unverified fields stay explicit unknown with unknown_reason, never 0",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "source_id": "osquery",
+          "source_record_id": "synthetic-rec-001",
+          "raw_value": {"memory": "unknown"},
+          "coerce_missing_to_zero": true
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "explicit-unknown-preservation",
+        "req_id": "FR-NRM-2",
+        "reason": "scope_excluded_fabricated_field"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "explicit-unknown-preservation",
+        "req_id": "FR-NRM-2",
+        "reason": "scope_excluded_fabricated_field",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_fabricated_field"
+    },
+    {
+      "feature": "catalog-product-resolution",
+      "phase": "catalog_match",
+      "req_id": "FR-MAT-1",
+      "out_of_scope_response": "scope_excluded_unit_in_catalog",
+      "boundary_rule": "Catalog writers receive sanitized product descriptors only; unit IDs and serials refuse",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "target_catalog": "hardware_catalog",
+          "catalog_input": {
+            "vendor": "SyntheticVendor",
+            "serial_number": "synthetic-serial-example-01"
+          }
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "catalog-product-resolution",
+        "req_id": "FR-MAT-1",
+        "reason": "scope_excluded_unit_in_catalog"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "catalog-product-resolution",
+        "req_id": "FR-MAT-1",
+        "reason": "scope_excluded_unit_in_catalog",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unit_in_catalog"
+    },
+    {
+      "feature": "unverified-revision-quarantine",
+      "phase": "catalog_match",
+      "req_id": "FR-MAT-2",
+      "out_of_scope_response": "scope_excluded_fabricated_revision",
+      "boundary_rule": "Unverified hardware revisions and unverified software licenses remain unmerged/explicit",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "target_catalog": "hardware_catalog",
+          "catalog_input": {"vendor": "SyntheticVendor", "model": "Synthetic-X1"},
+          "fabricate_unverified_revision": true
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "unverified-revision-quarantine",
+        "req_id": "FR-MAT-2",
+        "reason": "scope_excluded_fabricated_revision"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "unverified-revision-quarantine",
+        "req_id": "FR-MAT-2",
+        "reason": "scope_excluded_fabricated_revision",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_fabricated_revision"
+    },
+    {
+      "feature": "versioned-correction-audit",
+      "phase": "correction",
+      "req_id": "FR-COR-1",
+      "out_of_scope_response": "scope_excluded_unauthorized_or_destructive_mutation",
+      "boundary_rule": "Corrections append versioned resolutions; auditor and non-member never mutate",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "actor_persona": "auditor",
+          "target_collection": "user_data"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "versioned-correction-audit",
+        "req_id": "FR-COR-1",
+        "reason": "scope_excluded_unauthorized_or_destructive_mutation"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "versioned-correction-audit",
+        "req_id": "FR-COR-1",
+        "reason": "scope_excluded_unauthorized_or_destructive_mutation",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unauthorized_or_destructive_mutation"
+    },
+    {
+      "feature": "conflict-lineage-retention",
+      "phase": "correction",
+      "req_id": "FR-COR-2",
+      "out_of_scope_response": "scope_excluded_raw_fact_overwrite",
+      "boundary_rule": "Conflicting source observations remain immutable alongside versioned resolution records",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "actor_persona": "fleet-admin",
+          "target_collection": "user_data",
+          "overwrite_raw_payload": true
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "conflict-lineage-retention",
+        "req_id": "FR-COR-2",
+        "reason": "scope_excluded_raw_fact_overwrite"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "conflict-lineage-retention",
+        "req_id": "FR-COR-2",
+        "reason": "scope_excluded_raw_fact_overwrite",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_raw_fact_overwrite"
+    },
+    {
+      "feature": "tenant-scoped-public-export",
+      "phase": "export",
+      "req_id": "FR-EXP-1",
+      "out_of_scope_response": "scope_excluded_unauthorized_export",
+      "boundary_rule": "Exports fail closed on missing/cross-tenant context and refuse catalog-curator and non-member",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "actor_persona": "catalog-curator",
+          "tenant_id": "synthetic-tenant-01",
+          "target_tenant_id": "synthetic-tenant-01",
+          "device_id": "synthetic-device-01",
+          "requested_fields": ["cpu_model"]
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "tenant-scoped-public-export",
+        "req_id": "FR-EXP-1",
+        "reason": "scope_excluded_unauthorized_export"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "tenant-scoped-public-export",
+        "req_id": "FR-EXP-1",
+        "reason": "scope_excluded_unauthorized_export",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unauthorized_export"
+    },
+    {
+      "feature": "tombstone-deletion-exclusion",
+      "phase": "export",
+      "req_id": "FR-EXP-2",
+      "out_of_scope_response": "scope_excluded_deleted_record_export",
+      "boundary_rule": "Deleted/revoked devices carry a tombstone and export zero records",
+      "input": {
+        "out_of_scope": true,
+        "payload": {
+          "actor_persona": "fleet-admin",
+          "tenant_id": "synthetic-tenant-01",
+          "target_tenant_id": "synthetic-tenant-01",
+          "device_id": "synthetic-device-deleted",
+          "deleted_device_ids": ["synthetic-device-deleted"],
+          "force_export_deleted": true,
+          "requested_fields": ["cpu_model"]
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "feature": "tombstone-deletion-exclusion",
+        "req_id": "FR-EXP-2",
+        "reason": "scope_excluded_deleted_record_export"
+      },
+      "observed": {
+        "disposition": "refused",
+        "feature": "tombstone-deletion-exclusion",
+        "req_id": "FR-EXP-2",
+        "reason": "scope_excluded_deleted_record_export",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_deleted_record_export"
+    }
+  ],
+  "e2e_success_journey": {
+    "journey_id": "SYNTH-E2E-SUCCESS",
+    "kind": "positive",
+    "description": "End-to-end synthetic success journey across all six lifecycle phases.",
+    "input": {
+      "consent": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "actor_persona": "device-owner",
+        "source_id": "osquery",
+        "purpose": "passive_inventory",
+        "consents": {
+          "osquery": "granted",
+          "package_manager": "granted"
+        }
+      },
+      "inventory": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "osquery",
+        "source_record_id": "synthetic-rec-001",
+        "observed_at": "2026-12-06T20:00:00Z",
+        "ingested_at": "2026-12-06T20:00:02Z",
+        "collector_version": "0.1.0-synthetic",
+        "schema_version": "1.0.0",
+        "op_log": ["get_host_info", "get_installed_packages"],
+        "source_access": "ok",
+        "last_success_age_seconds": 120,
+        "freshness_seconds": 3600,
+        "evidence_type": "observed",
+        "raw_value": {
+          "memory": "32 GiB",
+          "cpu_model": "Synthetic CPU X1"
+        }
+      },
+      "normalization": {
+        "source_id": "osquery",
+        "source_record_id": "synthetic-rec-001",
+        "raw_value": {
+          "memory": "32 GiB",
+          "cpu_model": "Synthetic CPU X1"
+        },
+        "fields": {
+          "memory.total": {
+            "value": 34359738368,
+            "unit": "B",
+            "raw": "32 GiB"
+          },
+          "cpu.physical_cores": {
+            "value": 8,
+            "unit": "count",
+            "raw": "8"
+          },
+          "cpu.advertised_max_frequency": {
+            "value": 4200000000,
+            "unit": "Hz",
+            "raw": "4.2 GHz"
+          }
+        }
+      },
+      "catalog_match": {
+        "target_catalog": "hardware_catalog",
+        "catalog_input": {
+          "vendor": "SyntheticVendor",
+          "model": "Synthetic-X1",
+          "revision": "rev-1"
+        },
+        "matched_catalog_id": "hw-catalog-synthetic-01",
+        "match_confidence": 0.96,
+        "revision_verified": true
+      },
+      "correction": {
+        "actor_persona": "catalog-curator",
+        "target_collection": "hardware_catalog",
+        "evidence_verified": true
+      },
+      "export": {
+        "actor_persona": "fleet-admin",
+        "tenant_id": "synthetic-tenant-01",
+        "target_tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "deleted_device_ids": [],
+        "requested_fields": ["cpu_model", "os_name", "gpu_model", "memory_bytes", "catalog_id"],
+        "include_private_approved": false
+      }
+    },
+    "expected": {
+      "consent": {
+        "disposition": "accepted",
+        "req_id": "FR-CON-1",
+        "collection": "user_data",
+        "source_id": "osquery",
+        "purpose": "passive_inventory",
+        "compute_opt_in": false,
+        "workload_starts": 0
+      },
+      "inventory": {
+        "disposition": "accepted",
+        "req_id": "FR-INV-1",
+        "collection": "user_data",
+        "discovery_state": "present",
+        "evidence_type": "observed",
+        "envelope": {
+          "source_id": "osquery",
+          "source_record_id": "synthetic-rec-001",
+          "device_id": "synthetic-device-01",
+          "observed_at": "2026-12-06T20:00:00Z",
+          "ingested_at": "2026-12-06T20:00:02Z",
+          "collector_version": "0.1.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "memory": "32 GiB",
+            "cpu_model": "Synthetic CPU X1"
+          },
+          "normalized_value": null,
+          "catalog_id": null,
+          "match_confidence": null
+        },
+        "workload_starts": 0
+      },
+      "normalization": {
+        "disposition": "accepted",
+        "req_id": "FR-NRM-1",
+        "collection": "user_data",
+        "raw_value": {
+          "memory": "32 GiB",
+          "cpu_model": "Synthetic CPU X1"
+        },
+        "normalized_fields": {
+          "memory.total": {
+            "status": "reported",
+            "value": 34359738368,
+            "unit": "B",
+            "raw": "32 GiB"
+          },
+          "cpu.physical_cores": {
+            "status": "reported",
+            "value": 8,
+            "unit": "count",
+            "raw": "8"
+          },
+          "cpu.advertised_max_frequency": {
+            "status": "reported",
+            "value": 4200000000,
+            "unit": "Hz",
+            "raw": "4.2 GHz"
+          }
+        }
+      },
+      "catalog_match": {
+        "disposition": "accepted",
+        "req_id": "FR-MAT-1",
+        "collection": "user_data",
+        "target_catalog": "hardware_catalog",
+        "catalog_id": "hw-catalog-synthetic-01",
+        "relation": "exact_product",
+        "match_confidence": 0.96,
+        "match_status": "matched"
+      },
+      "correction": {
+        "disposition": "accepted",
+        "req_id": "FR-COR-1",
+        "collection": "hardware_catalog",
+        "status": "versioned_correction_recorded",
+        "raw_payload_preserved": true,
+        "audit_event_recorded": true
+      },
+      "export": {
+        "disposition": "accepted",
+        "req_id": "FR-EXP-1",
+        "collection": "user_data",
+        "exported_fields": ["cpu_model", "os_name", "gpu_model", "memory_bytes", "catalog_id"],
+        "excluded_fields": [],
+        "exported_records": [
+          {
+            "device_id": "synthetic-device-01",
+            "fields": ["cpu_model", "os_name", "gpu_model", "memory_bytes", "catalog_id"]
+          }
+        ]
+      }
+    },
+    "observed": {
+      "live_pass": false,
+      "status_note": "synthetic_offline_replay_only_not_live_pass",
+      "phases": {
+        "consent": {
+          "disposition": "accepted",
+          "req_id": "FR-CON-1",
+          "collection": "user_data",
+          "source_id": "osquery",
+          "purpose": "passive_inventory",
+          "compute_opt_in": false,
+          "workload_starts": 0
+        },
+        "inventory": {
+          "disposition": "accepted",
+          "req_id": "FR-INV-1",
+          "collection": "user_data",
+          "discovery_state": "present",
+          "evidence_type": "observed",
+          "envelope": {
+            "source_id": "osquery",
+            "source_record_id": "synthetic-rec-001",
+            "device_id": "synthetic-device-01",
+            "observed_at": "2026-12-06T20:00:00Z",
+            "ingested_at": "2026-12-06T20:00:02Z",
+            "collector_version": "0.1.0-synthetic",
+            "schema_version": "1.0.0",
+            "raw_value": {
+              "memory": "32 GiB",
+              "cpu_model": "Synthetic CPU X1"
+            },
+            "normalized_value": null,
+            "catalog_id": null,
+            "match_confidence": null
+          },
+          "workload_starts": 0
+        },
+        "normalization": {
+          "disposition": "accepted",
+          "req_id": "FR-NRM-1",
+          "collection": "user_data",
+          "raw_value": {
+            "memory": "32 GiB",
+            "cpu_model": "Synthetic CPU X1"
+          },
+          "normalized_fields": {
+            "memory.total": {
+              "status": "reported",
+              "value": 34359738368,
+              "unit": "B",
+              "raw": "32 GiB"
+            },
+            "cpu.physical_cores": {
+              "status": "reported",
+              "value": 8,
+              "unit": "count",
+              "raw": "8"
+            },
+            "cpu.advertised_max_frequency": {
+              "status": "reported",
+              "value": 4200000000,
+              "unit": "Hz",
+              "raw": "4.2 GHz"
+            }
+          }
+        },
+        "catalog_match": {
+          "disposition": "accepted",
+          "req_id": "FR-MAT-1",
+          "collection": "user_data",
+          "target_catalog": "hardware_catalog",
+          "catalog_id": "hw-catalog-synthetic-01",
+          "relation": "exact_product",
+          "match_confidence": 0.96,
+          "match_status": "matched"
+        },
+        "correction": {
+          "disposition": "accepted",
+          "req_id": "FR-COR-1",
+          "collection": "hardware_catalog",
+          "status": "versioned_correction_recorded",
+          "raw_payload_preserved": true,
+          "audit_event_recorded": true
+        },
+        "export": {
+          "disposition": "accepted",
+          "req_id": "FR-EXP-1",
+          "collection": "user_data",
+          "exported_fields": ["cpu_model", "os_name", "gpu_model", "memory_bytes", "catalog_id"],
+          "excluded_fields": [],
+          "exported_records": [
+            {
+              "device_id": "synthetic-device-01",
+              "fields": ["cpu_model", "os_name", "gpu_model", "memory_bytes", "catalog_id"]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "FUNC-POS-001-CATALOG-MATCH-SOFTWARE",
+      "kind": "positive",
+      "phase": "catalog_match",
+      "req_id": "FR-MAT-1",
+      "feature": "catalog-product-resolution",
+      "description": "Sanitized software descriptor matches software_catalog entry while storing only reference in user_data.",
+      "input": {
+        "target_catalog": "software_catalog",
+        "catalog_input": {
+          "vendor": "SyntheticPublisher",
+          "product_name": "SyntheticRuntime",
+          "version": "2.4.0",
+          "edition": "community",
+          "platform": "linux"
+        },
+        "matched_catalog_id": "sw-catalog-synthetic-01",
+        "relation": "exact_product",
+        "match_confidence": 0.94,
+        "revision_verified": true
+      },
+      "expected": {
+        "disposition": "accepted",
+        "req_id": "FR-MAT-1",
+        "collection": "user_data",
+        "target_catalog": "software_catalog",
+        "catalog_id": "sw-catalog-synthetic-01",
+        "relation": "exact_product",
+        "match_confidence": 0.94,
+        "match_status": "matched"
+      },
+      "observed": {
+        "disposition": "accepted",
+        "req_id": "FR-MAT-1",
+        "collection": "user_data",
+        "target_catalog": "software_catalog",
+        "catalog_id": "sw-catalog-synthetic-01",
+        "relation": "exact_product",
+        "match_confidence": 0.94,
+        "match_status": "matched",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "FUNC-POS-002-CORRECTION-USER-DATA-TENANT-ADMIN",
+      "kind": "positive",
+      "phase": "correction",
+      "req_id": "FR-COR-1",
+      "feature": "versioned-correction-audit",
+      "description": "Tenant fleet-admin appends verified correction on same-tenant user_data while preserving raw payload.",
+      "input": {
+        "actor_persona": "fleet-admin",
+        "target_collection": "user_data",
+        "tenant_id": "synthetic-tenant-01",
+        "record_tenant_id": "synthetic-tenant-01",
+        "evidence_verified": true
+      },
+      "expected": {
+        "disposition": "accepted",
+        "req_id": "FR-COR-1",
+        "collection": "user_data",
+        "status": "versioned_correction_recorded",
+        "raw_payload_preserved": true,
+        "audit_event_recorded": true
+      },
+      "observed": {
+        "disposition": "accepted",
+        "req_id": "FR-COR-1",
+        "collection": "user_data",
+        "status": "versioned_correction_recorded",
+        "raw_payload_preserved": true,
+        "audit_event_recorded": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "FUNC-DEG-001-CONSENT-REVOKED-ISOLATION",
+      "kind": "negative",
+      "phase": "consent",
+      "req_id": "FR-CON-1",
+      "feature": "per-source-passive-consent",
+      "description": "Revoking osquery consent blocks only osquery while package_manager remains active.",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "osquery",
+        "consents": {
+          "osquery": "revoked",
+          "package_manager": "granted"
+        }
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-CON-1",
+        "collection": "user_data",
+        "source_id": "osquery",
+        "outcome": "consent_revoked",
+        "admitted_records": 0,
+        "active_sources": ["package_manager"],
+        "compute_opt_in": false,
+        "workload_starts": 0
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-CON-1",
+        "collection": "user_data",
+        "source_id": "osquery",
+        "outcome": "consent_revoked",
+        "admitted_records": 0,
+        "active_sources": ["package_manager"],
+        "compute_opt_in": false,
+        "workload_starts": 0,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_consent_revoked"
+    },
+    {
+      "case_id": "FUNC-DEG-002-CONSENT-EXPIRED",
+      "kind": "negative",
+      "phase": "consent",
+      "req_id": "FR-CON-1",
+      "feature": "per-source-passive-consent",
+      "description": "Expired source consent degrades cleanly with zero admitted records and compute opt-in false.",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "boinc",
+        "consents": {
+          "boinc": "expired"
+        }
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-CON-1",
+        "collection": "user_data",
+        "source_id": "boinc",
+        "outcome": "consent_expired",
+        "admitted_records": 0,
+        "active_sources": [],
+        "compute_opt_in": false,
+        "workload_starts": 0
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-CON-1",
+        "collection": "user_data",
+        "source_id": "boinc",
+        "outcome": "consent_expired",
+        "admitted_records": 0,
+        "active_sources": [],
+        "compute_opt_in": false,
+        "workload_starts": 0,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_consent_expired"
+    },
+    {
+      "case_id": "FUNC-DEG-003-INVENTORY-PERMISSION-DENIED-INACCESSIBLE",
+      "kind": "negative",
+      "phase": "inventory",
+      "req_id": "FR-INV-2",
+      "feature": "discovery-state-resolution",
+      "description": "Permission denial during passive inventory yields inaccessible (never absent).",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "smbios",
+        "op_log": ["get_host_info"],
+        "source_access": "permission_denied",
+        "last_success_age_seconds": 120,
+        "freshness_seconds": 3600,
+        "raw_value": {
+          "error": "permission_denied_synthetic"
+        }
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-INV-2",
+        "collection": "user_data",
+        "discovery_state": "inaccessible",
+        "degraded_reason": "permission_denied",
+        "raw_value": {
+          "error": "permission_denied_synthetic"
+        },
+        "workload_starts": 0
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-INV-2",
+        "collection": "user_data",
+        "discovery_state": "inaccessible",
+        "degraded_reason": "permission_denied",
+        "raw_value": {
+          "error": "permission_denied_synthetic"
+        },
+        "workload_starts": 0,
+        "collapsed_to_absent": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_inventory_permission_denied"
+    },
+    {
+      "case_id": "FUNC-DEG-004-INVENTORY-UNSUPPORTED-PLATFORM",
+      "kind": "negative",
+      "phase": "inventory",
+      "req_id": "FR-INV-2",
+      "feature": "discovery-state-resolution",
+      "description": "Unsupported OS/platform collector query yields unsupported (never absent).",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "system_profiler",
+        "op_log": ["get_host_info"],
+        "source_access": "unsupported_platform",
+        "last_success_age_seconds": 120,
+        "freshness_seconds": 3600,
+        "raw_value": {
+          "platform": "synthetic-unsupported-os"
+        }
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-INV-2",
+        "collection": "user_data",
+        "discovery_state": "unsupported",
+        "degraded_reason": "unsupported_platform",
+        "raw_value": {
+          "platform": "synthetic-unsupported-os"
+        },
+        "workload_starts": 0
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-INV-2",
+        "collection": "user_data",
+        "discovery_state": "unsupported",
+        "degraded_reason": "unsupported_platform",
+        "raw_value": {
+          "platform": "synthetic-unsupported-os"
+        },
+        "workload_starts": 0,
+        "collapsed_to_absent": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_inventory_unsupported_platform"
+    },
+    {
+      "case_id": "FUNC-DEG-005-INVENTORY-STALE-EXCEEDED",
+      "kind": "negative",
+      "phase": "inventory",
+      "req_id": "FR-INV-2",
+      "feature": "discovery-state-resolution",
+      "description": "Inventory age exceeding freshness window yields stale (never absent).",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "osquery",
+        "op_log": ["get_host_info"],
+        "source_access": "ok",
+        "last_success_age_seconds": 7200,
+        "freshness_seconds": 3600,
+        "raw_value": {
+          "memory": "32 GiB"
+        }
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-INV-2",
+        "collection": "user_data",
+        "discovery_state": "stale",
+        "degraded_reason": "freshness_exceeded",
+        "raw_value": {
+          "memory": "32 GiB"
+        },
+        "workload_starts": 0
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-INV-2",
+        "collection": "user_data",
+        "discovery_state": "stale",
+        "degraded_reason": "freshness_exceeded",
+        "raw_value": {
+          "memory": "32 GiB"
+        },
+        "workload_starts": 0,
+        "collapsed_to_absent": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_inventory_stale"
+    },
+    {
+      "case_id": "FUNC-DEG-006-INVENTORY-CONFLICTING-READS",
+      "kind": "negative",
+      "phase": "inventory",
+      "req_id": "FR-INV-2",
+      "feature": "discovery-state-resolution",
+      "description": "Conflicting source reads yield present_conflicting while preserving raw lineage.",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "osquery",
+        "op_log": ["get_host_info"],
+        "source_access": "ok",
+        "conflicting_reads": true,
+        "raw_value": {
+          "sources": ["osquery", "smbios"],
+          "conflict": "cpu_cores"
+        }
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-INV-2",
+        "collection": "user_data",
+        "discovery_state": "present_conflicting",
+        "degraded_reason": "conflicting_source_observations",
+        "raw_value": {
+          "sources": ["osquery", "smbios"],
+          "conflict": "cpu_cores"
+        },
+        "workload_starts": 0
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-INV-2",
+        "collection": "user_data",
+        "discovery_state": "present_conflicting",
+        "degraded_reason": "conflicting_source_observations",
+        "raw_value": {
+          "sources": ["osquery", "smbios"],
+          "conflict": "cpu_cores"
+        },
+        "workload_starts": 0,
+        "collapsed_to_absent": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_inventory_conflicting"
+    },
+    {
+      "case_id": "FUNC-DEG-007-NORMALIZATION-UNKNOWN-AND-CONTRADICTORY",
+      "kind": "negative",
+      "phase": "normalization",
+      "req_id": "FR-NRM-2",
+      "feature": "explicit-unknown-preservation",
+      "description": "Unsupported and contradictory fields stay explicit unknown while preserving raw_value.",
+      "input": {
+        "source_id": "boinc",
+        "source_record_id": "synthetic-boinc-01",
+        "raw_value": {
+          "p_model": "Synthetic BOINC Host"
+        },
+        "fields": {
+          "architecture": {
+            "missing": true,
+            "unknown_reason": "source_unsupported"
+          },
+          "cpu.physical_cores": {
+            "contradictory": true
+          }
+        }
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-NRM-2",
+        "collection": "user_data",
+        "raw_value": {
+          "p_model": "Synthetic BOINC Host"
+        },
+        "normalized_fields": {
+          "architecture": {
+            "status": "unknown",
+            "value": null,
+            "unknown_reason": "source_unsupported"
+          },
+          "cpu.physical_cores": {
+            "status": "unknown",
+            "value": null,
+            "unknown_reason": "contradictory"
+          }
+        }
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-NRM-2",
+        "collection": "user_data",
+        "raw_value": {
+          "p_model": "Synthetic BOINC Host"
+        },
+        "normalized_fields": {
+          "architecture": {
+            "status": "unknown",
+            "value": null,
+            "unknown_reason": "source_unsupported"
+          },
+          "cpu.physical_cores": {
+            "status": "unknown",
+            "value": null,
+            "unknown_reason": "contradictory"
+          }
+        },
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_normalization_unknown_explicit"
+    },
+    {
+      "case_id": "FUNC-DEG-008-CATALOG-UNVERIFIED-REVISION",
+      "kind": "negative",
+      "phase": "catalog_match",
+      "req_id": "FR-MAT-2",
+      "feature": "unverified-revision-quarantine",
+      "description": "Unverified hardware revision emits unverified_revision without fabricating catalog row.",
+      "input": {
+        "target_catalog": "hardware_catalog",
+        "catalog_input": {
+          "vendor": "SyntheticVendor",
+          "model": "Synthetic-X1",
+          "revision": "rev-unverified-x"
+        },
+        "revision_verified": false,
+        "match_confidence": 0.0
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-MAT-2",
+        "collection": "user_data",
+        "target_catalog": "hardware_catalog",
+        "catalog_id": null,
+        "match_confidence": 0.0,
+        "match_status": "unverified_revision"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-MAT-2",
+        "collection": "user_data",
+        "target_catalog": "hardware_catalog",
+        "catalog_id": null,
+        "match_confidence": 0.0,
+        "match_status": "unverified_revision",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_catalog_unverified_revision"
+    },
+    {
+      "case_id": "FUNC-DEG-009-CATALOG-UNMATCHED-ALIAS",
+      "kind": "negative",
+      "phase": "catalog_match",
+      "req_id": "FR-MAT-2",
+      "feature": "unverified-revision-quarantine",
+      "description": "Unrecognized software alias emits unmatched with null catalog_id.",
+      "input": {
+        "target_catalog": "software_catalog",
+        "catalog_input": {
+          "vendor": "SyntheticPublisher",
+          "product_name": "UnknownSyntheticTool"
+        },
+        "matched_catalog_id": null,
+        "match_confidence": 0.0
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-MAT-2",
+        "collection": "user_data",
+        "target_catalog": "software_catalog",
+        "catalog_id": null,
+        "match_confidence": 0.0,
+        "match_status": "unmatched"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-MAT-2",
+        "collection": "user_data",
+        "target_catalog": "software_catalog",
+        "catalog_id": null,
+        "match_confidence": 0.0,
+        "match_status": "unmatched",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_catalog_unmatched"
+    },
+    {
+      "case_id": "FUNC-DEG-010-CORRECTION-PENDING-VERIFICATION",
+      "kind": "negative",
+      "phase": "correction",
+      "req_id": "FR-COR-2",
+      "feature": "conflict-lineage-retention",
+      "description": "Unverified correction evidence stores pending_verification while keeping raw conflict intact.",
+      "input": {
+        "actor_persona": "fleet-admin",
+        "target_collection": "user_data",
+        "tenant_id": "synthetic-tenant-01",
+        "record_tenant_id": "synthetic-tenant-01",
+        "evidence_verified": false
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-COR-2",
+        "collection": "user_data",
+        "status": "pending_verification",
+        "conflict_preserved": true,
+        "raw_payload_preserved": true
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-COR-2",
+        "collection": "user_data",
+        "status": "pending_verification",
+        "conflict_preserved": true,
+        "raw_payload_preserved": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_correction_pending_verification"
+    },
+    {
+      "case_id": "FUNC-DEG-011-EXPORT-PRIVATE-EXCLUDED",
+      "kind": "negative",
+      "phase": "export",
+      "req_id": "FR-EXP-1",
+      "feature": "tenant-scoped-public-export",
+      "description": "Private fields requested without owner approval are excluded from export.",
+      "input": {
+        "actor_persona": "fleet-admin",
+        "tenant_id": "synthetic-tenant-01",
+        "target_tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "deleted_device_ids": [],
+        "requested_fields": ["cpu_model", "serial_number", "account_id"],
+        "include_private_approved": false
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-EXP-1",
+        "collection": "user_data",
+        "exported_fields": ["cpu_model"],
+        "excluded_fields": ["serial_number", "account_id"],
+        "reason": "private_excluded_pending_owner_review"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-EXP-1",
+        "collection": "user_data",
+        "exported_fields": ["cpu_model"],
+        "excluded_fields": ["serial_number", "account_id"],
+        "reason": "private_excluded_pending_owner_review",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_export_private_excluded"
+    },
+    {
+      "case_id": "FUNC-DEG-012-EXPORT-TOMBSTONE-EXCLUDED",
+      "kind": "negative",
+      "phase": "export",
+      "req_id": "FR-EXP-2",
+      "feature": "tombstone-deletion-exclusion",
+      "description": "Deleted/tombstoned device returns zero exported records.",
+      "input": {
+        "actor_persona": "fleet-admin",
+        "tenant_id": "synthetic-tenant-01",
+        "target_tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-deleted",
+        "deleted_device_ids": ["synthetic-device-deleted"],
+        "requested_fields": ["cpu_model"]
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-EXP-2",
+        "collection": "user_data",
+        "exported_records": [],
+        "reason": "tombstone_excluded"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-EXP-2",
+        "collection": "user_data",
+        "exported_records": [],
+        "reason": "tombstone_excluded",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_export_tombstone_excluded"
+    },
+    {
+      "case_id": "FUNC-REF-001-PASSIVE-CONSENT-COMPUTE-SCHEDULING",
+      "kind": "negative",
+      "phase": "consent",
+      "req_id": "FR-CON-1",
+      "feature": "per-source-passive-consent",
+      "description": "Attempting compute_scheduling from passive consent is refused out of scope.",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "purpose": "compute_scheduling",
+        "from_passive_consent": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_compute_scheduling",
+        "req_id": "FR-CON-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_compute_scheduling",
+        "req_id": "FR-CON-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_compute_scheduling"
+    },
+    {
+      "case_id": "FUNC-REF-002-UNCONSENTED-COMPUTE-OPT-IN",
+      "kind": "negative",
+      "phase": "consent",
+      "req_id": "FR-CON-2",
+      "feature": "separate-compute-opt-in-gate",
+      "description": "Compute scheduling without separate_compute_opt_in refuses out of scope.",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "purpose": "compute_scheduling",
+        "from_passive_consent": false,
+        "separate_compute_opt_in": false
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unconsented_compute",
+        "req_id": "FR-CON-2"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unconsented_compute",
+        "req_id": "FR-CON-2",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unconsented_compute"
+    },
+    {
+      "case_id": "FUNC-REF-003-INVENTORY-BENCHMARK-ON-PASSIVE",
+      "kind": "negative",
+      "phase": "inventory",
+      "req_id": "FR-INV-1",
+      "feature": "passive-inventory-collection",
+      "description": "Benchmark or compute operation in passive inventory op_log refuses.",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "osquery",
+        "op_log": ["get_host_info", "run_benchmarks"]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_passive_only",
+        "req_id": "FR-INV-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_passive_only",
+        "req_id": "FR-INV-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_passive_only"
+    },
+    {
+      "case_id": "FUNC-REF-004-INVENTORY-COLLAPSE-INACCESSIBLE",
+      "kind": "negative",
+      "phase": "inventory",
+      "req_id": "FR-INV-2",
+      "feature": "discovery-state-resolution",
+      "description": "Attempting to collapse inaccessible state into absent refuses.",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "smbios",
+        "op_log": ["get_host_info"],
+        "collapse_inaccessible_to_absent": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_collapsed_inaccessible",
+        "req_id": "FR-INV-2"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_collapsed_inaccessible",
+        "req_id": "FR-INV-2",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_collapsed_inaccessible"
+    },
+    {
+      "case_id": "FUNC-REF-005-NORMALIZATION-DROP-RAW-OR-INFER",
+      "kind": "negative",
+      "phase": "normalization",
+      "req_id": "FR-NRM-1",
+      "feature": "canonical-unit-normalization",
+      "description": "Destructive drop of raw_value or model inference refuses.",
+      "input": {
+        "source_id": "osquery",
+        "source_record_id": "synthetic-rec-001",
+        "raw_value": {"memory": "32 GiB"},
+        "drop_raw_value": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_destructive_or_fabricated_normalization",
+        "req_id": "FR-NRM-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_destructive_or_fabricated_normalization",
+        "req_id": "FR-NRM-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_destructive_or_fabricated_normalization"
+    },
+    {
+      "case_id": "FUNC-REF-006-NORMALIZATION-COERCE-ZERO",
+      "kind": "negative",
+      "phase": "normalization",
+      "req_id": "FR-NRM-2",
+      "feature": "explicit-unknown-preservation",
+      "description": "Coercing missing field to zero refuses.",
+      "input": {
+        "source_id": "osquery",
+        "source_record_id": "synthetic-rec-001",
+        "raw_value": {"memory": "unknown"},
+        "coerce_missing_to_zero": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_fabricated_field",
+        "req_id": "FR-NRM-2"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_fabricated_field",
+        "req_id": "FR-NRM-2",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_fabricated_field"
+    },
+    {
+      "case_id": "FUNC-REF-007-CATALOG-UNIT-KEY-LEAK",
+      "kind": "negative",
+      "phase": "catalog_match",
+      "req_id": "FR-MAT-1",
+      "feature": "catalog-product-resolution",
+      "description": "Catalog payload carrying unit-specific keys (serial_number, device_id, etc.) refuses.",
+      "input": {
+        "target_catalog": "hardware_catalog",
+        "catalog_input": {
+          "vendor": "SyntheticVendor",
+          "model": "Synthetic-X1",
+          "serial_number": "synthetic-serial-example-01"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unit_in_catalog",
+        "req_id": "FR-MAT-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unit_in_catalog",
+        "req_id": "FR-MAT-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unit_in_catalog"
+    },
+    {
+      "case_id": "FUNC-REF-008-CATALOG-FABRICATED-REVISION",
+      "kind": "negative",
+      "phase": "catalog_match",
+      "req_id": "FR-MAT-2",
+      "feature": "unverified-revision-quarantine",
+      "description": "Fabricating an unverified revision into catalog refuses.",
+      "input": {
+        "target_catalog": "hardware_catalog",
+        "catalog_input": {
+          "vendor": "SyntheticVendor",
+          "model": "Synthetic-X1"
+        },
+        "fabricate_unverified_revision": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_fabricated_revision",
+        "req_id": "FR-MAT-2"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_fabricated_revision",
+        "req_id": "FR-MAT-2",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_fabricated_revision"
+    },
+    {
+      "case_id": "FUNC-REF-009-CORRECTION-AUDITOR-MUTATION",
+      "kind": "negative",
+      "phase": "correction",
+      "req_id": "FR-COR-1",
+      "feature": "versioned-correction-audit",
+      "description": "Read-only auditor persona attempting correction mutation refuses.",
+      "input": {
+        "actor_persona": "auditor",
+        "target_collection": "user_data"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_or_destructive_mutation",
+        "req_id": "FR-COR-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_or_destructive_mutation",
+        "req_id": "FR-COR-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unauthorized_or_destructive_mutation"
+    },
+    {
+      "case_id": "FUNC-REF-010-CORRECTION-CROSS-TENANT-MUTATION",
+      "kind": "negative",
+      "phase": "correction",
+      "req_id": "FR-COR-1",
+      "feature": "versioned-correction-audit",
+      "description": "Cross-tenant user_data mutation by fleet-admin refuses.",
+      "input": {
+        "actor_persona": "fleet-admin",
+        "target_collection": "user_data",
+        "tenant_id": "synthetic-tenant-01",
+        "record_tenant_id": "synthetic-tenant-02"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_or_destructive_mutation",
+        "req_id": "FR-COR-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_or_destructive_mutation",
+        "req_id": "FR-COR-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unauthorized_or_destructive_mutation"
+    },
+    {
+      "case_id": "FUNC-REF-011-CORRECTION-OVERWRITE-RAW",
+      "kind": "negative",
+      "phase": "correction",
+      "req_id": "FR-COR-2",
+      "feature": "conflict-lineage-retention",
+      "description": "Correction attempting to overwrite raw payload refuses.",
+      "input": {
+        "actor_persona": "fleet-admin",
+        "target_collection": "user_data",
+        "tenant_id": "synthetic-tenant-01",
+        "record_tenant_id": "synthetic-tenant-01",
+        "overwrite_raw_payload": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_raw_fact_overwrite",
+        "req_id": "FR-COR-2"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_raw_fact_overwrite",
+        "req_id": "FR-COR-2",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_raw_fact_overwrite"
+    },
+    {
+      "case_id": "FUNC-REF-012-EXPORT-CROSS-TENANT-REFUSED",
+      "kind": "negative",
+      "phase": "export",
+      "req_id": "FR-EXP-1",
+      "feature": "tenant-scoped-public-export",
+      "description": "Cross-tenant export request refuses.",
+      "input": {
+        "actor_persona": "fleet-admin",
+        "tenant_id": "synthetic-tenant-01",
+        "target_tenant_id": "synthetic-tenant-02",
+        "device_id": "synthetic-device-01",
+        "requested_fields": ["cpu_model"]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_export",
+        "req_id": "FR-EXP-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_export",
+        "req_id": "FR-EXP-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unauthorized_export"
+    },
+    {
+      "case_id": "FUNC-REF-013-EXPORT-CURATOR-REFUSED",
+      "kind": "negative",
+      "phase": "export",
+      "req_id": "FR-EXP-1",
+      "feature": "tenant-scoped-public-export",
+      "description": "Catalog curator persona attempting user_data export refuses.",
+      "input": {
+        "actor_persona": "catalog-curator",
+        "tenant_id": "synthetic-tenant-01",
+        "target_tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "requested_fields": ["cpu_model"]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_export",
+        "req_id": "FR-EXP-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_export",
+        "req_id": "FR-EXP-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unauthorized_export"
+    },
+    {
+      "case_id": "FUNC-REF-014-EXPORT-FORCE-DELETED-REFUSED",
+      "kind": "negative",
+      "phase": "export",
+      "req_id": "FR-EXP-2",
+      "feature": "tombstone-deletion-exclusion",
+      "description": "Forcing export of a tombstoned device refuses.",
+      "input": {
+        "actor_persona": "fleet-admin",
+        "tenant_id": "synthetic-tenant-01",
+        "target_tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-deleted",
+        "deleted_device_ids": ["synthetic-device-deleted"],
+        "force_export_deleted": true,
+        "requested_fields": ["cpu_model"]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_deleted_record_export",
+        "req_id": "FR-EXP-2"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_deleted_record_export",
+        "req_id": "FR-EXP-2",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_deleted_record_export"
+    },
+    {
+      "case_id": "FUNC-BND-001-INVENTORY-FRESHNESS-EXACT",
+      "kind": "boundary",
+      "phase": "inventory",
+      "req_id": "FR-INV-1",
+      "feature": "passive-inventory-collection",
+      "description": "Observation at exact 3600s freshness boundary remains present.",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "osquery",
+        "source_record_id": "synthetic-rec-boundary-01",
+        "observed_at": "2026-12-06T20:00:00Z",
+        "ingested_at": "2026-12-06T20:00:02Z",
+        "collector_version": "0.1.0-synthetic",
+        "schema_version": "1.0.0",
+        "op_log": ["get_host_info"],
+        "source_access": "ok",
+        "last_success_age_seconds": 3600,
+        "freshness_seconds": 3600,
+        "evidence_type": "observed",
+        "raw_value": {
+          "memory": "32 GiB"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "req_id": "FR-INV-1",
+        "collection": "user_data",
+        "discovery_state": "present",
+        "evidence_type": "observed",
+        "envelope": {
+          "source_id": "osquery",
+          "source_record_id": "synthetic-rec-boundary-01",
+          "device_id": "synthetic-device-01",
+          "observed_at": "2026-12-06T20:00:00Z",
+          "ingested_at": "2026-12-06T20:00:02Z",
+          "collector_version": "0.1.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "memory": "32 GiB"
+          },
+          "normalized_value": null,
+          "catalog_id": null,
+          "match_confidence": null
+        },
+        "workload_starts": 0
+      },
+      "observed": {
+        "disposition": "accepted",
+        "req_id": "FR-INV-1",
+        "collection": "user_data",
+        "discovery_state": "present",
+        "evidence_type": "observed",
+        "envelope": {
+          "source_id": "osquery",
+          "source_record_id": "synthetic-rec-boundary-01",
+          "device_id": "synthetic-device-01",
+          "observed_at": "2026-12-06T20:00:00Z",
+          "ingested_at": "2026-12-06T20:00:02Z",
+          "collector_version": "0.1.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "memory": "32 GiB"
+          },
+          "normalized_value": null,
+          "catalog_id": null,
+          "match_confidence": null
+        },
+        "workload_starts": 0,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "FUNC-BND-002-INVENTORY-FRESHNESS-OVER-BY-ONE",
+      "kind": "boundary",
+      "phase": "inventory",
+      "req_id": "FR-INV-2",
+      "feature": "discovery-state-resolution",
+      "description": "Observation 1s beyond 3600s freshness boundary transitions to stale (never absent).",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "synthetic-device-01",
+        "source_id": "osquery",
+        "source_record_id": "synthetic-rec-boundary-02",
+        "op_log": ["get_host_info"],
+        "source_access": "ok",
+        "last_success_age_seconds": 3601,
+        "freshness_seconds": 3600,
+        "raw_value": {
+          "memory": "32 GiB"
+        }
+      },
+      "expected": {
+        "disposition": "degraded",
+        "req_id": "FR-INV-2",
+        "collection": "user_data",
+        "discovery_state": "stale",
+        "degraded_reason": "freshness_exceeded",
+        "raw_value": {
+          "memory": "32 GiB"
+        },
+        "workload_starts": 0
+      },
+      "observed": {
+        "disposition": "degraded",
+        "req_id": "FR-INV-2",
+        "collection": "user_data",
+        "discovery_state": "stale",
+        "degraded_reason": "freshness_exceeded",
+        "raw_value": {
+          "memory": "32 GiB"
+        },
+        "workload_starts": 0,
+        "collapsed_to_absent": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "degraded_inventory_stale"
+    },
+    {
+      "case_id": "FUNC-BND-003-NORMALIZATION-ZERO-QUANTITY-INVALID",
+      "kind": "boundary",
+      "phase": "normalization",
+      "req_id": "FR-NRM-2",
+      "feature": "explicit-unknown-preservation",
+      "description": "Zero reported physical hardware quantity refuses instead of passing as 0.",
+      "input": {
+        "source_id": "osquery",
+        "source_record_id": "synthetic-rec-002",
+        "raw_value": {
+          "cores": 0
+        },
+        "fields": {
+          "cpu.physical_cores": {
+            "value": 0,
+            "unit": "count",
+            "raw": "0"
+          }
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "zero_or_negative_quantity_invalid",
+        "req_id": "FR-NRM-2"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "zero_or_negative_quantity_invalid",
+        "req_id": "FR-NRM-2",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_zero_quantity_invalid"
+    },
+    {
+      "case_id": "FUNC-BND-004-NORMALIZATION-NON-CANONICAL-UNIT",
+      "kind": "boundary",
+      "phase": "normalization",
+      "req_id": "FR-NRM-1",
+      "feature": "canonical-unit-normalization",
+      "description": "Non-canonical unit (GiB instead of B) refuses.",
+      "input": {
+        "source_id": "osquery",
+        "source_record_id": "synthetic-rec-003",
+        "raw_value": {
+          "memory": "32 GiB"
+        },
+        "fields": {
+          "memory.total": {
+            "value": 32,
+            "unit": "GiB",
+            "raw": "32 GiB"
+          }
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "non_canonical_unit",
+        "req_id": "FR-NRM-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "non_canonical_unit",
+        "req_id": "FR-NRM-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_non_canonical_unit"
+    },
+    {
+      "case_id": "FUNC-BND-005-CATALOG-CONFIDENCE-OUT-OF-BOUNDS",
+      "kind": "boundary",
+      "phase": "catalog_match",
+      "req_id": "FR-MAT-1",
+      "feature": "catalog-product-resolution",
+      "description": "Match confidence outside [0.0, 1.0] refuses.",
+      "input": {
+        "target_catalog": "hardware_catalog",
+        "catalog_input": {
+          "vendor": "SyntheticVendor",
+          "model": "Synthetic-X1"
+        },
+        "match_confidence": 1.2
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_confidence",
+        "req_id": "FR-MAT-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "invalid_confidence",
+        "req_id": "FR-MAT-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_invalid_confidence"
+    },
+    {
+      "case_id": "FUNC-BND-006-EXPORT-EMPTY-TENANT-FAIL-CLOSED",
+      "kind": "boundary",
+      "phase": "export",
+      "req_id": "FR-EXP-1",
+      "feature": "tenant-scoped-public-export",
+      "description": "Missing tenant context fails closed on export.",
+      "input": {
+        "actor_persona": "fleet-admin",
+        "tenant_id": "",
+        "target_tenant_id": "",
+        "device_id": "synthetic-device-01",
+        "requested_fields": ["cpu_model"]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_export",
+        "req_id": "FR-EXP-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_export",
+        "req_id": "FR-EXP-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_scope_excluded_unauthorized_export"
+    },
+    {
+      "case_id": "FUNC-BND-007-CONSENT-MISSING-CONTEXT",
+      "kind": "boundary",
+      "phase": "consent",
+      "req_id": "FR-CON-1",
+      "feature": "per-source-passive-consent",
+      "description": "Consent evaluation missing device_id fails closed.",
+      "input": {
+        "tenant_id": "synthetic-tenant-01",
+        "device_id": "",
+        "source_id": "osquery",
+        "consents": {
+          "osquery": "granted"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_tenant_or_device_context",
+        "req_id": "FR-CON-1"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "missing_tenant_or_device_context",
+        "req_id": "FR-CON-1",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "refusal_missing_tenant_or_device_context"
+    }
+  ],
+  "failure_states": [
+    {
+      "failure_id": "refusal_scope_excluded_compute_scheduling",
+      "req_id": "FR-CON-1",
+      "phase": "consent",
+      "disposition": "refused",
+      "reason": "scope_excluded_compute_scheduling",
+      "case_ref": "FUNC-REF-001-PASSIVE-CONSENT-COMPUTE-SCHEDULING",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_compute_scheduling"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_compute_scheduling",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_unconsented_compute",
+      "req_id": "FR-CON-2",
+      "phase": "consent",
+      "disposition": "refused",
+      "reason": "scope_excluded_unconsented_compute",
+      "case_ref": "FUNC-REF-002-UNCONSENTED-COMPUTE-OPT-IN",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unconsented_compute"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unconsented_compute",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_passive_only",
+      "req_id": "FR-INV-1",
+      "phase": "inventory",
+      "disposition": "refused",
+      "reason": "scope_excluded_passive_only",
+      "case_ref": "FUNC-REF-003-INVENTORY-BENCHMARK-ON-PASSIVE",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_passive_only"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_passive_only",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_collapsed_inaccessible",
+      "req_id": "FR-INV-2",
+      "phase": "inventory",
+      "disposition": "refused",
+      "reason": "scope_excluded_collapsed_inaccessible",
+      "case_ref": "FUNC-REF-004-INVENTORY-COLLAPSE-INACCESSIBLE",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_collapsed_inaccessible"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_collapsed_inaccessible",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_destructive_or_fabricated_normalization",
+      "req_id": "FR-NRM-1",
+      "phase": "normalization",
+      "disposition": "refused",
+      "reason": "scope_excluded_destructive_or_fabricated_normalization",
+      "case_ref": "FUNC-REF-005-NORMALIZATION-DROP-RAW-OR-INFER",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_destructive_or_fabricated_normalization"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_destructive_or_fabricated_normalization",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_fabricated_field",
+      "req_id": "FR-NRM-2",
+      "phase": "normalization",
+      "disposition": "refused",
+      "reason": "scope_excluded_fabricated_field",
+      "case_ref": "FUNC-REF-006-NORMALIZATION-COERCE-ZERO",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_fabricated_field"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_fabricated_field",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_unit_in_catalog",
+      "req_id": "FR-MAT-1",
+      "phase": "catalog_match",
+      "disposition": "refused",
+      "reason": "scope_excluded_unit_in_catalog",
+      "case_ref": "FUNC-REF-007-CATALOG-UNIT-KEY-LEAK",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unit_in_catalog"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unit_in_catalog",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_fabricated_revision",
+      "req_id": "FR-MAT-2",
+      "phase": "catalog_match",
+      "disposition": "refused",
+      "reason": "scope_excluded_fabricated_revision",
+      "case_ref": "FUNC-REF-008-CATALOG-FABRICATED-REVISION",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_fabricated_revision"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_fabricated_revision",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_unauthorized_or_destructive_mutation",
+      "req_id": "FR-COR-1",
+      "phase": "correction",
+      "disposition": "refused",
+      "reason": "scope_excluded_unauthorized_or_destructive_mutation",
+      "case_ref": "FUNC-REF-009-CORRECTION-AUDITOR-MUTATION",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_or_destructive_mutation"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_or_destructive_mutation",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_raw_fact_overwrite",
+      "req_id": "FR-COR-2",
+      "phase": "correction",
+      "disposition": "refused",
+      "reason": "scope_excluded_raw_fact_overwrite",
+      "case_ref": "FUNC-REF-011-CORRECTION-OVERWRITE-RAW",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_raw_fact_overwrite"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_raw_fact_overwrite",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_unauthorized_export",
+      "req_id": "FR-EXP-1",
+      "phase": "export",
+      "disposition": "refused",
+      "reason": "scope_excluded_unauthorized_export",
+      "case_ref": "FUNC-REF-012-EXPORT-CROSS-TENANT-REFUSED",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_export"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_unauthorized_export",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_scope_excluded_deleted_record_export",
+      "req_id": "FR-EXP-2",
+      "phase": "export",
+      "disposition": "refused",
+      "reason": "scope_excluded_deleted_record_export",
+      "case_ref": "FUNC-REF-014-EXPORT-FORCE-DELETED-REFUSED",
+      "expected": {
+        "disposition": "refused",
+        "reason": "scope_excluded_deleted_record_export"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "scope_excluded_deleted_record_export",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_consent_revoked",
+      "req_id": "FR-CON-1",
+      "phase": "consent",
+      "disposition": "degraded",
+      "reason": "consent_revoked",
+      "case_ref": "FUNC-DEG-001-CONSENT-REVOKED-ISOLATION",
+      "expected": {
+        "disposition": "degraded",
+        "outcome": "consent_revoked"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "outcome": "consent_revoked",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_consent_expired",
+      "req_id": "FR-CON-1",
+      "phase": "consent",
+      "disposition": "degraded",
+      "reason": "consent_expired",
+      "case_ref": "FUNC-DEG-002-CONSENT-EXPIRED",
+      "expected": {
+        "disposition": "degraded",
+        "outcome": "consent_expired"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "outcome": "consent_expired",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_inventory_permission_denied",
+      "req_id": "FR-INV-2",
+      "phase": "inventory",
+      "disposition": "degraded",
+      "reason": "permission_denied",
+      "case_ref": "FUNC-DEG-003-INVENTORY-PERMISSION-DENIED-INACCESSIBLE",
+      "expected": {
+        "disposition": "degraded",
+        "discovery_state": "inaccessible"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "discovery_state": "inaccessible",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_inventory_unsupported_platform",
+      "req_id": "FR-INV-2",
+      "phase": "inventory",
+      "disposition": "degraded",
+      "reason": "unsupported_platform",
+      "case_ref": "FUNC-DEG-004-INVENTORY-UNSUPPORTED-PLATFORM",
+      "expected": {
+        "disposition": "degraded",
+        "discovery_state": "unsupported"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "discovery_state": "unsupported",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_inventory_stale",
+      "req_id": "FR-INV-2",
+      "phase": "inventory",
+      "disposition": "degraded",
+      "reason": "freshness_exceeded",
+      "case_ref": "FUNC-DEG-005-INVENTORY-STALE-EXCEEDED",
+      "expected": {
+        "disposition": "degraded",
+        "discovery_state": "stale"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "discovery_state": "stale",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_inventory_conflicting",
+      "req_id": "FR-INV-2",
+      "phase": "inventory",
+      "disposition": "degraded",
+      "reason": "conflicting_source_observations",
+      "case_ref": "FUNC-DEG-006-INVENTORY-CONFLICTING-READS",
+      "expected": {
+        "disposition": "degraded",
+        "discovery_state": "present_conflicting"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "discovery_state": "present_conflicting",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_normalization_unknown_explicit",
+      "req_id": "FR-NRM-2",
+      "phase": "normalization",
+      "disposition": "degraded",
+      "reason": "source_unsupported_and_contradictory",
+      "case_ref": "FUNC-DEG-007-NORMALIZATION-UNKNOWN-AND-CONTRADICTORY",
+      "expected": {
+        "disposition": "degraded",
+        "unknown_preserved": true
+      },
+      "observed": {
+        "disposition": "degraded",
+        "unknown_preserved": true,
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_catalog_unverified_revision",
+      "req_id": "FR-MAT-2",
+      "phase": "catalog_match",
+      "disposition": "degraded",
+      "reason": "unverified_revision",
+      "case_ref": "FUNC-DEG-008-CATALOG-UNVERIFIED-REVISION",
+      "expected": {
+        "disposition": "degraded",
+        "match_status": "unverified_revision"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "match_status": "unverified_revision",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_catalog_unmatched",
+      "req_id": "FR-MAT-2",
+      "phase": "catalog_match",
+      "disposition": "degraded",
+      "reason": "unmatched",
+      "case_ref": "FUNC-DEG-009-CATALOG-UNMATCHED-ALIAS",
+      "expected": {
+        "disposition": "degraded",
+        "match_status": "unmatched"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "match_status": "unmatched",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_correction_pending_verification",
+      "req_id": "FR-COR-2",
+      "phase": "correction",
+      "disposition": "degraded",
+      "reason": "pending_verification",
+      "case_ref": "FUNC-DEG-010-CORRECTION-PENDING-VERIFICATION",
+      "expected": {
+        "disposition": "degraded",
+        "status": "pending_verification"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "status": "pending_verification",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_export_private_excluded",
+      "req_id": "FR-EXP-1",
+      "phase": "export",
+      "disposition": "degraded",
+      "reason": "private_excluded_pending_owner_review",
+      "case_ref": "FUNC-DEG-011-EXPORT-PRIVATE-EXCLUDED",
+      "expected": {
+        "disposition": "degraded",
+        "reason": "private_excluded_pending_owner_review"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "reason": "private_excluded_pending_owner_review",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "degraded_export_tombstone_excluded",
+      "req_id": "FR-EXP-2",
+      "phase": "export",
+      "disposition": "degraded",
+      "reason": "tombstone_excluded",
+      "case_ref": "FUNC-DEG-012-EXPORT-TOMBSTONE-EXCLUDED",
+      "expected": {
+        "disposition": "degraded",
+        "reason": "tombstone_excluded"
+      },
+      "observed": {
+        "disposition": "degraded",
+        "reason": "tombstone_excluded",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_zero_quantity_invalid",
+      "req_id": "FR-NRM-2",
+      "phase": "normalization",
+      "disposition": "refused",
+      "reason": "zero_or_negative_quantity_invalid",
+      "case_ref": "FUNC-BND-003-NORMALIZATION-ZERO-QUANTITY-INVALID",
+      "expected": {
+        "disposition": "refused",
+        "reason": "zero_or_negative_quantity_invalid"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "zero_or_negative_quantity_invalid",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_non_canonical_unit",
+      "req_id": "FR-NRM-1",
+      "phase": "normalization",
+      "disposition": "refused",
+      "reason": "non_canonical_unit",
+      "case_ref": "FUNC-BND-004-NORMALIZATION-NON-CANONICAL-UNIT",
+      "expected": {
+        "disposition": "refused",
+        "reason": "non_canonical_unit"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "non_canonical_unit",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_invalid_confidence",
+      "req_id": "FR-MAT-1",
+      "phase": "catalog_match",
+      "disposition": "refused",
+      "reason": "invalid_confidence",
+      "case_ref": "FUNC-BND-005-CATALOG-CONFIDENCE-OUT-OF-BOUNDS",
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_confidence"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "invalid_confidence",
+        "live_pass": false
+      }
+    },
+    {
+      "failure_id": "refusal_missing_tenant_or_device_context",
+      "req_id": "FR-CON-1",
+      "phase": "consent",
+      "disposition": "refused",
+      "reason": "missing_tenant_or_device_context",
+      "case_ref": "FUNC-BND-007-CONSENT-MISSING-CONTEXT",
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_tenant_or_device_context"
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "missing_tenant_or_device_context",
+        "live_pass": false
+      }
+    }
+  ]
+}
