@@ -1,0 +1,211 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 931,
+  "work_item": "UAD-E12-WP15-T01-ST01",
+  "parent_work_item": "UAD-E12-WP15-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "controls": [
+    {
+      "control_id": "NC-SYNC-001-INVALID-REVOCATION-POLICY",
+      "category": "invalid_policy",
+      "synthetic": true,
+      "description": "Initializing OfflineSpool with an unknown revocation_action fails closed with SpoolError(invalid_policy).",
+      "operation": "invalid_revocation_action",
+      "bad_actions": ["", "evict", "allow", "ignore", "DROP"],
+      "expected": {
+        "error_type": "SpoolError",
+        "disposition": "invalid_policy",
+        "audit_reason": "revocation_action_unknown"
+      }
+    },
+    {
+      "control_id": "NC-SYNC-002-REJECT-MISSING-OR-EMPTY-REQUIRED-FIELDS",
+      "category": "invalid_observation",
+      "synthetic": true,
+      "description": "Writing an observation with any missing, null, or empty-string required field returns invalid without mutating spool records or next_sequence.",
+      "operation": "reject_missing_or_empty_fields",
+      "required_keys": [
+        "observation_id",
+        "device_uuid",
+        "observed_at",
+        "source_namespace",
+        "source_id",
+        "source_record_id",
+        "payload",
+        "payload_digest"
+      ],
+      "base_observation": {
+        "observation_id": "obs-synthetic-valid-001",
+        "device_uuid": "11111111-1111-4111-8111-111111111111",
+        "observed_at": "2026-06-01T10:00:00Z",
+        "source_namespace": "foldingathome",
+        "source_id": "synthetic-fah-collector-01",
+        "source_record_id": "src-synthetic-valid-01",
+        "payload": {"cpus": 8, "tag": "synthetic-sample"},
+        "payload_digest": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "expected": {
+        "disposition": "invalid",
+        "reason_prefix": "missing:",
+        "sequence": null,
+        "pending_count_after": 0,
+        "next_sequence_after": 1
+      }
+    },
+    {
+      "control_id": "NC-SYNC-003-CAPACITY-EXHAUSTION-ZERO-SILENT-DROP",
+      "category": "capacity_exhaustion",
+      "synthetic": true,
+      "description": "Capacity exhaustion on either max_records or max_spool_bytes raises SpoolFullError and never drops, overwrites, or advances sequence.",
+      "operation": "capacity_exhaustion_no_eviction",
+      "observations": [
+        {
+          "observation_id": "obs-synthetic-cap-001",
+          "device_uuid": "11111111-1111-4111-8111-111111111111",
+          "observed_at": "2026-06-01T10:00:00Z",
+          "source_namespace": "foldingathome",
+          "source_id": "synthetic-fah-collector-01",
+          "source_record_id": "src-synthetic-cap-01",
+          "payload": {"cpus": 4},
+          "payload_digest": "7171717171717171717171717171717171717171717171717171717171717171"
+        },
+        {
+          "observation_id": "obs-synthetic-cap-002",
+          "device_uuid": "11111111-1111-4111-8111-111111111111",
+          "observed_at": "2026-06-01T10:05:00Z",
+          "source_namespace": "foldingathome",
+          "source_id": "synthetic-fah-collector-01",
+          "source_record_id": "src-synthetic-cap-02",
+          "payload": {"cpus": 8},
+          "payload_digest": "7272727272727272727272727272727272727272727272727272727272727272"
+        },
+        {
+          "observation_id": "obs-synthetic-cap-overflow",
+          "device_uuid": "11111111-1111-4111-8111-111111111111",
+          "observed_at": "2026-06-01T10:10:00Z",
+          "source_namespace": "foldingathome",
+          "source_id": "synthetic-fah-collector-01",
+          "source_record_id": "src-synthetic-cap-03",
+          "payload": {"cpus": 16, "extra": "synthetic-overflow-marker"},
+          "payload_digest": "7373737373737373737373737373737373737373737373737373737373737373"
+        }
+      ],
+      "record_cap": 2,
+      "byte_cap": 32,
+      "expected": {
+        "disposition": "spool_full",
+        "audit_reason": "capacity_exhausted",
+        "preserved_ids_record_cap": ["obs-synthetic-cap-001", "obs-synthetic-cap-002"],
+        "preserved_ids_byte_cap": ["obs-synthetic-cap-001"]
+      }
+    },
+    {
+      "control_id": "NC-SYNC-004-REVOKED-DEVICE-NEVER-UPLOADED",
+      "category": "revoked_upload",
+      "synthetic": true,
+      "description": "Revoked device records must never reach the upload callable under either discard or block policy, including after an offline restart.",
+      "operation": "revoked_never_uploaded",
+      "revoked_device_uuid": "99999999-9999-4999-8999-999999999999",
+      "observations": [
+        {
+          "observation_id": "obs-synthetic-rev-001",
+          "device_uuid": "99999999-9999-4999-8999-999999999999",
+          "observed_at": "2026-06-01T10:00:00Z",
+          "source_namespace": "boinc",
+          "source_id": "synthetic-boinc-collector-02",
+          "source_record_id": "src-synthetic-rev-01",
+          "payload": {"host": "synthetic-revoked-01"},
+          "payload_digest": "8181818181818181818181818181818181818181818181818181818181818181"
+        },
+        {
+          "observation_id": "obs-synthetic-ok-002",
+          "device_uuid": "11111111-1111-4111-8111-111111111111",
+          "observed_at": "2026-06-01T10:01:00Z",
+          "source_namespace": "foldingathome",
+          "source_id": "synthetic-fah-collector-01",
+          "source_record_id": "src-synthetic-ok-02",
+          "payload": {"cpus": 8},
+          "payload_digest": "8282828282828282828282828282828282828282828282828282828282828282"
+        }
+      ],
+      "policies": ["discard", "block"],
+      "expected": {
+        "uploaded_observation_ids": ["obs-synthetic-ok-002"],
+        "forbidden_uploaded_device": "99999999-9999-4999-8999-999999999999"
+      }
+    },
+    {
+      "control_id": "NC-SYNC-005-UPLINK-FAILURE-HALTS-DRAIN-IN-ORDER",
+      "category": "uplink_failure",
+      "synthetic": true,
+      "description": "When uplink raises an exception or returns a non-ack status, drain stops at that sequence and leaves that record and all later sequences spooled.",
+      "operation": "uplink_failure_halts_drain",
+      "observations": [
+        {
+          "observation_id": "obs-synthetic-fail-001",
+          "device_uuid": "11111111-1111-4111-8111-111111111111",
+          "observed_at": "2026-06-01T10:00:00Z",
+          "source_namespace": "foldingathome",
+          "source_id": "synthetic-fah-collector-01",
+          "source_record_id": "src-synthetic-fail-01",
+          "payload": {"seq": 1},
+          "payload_digest": "9191919191919191919191919191919191919191919191919191919191919191"
+        },
+        {
+          "observation_id": "obs-synthetic-fail-002",
+          "device_uuid": "11111111-1111-4111-8111-111111111111",
+          "observed_at": "2026-06-01T10:01:00Z",
+          "source_namespace": "foldingathome",
+          "source_id": "synthetic-fah-collector-01",
+          "source_record_id": "src-synthetic-fail-02",
+          "payload": {"seq": 2},
+          "payload_digest": "9292929292929292929292929292929292929292929292929292929292929292"
+        },
+        {
+          "observation_id": "obs-synthetic-fail-003",
+          "device_uuid": "11111111-1111-4111-8111-111111111111",
+          "observed_at": "2026-06-01T10:02:00Z",
+          "source_namespace": "foldingathome",
+          "source_id": "synthetic-fah-collector-01",
+          "source_record_id": "src-synthetic-fail-03",
+          "payload": {"seq": 3},
+          "payload_digest": "9393939393939393939393939393939393939393939393939393939393939393"
+        }
+      ],
+      "expected": {
+        "exception_mode_uploaded": [],
+        "exception_mode_remaining": [1, 2, 3],
+        "exception_mode_failure": "OSError",
+        "non_ack_mode_uploaded": [1],
+        "non_ack_mode_remaining": [2, 3],
+        "non_ack_mode_failure": "nack_retry_later"
+      }
+    },
+    {
+      "control_id": "NC-SYNC-006-NO-PLAINTEXT-OR-KEY-EXPOSURE-AT-REST",
+      "category": "encryption_at_rest",
+      "synthetic": true,
+      "description": "Spooled records and exported snapshots must encrypt payload bytes at rest without exposing plaintext payload strings or test key material.",
+      "operation": "encrypted_at_rest_and_no_secret_markers",
+      "observation": {
+        "observation_id": "obs-synthetic-enc-001",
+        "device_uuid": "11111111-1111-4111-8111-111111111111",
+        "observed_at": "2026-06-01T10:30:00Z",
+        "source_namespace": "foldingathome",
+        "source_id": "synthetic-fah-collector-01",
+        "source_record_id": "src-synthetic-enc-01",
+        "payload": {"marker": "synthetic-plaintext-must-not-appear-at-rest", "cpus": 12},
+        "payload_digest": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      },
+      "expected": {
+        "forbidden_at_rest_substrings": [
+          "synthetic-plaintext-must-not-appear-at-rest"
+        ],
+        "require_zero_key_exposure": true
+      }
+    }
+  ]
+}
