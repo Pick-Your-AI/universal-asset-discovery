@@ -1,0 +1,292 @@
+{
+  "fixture_id": "e18-wp18-measure-normalization-database-t.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E18-WP18-T01",
+  "subtask_work_item": "UAD-E18-WP18-T01-ST01",
+  "issue": 1360,
+  "parent_issue": 1339,
+  "subtask_issue": 1382,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_live_user_or_device_data": false,
+  "passive_discovery_only": true,
+  "compute_opt_in_granted": false,
+  "live_operations": false,
+  "operational_approval_granted": false,
+  "three_collections": [
+    "user_data",
+    "hardware_catalog",
+    "software_catalog"
+  ],
+  "default_seed": 13602026,
+  "alternate_seed": 13602099,
+  "supported_batch_sizes": [
+    100,
+    1000,
+    10000
+  ],
+  "stages": [
+    "normalization",
+    "db_ingest"
+  ],
+  "synthetic_identities": {
+    "tenant_alpha": "11111111-1111-4111-8111-111111111360",
+    "tenant_beta": "22222222-2222-4222-8222-222222221360",
+    "source_boinc": "b418a908-a91a-4e19-aea9-6313375a8a53",
+    "source_foldingathome": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e"
+  },
+  "pinned_runner_profiles": {
+    "offline-synthetic-macos-arm64-v1": {
+      "profile_id": "offline-synthetic-macos-arm64-v1",
+      "runner_id": "runner-synthetic-offline-01",
+      "runner_grade": "offline-synthetic",
+      "platform": "macos-arm64",
+      "cpu_cores": 4,
+      "memory_limit_mib": 512,
+      "disk_iops_cap": 5000,
+      "db_engine": "sqlite-disposable-3col",
+      "db_journal_mode": "MEMORY",
+      "isolation_mode": "disposable-no-network",
+      "approved_by": "QA_ENGINEER"
+    },
+    "approved-isolated-runner-v1": {
+      "profile_id": "approved-isolated-runner-v1",
+      "runner_id": "runner-isolated-lab-02",
+      "runner_grade": "approved-isolated-runner",
+      "platform": "macos-arm64-isolated",
+      "cpu_cores": 8,
+      "memory_limit_mib": 1024,
+      "disk_iops_cap": 10000,
+      "db_engine": "sqlite-disposable-3col",
+      "db_journal_mode": "WAL",
+      "isolation_mode": "disposable-isolated-runner",
+      "approved_by": "MACOS_ENGINEER"
+    }
+  },
+  "workload_profiles": {
+    "mixed-hw-sw-passive-v1": {
+      "workload_id": "mixed-hw-sw-passive-v1",
+      "schema_version": "1.0.0",
+      "collector_version": "synthetic-bench-1.0.0",
+      "source_distribution": [
+        "boinc",
+        "foldingathome"
+      ],
+      "batch_sizes": [
+        100,
+        1000,
+        10000
+      ],
+      "warmup_iterations": 2,
+      "measured_iterations": 5,
+      "passive_only": true
+    },
+    "smoke-100-only-v1": {
+      "workload_id": "smoke-100-only-v1",
+      "schema_version": "1.0.0",
+      "collector_version": "synthetic-bench-1.0.0",
+      "source_distribution": [
+        "boinc",
+        "foldingathome"
+      ],
+      "batch_sizes": [
+        100
+      ],
+      "warmup_iterations": 1,
+      "measured_iterations": 3,
+      "passive_only": true
+    }
+  },
+  "owner_approved_thresholds": {
+    "threshold_version": "1.0.0",
+    "approved_by": "MACOS_ENGINEER",
+    "max_p50_regression_pct": 20.0,
+    "max_p95_regression_pct": 25.0,
+    "max_elapsed_regression_pct": 25.0,
+    "min_rows_per_sec_ratio": 0.8
+  },
+  "unsupported_input_cases": [
+    {
+      "case_id": "live_user_device_runner_refused",
+      "kind": "runner",
+      "runner_grade": "live-user-device",
+      "synthetic_only": false,
+      "expected_error_code": "live_user_data_forbidden"
+    },
+    {
+      "case_id": "unapproved_host_runner_refused",
+      "kind": "runner",
+      "runner_grade": "unapproved-host",
+      "synthetic_only": true,
+      "expected_error_code": "unapproved_runner_forbidden"
+    },
+    {
+      "case_id": "unpinned_resource_profile_zero_cpu",
+      "kind": "resource_profile",
+      "overrides": {
+        "cpu_cores": 0
+      },
+      "expected_error_code": "unpinned_resource_profile"
+    },
+    {
+      "case_id": "unpinned_resource_profile_missing_db_engine",
+      "kind": "resource_profile",
+      "overrides": {
+        "db_engine": ""
+      },
+      "expected_error_code": "unpinned_resource_profile"
+    },
+    {
+      "case_id": "workload_control_key_in_raw_value",
+      "kind": "record",
+      "mutation": "inject_workload_control_key",
+      "expected_error_code": "passive_boundary_violation"
+    },
+    {
+      "case_id": "passive_only_false_in_normalized_value",
+      "kind": "record",
+      "mutation": "set_passive_only_false",
+      "expected_error_code": "passive_boundary_violation"
+    },
+    {
+      "case_id": "unsupported_schema_version_2_0_0",
+      "kind": "record",
+      "mutation": "set_schema_version_2",
+      "expected_error_code": "unsupported_schema_version"
+    },
+    {
+      "case_id": "non_utc_observed_at_timestamp",
+      "kind": "record",
+      "mutation": "set_non_utc_observed_at",
+      "expected_error_code": "invalid_timestamp"
+    },
+    {
+      "case_id": "unknown_value_coerced_to_zero",
+      "kind": "record",
+      "mutation": "coerce_unknown_to_zero",
+      "expected_error_code": "explicit_unknown_requires_null"
+    },
+    {
+      "case_id": "non_dict_record_entry",
+      "kind": "record",
+      "mutation": "replace_with_string",
+      "expected_error_code": "invalid_record_type"
+    },
+    {
+      "case_id": "unsupported_batch_size_zero",
+      "kind": "batch_size",
+      "batch_size": 0,
+      "expected_error_code": "unsupported_batch_size"
+    },
+    {
+      "case_id": "unsupported_batch_size_negative",
+      "kind": "batch_size",
+      "batch_size": -50,
+      "expected_error_code": "unsupported_batch_size"
+    }
+  ],
+  "comparison_mismatch_cases": [
+    {
+      "case_id": "mismatched_seed",
+      "mutation": "change_seed",
+      "expected_refusal_code": "seed_mismatch"
+    },
+    {
+      "case_id": "mismatched_runner_id",
+      "mutation": "change_runner_id",
+      "expected_refusal_code": "runner_profile_mismatch"
+    },
+    {
+      "case_id": "mismatched_runner_grade",
+      "mutation": "change_runner_grade",
+      "expected_refusal_code": "runner_profile_mismatch"
+    },
+    {
+      "case_id": "mismatched_cpu_cores",
+      "mutation": "change_cpu_cores",
+      "expected_refusal_code": "runner_profile_mismatch"
+    },
+    {
+      "case_id": "mismatched_memory_limit",
+      "mutation": "change_memory_limit",
+      "expected_refusal_code": "runner_profile_mismatch"
+    },
+    {
+      "case_id": "mismatched_db_engine",
+      "mutation": "change_db_engine",
+      "expected_refusal_code": "runner_profile_mismatch"
+    },
+    {
+      "case_id": "mismatched_workload_id",
+      "mutation": "change_workload_id",
+      "expected_refusal_code": "workload_mismatch"
+    },
+    {
+      "case_id": "mismatched_batch_sizes",
+      "mutation": "change_batch_sizes",
+      "expected_refusal_code": "workload_mismatch"
+    },
+    {
+      "case_id": "mismatched_warmup_iterations",
+      "mutation": "change_warmup_iterations",
+      "expected_refusal_code": "workload_mismatch"
+    },
+    {
+      "case_id": "mismatched_stages",
+      "mutation": "drop_db_ingest_stage",
+      "expected_refusal_code": "incomplete_comparison_pair"
+    },
+    {
+      "case_id": "unapproved_thresholds_missing_owner",
+      "mutation": "clear_threshold_approver",
+      "expected_refusal_code": "unapproved_thresholds"
+    },
+    {
+      "case_id": "non_synthetic_candidate_bundle",
+      "mutation": "mark_post_non_synthetic",
+      "expected_refusal_code": "unapproved_runner_or_non_synthetic"
+    }
+  ],
+  "deterministic_clock_replay": {
+    "warmup_durations_ms": {
+      "normalization": [250.0, 240.0],
+      "db_ingest": [400.0, 380.0]
+    },
+    "pre_measured_durations_ms": {
+      "normalization": {
+        "100": [1.0, 1.0, 1.1, 1.0, 1.1],
+        "1000": [10.0, 10.2, 10.1, 10.0, 10.3],
+        "10000": [100.0, 101.0, 102.0, 100.5, 103.0]
+      },
+      "db_ingest": {
+        "100": [2.0, 2.0, 2.1, 2.0, 2.1],
+        "1000": [20.0, 20.5, 20.2, 20.0, 20.8],
+        "10000": [200.0, 202.0, 201.0, 200.5, 204.0]
+      }
+    },
+    "post_healthy_durations_ms": {
+      "normalization": {
+        "100": [1.05, 1.0, 1.12, 1.02, 1.15],
+        "1000": [10.4, 10.2, 10.5, 10.1, 10.8],
+        "10000": [104.0, 102.0, 105.0, 103.0, 108.0]
+      },
+      "db_ingest": {
+        "100": [2.05, 2.0, 2.12, 2.02, 2.15],
+        "1000": [20.5, 20.8, 20.4, 20.2, 21.2],
+        "10000": [205.0, 206.0, 204.0, 203.0, 210.0]
+      }
+    },
+    "post_tail_regression_durations_ms": {
+      "normalization": {
+        "100": [1.0, 1.0, 1.1, 1.0, 1.1],
+        "1000": [10.0, 10.2, 10.1, 10.0, 10.3],
+        "10000": [100.0, 101.0, 102.0, 100.5, 103.0]
+      },
+      "db_ingest": {
+        "100": [2.0, 2.0, 2.1, 2.0, 2.1],
+        "1000": [20.0, 20.5, 20.2, 20.0, 20.8],
+        "10000": [202.0, 203.0, 201.0, 202.0, 290.0]
+      }
+    }
+  }
+}
