@@ -4,6 +4,25 @@
   "collection": "user_data",
   "synthetic_only": true,
   "contains_real_pii_or_serials": false,
+  "description": "Synthetic acceptance evidence for UAD-E00-WP05-T02 (#159) and ST01 (#197): typed project fields, three view filters, unknown view manual disposition, type/collision refusals, and unsupported API/permission boundaries. Synthetic only; zero telemetry, zero credentials, zero live operations.",
+  "live_operations_allowed": false,
+  "no_device_or_user_telemetry": true,
+  "no_credentials": true,
+  "read_only_contract": true,
+  "unsupported_platforms_and_permissions": [
+    {
+      "id": "github_projectv2_view_filter_mutation_api",
+      "category": "unsupported_api",
+      "description": "GitHub ProjectV2 API does not guarantee programmatic filter/sort mutation on views; view filters remain documented manual setup.",
+      "fallback_disposition": "manual"
+    },
+    {
+      "id": "read_only_project_permission_scope",
+      "category": "insufficient_permission",
+      "description": "Synthetic read-only credential scope cannot issue ProjectV2 field or view mutations; registrar stays read-shaped.",
+      "fallback_disposition": "refused_read_only"
+    }
+  ],
   "fields": [
     {"name": "Status", "type": "single_select", "option_keys": ["status::todo", "status::ready", "status::in_progress", "status::blocked", "status::done"]},
     {"name": "Epic", "type": "single_select", "option_keys": ["epic::none", "epic::e00-foundation", "epic::e03-runtime", "epic::e04-boinc", "epic::e05-fah", "epic::e06-integration", "epic::e12-ingest", "epic::e16-security", "epic::e19-docs"]},
@@ -20,32 +39,279 @@
     {
       "case_id": "FIELD-001-TYPES-CORRECT",
       "kind": "positive",
-      "expected": {"status_type": "single_select", "epic_type": "single_select", "phase_type": "single_select", "owner_type": "text", "dependency_type": "text"}
+      "preconditions": {
+        "registrar_empty": true,
+        "valid_field_types": ["single_select", "text"],
+        "live_api_calls": false
+      },
+      "input": {
+        "field_names": ["Status", "Epic", "Phase", "Owner", "Dependency metadata"]
+      },
+      "expected": {"status_type": "single_select", "epic_type": "single_select", "phase_type": "single_select", "owner_type": "text", "dependency_type": "text"},
+      "observed": {
+        "status_type": "single_select",
+        "epic_type": "single_select",
+        "phase_type": "single_select",
+        "owner_type": "text",
+        "dependency_type": "text",
+        "registered_field_count": 5,
+        "mutated_remote": false
+      }
     },
     {
       "case_id": "FIELD-002-DUPLICATE-FIELD-NAME-REFUSED",
       "kind": "negative",
-      "expected": {"disposition": "duplicate_field_name"}
+      "preconditions": {
+        "seeded_field_names": ["Status", "Epic", "Phase", "Owner", "Dependency metadata"],
+        "live_api_calls": false
+      },
+      "input": {
+        "name": "Status",
+        "type": "single_select",
+        "option_keys": ["status::new"]
+      },
+      "expected": {"disposition": "duplicate_field_name"},
+      "observed": {
+        "disposition": "duplicate_field_name",
+        "accepted": false,
+        "registered_field_count": 5,
+        "mutated_remote": false
+      },
+      "failure_state": {
+        "refused": true,
+        "error_class": "FieldRegistrarError",
+        "reason": "duplicate_field_name",
+        "state_unchanged": true
+      }
     },
     {
       "case_id": "FIELD-003-OPTION-COLLISION-REFUSED",
       "kind": "negative",
-      "expected": {"disposition": "option_collision"}
+      "preconditions": {
+        "seeded_field_names": ["Status", "Epic", "Phase", "Owner", "Dependency metadata"],
+        "live_api_calls": false
+      },
+      "input": {
+        "name": "Stage",
+        "type": "single_select",
+        "option_keys": ["status::todo"]
+      },
+      "expected": {"disposition": "option_collision"},
+      "observed": {
+        "disposition": "option_collision",
+        "accepted": false,
+        "registered_field_count": 5,
+        "mutated_remote": false
+      },
+      "failure_state": {
+        "refused": true,
+        "error_class": "FieldRegistrarError",
+        "reason": "option_collision",
+        "conflicting_option_key": "status::todo",
+        "state_unchanged": true
+      }
     },
     {
       "case_id": "VIEW-001-THREE-VIEW-FILTERS-CORRECT",
       "kind": "positive",
-      "expected": {"view_names": ["board", "roadmap", "blocked"], "board_filter_field": "Status", "roadmap_filter_field": "Phase", "blocked_filter_field": "Status"}
+      "preconditions": {
+        "registered_views": ["board", "roadmap", "blocked"],
+        "assume_api_filter_support": false,
+        "live_api_calls": false
+      },
+      "input": {
+        "synthetic_items": [
+          {"item_id": "SYN-ITEM-001-example", "Status": "todo", "Phase": "planning", "Owner": "synthetic-owner-placeholder"},
+          {"item_id": "SYN-ITEM-002-example", "Status": "in_progress", "Phase": "execution", "Owner": "synthetic-owner-placeholder"},
+          {"item_id": "SYN-ITEM-003-example", "Status": "blocked", "Phase": "review", "Owner": "synthetic-owner-placeholder"},
+          {"item_id": "SYN-ITEM-004-example", "Status": "done", "Phase": "delivered", "Owner": "synthetic-owner-placeholder"}
+        ]
+      },
+      "expected": {"view_names": ["board", "roadmap", "blocked"], "board_filter_field": "Status", "roadmap_filter_field": "Phase", "blocked_filter_field": "Status"},
+      "observed": {
+        "view_names": ["board", "roadmap", "blocked"],
+        "board_filter_field": "Status",
+        "board_group_by": "Status",
+        "board_matched_item_ids": ["SYN-ITEM-001-example", "SYN-ITEM-002-example", "SYN-ITEM-003-example"],
+        "roadmap_filter_field": "Phase",
+        "roadmap_sort_by": "Phase",
+        "roadmap_matched_item_ids": ["SYN-ITEM-001-example", "SYN-ITEM-002-example", "SYN-ITEM-003-example"],
+        "blocked_filter_field": "Status",
+        "blocked_matched_item_ids": ["SYN-ITEM-003-example"],
+        "mutated_remote": false
+      }
     },
     {
       "case_id": "VIEW-002-UNKNOWN-VIEW-MUTATION-MANUAL",
       "kind": "negative",
-      "expected": {"disposition": "manual"}
+      "preconditions": {
+        "registered_views": ["board", "roadmap", "blocked"],
+        "live_api_calls": false
+      },
+      "input": {
+        "unknown_view_names": ["capacity", "burndown"],
+        "operation": "mutate"
+      },
+      "expected": {"disposition": "manual"},
+      "observed": {
+        "dispositions": {"capacity": "manual", "burndown": "manual"},
+        "created_views": [],
+        "dropped_views": [],
+        "mutated_remote": false
+      },
+      "failure_state": {
+        "refused": true,
+        "disposition": "manual",
+        "silently_created": false,
+        "silently_dropped": false,
+        "requires_documented_human_setup": true
+      }
     },
     {
       "case_id": "MAPPING-001-EVERY-FIELD-AND-VIEW-MAPPED",
       "kind": "positive",
-      "expected": {"mapping": "graphql_or_documented_human_setup"}
+      "preconditions": {
+        "fields_count": 5,
+        "views_count": 3,
+        "live_api_calls": false
+      },
+      "input": {
+        "field_names": ["Status", "Epic", "Phase", "Owner", "Dependency metadata"],
+        "view_names": ["board", "roadmap", "blocked"]
+      },
+      "expected": {"mapping": "graphql_or_documented_human_setup"},
+      "observed": {
+        "mapping": "graphql_or_documented_human_setup",
+        "mapped_field_count": 5,
+        "mapped_view_count": 3,
+        "graphql_and_setup_markers": [
+          "ProjectV2SingleSelectField",
+          "ProjectV2Field",
+          "ProjectV2View",
+          "documented manual setup",
+          "human"
+        ],
+        "mutated_remote": false
+      }
+    },
+    {
+      "case_id": "FIELD-004-INVALID-FIELD-TYPE-REFUSED",
+      "kind": "negative",
+      "preconditions": {
+        "seeded_field_names": ["Status", "Epic", "Phase", "Owner", "Dependency metadata"],
+        "valid_field_types": ["single_select", "text"],
+        "live_api_calls": false
+      },
+      "input": {
+        "name": "Priority",
+        "type": "multi_select",
+        "option_keys": ["priority::high"]
+      },
+      "expected": {
+        "disposition": "invalid_field_type",
+        "accepted": false
+      },
+      "observed": {
+        "disposition": "invalid_field_type",
+        "accepted": false,
+        "registered_field_count": 5,
+        "mutated_remote": false
+      },
+      "failure_state": {
+        "refused": true,
+        "error_class": "FieldRegistrarError",
+        "reason": "invalid_field_type",
+        "state_unchanged": true
+      }
+    },
+    {
+      "case_id": "FIELD-005-TYPE-VALUE-MISMATCH-REFUSED",
+      "kind": "boundary",
+      "preconditions": {
+        "seeded_field_names": ["Status", "Epic", "Phase", "Owner", "Dependency metadata"],
+        "fixed_field_types": true,
+        "live_api_calls": false
+      },
+      "input": {
+        "assignments": [
+          {"field": "Owner", "value": ["synthetic-owner-a", "synthetic-owner-b"]},
+          {"field": "Status", "value": "status::nonexistent-placeholder"}
+        ]
+      },
+      "expected": {
+        "dispositions": ["type_mismatch", "unknown_option_key"],
+        "accepted": false
+      },
+      "observed": {
+        "dispositions": ["type_mismatch", "unknown_option_key"],
+        "accepted": false,
+        "mutated_remote": false
+      },
+      "failure_state": {
+        "refused": true,
+        "reasons": ["type_mismatch", "unknown_option_key"],
+        "state_unchanged": true
+      }
+    },
+    {
+      "case_id": "VIEW-003-UNSUPPORTED-API-OR-PERMISSION-MANUAL",
+      "kind": "boundary",
+      "preconditions": {
+        "registered_views": ["board", "roadmap", "blocked"],
+        "api_supports_view_filter_mutation": false,
+        "credential_scope": "read_only_synthetic",
+        "live_api_calls": false
+      },
+      "input": {
+        "view_name": "board",
+        "requested_action": "apply_filter_via_api",
+        "filter": {"field": "Status", "operator": "!=", "value": "done"}
+      },
+      "expected": {
+        "disposition": "manual",
+        "api_mutation_issued": false
+      },
+      "observed": {
+        "disposition": "manual",
+        "api_mutation_issued": false,
+        "unsupported_condition": "github_projectv2_view_filter_mutation_api",
+        "mutated_remote": false
+      },
+      "failure_state": {
+        "refused": true,
+        "disposition": "manual",
+        "unsupported_platform_or_permission": true,
+        "requires_documented_human_setup": true
+      }
+    },
+    {
+      "case_id": "VIEW-004-KNOWN-VIEW-MUTATION-OUT-OF-SCOPE",
+      "kind": "boundary",
+      "preconditions": {
+        "registered_views": ["board", "roadmap", "blocked"],
+        "read_only_contract": true,
+        "live_api_calls": false
+      },
+      "input": {
+        "view_name": "board",
+        "operation": "mutate"
+      },
+      "expected": {
+        "disposition": "out_of_scope_read_only",
+        "accepted": false
+      },
+      "observed": {
+        "disposition": "out_of_scope_read_only",
+        "accepted": false,
+        "error_class": "AssertionError",
+        "mutated_remote": false
+      },
+      "failure_state": {
+        "refused": true,
+        "error_class": "AssertionError",
+        "reason": "view mutation for known view board must stay out of scope",
+        "state_unchanged": true
+      }
     }
   ]
 }
