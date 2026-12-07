@@ -1,0 +1,1242 @@
+{
+  "fixture_id": "uad.e05.lineage.v1",
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "source": "foldingathome",
+  "client_family": "bastet-v8.5",
+  "work_item": "UAD-E05-WP15-T02",
+  "issue": 435,
+  "parent": {
+    "id": "UAD-E05-WP15",
+    "issue": 143,
+    "impl_issue": 434
+  },
+  "parent_implementation": {
+    "id": "UAD-E05-WP15-T01",
+    "issue": 434,
+    "module": "collectors/foldingathome/source-attribution/fah_attribution.py",
+    "test": "collectors/foldingathome/source-attribution/test_fah_attribution.py",
+    "doc": "docs/planning/e05/lineage.md",
+    "fixture": "tests/fixtures/planning/e05/fah-lineage.json"
+  },
+  "subtask": {
+    "id": "UAD-E05-WP15-T02-ST01",
+    "issue": 460
+  },
+  "issue_refs": [
+    "UAD-E05-WP15-T01",
+    "UAD-E05-WP15-T02",
+    "UAD-E05-WP15-T02-ST01"
+  ],
+  "description": "Synthetic acceptance evidence for UAD-E05-WP15-T02 (#435) and UAD-E05-WP15-T02-ST01 (#460): source attribution and lineage from normalized GPU claims through sanitized catalog records to immutable synthetic inputs, deterministic replay provenance, separate source device candidate matching without cross-tenant linkage, nullable observed_at and default meta boundaries, and fail-closed refusal on digest mismatches, linkage/PII keys, tampered audits, malformed envelopes, and unauthorized compute/live operations.",
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "audit_steps": [
+    "normalized",
+    "sanitized",
+    "sealed",
+    "recorded"
+  ],
+  "forbidden_linkage_keys": [
+    "account",
+    "account_id",
+    "cpid",
+    "device_id",
+    "device_uuid",
+    "donor",
+    "email",
+    "hostname",
+    "ip_addr",
+    "mac_address",
+    "passkey",
+    "tenant_id",
+    "token",
+    "username"
+  ],
+  "forbidden_key_substrings": [
+    "passkey",
+    "token",
+    "cpid",
+    "account",
+    "donor"
+  ],
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "network_access": "disabled",
+    "fah_client_command_runs": false,
+    "workload_executed": false,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "default_verification_state": "unverified",
+    "target_collection": "user_data"
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "observation_envelope_schema_version": "1.0.0",
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false,
+    "zero_cross_tenant_linkage": true
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_fah_daemon_or_websocket_collection": {
+      "disposition": "unsupported_offline_synthetic_only",
+      "not_a_live_pass": true,
+      "reason": "Acceptance evidence runs 100% offline with synthetic fixtures only; live Folding@home daemon connections are disallowed."
+    },
+    "live_user_or_device_telemetry": {
+      "disposition": "unsupported_offline_synthetic_only",
+      "not_a_live_pass": true,
+      "reason": "Real user identifiers, device telemetry, serials, passkeys, and credentials are excluded by policy."
+    },
+    "compute_participation_without_separate_opt_in": {
+      "disposition": "refused_requires_separate_opt_in",
+      "not_a_live_pass": true,
+      "reason": "Passive discovery and source attribution never mutate slots or start folding without a separate compute opt-in."
+    },
+    "cross_tenant_raw_evidence_or_linkage": {
+      "disposition": "refused_tenant_isolated",
+      "not_a_live_pass": true,
+      "reason": "Attribution IDs are tenant-scoped and sanitized catalog candidates exclude tenant, device, and PII tokens."
+    },
+    "recorded_digest_mismatch": {
+      "disposition": "fail_closed_attribution_error",
+      "not_a_live_pass": true,
+      "reason": "Disagreement between raw_value.digest and SHA-256 of raw bytes raises AttributionError('digest mismatch')."
+    },
+    "linkage_keys_in_sanitized_projection": {
+      "disposition": "fail_closed_attribution_error",
+      "not_a_live_pass": true,
+      "reason": "Presence of forbidden linkage or PII keys/substrings in GPU claims raises AttributionError('linkage keys')."
+    },
+    "tampered_audit_or_raw_reference": {
+      "disposition": "detected_by_verify_audit",
+      "not_a_live_pass": true,
+      "reason": "verify_audit rejects missing/reordered audit steps, digest/byte tampering, tenant leakage in candidate_id, and unscoped attribution_id."
+    },
+    "malformed_envelope_or_non_bytes_raw": {
+      "disposition": "fail_closed_attribution_error",
+      "not_a_live_pass": true,
+      "reason": "Missing identity/timestamp fields, invalid observed_at type, non-object normalized_value, or non-bytes raw reference raises AttributionError."
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "LIN-001-POSITIVE-GPU-AUDIT-TRAIL",
+      "classification": "positive",
+      "description": "Audit trail traces normalized GPU, CPU, hardware, capacity, and health claims through the unverified catalog-safe sanitized GPU record to immutable synthetic raw bytes.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "network_access": "disabled"
+      },
+      "input": {
+        "envelope": {
+          "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "fah-lineage-435-001",
+          "observed_at": "2026-02-01T10:00:00Z",
+          "ingested_at": "2026-02-01T10:00:02Z",
+          "raw_value": {},
+          "normalized_value": {
+            "meta": {
+              "client_family": "bastet-v8.5",
+              "client_version": "8.5.7"
+            },
+            "cpu": {
+              "logical_processors": {
+                "value": 16,
+                "unit": "count",
+                "source_field": "info.cpus"
+              }
+            },
+            "gpu": {
+              "devices": [
+                {
+                  "index": 0,
+                  "vendor": {
+                    "value": "nvidia",
+                    "unit": null,
+                    "source_field": "info.gpus[0].vendor"
+                  },
+                  "description": {
+                    "value": "Example Synthetic GPU Model",
+                    "unit": null,
+                    "source_field": "info.gpus[0].description"
+                  },
+                  "compute_capability": {
+                    "value": 8,
+                    "unit": "capability",
+                    "source_field": "info.gpus[0].compute"
+                  },
+                  "vram": {
+                    "value": 8192,
+                    "unit": "MB",
+                    "source_field": "info.gpus[0].memory"
+                  }
+                }
+              ]
+            },
+            "hardware": [
+              {
+                "field": "os",
+                "source_field": "info.os",
+                "value": "linux",
+                "unit": null
+              }
+            ],
+            "capacity": {
+              "hints": [
+                {
+                  "field": "memory_mb",
+                  "source_field": "info.memory",
+                  "value": 32768,
+                  "unit": "MB"
+                }
+              ]
+            },
+            "health": {
+              "record": {
+                "status": "passive",
+                "connected": true,
+                "paused": true,
+                "cpus": 16
+              }
+            }
+          }
+        },
+        "raw": "example-synthetic-bastet-snapshot-bytes-435-001",
+        "synthetic_observation": {
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "fah-lineage-435-001",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "observation_id": "4c8c1000-0001-4000-8000-000000000435",
+          "observed_at": "2026-02-01T10:00:00Z",
+          "ingested_at": "2026-02-01T10:00:02Z",
+          "collector_version": "fah-bastet-passive-synthetic-1a",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "digest": "sha256:55590fbf39460a3cc78b29bb33e53dcf19cbc17cb41170511f04d6ea770c8ccf"
+          },
+          "normalized_value": {
+            "client_family": "bastet-v8.5",
+            "client_version": "8.5.7",
+            "gpu_count": 1
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": [
+              "example-synthetic-gpu-audit-trail"
+            ]
+          }
+        }
+      },
+      "expected_outcome": {
+        "expected_attribution_id": "uad-attr-v1/0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001/424d9d823becf8b424d3d0253a0d23b090ff1478edc978c1ea9628683895fbc8",
+        "expected_candidate_id": "uad-candidate/4ec0b0457203b2a055f9361f31b79c0114d24d012f01300d3913f008e7231dbd",
+        "expected_raw_digest": "sha256:55590fbf39460a3cc78b29bb33e53dcf19cbc17cb41170511f04d6ea770c8ccf",
+        "source_family": "bastet-v8.5",
+        "source_version": "8.5.7",
+        "observed_at": "2026-02-01T10:00:00Z",
+        "ingested_at": "2026-02-01T10:00:02Z",
+        "audit_steps": [
+          "normalized",
+          "sanitized",
+          "sealed",
+          "recorded"
+        ],
+        "audit_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "field_evidence_count": 13,
+        "all_field_evidence_unverified": true,
+        "sanitized_verification_state": "unverified",
+        "sanitized_vendor": "nvidia",
+        "sanitized_vram": 8192,
+        "sanitized_vram_unit": "MB",
+        "no_linkage_in_sanitized": true,
+        "verify_audit_clean": true,
+        "input_unmodified": true,
+        "target_collection": "user_data",
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "observed_attribution_id": "uad-attr-v1/0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001/424d9d823becf8b424d3d0253a0d23b090ff1478edc978c1ea9628683895fbc8",
+        "observed_candidate_id": "uad-candidate/4ec0b0457203b2a055f9361f31b79c0114d24d012f01300d3913f008e7231dbd",
+        "observed_raw_digest": "sha256:55590fbf39460a3cc78b29bb33e53dcf19cbc17cb41170511f04d6ea770c8ccf",
+        "verify_audit_problems": []
+      }
+    },
+    {
+      "case_id": "LIN-002-POSITIVE-REPLAY-IDENTICAL-PROVENANCE",
+      "classification": "positive",
+      "description": "Replaying an attribution record from its immutable raw bytes and sanitized claims resolves identical attribution_id, candidate_id, raw_digest, and sanitized_record.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "network_access": "disabled"
+      },
+      "input": {
+        "envelope": {
+          "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "fah-lineage-435-002-replay",
+          "observed_at": "2026-02-01T10:05:00Z",
+          "ingested_at": "2026-02-01T10:05:02Z",
+          "raw_value": {
+            "digest": "sha256:13cf22adea55d8b82c9f350b93aded596bf1fed2e5c1a364d09a0ddd361cbea0"
+          },
+          "normalized_value": {
+            "meta": {
+              "client_family": "bastet-v8.5",
+              "client_version": "8.5.7"
+            },
+            "gpu": {
+              "devices": [
+                {
+                  "index": 0,
+                  "vendor": {
+                    "value": "nvidia",
+                    "unit": null,
+                    "source_field": "info.gpus[0].vendor"
+                  },
+                  "description": {
+                    "value": "Example Synthetic GPU Model",
+                    "unit": null,
+                    "source_field": "info.gpus[0].description"
+                  },
+                  "compute_capability": {
+                    "value": 8,
+                    "unit": "capability",
+                    "source_field": "info.gpus[0].compute"
+                  },
+                  "vram": {
+                    "value": 8192,
+                    "unit": "MB",
+                    "source_field": "info.gpus[0].memory"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "raw": "example-synthetic-bastet-snapshot-bytes-435-002-replay",
+        "synthetic_observation": {
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "fah-lineage-435-002-replay",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "observation_id": "4c8c1000-0002-4000-8000-000000000435",
+          "observed_at": "2026-02-01T10:05:00Z",
+          "ingested_at": "2026-02-01T10:05:02Z",
+          "collector_version": "fah-bastet-passive-synthetic-1a",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "digest": "sha256:13cf22adea55d8b82c9f350b93aded596bf1fed2e5c1a364d09a0ddd361cbea0"
+          },
+          "normalized_value": {
+            "client_family": "bastet-v8.5",
+            "client_version": "8.5.7",
+            "gpu_count": 1
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": [
+              "example-synthetic-replay-provenance"
+            ]
+          }
+        }
+      },
+      "expected_outcome": {
+        "replay_identical": true,
+        "expected_attribution_id": "uad-attr-v1/0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001/b8fa06df51ae8eaca50fc6e4367c10b192f1db14ea58154c5a60ef2e2b1f3938",
+        "expected_candidate_id": "uad-candidate/4ec0b0457203b2a055f9361f31b79c0114d24d012f01300d3913f008e7231dbd",
+        "expected_raw_digest": "sha256:13cf22adea55d8b82c9f350b93aded596bf1fed2e5c1a364d09a0ddd361cbea0",
+        "verify_audit_clean": true,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "replay_identical": true,
+        "observed_attribution_id": "uad-attr-v1/0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001/b8fa06df51ae8eaca50fc6e4367c10b192f1db14ea58154c5a60ef2e2b1f3938",
+        "observed_candidate_id": "uad-candidate/4ec0b0457203b2a055f9361f31b79c0114d24d012f01300d3913f008e7231dbd",
+        "observed_raw_digest": "sha256:13cf22adea55d8b82c9f350b93aded596bf1fed2e5c1a364d09a0ddd361cbea0"
+      }
+    },
+    {
+      "case_id": "LIN-003-POSITIVE-SEPARATE-DEVICES-MATCH-NO-CROSS-TENANT-LINKAGE",
+      "classification": "positive",
+      "description": "Separate source devices across distinct tenants claiming identical GPU hardware resolve the same candidate_id while maintaining distinct tenant-scoped attribution_ids and raw digests without cross-tenant linkage.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "network_access": "disabled"
+      },
+      "input": {
+        "records": [
+          {
+            "envelope": {
+              "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+              "source_record_id": "fah-lineage-435-003-tenant-a",
+              "observed_at": "2026-02-01T10:10:00Z",
+              "ingested_at": "2026-02-01T10:10:02Z",
+              "raw_value": {},
+              "normalized_value": {
+                "meta": {
+                  "client_family": "bastet-v8.5",
+                  "client_version": "8.5.7"
+                },
+                "gpu": {
+                  "devices": [
+                    {
+                      "index": 0,
+                      "vendor": {
+                        "value": "amd",
+                        "unit": null,
+                        "source_field": "info.gpus[0].vendor"
+                      },
+                      "description": {
+                        "value": "Example Synthetic Radeon GPU",
+                        "unit": null,
+                        "source_field": "info.gpus[0].description"
+                      },
+                      "compute_capability": {
+                        "value": 11,
+                        "unit": "capability",
+                        "source_field": "info.gpus[0].compute"
+                      },
+                      "vram": {
+                        "value": 16384,
+                        "unit": "MB",
+                        "source_field": "info.gpus[0].memory"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "raw": "example-synthetic-tenant-a-raw-bytes-435"
+          },
+          {
+            "envelope": {
+              "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0002",
+              "device_id": "6a2d1b5e-4e3f-4f71-9a0c-1d2e3f40000b",
+              "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+              "source_record_id": "fah-lineage-435-003-tenant-b",
+              "observed_at": "2026-02-01T10:11:00Z",
+              "ingested_at": "2026-02-01T10:11:02Z",
+              "raw_value": {},
+              "normalized_value": {
+                "meta": {
+                  "client_family": "bastet-v8.5",
+                  "client_version": "8.5.7"
+                },
+                "gpu": {
+                  "devices": [
+                    {
+                      "index": 0,
+                      "vendor": {
+                        "value": "amd",
+                        "unit": null,
+                        "source_field": "info.gpus[0].vendor"
+                      },
+                      "description": {
+                        "value": "Example Synthetic Radeon GPU",
+                        "unit": null,
+                        "source_field": "info.gpus[0].description"
+                      },
+                      "compute_capability": {
+                        "value": 11,
+                        "unit": "capability",
+                        "source_field": "info.gpus[0].compute"
+                      },
+                      "vram": {
+                        "value": 16384,
+                        "unit": "MB",
+                        "source_field": "info.gpus[0].memory"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "raw": "example-synthetic-tenant-b-raw-bytes-435"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "same_candidate": true,
+        "expected_candidate_id": "uad-candidate/81ab7af2073485514dc84a659012dad2965971175664455c97169a76292d4731",
+        "expected_first_attribution_id": "uad-attr-v1/0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001/da770d52ef85439307bb28e3260c0ceb957a571fc41c29ad864bb5ff363906cb",
+        "expected_second_attribution_id": "uad-attr-v1/0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0002/1af962eb3aaa953789d9ee06587b60cdd80e1b5e0406710d74311239232efa6c",
+        "attributions_differ": true,
+        "raw_digests_differ": true,
+        "no_tenant_in_candidate": true,
+        "no_device_in_candidate": true,
+        "no_linkage_in_sanitized": true,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "cross_tenant_linkage": false,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "same_candidate": true,
+        "observed_candidate_id": "uad-candidate/81ab7af2073485514dc84a659012dad2965971175664455c97169a76292d4731",
+        "attributions_differ": true
+      }
+    },
+    {
+      "case_id": "LIN-004-BOUNDARY-NULL-OBSERVED-AT-AND-MISSING-META-DEFAULTS",
+      "classification": "boundary",
+      "description": "Nullable observed_at is preserved verbatim without fabrication, missing client_family/client_version default to bastet-v8.5/unknown, empty GPU list yields empty sanitized devices, and replay remains identical.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "network_access": "disabled"
+      },
+      "input": {
+        "envelope": {
+          "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "fah-lineage-435-004-null-observed",
+          "observed_at": null,
+          "ingested_at": "2026-02-01T10:15:02Z",
+          "raw_value": {},
+          "normalized_value": {
+            "gpu": {
+              "devices": []
+            }
+          }
+        },
+        "raw": "example-synthetic-null-observed-bytes-435"
+      },
+      "expected_outcome": {
+        "expected_attribution_id": "uad-attr-v1/0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001/ec5fdcaa089c73d59dbcf5bfb1ea575fdea8912c7fb8625385aa94561c63e422",
+        "expected_candidate_id": "uad-candidate/f7d5d95e2efc41c3038a634cd2d8fdef61c26847cee8819598ade0f2f62e26d2",
+        "expected_raw_digest": "sha256:8edee62438073113f7bdc4a864ff76a97502696c7a43329ca503e7d8ff1bc09b",
+        "observed_at": null,
+        "ingested_at": "2026-02-01T10:15:02Z",
+        "source_family": "bastet-v8.5",
+        "source_version": "unknown",
+        "field_evidence_count": 0,
+        "sanitized_devices_count": 0,
+        "verify_audit_clean": true,
+        "replay_identical": true,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "fabricated_observed_at": false,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "observed_at": null,
+        "source_family": "bastet-v8.5",
+        "source_version": "unknown",
+        "replay_identical": true
+      }
+    },
+    {
+      "case_id": "LIN-005-BOUNDARY-DISTINCT-GPU-CLAIMS-NO-FALSE-CANDIDATE-MATCH",
+      "classification": "boundary",
+      "description": "Two records with distinct GPU VRAM/model claims produce distinct candidate_ids and distinct attribution_ids, preventing false hardware catalog merging.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "network_access": "disabled"
+      },
+      "input": {
+        "first_ref": "LIN-001-POSITIVE-GPU-AUDIT-TRAIL",
+        "second": {
+          "envelope": {
+            "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+            "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+            "source_record_id": "fah-lineage-435-005-variant-b",
+            "observed_at": "2026-02-01T10:20:00Z",
+            "ingested_at": "2026-02-01T10:20:02Z",
+            "raw_value": {},
+            "normalized_value": {
+              "meta": {
+                "client_family": "bastet-v8.5",
+                "client_version": "8.5.7"
+              },
+              "gpu": {
+                "devices": [
+                  {
+                    "index": 0,
+                    "vendor": {
+                      "value": "nvidia",
+                      "unit": null,
+                      "source_field": "info.gpus[0].vendor"
+                    },
+                    "description": {
+                      "value": "Example Synthetic GPU Model Pro",
+                      "unit": null,
+                      "source_field": "info.gpus[0].description"
+                    },
+                    "compute_capability": {
+                      "value": 9,
+                      "unit": "capability",
+                      "source_field": "info.gpus[0].compute"
+                    },
+                    "vram": {
+                      "value": 24576,
+                      "unit": "MB",
+                      "source_field": "info.gpus[0].memory"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "raw": "example-synthetic-variant-b-bytes-435"
+        }
+      },
+      "expected_outcome": {
+        "same_candidate": false,
+        "expected_second_attribution_id": "uad-attr-v1/0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001/63e93e8f08f9a3cf703f3061d60b0086853c51503b32c368aa68b89e24596fbc",
+        "expected_second_candidate_id": "uad-candidate/9c57460eacb7ef4bed1c689ee1946f046c7bd86709b463d0e744ac22a9e5bdee",
+        "expected_second_raw_digest": "sha256:60d5b37511baed3c06331ee97d266cc44f39a48b45d43cf1b55fa167e6512bef",
+        "attributions_differ": true,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "false_candidate_merge": false,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "same_candidate": false,
+        "attributions_differ": true
+      }
+    },
+    {
+      "case_id": "LIN-006-NEGATIVE-DIGEST-MISMATCH-FAILS-CLOSED",
+      "classification": "negative",
+      "description": "Disagreement between recorded raw_value.digest and SHA-256 of synthetic raw bytes fails closed with AttributionError('digest mismatch').",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "network_access": "disabled"
+      },
+      "input": {
+        "envelope": {
+          "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "fah-lineage-435-006-mismatch",
+          "observed_at": "2026-02-01T10:25:00Z",
+          "ingested_at": "2026-02-01T10:25:02Z",
+          "raw_value": {
+            "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "normalized_value": {
+            "meta": {
+              "client_family": "bastet-v8.5",
+              "client_version": "8.5.7"
+            },
+            "gpu": {
+              "devices": []
+            }
+          }
+        },
+        "raw": "example-synthetic-digest-mismatch-bytes-435",
+        "synthetic_observation": {
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "fah-lineage-435-006-mismatch",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "observation_id": "4c8c1000-0006-4000-8000-000000000435",
+          "observed_at": "2026-02-01T10:25:00Z",
+          "ingested_at": "2026-02-01T10:25:02Z",
+          "collector_version": "fah-bastet-passive-synthetic-1a",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "normalized_value": {
+            "client_family": "bastet-v8.5",
+            "client_version": "8.5.7",
+            "gpu_count": 0
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "conflicting",
+            "reasons": [
+              "example-synthetic-digest-mismatch"
+            ]
+          }
+        }
+      },
+      "expected_outcome": {
+        "error_type": "AttributionError",
+        "error_substring": "digest mismatch",
+        "record_emitted": false,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "digest mismatch",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "rejected": true,
+        "error_type": "AttributionError",
+        "error_substring": "digest mismatch"
+      }
+    },
+    {
+      "case_id": "LIN-007-NEGATIVE-LINKAGE-KEYS-AND-PII-REFUSED",
+      "classification": "negative",
+      "description": "Forbidden linkage/PII keys (exact keys and substring matches) in GPU claims or sanitized records are refused fail-closed with AttributionError('linkage keys').",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "network_access": "disabled"
+      },
+      "input": {
+        "variants": [
+          {
+            "variant_id": "direct-donor-key",
+            "envelope": {
+              "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+              "source_record_id": "fah-lineage-435-007-donor",
+              "observed_at": "2026-02-01T10:30:00Z",
+              "ingested_at": "2026-02-01T10:30:02Z",
+              "raw_value": {},
+              "normalized_value": {
+                "meta": {
+                  "client_family": "bastet-v8.5",
+                  "client_version": "8.5.7"
+                },
+                "gpu": {
+                  "devices": [
+                    {
+                      "index": 0,
+                      "vendor": {
+                        "value": "nvidia",
+                        "unit": null,
+                        "source_field": "info.gpus[0].vendor"
+                      },
+                      "donor": "example-placeholder-donor-007",
+                      "vram": {
+                        "value": 8192,
+                        "unit": "MB",
+                        "source_field": "info.gpus[0].memory"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "raw": "example-synthetic-pii-donor-bytes-435",
+            "expected_leaked_token": "donor"
+          },
+          {
+            "variant_id": "nested-substring-passkey-and-tenant",
+            "envelope": {
+              "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+              "source_record_id": "fah-lineage-435-007-nested",
+              "observed_at": "2026-02-01T10:31:00Z",
+              "ingested_at": "2026-02-01T10:31:02Z",
+              "raw_value": {},
+              "normalized_value": {
+                "meta": {
+                  "client_family": "bastet-v8.5",
+                  "client_version": "8.5.7"
+                },
+                "gpu": {
+                  "devices": [
+                    {
+                      "index": 0,
+                      "vendor": {
+                        "value": "nvidia",
+                        "unit": null,
+                        "source_field": "info.gpus[0].vendor",
+                        "nested": {
+                          "donor_passkey": "example-placeholder-passkey-007",
+                          "device_uuid": "example-placeholder-device-uuid-007"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "raw": "example-synthetic-pii-nested-bytes-435",
+            "expected_leaked_token": "donor_passkey"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "error_type": "AttributionError",
+        "error_substring": "linkage keys",
+        "exported_to_hardware_catalog": [],
+        "exported_to_software_catalog": [],
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "linkage keys",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "rejected": true,
+        "error_type": "AttributionError",
+        "error_substring": "linkage keys"
+      }
+    },
+    {
+      "case_id": "LIN-008-NEGATIVE-TAMPERED-AUDIT-AND-RAW-BYTES-DETECTED",
+      "classification": "negative",
+      "description": "Tampered raw bytes, mismatched raw_reference digest, reordered audit trail, candidate_id carrying tenant_id, unscoped attribution_id, and linkage key injection are each detected by verify_audit.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "network_access": "disabled"
+      },
+      "input": {
+        "base_case_ref": "LIN-001-POSITIVE-GPU-AUDIT-TRAIL",
+        "tamper_vectors": [
+          "mutated_raw_reference_bytes",
+          "mismatched_raw_reference_digest",
+          "reordered_audit_trail",
+          "tenant_id_in_candidate_id",
+          "unscoped_attribution_id",
+          "linkage_key_in_sanitized_record"
+        ]
+      },
+      "expected_outcome": {
+        "all_tamper_vectors_detected": true,
+        "min_problems_per_vector": 1,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "tamper_detected": true,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "all_tamper_vectors_detected": true
+      }
+    },
+    {
+      "case_id": "LIN-009-NEGATIVE-MALFORMED-ENVELOPE-AND-NON-BYTES-REFUSED",
+      "classification": "negative",
+      "description": "Non-object envelopes, missing required identity/ingested_at fields, non-string observed_at, non-object normalized_value, and non-bytes raw references fail closed with AttributionError.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "network_access": "disabled"
+      },
+      "input": {
+        "invalid_inputs": [
+          {
+            "case": "non-object-envelope",
+            "envelope": [
+              "not-an-object"
+            ],
+            "raw_mode": "bytes",
+            "raw": "example-synthetic-raw",
+            "expected_error_substring": "envelope must be a JSON object"
+          },
+          {
+            "case": "missing-tenant-id",
+            "envelope": {
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+              "source_record_id": "fah-lineage-435-009",
+              "ingested_at": "2026-02-01T10:35:02Z",
+              "normalized_value": {}
+            },
+            "raw_mode": "bytes",
+            "raw": "example-synthetic-raw",
+            "expected_error_substring": "envelope is missing tenant_id"
+          },
+          {
+            "case": "invalid-observed-at-type",
+            "envelope": {
+              "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+              "source_record_id": "fah-lineage-435-009",
+              "observed_at": 1706781600,
+              "ingested_at": "2026-02-01T10:35:02Z",
+              "normalized_value": {}
+            },
+            "raw_mode": "bytes",
+            "raw": "example-synthetic-raw",
+            "expected_error_substring": "observed_at must be a string or null"
+          },
+          {
+            "case": "non-object-normalized-value",
+            "envelope": {
+              "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+              "source_record_id": "fah-lineage-435-009",
+              "observed_at": null,
+              "ingested_at": "2026-02-01T10:35:02Z",
+              "normalized_value": "not-an-object"
+            },
+            "raw_mode": "bytes",
+            "raw": "example-synthetic-raw",
+            "expected_error_substring": "normalized_value must be an object"
+          },
+          {
+            "case": "non-bytes-raw-reference",
+            "envelope": {
+              "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+              "source_record_id": "fah-lineage-435-009",
+              "observed_at": null,
+              "ingested_at": "2026-02-01T10:35:02Z",
+              "normalized_value": {}
+            },
+            "raw_mode": "str",
+            "raw": "not-bytes",
+            "expected_error_substring": "raw reference must be bytes"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "error_type": "AttributionError",
+        "fabricated_records": 0,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "fabricated_records": 0,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "rejected": true,
+        "fabricated_records": 0
+      }
+    },
+    {
+      "case_id": "LIN-010-NEGATIVE-COMPUTE-OPT-IN-AND-PASSIVE-BOUNDARY",
+      "classification": "negative",
+      "description": "Passive source attribution never imports network/subprocess/socket modules, never mutates slots, and refuses compute participation or cross-tenant linkage without explicit separate opt-in.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "network_access": "disabled"
+      },
+      "input": {
+        "forbidden_modules": [
+          "socket",
+          "subprocess",
+          "urllib",
+          "http",
+          "websockets",
+          "aiohttp"
+        ],
+        "disallowed_operations": [
+          "fold",
+          "finish",
+          "pause",
+          "slot_add",
+          "slot_modify",
+          "live_websocket_connect"
+        ]
+      },
+      "expected_outcome": {
+        "refused": true,
+        "compute_opt_in_granted": false,
+        "passive_only": true,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "requires_separate_compute_opt_in_and_offline_synthetic_only",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "refused": true,
+        "passive_only": true
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E05-WP15-T02",
+    "issue": 435,
+    "subtask": {
+      "id": "UAD-E05-WP15-T02-ST01",
+      "issue": 460
+    },
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "synthetic_replay_only": true,
+    "workload_executed": false,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "separate_compute_opt_in_required": true,
+    "replay_resolves_identical_provenance": true,
+    "separate_devices_match_without_cross_tenant_linkage": true,
+    "case_observations": [
+      {
+        "case_id": "LIN-001-POSITIVE-GPU-AUDIT-TRAIL",
+        "classification": "positive",
+        "preconditions_ref": "acceptance_cases[0].preconditions",
+        "input_ref": "acceptance_cases[0].input",
+        "expected_outcome_ref": "acceptance_cases[0].expected_outcome",
+        "failure_state_ref": "acceptance_cases[0].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "verified_offline": true
+        }
+      },
+      {
+        "case_id": "LIN-002-POSITIVE-REPLAY-IDENTICAL-PROVENANCE",
+        "classification": "positive",
+        "preconditions_ref": "acceptance_cases[1].preconditions",
+        "input_ref": "acceptance_cases[1].input",
+        "expected_outcome_ref": "acceptance_cases[1].expected_outcome",
+        "failure_state_ref": "acceptance_cases[1].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "verified_offline": true
+        }
+      },
+      {
+        "case_id": "LIN-003-POSITIVE-SEPARATE-DEVICES-MATCH-NO-CROSS-TENANT-LINKAGE",
+        "classification": "positive",
+        "preconditions_ref": "acceptance_cases[2].preconditions",
+        "input_ref": "acceptance_cases[2].input",
+        "expected_outcome_ref": "acceptance_cases[2].expected_outcome",
+        "failure_state_ref": "acceptance_cases[2].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "verified_offline": true
+        }
+      },
+      {
+        "case_id": "LIN-004-BOUNDARY-NULL-OBSERVED-AT-AND-MISSING-META-DEFAULTS",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[3].preconditions",
+        "input_ref": "acceptance_cases[3].input",
+        "expected_outcome_ref": "acceptance_cases[3].expected_outcome",
+        "failure_state_ref": "acceptance_cases[3].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "verified_offline": true
+        }
+      },
+      {
+        "case_id": "LIN-005-BOUNDARY-DISTINCT-GPU-CLAIMS-NO-FALSE-CANDIDATE-MATCH",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[4].preconditions",
+        "input_ref": "acceptance_cases[4].input",
+        "expected_outcome_ref": "acceptance_cases[4].expected_outcome",
+        "failure_state_ref": "acceptance_cases[4].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "verified_offline": true
+        }
+      },
+      {
+        "case_id": "LIN-006-NEGATIVE-DIGEST-MISMATCH-FAILS-CLOSED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[5].preconditions",
+        "input_ref": "acceptance_cases[5].input",
+        "expected_outcome_ref": "acceptance_cases[5].expected_outcome",
+        "failure_state_ref": "acceptance_cases[5].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "verified_offline": true
+        }
+      },
+      {
+        "case_id": "LIN-007-NEGATIVE-LINKAGE-KEYS-AND-PII-REFUSED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[6].preconditions",
+        "input_ref": "acceptance_cases[6].input",
+        "expected_outcome_ref": "acceptance_cases[6].expected_outcome",
+        "failure_state_ref": "acceptance_cases[6].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "verified_offline": true
+        }
+      },
+      {
+        "case_id": "LIN-008-NEGATIVE-TAMPERED-AUDIT-AND-RAW-BYTES-DETECTED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[7].preconditions",
+        "input_ref": "acceptance_cases[7].input",
+        "expected_outcome_ref": "acceptance_cases[7].expected_outcome",
+        "failure_state_ref": "acceptance_cases[7].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "verified_offline": true
+        }
+      },
+      {
+        "case_id": "LIN-009-NEGATIVE-MALFORMED-ENVELOPE-AND-NON-BYTES-REFUSED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[8].preconditions",
+        "input_ref": "acceptance_cases[8].input",
+        "expected_outcome_ref": "acceptance_cases[8].expected_outcome",
+        "failure_state_ref": "acceptance_cases[8].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "verified_offline": true
+        }
+      },
+      {
+        "case_id": "LIN-010-NEGATIVE-COMPUTE-OPT-IN-AND-PASSIVE-BOUNDARY",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[9].preconditions",
+        "input_ref": "acceptance_cases[9].input",
+        "expected_outcome_ref": "acceptance_cases[9].expected_outcome",
+        "failure_state_ref": "acceptance_cases[9].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "verified_offline": true
+        }
+      }
+    ]
+  }
+}
