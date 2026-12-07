@@ -1,0 +1,392 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 929,
+  "work_item": "UAD-E12-WP14-T01-ST01",
+  "parent_work_item": "UAD-E12-WP14-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "bounds": {
+    "max_payload_bytes": 262144,
+    "max_requeue_attempts": 3,
+    "redacted_marker": "[REDACTED]"
+  },
+  "tenants": {
+    "tenant_alpha": "11111111-1111-4111-8111-111111111111",
+    "tenant_beta": "22222222-2222-4222-8222-222222222222"
+  },
+  "baseline_records": [
+    {
+      "record_id": "dl-synthetic-alpha-001",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "device_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+      "source_namespace": "foldingathome",
+      "source_id": "synthetic-fah-collector-01",
+      "source_record_id": "src-synthetic-0001",
+      "reason": "budget_exhausted",
+      "last_error_code": "timeout",
+      "payload_digest": "1010101010101010101010101010101010101010101010101010101010101010",
+      "payload_size": 1024,
+      "attempts_used": 5,
+      "dead_lettered_at": "2026-06-01T10:00:00Z",
+      "expected_payload_over_cap": false
+    },
+    {
+      "record_id": "dl-synthetic-alpha-002-exact-cap",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "device_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+      "source_namespace": "boinc",
+      "source_id": "synthetic-boinc-collector-01",
+      "source_record_id": "src-synthetic-0002",
+      "reason": "permanent_failure",
+      "last_error_code": "validation_error",
+      "payload_digest": "2020202020202020202020202020202020202020202020202020202020202020",
+      "payload_size": 262144,
+      "attempts_used": 1,
+      "dead_lettered_at": "2026-06-01T10:05:00Z",
+      "expected_payload_over_cap": false
+    },
+    {
+      "record_id": "dl-synthetic-alpha-003-over-cap",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "device_id": "aaaa2222-aaaa-4aaa-8aaa-aaaaaaaa2222",
+      "source_namespace": "foldingathome",
+      "source_id": "synthetic-fah-collector-02",
+      "source_record_id": "src-synthetic-0003",
+      "reason": "permanent_failure",
+      "last_error_code": "payload_too_large",
+      "payload_digest": "3030303030303030303030303030303030303030303030303030303030303030",
+      "payload_size": 262145,
+      "attempts_used": 1,
+      "dead_lettered_at": "2026-06-01T10:10:00Z",
+      "expected_payload_over_cap": true
+    },
+    {
+      "record_id": "dl-synthetic-beta-001",
+      "tenant_id": "22222222-2222-4222-8222-222222222222",
+      "device_id": "bbbb1111-bbbb-4bbb-8bbb-bbbbbbbb1111",
+      "source_namespace": "boinc",
+      "source_id": "synthetic-boinc-collector-02",
+      "source_record_id": "src-synthetic-0001",
+      "reason": "permanent_failure",
+      "last_error_code": "digest_mismatch",
+      "payload_digest": "4040404040404040404040404040404040404040404040404040404040404040",
+      "payload_size": 4096,
+      "attempts_used": 1,
+      "dead_lettered_at": "2026-06-01T10:15:00Z",
+      "expected_payload_over_cap": false
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "ST01-DLQ-REVIEW-TENANT-ADMIN",
+      "category": "scoped_review",
+      "synthetic": true,
+      "description": "tenant_admin reviews quarantined records scoped strictly to tenant_alpha with redacted payloads",
+      "operation": "review",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "role": "tenant_admin",
+      "expected": {
+        "outcome": "ok",
+        "record_ids": [
+          "dl-synthetic-alpha-001",
+          "dl-synthetic-alpha-002-exact-cap",
+          "dl-synthetic-alpha-003-over-cap"
+        ],
+        "counts": {
+          "quarantined": 3,
+          "requeued": 0
+        },
+        "payload_marker": "[REDACTED]",
+        "over_cap_flags": {
+          "dl-synthetic-alpha-001": false,
+          "dl-synthetic-alpha-002-exact-cap": false,
+          "dl-synthetic-alpha-003-over-cap": true
+        }
+      }
+    },
+    {
+      "case_id": "ST01-DLQ-REVIEW-OPERATOR-ALLOWED",
+      "category": "scoped_review",
+      "synthetic": true,
+      "description": "operator can review tenant_beta metadata and counts without requeue rights",
+      "operation": "review",
+      "tenant_id": "22222222-2222-4222-8222-222222222222",
+      "role": "operator",
+      "expected": {
+        "outcome": "ok",
+        "record_ids": [
+          "dl-synthetic-beta-001"
+        ],
+        "counts": {
+          "quarantined": 1,
+          "requeued": 0
+        },
+        "payload_marker": "[REDACTED]",
+        "over_cap_flags": {
+          "dl-synthetic-beta-001": false
+        }
+      }
+    },
+    {
+      "case_id": "ST01-DLQ-DENIED-ACCESS-OPERATOR-REQUEUE",
+      "category": "denied_access",
+      "synthetic": true,
+      "description": "operator role holds review only and is denied requeue with generic 403",
+      "operation": "requeue",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "record_id": "dl-synthetic-alpha-001",
+      "role": "operator",
+      "correction_digest": "c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+      "operator_id": "op-synthetic-01",
+      "clock": "2026-06-01T11:00:00Z",
+      "expected": {
+        "outcome": "denied_access",
+        "error_type": "DeadLetterAccessError",
+        "http_status": 403,
+        "message": "permission_denied",
+        "requeue_attempts_after": 0,
+        "audit_events_added": 0
+      }
+    },
+    {
+      "case_id": "ST01-DLQ-DENIED-ACCESS-UNKNOWN-ROLE-REVIEW",
+      "category": "denied_access",
+      "synthetic": true,
+      "description": "unrecognized role is denied review with generic 403 fail-closed",
+      "operation": "review",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "role": "collector",
+      "expected": {
+        "outcome": "denied_access",
+        "error_type": "DeadLetterAccessError",
+        "http_status": 403,
+        "message": "permission_denied",
+        "audit_events_added": 0
+      }
+    },
+    {
+      "case_id": "ST01-DLQ-DENIED-ACCESS-NONE-ROLE-REVIEW",
+      "category": "denied_access",
+      "synthetic": true,
+      "description": "missing/None role is denied review with generic 403 fail-closed",
+      "operation": "review",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "role": null,
+      "expected": {
+        "outcome": "denied_access",
+        "error_type": "DeadLetterAccessError",
+        "http_status": 403,
+        "message": "permission_denied",
+        "audit_events_added": 0
+      }
+    },
+    {
+      "case_id": "ST01-DLQ-REPLAY-WITHOUT-CORRECTION-SAME-DIGEST",
+      "category": "replay_without_correction",
+      "synthetic": true,
+      "description": "requeue with identical digest is denied and item remains quarantined",
+      "operation": "requeue",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "record_id": "dl-synthetic-alpha-001",
+      "role": "tenant_admin",
+      "correction_digest": "1010101010101010101010101010101010101010101010101010101010101010",
+      "operator_id": "op-synthetic-01",
+      "clock": "2026-06-01T11:05:00Z",
+      "expected": {
+        "outcome": "requeue_denied",
+        "error_type": "RequeueDenied",
+        "reason": "replay_without_correction",
+        "requeue_attempts_after": 0,
+        "audit_events_added": 0
+      }
+    },
+    {
+      "case_id": "ST01-DLQ-REPLAY-WITHOUT-CORRECTION-EMPTY-DIGEST",
+      "category": "replay_without_correction",
+      "synthetic": true,
+      "description": "requeue with empty correction digest is denied and item remains quarantined",
+      "operation": "requeue",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "record_id": "dl-synthetic-alpha-001",
+      "role": "tenant_admin",
+      "correction_digest": "",
+      "operator_id": "op-synthetic-01",
+      "clock": "2026-06-01T11:06:00Z",
+      "expected": {
+        "outcome": "requeue_denied",
+        "error_type": "RequeueDenied",
+        "reason": "replay_without_correction",
+        "requeue_attempts_after": 0,
+        "audit_events_added": 0
+      }
+    },
+    {
+      "case_id": "ST01-DLQ-CROSS-TENANT-REQUEUE-DENIED",
+      "category": "denied_access",
+      "synthetic": true,
+      "description": "tenant_beta admin cannot requeue tenant_alpha record; identical reason to unknown record",
+      "operation": "requeue",
+      "tenant_id": "22222222-2222-4222-8222-222222222222",
+      "record_id": "dl-synthetic-alpha-001",
+      "role": "tenant_admin",
+      "correction_digest": "c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+      "operator_id": "op-synthetic-beta",
+      "clock": "2026-06-01T11:10:00Z",
+      "expected": {
+        "outcome": "requeue_denied",
+        "error_type": "RequeueDenied",
+        "reason": "not_found_or_cross_tenant",
+        "requeue_attempts_after": 0,
+        "audit_events_added": 0
+      }
+    },
+    {
+      "case_id": "ST01-DLQ-BOUNDED-RECOVERY-SEQUENCE",
+      "category": "bounded_recovery",
+      "synthetic": true,
+      "description": "authorized corrected requeues succeed up to attempt 3 with fresh attempt ids and preserved idempotency key; attempt 4 is denied",
+      "operation": "requeue_sequence",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "record_id": "dl-synthetic-alpha-001",
+      "role": "tenant_admin",
+      "operator_id": "op-synthetic-admin",
+      "steps": [
+        {
+          "correction_digest": "c100000000000000000000000000000000000000000000000000000000000001",
+          "clock": "2026-06-01T12:00:00Z",
+          "expected": {
+            "outcome": "ok",
+            "attempt_number": 1,
+            "attempt_id": "dl-synthetic-alpha-001-r1",
+            "idempotency_key": [
+              "11111111-1111-4111-8111-111111111111",
+              "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+              "foldingathome",
+              "synthetic-fah-collector-01",
+              "src-synthetic-0001"
+            ]
+          }
+        },
+        {
+          "correction_digest": "c200000000000000000000000000000000000000000000000000000000000002",
+          "clock": "2026-06-01T12:05:00Z",
+          "expected": {
+            "outcome": "ok",
+            "attempt_number": 2,
+            "attempt_id": "dl-synthetic-alpha-001-r2",
+            "idempotency_key": [
+              "11111111-1111-4111-8111-111111111111",
+              "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+              "foldingathome",
+              "synthetic-fah-collector-01",
+              "src-synthetic-0001"
+            ]
+          }
+        },
+        {
+          "correction_digest": "c300000000000000000000000000000000000000000000000000000000000003",
+          "clock": "2026-06-01T12:10:00Z",
+          "expected": {
+            "outcome": "ok",
+            "attempt_number": 3,
+            "attempt_id": "dl-synthetic-alpha-001-r3",
+            "idempotency_key": [
+              "11111111-1111-4111-8111-111111111111",
+              "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+              "foldingathome",
+              "synthetic-fah-collector-01",
+              "src-synthetic-0001"
+            ]
+          }
+        },
+        {
+          "correction_digest": "c400000000000000000000000000000000000000000000000000000000000004",
+          "clock": "2026-06-01T12:15:00Z",
+          "expected": {
+            "outcome": "requeue_denied",
+            "error_type": "RequeueDenied",
+            "reason": "bounded_recovery_exceeded",
+            "requeue_attempts_after": 3
+          }
+        }
+      ],
+      "expected": {
+        "final_requeue_attempts": 3,
+        "audit_actions_for_record": [
+          "quarantine",
+          "requeue",
+          "requeue",
+          "requeue"
+        ]
+      }
+    },
+    {
+      "case_id": "ST01-DLQ-REDACTED-LOGS-AND-AUDIT-ISOLATION",
+      "category": "redacted_logs",
+      "synthetic": true,
+      "description": "audit log events contain only record_id, tenant_id, action, at, and empty detail — payload-free, digest-free, credential-free",
+      "operation": "audit_after_requeue",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "record_id": "dl-synthetic-alpha-002-exact-cap",
+      "role": "tenant_admin",
+      "correction_digest": "d200000000000000000000000000000000000000000000000000000000000002",
+      "operator_id": "op-synthetic-admin",
+      "clock": "2026-06-01T13:00:00Z",
+      "expected": {
+        "outcome": "ok",
+        "tenant_alpha_event_count": 4,
+        "tenant_beta_event_count": 1,
+        "allowed_actions": [
+          "quarantine",
+          "requeue"
+        ],
+        "forbidden_substrings_in_audit": [
+          "payload",
+          "[REDACTED]",
+          "2020202020202020",
+          "d200000000000000",
+          "op-synthetic-admin",
+          "validation_error",
+          "secret-placeholder-example"
+        ]
+      }
+    },
+    {
+      "case_id": "ST01-DLQ-RETRY-LAYER-INTEROP",
+      "category": "retry_interop",
+      "synthetic": true,
+      "description": "adapts a #905 retry-layer DeadLetter payload into a quarantined record while redacting raw payload",
+      "operation": "from_retry_dead_letter",
+      "retry_dead_letter": {
+        "message_id": "msg-synthetic-interop-01",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "device_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+        "source_id": "synthetic-fah-collector-01",
+        "source_record_id": "src-synthetic-interop-01",
+        "reason": "budget_exhausted",
+        "last_error": {
+          "code": "timeout",
+          "detail": "synthetic timeout detail",
+          "kind": "retryable"
+        },
+        "attempts_used": 5,
+        "dead_lettered_at": "2026-06-01T14:00:00Z"
+      },
+      "record_id": "dl-synthetic-interop-001",
+      "source_namespace": "foldingathome",
+      "payload_digest": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+      "payload_size": 512,
+      "expected": {
+        "outcome": "ok",
+        "record_id": "dl-synthetic-interop-001",
+        "reason": "budget_exhausted",
+        "last_error_code": "timeout",
+        "attempts_used": 5,
+        "payload_marker": "[REDACTED]",
+        "payload_over_cap": false
+      }
+    }
+  ]
+}
