@@ -1,12 +1,34 @@
 {
   "schema_version": "1.0.0",
+  "fixture_id": "projects.v1",
+  "issue": "UAD-E00-WP03-T02 (#155)",
+  "subtask": "UAD-E00-WP03-T02-ST01 (#195)",
   "description": "Synthetic Project V2 resolution cases for UAD-E00-WP03-T01 (#154): exact existing project, missing project, same title under two owners, and read-only token. Synthetic in-memory stand-in only; zero tokens, zero secrets, zero network.",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "live_operations": false,
+  "unsupported_permissions_and_platforms": {
+    "user_owned_projects": "unsupported: only organization-owned Project V2 is governed; user-owned projects are never created",
+    "read_only_token_mutation": "unsupported: read-only token can resolve/preview only; create_project raises ReadOnlyTokenError",
+    "issue_linking_in_resolver": "unsupported: link_issue is reserved for the central writer and raises ReservedForCentralWriterError",
+    "automatic_intake": "unsupported: preview_private and missing_project enforce intake=none with no automatic intake",
+    "live_github_graphql": "unsupported: offline synthetic stand-in only; not a live pass"
+  },
   "cases": [
     {
       "case_id": "pj-01-exact-existing",
+      "kind": "positive",
       "owner": "Pick-Your-AI",
       "title": "Universal Asset & Computational Discovery",
       "token_scope": "write",
+      "preconditions": {
+        "owner_type": "organization",
+        "token_scope": "write",
+        "live_operations": false,
+        "central_writer_active": false,
+        "matched_project_count": 1
+      },
       "projects": [
         {"owner": "Pick-Your-AI", "title": "Universal Asset & Computational Discovery", "number": 17, "node_id": "PVT_kwDOFHg4Xc4Burj6", "private": false}
       ],
@@ -15,25 +37,70 @@
         "project_id": "PVT_kwDOFHg4Xc4Burj6",
         "project_number": 17,
         "project_url": "https://github.com/orgs/Pick-Your-AI/projects/17"
+      },
+      "failure_state": null,
+      "observed": {
+        "live_pass": false,
+        "state": "resolved_existing",
+        "project_id": "PVT_kwDOFHg4Xc4Burj6",
+        "project_number": 17,
+        "project_url": "https://github.com/orgs/Pick-Your-AI/projects/17",
+        "preview": {},
+        "issue_linking": "reserved",
+        "op_log": ["resolve:Pick-Your-AI:Universal Asset & Computational Discovery"],
+        "unsupported_permissions": []
       }
     },
     {
       "case_id": "pj-02-missing-project",
+      "kind": "boundary",
       "owner": "Pick-Your-AI",
       "title": "Synthetic Absent Project",
       "token_scope": "write",
+      "preconditions": {
+        "owner_type": "organization",
+        "token_scope": "write",
+        "live_operations": false,
+        "central_writer_active": false,
+        "matched_project_count": 0
+      },
       "projects": [],
       "expected": {
         "state": "missing_project",
         "preview": {"owner": "Pick-Your-AI", "title": "Synthetic Absent Project", "visibility": "private", "intake": "none"},
         "no_create_in_op_log": true
+      },
+      "failure_state": {
+        "is_failure": false,
+        "refusal": "create_not_attempted",
+        "reason": "missing_project",
+        "error_class": null
+      },
+      "observed": {
+        "live_pass": false,
+        "state": "missing_project",
+        "project_id": "",
+        "project_number": null,
+        "project_url": "",
+        "preview": {"owner": "Pick-Your-AI", "title": "Synthetic Absent Project", "visibility": "private", "intake": "none"},
+        "issue_linking": "reserved",
+        "op_log": ["resolve:Pick-Your-AI:Synthetic Absent Project"],
+        "unsupported_permissions": ["automatic_intake"]
       }
     },
     {
       "case_id": "pj-03-ambiguous-two-owners",
+      "kind": "negative",
       "owner": "Pick-Your-AI",
       "title": "Synthetic Shared Title",
       "token_scope": "write",
+      "preconditions": {
+        "owner_type": "organization",
+        "token_scope": "write",
+        "live_operations": false,
+        "central_writer_active": false,
+        "matched_project_count": 2
+      },
       "projects": [
         {"owner": "Pick-Your-AI", "title": "Synthetic Shared Title", "number": 21, "node_id": "PVT_kwDOFHg4Xc4Amb1", "private": false},
         {"owner": "Other-Org", "title": "Synthetic Shared Title", "number": 7, "node_id": "PVT_kwDOFHg4Xc4Amb2", "private": false}
@@ -41,13 +108,38 @@
       "expected": {
         "state": "ambiguous_title",
         "preview_owners": ["Other-Org", "Pick-Your-AI"]
+      },
+      "failure_state": {
+        "is_failure": true,
+        "refusal": "ambiguous_title",
+        "reason": "same_title_under_two_owners",
+        "error_class": null
+      },
+      "observed": {
+        "live_pass": false,
+        "state": "ambiguous_title",
+        "project_id": "",
+        "project_number": null,
+        "project_url": "",
+        "preview": {"owners": ["Other-Org", "Pick-Your-AI"]},
+        "issue_linking": "reserved",
+        "op_log": ["resolve:Pick-Your-AI:Synthetic Shared Title"],
+        "unsupported_permissions": []
       }
     },
     {
       "case_id": "pj-04-read-only-token",
+      "kind": "negative",
       "owner": "Pick-Your-AI",
       "title": "Universal Asset & Computational Discovery",
       "token_scope": "read",
+      "preconditions": {
+        "owner_type": "organization",
+        "token_scope": "read",
+        "live_operations": false,
+        "central_writer_active": false,
+        "matched_project_count": 1
+      },
       "projects": [
         {"owner": "Pick-Your-AI", "title": "Universal Asset & Computational Discovery", "number": 17, "node_id": "PVT_kwDOFHg4Xc4Burj6", "private": false}
       ],
@@ -55,13 +147,38 @@
         "state": "resolved_existing",
         "read_allowed": true,
         "create_refused": true
+      },
+      "failure_state": {
+        "is_failure": true,
+        "refusal": "create_refused",
+        "reason": "read_only_token",
+        "error_class": "ReadOnlyTokenError"
+      },
+      "observed": {
+        "live_pass": false,
+        "state": "resolved_existing",
+        "project_id": "PVT_kwDOFHg4Xc4Burj6",
+        "project_number": 17,
+        "project_url": "https://github.com/orgs/Pick-Your-AI/projects/17",
+        "preview": {},
+        "issue_linking": "reserved",
+        "op_log": ["resolve:Pick-Your-AI:Universal Asset & Computational Discovery"],
+        "unsupported_permissions": ["create_project"]
       }
     },
     {
       "case_id": "pj-05-private-preview-only",
+      "kind": "boundary",
       "owner": "Pick-Your-AI",
       "title": "Synthetic Private Project",
       "token_scope": "write",
+      "preconditions": {
+        "owner_type": "organization",
+        "token_scope": "write",
+        "live_operations": false,
+        "central_writer_active": false,
+        "matched_project_count": 1
+      },
       "projects": [
         {"owner": "Pick-Your-AI", "title": "Synthetic Private Project", "number": 33, "node_id": "PVT_kwDOFHg4Xc4Priv3", "private": true}
       ],
@@ -69,6 +186,104 @@
         "state": "preview_private",
         "project_id": "PVT_kwDOFHg4Xc4Priv3",
         "no_intake": true
+      },
+      "failure_state": {
+        "is_failure": false,
+        "refusal": "intake_disabled",
+        "reason": "private_project_preview_only",
+        "error_class": null
+      },
+      "observed": {
+        "live_pass": false,
+        "state": "preview_private",
+        "project_id": "PVT_kwDOFHg4Xc4Priv3",
+        "project_number": 33,
+        "project_url": "https://github.com/orgs/Pick-Your-AI/projects/33",
+        "preview": {"intake": "none"},
+        "issue_linking": "reserved",
+        "op_log": ["resolve:Pick-Your-AI:Synthetic Private Project"],
+        "unsupported_permissions": ["automatic_intake"]
+      }
+    },
+    {
+      "case_id": "pj-06-read-only-missing-project",
+      "kind": "negative",
+      "owner": "Pick-Your-AI",
+      "title": "Synthetic ReadOnly Missing Project",
+      "token_scope": "read",
+      "preconditions": {
+        "owner_type": "organization",
+        "token_scope": "read",
+        "live_operations": false,
+        "central_writer_active": false,
+        "matched_project_count": 0
+      },
+      "projects": [],
+      "expected": {
+        "state": "missing_project",
+        "preview": {"owner": "Pick-Your-AI", "title": "Synthetic ReadOnly Missing Project", "visibility": "private", "intake": "none"},
+        "read_allowed": true,
+        "create_refused": true,
+        "no_create_in_op_log": true
+      },
+      "failure_state": {
+        "is_failure": true,
+        "refusal": "create_refused",
+        "reason": "read_only_token_and_missing_project",
+        "error_class": "ReadOnlyTokenError"
+      },
+      "observed": {
+        "live_pass": false,
+        "state": "missing_project",
+        "project_id": "",
+        "project_number": null,
+        "project_url": "",
+        "preview": {"owner": "Pick-Your-AI", "title": "Synthetic ReadOnly Missing Project", "visibility": "private", "intake": "none"},
+        "issue_linking": "reserved",
+        "op_log": ["resolve:Pick-Your-AI:Synthetic ReadOnly Missing Project"],
+        "unsupported_permissions": ["create_project", "automatic_intake"]
+      }
+    },
+    {
+      "case_id": "pj-07-issue-linking-reserved",
+      "kind": "negative",
+      "owner": "Pick-Your-AI",
+      "title": "Synthetic Example Issue Linking Boundary",
+      "token_scope": "write",
+      "preconditions": {
+        "owner_type": "organization",
+        "token_scope": "write",
+        "live_operations": false,
+        "central_writer_active": false,
+        "matched_project_count": 1
+      },
+      "projects": [
+        {"owner": "Pick-Your-AI", "title": "Synthetic Example Issue Linking Boundary", "number": 42, "node_id": "PVT_kwDO_synthetic_example_07", "private": false}
+      ],
+      "expected": {
+        "state": "resolved_existing",
+        "project_id": "PVT_kwDO_synthetic_example_07",
+        "project_number": 42,
+        "project_url": "https://github.com/orgs/Pick-Your-AI/projects/42",
+        "issue_linking": "reserved",
+        "link_issue_refused": true
+      },
+      "failure_state": {
+        "is_failure": true,
+        "refusal": "link_issue_refused",
+        "reason": "reserved_for_central_writer",
+        "error_class": "ReservedForCentralWriterError"
+      },
+      "observed": {
+        "live_pass": false,
+        "state": "resolved_existing",
+        "project_id": "PVT_kwDO_synthetic_example_07",
+        "project_number": 42,
+        "project_url": "https://github.com/orgs/Pick-Your-AI/projects/42",
+        "preview": {},
+        "issue_linking": "reserved",
+        "op_log": ["resolve:Pick-Your-AI:Synthetic Example Issue Linking Boundary"],
+        "unsupported_permissions": ["link_issue"]
       }
     }
   ]
