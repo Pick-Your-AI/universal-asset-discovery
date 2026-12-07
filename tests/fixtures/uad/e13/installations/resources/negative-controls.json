@@ -1,0 +1,256 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 993,
+  "work_item": "UAD-E13-WP11-T01-ST01",
+  "parent_work_item": "UAD-E13-WP11-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for E13-11 installation sightings API (#993).",
+  "controls": [
+    {
+      "control_id": "NC-INS-001-PARTIAL-SNAPSHOT-NOT-REMOVAL",
+      "category": "missing_permission",
+      "synthetic": true,
+      "description": "Absence from a partial snapshot (such as permission_denied) must never imply removal; state remains unknown with removed_at=null and removal_implied=false.",
+      "operation": "partial_snapshot_non_removal",
+      "targets": [
+        {
+          "installation_id": "10000000-0000-4000-8000-000000000004",
+          "expected_state": "unknown",
+          "expected_reasons": ["partial_snapshot_absence", "permission_denied"],
+          "expected_uncertainty_level": "medium",
+          "expected_previous_versions": ["4.0.0"]
+        },
+        {
+          "installation_id": "10000000-0000-4000-8000-000000000005",
+          "expected_state": "unknown",
+          "expected_reasons": ["never_observed", "permission_denied"],
+          "expected_uncertainty_level": "high",
+          "expected_previous_versions": []
+        }
+      ],
+      "expected": {
+        "http_status": 200,
+        "removal_implied": false,
+        "removed_at": null,
+        "current_version": null,
+        "coverage": "partial"
+      }
+    },
+    {
+      "control_id": "NC-INS-002-UPGRADE-NOT-REMOVAL",
+      "category": "synthetic_package_upgrade",
+      "synthetic": true,
+      "description": "Package upgrades (multi-hop complete snapshots or reinstall/upgrade after uninstall) must not mark the installation removed or lose previous version history.",
+      "operation": "upgrade_non_removal",
+      "targets": [
+        {
+          "installation_id": "10000000-0000-4000-8000-000000000002",
+          "expected_current_version": "3.0.0",
+          "expected_previous_versions": ["1.0.0", "2.0.0"]
+        },
+        {
+          "installation_id": "10000000-0000-4000-8000-000000000003",
+          "expected_current_version": "2.0.0",
+          "expected_previous_versions": ["1.0.0"]
+        }
+      ],
+      "expected": {
+        "http_status": 200,
+        "state": "observed",
+        "upgraded": true,
+        "removal_implied": false,
+        "removed_at": null
+      }
+    },
+    {
+      "control_id": "NC-INS-003-PROFILE-SEPARATION-ISOLATION",
+      "category": "profile_separation",
+      "synthetic": true,
+      "description": "User profiles (501, 502) and system profile (system) on the same device for the same software must be stored and served as separate installation identities with zero cross-profile mixing.",
+      "operation": "profile_isolation",
+      "device_key": "device_alpha_1",
+      "software_bundle_id": "com.example.synthetic-shared",
+      "profiles": [
+        {
+          "installation_id": "10000000-0000-4000-8000-000000000011",
+          "profile_kind": "user",
+          "profile_id": "501",
+          "expected_state": "observed",
+          "expected_current_version": "2.4.0"
+        },
+        {
+          "installation_id": "10000000-0000-4000-8000-000000000012",
+          "profile_kind": "user",
+          "profile_id": "502",
+          "expected_state": "observed",
+          "expected_current_version": "2.3.0"
+        },
+        {
+          "installation_id": "10000000-0000-4000-8000-000000000013",
+          "profile_kind": "system",
+          "profile_id": "system",
+          "expected_state": "removed",
+          "expected_current_version": null
+        }
+      ],
+      "expected": {
+        "distinct_installation_ids": 3,
+        "user_filter_excludes_profile_kind": "system",
+        "system_filter_excludes_profile_kind": "user"
+      }
+    },
+    {
+      "control_id": "NC-INS-004-CROSS-TENANT-INDISTINGUISHABLE",
+      "category": "auth_and_tenant_isolation",
+      "synthetic": true,
+      "description": "Cross-tenant installation detail lookup and missing installation UUID lookup must yield byte-identical 404 UAD_RESOURCE_NOT_FOUND problem documents and zero tenant UUID leakage.",
+      "operation": "cross_tenant_indistinguishable",
+      "caller_principal": "user_alpha",
+      "caller_tenant": "tenant_alpha",
+      "cross_tenant_installation_id": "10000000-0000-4000-8000-000000000015",
+      "missing_installation_id": "99999999-9999-4999-8999-999999999999",
+      "expected": {
+        "http_status": 404,
+        "code": "UAD_RESOURCE_NOT_FOUND",
+        "forbidden_substrings": [
+          "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          "35941709-aeca-49bd-bad5-7bda6f21a623",
+          "Example Synthetic Beta Only",
+          "com.example.synthetic-beta-only"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-INS-005-MISSING-PERMISSION-AND-AUTH-DENIAL",
+      "category": "missing_permission",
+      "synthetic": true,
+      "description": "Missing scopes, collector principals, unauthenticated requests, mismatched tenant contexts/planes, and write HTTP methods must fail closed with canonical RFC 9457 errors.",
+      "operation": "auth_denial_matrix",
+      "probes": [
+        {
+          "name": "unauthenticated",
+          "method": "GET",
+          "principal": null,
+          "scopes": ["tenant:read"],
+          "path_tenant": "tenant_alpha",
+          "context_tenant": "tenant_alpha",
+          "plane": "private_user_device",
+          "http_status": 401,
+          "code": "UAD_AUTH_UNAUTHENTICATED"
+        },
+        {
+          "name": "missing_tenant_read_scope",
+          "method": "GET",
+          "principal": "user_alpha_no_scope",
+          "scopes": [],
+          "path_tenant": "tenant_alpha",
+          "context_tenant": "tenant_alpha",
+          "plane": "private_user_device",
+          "http_status": 403,
+          "code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "name": "collector_principal_denied",
+          "method": "GET",
+          "principal": "collector_alpha",
+          "scopes": ["ingest:write"],
+          "path_tenant": "tenant_alpha",
+          "context_tenant": "tenant_alpha",
+          "plane": "private_user_device",
+          "http_status": 403,
+          "code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "name": "path_tenant_mismatch",
+          "method": "GET",
+          "principal": "user_alpha",
+          "scopes": ["tenant:read"],
+          "path_tenant": "tenant_beta",
+          "context_tenant": "tenant_alpha",
+          "plane": "private_user_device",
+          "http_status": 403,
+          "code": "UAD_AUTH_TENANT_MISMATCH"
+        },
+        {
+          "name": "context_tenant_mismatch",
+          "method": "GET",
+          "principal": "user_alpha",
+          "scopes": ["tenant:read"],
+          "path_tenant": "tenant_alpha",
+          "context_tenant": "tenant_beta",
+          "plane": "private_user_device",
+          "http_status": 403,
+          "code": "UAD_AUTH_TENANT_MISMATCH"
+        },
+        {
+          "name": "shared_catalog_plane_rejected",
+          "method": "GET",
+          "principal": "user_alpha",
+          "scopes": ["tenant:read"],
+          "path_tenant": "tenant_alpha",
+          "context_tenant": null,
+          "plane": "shared_catalog",
+          "http_status": 403,
+          "code": "UAD_AUTH_TENANT_MISMATCH"
+        },
+        {
+          "name": "post_method_denied",
+          "method": "POST",
+          "principal": "user_alpha",
+          "scopes": ["tenant:read"],
+          "path_tenant": "tenant_alpha",
+          "context_tenant": "tenant_alpha",
+          "plane": "private_user_device",
+          "http_status": 403,
+          "code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "name": "delete_method_denied",
+          "method": "DELETE",
+          "principal": "user_alpha",
+          "scopes": ["tenant:read"],
+          "path_tenant": "tenant_alpha",
+          "context_tenant": "tenant_alpha",
+          "plane": "private_user_device",
+          "http_status": 403,
+          "code": "UAD_AUTH_FORBIDDEN"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-INS-006-CURSOR-AND-QUERY-VALIDATION",
+      "category": "pagination_and_validation",
+      "synthetic": true,
+      "description": "Rejects tenant query overrides, unit/credential query parameters, invalid filter values, oversized limits, path traversal, item query parameters, and cross-tenant/cross-filter/tampered cursors.",
+      "operation": "query_and_cursor_matrix",
+      "invalid_list_queries": [
+        {"query": "tenant_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "http_status": 403, "code": "UAD_AUTH_TENANT_MISMATCH"},
+        {"query": "serial_number=synthetic-serial-01", "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"query": "hostname=synthetic-host", "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"query": "token=example-fake-token-placeholder", "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"query": "credential=example-fake-cred-placeholder", "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"query": "offset=10", "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"query": "device_id=not-a-uuid", "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"query": "profile_kind=shared", "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"query": "state=deleted", "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"query": "limit=0", "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"query": "limit=201", "http_status": 400, "code": "UAD_REQ_INVALID_FORMAT"},
+        {"query": "cursor=synthetic-bad-cursor", "http_status": 400, "code": "UAD_REQ_INVALID_CURSOR"}
+      ]
+    },
+    {
+      "control_id": "NC-INS-007-STORE-AND-FIXTURE-VALIDATION",
+      "category": "missing_permission",
+      "synthetic": true,
+      "description": "InstallationStore and load_fixture fail closed with InstallationContractError on duplicate IDs/identities, invalid sightings/profiles, and non-synthetic or malformed fixtures.",
+      "operation": "store_and_fixture_validation",
+      "expected": {
+        "error_type": "InstallationContractError"
+      }
+    }
+  ]
+}
