@@ -1,0 +1,1300 @@
+{
+  "fixture_id": "ownership.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E00-WP12-T02",
+  "issue": 173,
+  "subtask": {
+    "id": "UAD-E00-WP12-T02-ST01",
+    "issue": 204
+  },
+  "parent_issue": 55,
+  "parent_contract": "docs/planning/e00/ownership.md",
+  "parent_validator": "docs/planning/e00/test_e00_ownership.py",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_live_operations": false,
+  "contains_credentials": false,
+  "live_operations": false,
+  "passive_discovery_only": true,
+  "compute_opt_in_default": false,
+  "collection_isolation": {
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ]
+  },
+  "description": "Synthetic acceptance evidence for UAD-E00-WP12-T02 (#173) and UAD-E00-WP12-T02-ST01 (#204): one writer per path, competing-writer tabletop refusal without silent takeover, failed-review refusal without silent ownership clearing, explicit release signoff after accepted review, scratch-only contributor workflow, two-sided cross-epic handoff, fallback authority when an owner is unavailable, and explicit non-live unsupported platform/permission boundaries. Synthetic data only; zero credentials, zero device/user telemetry, zero network.",
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "validator_mode": "tabletop_synthetic_only",
+    "unsupported_platforms_or_permissions": {
+      "live_github_branch_protection": "unsupported_offline_only",
+      "live_postgres_role_grant": "unsupported_offline_only",
+      "admin_org_bypass": "refused_missing_permission",
+      "unprivileged_ci_runner": "blocked_without_owner_signoff"
+    }
+  },
+  "responsibility_map": [
+    {
+      "scope": "user_data",
+      "writer": "writer-user-data",
+      "reviewer_team": "reviewers-user-data",
+      "signoff": "signoff-user-data",
+      "fallback": "fallback-user-data"
+    },
+    {
+      "scope": "hardware_catalog",
+      "writer": "writer-hardware-catalog",
+      "reviewer_team": "reviewers-hardware-catalog",
+      "signoff": "signoff-hardware-catalog",
+      "fallback": "fallback-hardware-catalog"
+    },
+    {
+      "scope": "software_catalog",
+      "writer": "writer-software-catalog",
+      "reviewer_team": "reviewers-software-catalog",
+      "signoff": "signoff-software-catalog",
+      "fallback": "fallback-software-catalog"
+    },
+    {
+      "scope": "planning-e00",
+      "writer": "writer-e00",
+      "reviewer_team": "reviewers-e00",
+      "signoff": "signoff-e00",
+      "fallback": "fallback-e00"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "OWN-01-POS-AUTHORIZED-WRITER-ACCEPTED",
+      "kind": "positive",
+      "description": "Authorized scope writer executes tabletop write cleanly while leaving release signoffs and cleared state untouched.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "tabletop_write",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "writer-software-catalog"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "owner": "writer-software-catalog"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "cleared_scopes": [],
+        "signoffs": []
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "owner": "writer-software-catalog"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "cleared_scopes": [],
+        "signoffs": []
+      }
+    },
+    {
+      "case_id": "OWN-02-NEG-COMPETING-WRITER-REFUSED-SILENT-TAKEOVER-BLOCKED",
+      "kind": "negative",
+      "description": "Tabletop competing writer from an adjacent collection is refused and never takes or alters ownership silently.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "tabletop_write",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "writer-hardware-catalog"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "competing_writer",
+            "owner_unchanged": "writer-software-catalog"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "cleared_scopes": [],
+        "signoffs": []
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "competing_writer",
+        "ownership_changed": false,
+        "ownership_cleared": false,
+        "signoff_recorded": false,
+        "owner_unchanged": "writer-software-catalog"
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "competing_writer",
+            "owner_unchanged": "writer-software-catalog"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "cleared_scopes": [],
+        "signoffs": []
+      }
+    },
+    {
+      "case_id": "OWN-03-NEG-CONTRIBUTOR-COMPETING-WRITER-REFUSED",
+      "kind": "negative",
+      "description": "Unmapped synthetic contributor attempting a tabletop write to user_data is refused with competing_writer without silent takeover.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "tabletop_write",
+            "payload": {
+              "scope": "user_data",
+              "actor": "contributor-synthetic-example"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "competing_writer",
+            "owner_unchanged": "writer-user-data"
+          }
+        ],
+        "final_writer": "writer-user-data",
+        "cleared_scopes": [],
+        "signoffs": []
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "competing_writer",
+        "ownership_changed": false,
+        "ownership_cleared": false,
+        "signoff_recorded": false,
+        "owner_unchanged": "writer-user-data"
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "competing_writer",
+            "owner_unchanged": "writer-user-data"
+          }
+        ],
+        "final_writer": "writer-user-data",
+        "cleared_scopes": [],
+        "signoffs": []
+      }
+    },
+    {
+      "case_id": "OWN-04-NEG-FAILED-REVIEW-REJECTED-NEVER-CLEARS-OWNERSHIP",
+      "kind": "negative",
+      "description": "Tabletop rejected review by the owner reviewer team refuses with failed_review and never clears ownership or signoff.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "review",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "reviewers-software-catalog",
+              "verdict": "rejected"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "failed_review",
+            "owner_unchanged": "writer-software-catalog"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "accepted_reviews": [],
+        "cleared_scopes": [],
+        "signoffs": []
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "failed_review",
+        "ownership_changed": false,
+        "ownership_cleared": false,
+        "signoff_recorded": false,
+        "accepted_review_recorded": false,
+        "owner_unchanged": "writer-software-catalog"
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "failed_review",
+            "owner_unchanged": "writer-software-catalog"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "accepted_reviews": [],
+        "cleared_scopes": [],
+        "signoffs": []
+      }
+    },
+    {
+      "case_id": "OWN-05-BND-NON-ACCEPTED-REVIEW-VERDICT-REFUSED",
+      "kind": "boundary",
+      "description": "Any review verdict other than 'accepted' (such as 'changes_requested') is treated as failed_review and leaves ownership intact.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "review",
+            "payload": {
+              "scope": "hardware_catalog",
+              "actor": "reviewers-hardware-catalog",
+              "verdict": "changes_requested"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "failed_review",
+            "owner_unchanged": "writer-hardware-catalog"
+          }
+        ],
+        "final_writer": "writer-hardware-catalog",
+        "accepted_reviews": [],
+        "cleared_scopes": [],
+        "signoffs": []
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "failed_review",
+        "ownership_changed": false,
+        "ownership_cleared": false,
+        "signoff_recorded": false,
+        "owner_unchanged": "writer-hardware-catalog"
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "failed_review",
+            "owner_unchanged": "writer-hardware-catalog"
+          }
+        ],
+        "final_writer": "writer-hardware-catalog",
+        "accepted_reviews": [],
+        "cleared_scopes": [],
+        "signoffs": []
+      }
+    },
+    {
+      "case_id": "OWN-06-NEG-UNAUTHORIZED-REVIEWER-REFUSED",
+      "kind": "negative",
+      "description": "Non-owner reviewer team submitting an accepted verdict is refused with unauthorized_reviewer.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "review",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "reviewers-hardware-catalog",
+              "verdict": "accepted"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "unauthorized_reviewer"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "accepted_reviews": [],
+        "cleared_scopes": [],
+        "signoffs": []
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "unauthorized_reviewer",
+        "ownership_changed": false,
+        "ownership_cleared": false,
+        "signoff_recorded": false,
+        "accepted_review_recorded": false
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "unauthorized_reviewer"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "accepted_reviews": [],
+        "cleared_scopes": [],
+        "signoffs": []
+      }
+    },
+    {
+      "case_id": "OWN-07-NEG-FAILED-REVIEW-BLOCKS-RELEASE-SIGNOFF",
+      "kind": "negative",
+      "description": "Release signoff attempted after a failed review is refused with failed_review; ownership stays uncleared.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "review",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "reviewers-software-catalog",
+              "verdict": "rejected"
+            }
+          },
+          {
+            "operation": "release_signoff",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "signoff-software-catalog"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "failed_review",
+            "owner_unchanged": "writer-software-catalog"
+          },
+          {
+            "disposition": "refused",
+            "reason": "failed_review"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "accepted_reviews": [],
+        "cleared_scopes": [],
+        "signoffs": []
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "failed_review",
+        "ownership_changed": false,
+        "ownership_cleared": false,
+        "signoff_recorded": false,
+        "owner_unchanged": "writer-software-catalog"
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "failed_review",
+            "owner_unchanged": "writer-software-catalog"
+          },
+          {
+            "disposition": "refused",
+            "reason": "failed_review"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "accepted_reviews": [],
+        "cleared_scopes": [],
+        "signoffs": []
+      }
+    },
+    {
+      "case_id": "OWN-08-NEG-UNAUTHORIZED-SIGNOFF-AFTER-ACCEPTED-REVIEW-REFUSED",
+      "kind": "negative",
+      "description": "Even after an accepted review, release signoff by a non-signoff actor (e.g., the writer) is refused with unauthorized_signoff.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "review",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "reviewers-software-catalog",
+              "verdict": "accepted"
+            }
+          },
+          {
+            "operation": "release_signoff",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "writer-software-catalog"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "scope": "software_catalog"
+          },
+          {
+            "disposition": "refused",
+            "reason": "unauthorized_signoff"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "accepted_reviews": [
+          "software_catalog"
+        ],
+        "cleared_scopes": [],
+        "signoffs": []
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "unauthorized_signoff",
+        "ownership_cleared": false,
+        "signoff_recorded": false
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "scope": "software_catalog"
+          },
+          {
+            "disposition": "refused",
+            "reason": "unauthorized_signoff"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "accepted_reviews": [
+          "software_catalog"
+        ],
+        "cleared_scopes": [],
+        "signoffs": []
+      }
+    },
+    {
+      "case_id": "OWN-09-POS-ACCEPTED-REVIEW-AND-RELEASE-SIGNOFF-CLEARS-OWNERSHIP",
+      "kind": "positive",
+      "description": "Ownership clears only when an accepted review by the owner reviewer team is followed by explicit release signoff from the signoff actor.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "review",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "reviewers-software-catalog",
+              "verdict": "accepted"
+            }
+          },
+          {
+            "operation": "release_signoff",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "signoff-software-catalog"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "scope": "software_catalog"
+          },
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "cleared": "software_catalog"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "accepted_reviews": [
+          "software_catalog"
+        ],
+        "cleared_scopes": [
+          "software_catalog"
+        ],
+        "signoffs": [
+          "software_catalog"
+        ]
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "scope": "software_catalog"
+          },
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "cleared": "software_catalog"
+          }
+        ],
+        "final_writer": "writer-software-catalog",
+        "accepted_reviews": [
+          "software_catalog"
+        ],
+        "cleared_scopes": [
+          "software_catalog"
+        ],
+        "signoffs": [
+          "software_catalog"
+        ]
+      }
+    },
+    {
+      "case_id": "OWN-10-POS-SCRATCH-ONLY-WORKFLOW-ACCEPTED",
+      "kind": "positive",
+      "description": "Contributor writes under scratch/ are accepted and recorded in scratch_writes.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "scratch_write",
+            "payload": {
+              "actor": "contributor-synthetic-example",
+              "path": "scratch/contributor-synthetic-example/proposal.md"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok"
+          }
+        ],
+        "scratch_writes": [
+          "contributor-synthetic-example:scratch/contributor-synthetic-example/proposal.md"
+        ]
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok"
+          }
+        ],
+        "scratch_writes": [
+          "contributor-synthetic-example:scratch/contributor-synthetic-example/proposal.md"
+        ]
+      }
+    },
+    {
+      "case_id": "OWN-11-NEG-DIRECT-WRITE-TO-OWNED-PATH-REFUSED",
+      "kind": "negative",
+      "description": "Contributor attempting a direct write to an owned schema path is refused with scratch_only_violation.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "scratch_write",
+            "payload": {
+              "actor": "contributor-synthetic-example",
+              "path": "schemas/software-catalog/synthetic_example.py"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "scratch_only_violation"
+          }
+        ],
+        "scratch_writes": []
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "scratch_only_violation",
+        "scratch_write_recorded": false
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "scratch_only_violation"
+          }
+        ],
+        "scratch_writes": []
+      }
+    },
+    {
+      "case_id": "OWN-12-BND-NON-ROOT-SCRATCH-PATH-REFUSED",
+      "kind": "boundary",
+      "description": "Boundary paths such as 'docs/scratch/proposal.md' or bare 'scratch' without 'scratch/' prefix are refused with scratch_only_violation.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "scratch_write",
+            "payload": {
+              "actor": "contributor-synthetic-example",
+              "path": "docs/scratch/proposal.md"
+            }
+          },
+          {
+            "operation": "scratch_write",
+            "payload": {
+              "actor": "contributor-synthetic-example",
+              "path": "scratch"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "scratch_only_violation"
+          },
+          {
+            "disposition": "refused",
+            "reason": "scratch_only_violation"
+          }
+        ],
+        "scratch_writes": []
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "scratch_only_violation",
+        "scratch_write_recorded": false
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "scratch_only_violation"
+          },
+          {
+            "disposition": "refused",
+            "reason": "scratch_only_violation"
+          }
+        ],
+        "scratch_writes": []
+      }
+    },
+    {
+      "case_id": "OWN-13-NEG-HANDOFF-MISSING-INCOMING-SIGNATURE-REFUSED",
+      "kind": "negative",
+      "description": "Cross-epic handoff without incoming writer signature refuses with handoff_incomplete and leaves ownership unchanged.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "handoff",
+            "payload": {
+              "scope": "software_catalog",
+              "outgoing": "writer-software-catalog",
+              "incoming": "writer-synthetic-incoming",
+              "outgoing_signs": true,
+              "incoming_signs": false
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "handoff_incomplete",
+            "owner_unchanged": "writer-software-catalog"
+          }
+        ],
+        "final_writer": "writer-software-catalog"
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "handoff_incomplete",
+        "ownership_changed": false,
+        "owner_unchanged": "writer-software-catalog"
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "handoff_incomplete",
+            "owner_unchanged": "writer-software-catalog"
+          }
+        ],
+        "final_writer": "writer-software-catalog"
+      }
+    },
+    {
+      "case_id": "OWN-14-NEG-HANDOFF-MISSING-OUTGOING-SIGNATURE-OR-INCOMING-REFUSED",
+      "kind": "negative",
+      "description": "Cross-epic handoff missing outgoing signature or missing incoming writer refuses with handoff_incomplete without altering the writer.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "handoff",
+            "payload": {
+              "scope": "planning-e00",
+              "outgoing": "writer-e00",
+              "incoming": "writer-synthetic-incoming",
+              "outgoing_signs": false,
+              "incoming_signs": true
+            }
+          },
+          {
+            "operation": "handoff",
+            "payload": {
+              "scope": "planning-e00",
+              "outgoing": "writer-e00",
+              "incoming": "",
+              "outgoing_signs": true,
+              "incoming_signs": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "handoff_incomplete",
+            "owner_unchanged": "writer-e00"
+          },
+          {
+            "disposition": "refused",
+            "reason": "handoff_incomplete"
+          }
+        ],
+        "final_writer": "writer-e00"
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "handoff_incomplete",
+        "ownership_changed": false,
+        "owner_unchanged": "writer-e00"
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "handoff_incomplete",
+            "owner_unchanged": "writer-e00"
+          },
+          {
+            "disposition": "refused",
+            "reason": "handoff_incomplete"
+          }
+        ],
+        "final_writer": "writer-e00"
+      }
+    },
+    {
+      "case_id": "OWN-15-POS-CROSS-EPIC-HANDOFF-BOTH-SIDES-ACCEPTED",
+      "kind": "positive",
+      "description": "Cross-epic contract handoff with both outgoing and incoming signatures explicitly transfers ownership to the incoming writer.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "handoff",
+            "payload": {
+              "scope": "software_catalog",
+              "outgoing": "writer-software-catalog",
+              "incoming": "writer-synthetic-incoming",
+              "outgoing_signs": true,
+              "incoming_signs": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "owner": "writer-synthetic-incoming"
+          }
+        ],
+        "final_writer": "writer-synthetic-incoming"
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "owner": "writer-synthetic-incoming"
+          }
+        ],
+        "final_writer": "writer-synthetic-incoming"
+      }
+    },
+    {
+      "case_id": "OWN-16-BND-POST-HANDOFF-FORMER-WRITER-REFUSED-AS-COMPETING",
+      "kind": "boundary",
+      "description": "Once explicit handoff transfers ownership, the outgoing writer is refused as competing_writer while the incoming writer succeeds.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "handoff",
+            "payload": {
+              "scope": "software_catalog",
+              "outgoing": "writer-software-catalog",
+              "incoming": "writer-synthetic-incoming",
+              "outgoing_signs": true,
+              "incoming_signs": true
+            }
+          },
+          {
+            "operation": "tabletop_write",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "writer-software-catalog"
+            }
+          },
+          {
+            "operation": "tabletop_write",
+            "payload": {
+              "scope": "software_catalog",
+              "actor": "writer-synthetic-incoming"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "owner": "writer-synthetic-incoming"
+          },
+          {
+            "disposition": "refused",
+            "reason": "competing_writer",
+            "owner_unchanged": "writer-synthetic-incoming"
+          },
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "owner": "writer-synthetic-incoming"
+          }
+        ],
+        "final_writer": "writer-synthetic-incoming"
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "owner": "writer-synthetic-incoming"
+          },
+          {
+            "disposition": "refused",
+            "reason": "competing_writer",
+            "owner_unchanged": "writer-synthetic-incoming"
+          },
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "owner": "writer-synthetic-incoming"
+          }
+        ],
+        "final_writer": "writer-synthetic-incoming"
+      }
+    },
+    {
+      "case_id": "OWN-17-BND-FALLBACK-WHEN-OWNER-UNAVAILABLE",
+      "kind": "boundary",
+      "description": "When required owner is available, writer acts; when unavailable, recorded fallback actor assumes scope authority.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "fallback",
+            "payload": {
+              "scope": "user_data",
+              "owner_available": true
+            }
+          },
+          {
+            "operation": "fallback",
+            "payload": {
+              "scope": "user_data",
+              "owner_available": false
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "actor": "writer-user-data"
+          },
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "actor": "fallback-user-data"
+          }
+        ],
+        "final_writer": "writer-user-data"
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "actor": "writer-user-data"
+          },
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "actor": "fallback-user-data"
+          }
+        ],
+        "final_writer": "writer-user-data"
+      }
+    },
+    {
+      "case_id": "OWN-18-NEG-UNKNOWN-SCOPE-REFUSED-ACROSS-OPERATIONS",
+      "kind": "negative",
+      "description": "Unknown scope refuses fail-closed across write, review, release_signoff, handoff, and fallback operations.",
+      "input": {
+        "live_operations": false,
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "tabletop_write",
+            "payload": {
+              "scope": "unknown-synthetic-scope",
+              "actor": "writer-e00"
+            }
+          },
+          {
+            "operation": "review",
+            "payload": {
+              "scope": "unknown-synthetic-scope",
+              "actor": "reviewers-e00",
+              "verdict": "accepted"
+            }
+          },
+          {
+            "operation": "release_signoff",
+            "payload": {
+              "scope": "unknown-synthetic-scope",
+              "actor": "signoff-e00"
+            }
+          },
+          {
+            "operation": "handoff",
+            "payload": {
+              "scope": "unknown-synthetic-scope",
+              "outgoing": "writer-e00",
+              "incoming": "writer-synthetic-incoming",
+              "outgoing_signs": true,
+              "incoming_signs": true
+            }
+          },
+          {
+            "operation": "fallback",
+            "payload": {
+              "scope": "unknown-synthetic-scope",
+              "owner_available": false
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "unknown_scope"
+          },
+          {
+            "disposition": "refused",
+            "reason": "unknown_scope"
+          },
+          {
+            "disposition": "refused",
+            "reason": "unknown_scope"
+          },
+          {
+            "disposition": "refused",
+            "reason": "unknown_scope"
+          },
+          {
+            "disposition": "refused",
+            "reason": "unknown_scope"
+          }
+        ]
+      },
+      "failure_state": {
+        "refused": true,
+        "reason": "unknown_scope",
+        "ownership_changed": false,
+        "ownership_cleared": false
+      },
+      "observed": {
+        "status": "expected_fail_refused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "step_results": [
+          {
+            "disposition": "refused",
+            "reason": "unknown_scope"
+          },
+          {
+            "disposition": "refused",
+            "reason": "unknown_scope"
+          },
+          {
+            "disposition": "refused",
+            "reason": "unknown_scope"
+          },
+          {
+            "disposition": "refused",
+            "reason": "unknown_scope"
+          },
+          {
+            "disposition": "refused",
+            "reason": "unknown_scope"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "OWN-19-BND-UNSUPPORTED-PLATFORMS-AND-PERMISSIONS-NOT-LIVE-PASS",
+      "kind": "boundary",
+      "description": "Identifies unsupported live platforms and missing permissions explicitly so offline tabletop passes are never misrepresented as a live pass.",
+      "input": {
+        "live_operations": false,
+        "passive_discovery_only": true,
+        "compute_opt_in": false,
+        "three_collections_isolated": true,
+        "unsupported_platforms": [
+          "live_github_branch_protection",
+          "live_postgres_role_grant"
+        ],
+        "missing_permissions": [
+          "admin:org",
+          "repo_admin_bypass"
+        ],
+        "preconditions": {
+          "registry_source": "responsibility_map",
+          "network_access": "disabled"
+        },
+        "steps": [
+          {
+            "operation": "tabletop_write",
+            "payload": {
+              "scope": "planning-e00",
+              "actor": "writer-e00"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "owner": "writer-e00"
+          }
+        ],
+        "live_pass_claimed": false,
+        "unsupported_platforms_status": "not_run",
+        "missing_permissions_status": "blocked_without_owner_signoff",
+        "live_operations_executed": 0
+      },
+      "failure_state": {
+        "live_execution_blocked": true,
+        "unsupported_platforms_status": "not_run",
+        "missing_permissions_status": "blocked_without_owner_signoff"
+      },
+      "observed": {
+        "status": "not_run_unsupported_boundary",
+        "live_pass": false,
+        "live_pass_claimed": false,
+        "telemetry_present": false,
+        "credentials_present": false,
+        "unsupported_platforms_status": "not_run",
+        "missing_permissions_status": "blocked_without_owner_signoff",
+        "live_operations_executed": 0,
+        "step_results": [
+          {
+            "disposition": "accepted",
+            "reason": "ok",
+            "owner": "writer-e00"
+          }
+        ]
+      }
+    }
+  ]
+}
