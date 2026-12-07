@@ -4,7 +4,7 @@
 - **Parent:** [#1208](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1208) (`UAD-E16-WP22`)
 - **Subtasks:** [#1299](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1299) (`UAD-E16-WP22-T01-ST01` — design incident decision matrix), [#1300](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1300) (`UAD-E16-WP22-T01-ST02` — specify evidence preservation and renewal)
 - **Fixture:** [`tests/fixtures/security/incident-response.json`](../../tests/fixtures/security/incident-response.json) (synthetic only; zero secrets, credentials, or real device serials)
-- **Contract implementation & tests:** [`e16_wp22_incident_triage_control_and_communication_requir.py`](e16_wp22_incident_triage_control_and_communication_requir.py), [`test_e16_wp22_incident_triage_control_and_communication_requir.py`](test_e16_wp22_incident_triage_control_and_communication_requir.py)
+- **Contract implementation & tests:** [`e16_wp22_incident_triage_control_and_communication_requir.py`](e16_wp22_incident_triage_control_and_communication_requir.py), [`test_e16_wp22_incident_triage_control_and_communication_requir.py`](test_e16_wp22_incident_triage_control_and_communication_requir.py), [`test_e16_wp22_st01_design_incident_decision_matrix.py`](../../tests/contracts/test_e16_wp22_st01_design_incident_decision_matrix.py)
 - **Grounding:** [Three independent collections](../architecture/three-collections.md), [Security reporting policy](../../SECURITY.md), [Security architecture](architecture.md), [Enrollment and identity lifecycle](authentication.md), [Action-by-role authorization](authorization.md), [At-rest encryption](encryption-rest.md), [Secret issuance and rotation](secrets.md), [Security audit records](audit.md), [Subject deletion](deletion.md), [Threat model](threat-model.md)
 
 ## 1. Architectural Invariants and Three-Collection Isolation
@@ -139,10 +139,30 @@ Communication enforcement rules:
 2. **Tampered backup notification (`exercise_tampered_backup_notification`):** Fictional tampered backup verification alert for `manifest-synthetic-backup-2026-12-01` (`key_failure`, `sev1_critical`), quarantining the backup snapshot, halting restores with zero plaintext fallback, keeping unverified claim fields explicit, rotating KMS keys only after custody preservation and operator authority, and closing through post-incident review.
 3. **Suspected exposure dossier (`exercise_suspected_exposure_dossier`):** Fictional suspected exposure of a tenant export staging reference in `user_data` (`suspected_exposure`), exercising `ESCALATED` SLA/impact escalation, export freeze, evidence custody verification, and channel-isolated disclosure.
 
+### Timeboxed Decision Matrix Tabletop Coverage (`UAD-E16-WP22-T01-ST01`)
+
+- **Sub-issue:** [#1299](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1299) (`UAD-E16-WP22-T01-ST01`)
+- **ST01 fixture block:** `st01_decision_matrix_tabletops` in [`tests/fixtures/security/incident-response.json`](../../tests/fixtures/security/incident-response.json)
+- **ST01 contract test suite:** [`tests/contracts/test_e16_wp22_st01_design_incident_decision_matrix.py`](../../tests/contracts/test_e16_wp22_st01_design_incident_decision_matrix.py)
+
+Every severity level (`sev1_critical`, `sev2_high`, `sev3_medium`, `sev4_low`) is exercised end-to-end across time-bound acknowledgement, tenant-scope verification, escalation, containment, operator-authorized recovery approval, post-incident review, and closure:
+
+<!-- BEGIN st01-decision-matrix-tabletops -->
+| Exercise ID | Incident Class | Initial Severity | Final Severity | Ack Elapsed (min) | Triage Elapsed (min) | Escalated | Final State |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `st01_pos_sev1_critical_exact_ack_triage_sla` | `suspected_exposure` | `sev1_critical` | `sev1_critical` | `15.0` | `30.0` | `false` | `CLOSED` |
+| `st01_pos_sev2_high_escalated_to_sev1_on_containment` | `lost_collector_identity` | `sev2_high` | `sev1_critical` | `30.0` | `60.0` | `true` | `CLOSED` |
+| `st01_pos_sev3_medium_escalated_from_triaged_to_sev2` | `key_failure` | `sev3_medium` | `sev2_high` | `60.0` | `120.0` | `true` | `CLOSED` |
+| `st01_pos_sev3_medium_exact_sla_un_escalated` | `lost_collector_identity` | `sev3_medium` | `sev3_medium` | `120.0` | `240.0` | `false` | `CLOSED` |
+| `st01_pos_sev4_low_exact_sla_and_closure` | `lost_collector_identity` | `sev4_low` | `sev4_low` | `480.0` | `1440.0` | `false` | `CLOSED` |
+| `st01_pos_sev1_critical_sla_breach_explicitly_escalated` | `suspected_exposure` | `sev1_critical` | `sev1_critical` | `20.0` | `28.0` | `true` | `CLOSED` |
+<!-- END st01-decision-matrix-tabletops -->
+
 ## 7. Verification
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp22_incident_triage_control_and_communication_requir.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp22_st01_design_incident_decision_matrix.py
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check 7145f686f02d5e82da9795bac446226d3c73efa3...HEAD
