@@ -1,0 +1,932 @@
+{
+  "fixture_id": "uad.hardware-specifications.v1",
+  "schema_version": "1.0.0",
+  "collection": "hardware_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "case_id": "HS-001-REGISTER-PRODUCT-WITH-POWER-AND-ENERGY",
+      "description": "Register synthetic laptop product in hardware_catalog with typed power (mW -> W) and energy (mWh -> Wh) claims preserving raw values and units.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_subject",
+        "subject_type": "product",
+        "subject_id": "uad-hw-prod:synth-laptop-x1",
+        "manufacturer_id": "mfr-synth-alpha",
+        "model_slug": "synth-laptop-x1",
+        "product_family_id": "fam-synth-mobile",
+        "registered_at": "2026-02-01T00:00:00Z",
+        "license_state": "rights_cleared_open_spec",
+        "evidence": [
+          {
+            "issuer_id": "issuer:synthetic-oem",
+            "kind": "publisher_document",
+            "source": "synthetic:oem/synth-laptop-x1-spec",
+            "rights": "cleared",
+            "license_state": "rights_cleared_open_spec",
+            "terms": "Open Spec License v1",
+            "retrieved_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "spec_claims": [
+          {
+            "claim_id": "claim-idle-mw",
+            "spec_name": "idle_power",
+            "spec_type": "power",
+            "value": 1500,
+            "unit": "mW",
+            "condition": {"power_profile": "idle"},
+            "source_id": "src-synth-oem",
+            "source_revision": "rev-2026.1",
+            "status": "verified",
+            "recorded_at": "2026-02-01T00:00:00Z"
+          },
+          {
+            "claim_id": "claim-bat-mwh",
+            "spec_name": "battery_energy",
+            "spec_type": "energy",
+            "value": 72000,
+            "unit": "mWh",
+            "condition": {"battery_metric": "design_capacity"},
+            "source_id": "src-synth-oem",
+            "source_revision": "rev-2026.1",
+            "status": "verified",
+            "recorded_at": "2026-02-01T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "claim_count": 2,
+        "claims_check": [
+          {
+            "claim_id": "claim-idle-mw",
+            "raw_value": 1500,
+            "raw_unit": "mW",
+            "normalized_value": "1.5",
+            "normalized_unit": "W",
+            "status": "verified"
+          },
+          {
+            "claim_id": "claim-bat-mwh",
+            "raw_value": 72000,
+            "raw_unit": "mWh",
+            "normalized_value": "72",
+            "normalized_unit": "Wh",
+            "status": "verified"
+          }
+        ],
+        "source_bytes_published": false
+      }
+    },
+    {
+      "case_id": "HS-002-WATTS-VS-WATT-HOURS-POWER-REFUSED",
+      "description": "Reject watt-hours (Wh) submitted for a power specification (expects W/mW/kW).",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-laptop-x1",
+        "claim": {
+          "claim_id": "claim-bad-tdp-wh",
+          "spec_name": "tdp",
+          "spec_type": "power",
+          "value": 65,
+          "unit": "Wh",
+          "condition": {"power_profile": "sustained"},
+          "source_id": "src-synth-oem",
+          "source_revision": "rev-2026.1",
+          "status": "verified",
+          "recorded_at": "2026-02-01T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "incompatible_unit_dimension"
+      }
+    },
+    {
+      "case_id": "HS-003-WATT-HOURS-VS-WATTS-ENERGY-REFUSED",
+      "description": "Reject watts (W) submitted for an energy specification (expects Wh/mWh/kWh).",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-laptop-x1",
+        "claim": {
+          "claim_id": "claim-bad-energy-w",
+          "spec_name": "battery_energy",
+          "spec_type": "energy",
+          "value": 65,
+          "unit": "W",
+          "condition": {"battery_metric": "design_capacity"},
+          "source_id": "src-synth-oem",
+          "source_revision": "rev-2026.1",
+          "status": "verified",
+          "recorded_at": "2026-02-01T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "incompatible_unit_dimension"
+      }
+    },
+    {
+      "case_id": "HS-004-RECORD-SUSTAINED-TDP-WATTS",
+      "description": "Record valid sustained TDP power claim in watts (65 W) on synth-laptop-x1.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-laptop-x1",
+        "claim": {
+          "claim_id": "claim-tdp-w",
+          "spec_name": "tdp",
+          "spec_type": "power",
+          "value": 65,
+          "unit": "W",
+          "condition": {"power_profile": "sustained"},
+          "source_id": "src-synth-oem",
+          "source_revision": "rev-2026.2",
+          "status": "verified",
+          "recorded_at": "2026-02-02T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "claim_normalized_value": "65",
+        "claim_normalized_unit": "W"
+      }
+    },
+    {
+      "case_id": "HS-005-COMPARE-WATTS-VS-WATT-HOURS-REFUSED",
+      "description": "Comparing a power claim (W) against an energy claim (Wh) is refused as incompatible unit dimensions.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "compare_spec_claims",
+        "subject_id": "uad-hw-prod:synth-laptop-x1",
+        "claim_id_a": "claim-tdp-w",
+        "claim_id_b": "claim-bat-mwh"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "incompatible_unit_dimension"
+      }
+    },
+    {
+      "case_id": "HS-006-BASE-CLOCK-GHZ-NORMALIZATION",
+      "description": "Register synthetic CPU product with 3.8 GHz base clock normalized to 3800000000 Hz while preserving raw value/unit.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_subject",
+        "subject_type": "product",
+        "subject_id": "uad-hw-prod:synth-cpu-z9",
+        "manufacturer_id": "mfr-synth-alpha",
+        "model_slug": "synth-cpu-z9",
+        "product_family_id": "fam-synth-z",
+        "registered_at": "2026-02-03T00:00:00Z",
+        "license_state": "rights_cleared_synthetic",
+        "evidence": [
+          {
+            "issuer_id": "issuer:synthetic-cpu-db",
+            "kind": "synthetic_spec",
+            "source": "synthetic:cpu-db/synth-cpu-z9",
+            "rights": "synthetic",
+            "license_state": "rights_cleared_synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-03T00:00:00Z"
+          }
+        ],
+        "spec_claims": [
+          {
+            "claim_id": "claim-base-ghz",
+            "spec_name": "clock_frequency",
+            "spec_type": "frequency",
+            "value": "3.8",
+            "unit": "GHz",
+            "condition": {"clock_mode": "base"},
+            "source_id": "src-synth-datasheet",
+            "source_revision": "datasheet-r1",
+            "status": "verified",
+            "recorded_at": "2026-02-03T00:00:00Z"
+          },
+          {
+            "claim_id": "claim-z9-tdp",
+            "spec_name": "tdp",
+            "spec_type": "power",
+            "value": 65,
+            "unit": "W",
+            "condition": {"power_profile": "sustained"},
+            "source_id": "src-synth-datasheet",
+            "source_revision": "datasheet-r1",
+            "status": "verified",
+            "recorded_at": "2026-02-03T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "claims_check": [
+          {
+            "claim_id": "claim-base-ghz",
+            "raw_value": "3.8",
+            "raw_unit": "GHz",
+            "normalized_value": "3800000000",
+            "normalized_unit": "Hz",
+            "status": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "HS-007-BASE-CLOCK-MHZ-AGREES-PRESERVES-RAW",
+      "description": "Second source claims 3800 MHz under same base clock condition; normalizes to 3800000000 Hz, agrees with 3.8 GHz, and preserves both raw values.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-cpu-z9",
+        "claim": {
+          "claim_id": "claim-base-mhz",
+          "spec_name": "clock_frequency",
+          "spec_type": "frequency",
+          "value": 3800,
+          "unit": "MHz",
+          "condition": {"clock_mode": "base"},
+          "source_id": "src-synth-registry",
+          "source_revision": "vendor-api-r2",
+          "status": "verified",
+          "recorded_at": "2026-02-04T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "claim_normalized_value": "3800000000",
+        "claim_normalized_unit": "Hz",
+        "resolution_check": {
+          "spec_name": "clock_frequency",
+          "condition": {"clock_mode": "base"},
+          "consensus_status": "verified",
+          "resolved_value": "3800000000",
+          "resolved_unit": "Hz",
+          "contradiction_flagged": false,
+          "claim_count": 2
+        }
+      }
+    },
+    {
+      "case_id": "HS-008-BOOST-CLOCK-SEPARATE-CONDITION-NO-CONFLICT",
+      "description": "Boost clock 5.1 GHz on same clock_frequency spec stays in separate condition scope and does not conflict with or average against base clock.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-cpu-z9",
+        "claim": {
+          "claim_id": "claim-boost-ghz",
+          "spec_name": "clock_frequency",
+          "spec_type": "frequency",
+          "value": 5.1,
+          "unit": "GHz",
+          "condition": {"clock_mode": "boost"},
+          "source_id": "src-synth-datasheet",
+          "source_revision": "datasheet-r1",
+          "status": "verified",
+          "recorded_at": "2026-02-04T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "has_contradictory_specs": false,
+        "resolution_check": {
+          "spec_name": "clock_frequency",
+          "condition": {"clock_mode": "boost"},
+          "consensus_status": "verified",
+          "resolved_value": "5100000000",
+          "resolved_unit": "Hz",
+          "contradiction_flagged": false,
+          "claim_count": 1
+        }
+      }
+    },
+    {
+      "case_id": "HS-009-COMPARE-BASE-VS-BOOST-NON-COMPARABLE-REFUSED",
+      "description": "Comparing a base clock claim against a boost clock claim is refused because conditions are not comparable.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "compare_spec_claims",
+        "subject_id": "uad-hw-prod:synth-cpu-z9",
+        "claim_id_a": "claim-base-ghz",
+        "claim_id_b": "claim-boost-ghz"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "non_comparable_conditions"
+      }
+    },
+    {
+      "case_id": "HS-010-CONTRADICTORY-BOOST-CLOCK-FLAGGED-NOT-AVERAGED",
+      "description": "Conflicting boost clock 5200 MHz from second source flags contradiction (resolved_value: null, never averaged to 5.15 GHz) while base clock stays verified.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-cpu-z9",
+        "claim": {
+          "claim_id": "claim-boost-mhz-conflict",
+          "spec_name": "clock_frequency",
+          "spec_type": "frequency",
+          "value": 5200,
+          "unit": "MHz",
+          "condition": {"clock_mode": "boost"},
+          "source_id": "src-synth-bench",
+          "source_revision": "bench-r3",
+          "status": "verified",
+          "recorded_at": "2026-02-05T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "has_contradictory_specs": true,
+        "resolution_check": {
+          "spec_name": "clock_frequency",
+          "condition": {"clock_mode": "boost"},
+          "consensus_status": "contradictory",
+          "resolved_value": null,
+          "resolved_unit": "Hz",
+          "contradiction_flagged": true,
+          "conflicting_normalized_values": ["5100000000", "5200000000"]
+        }
+      }
+    },
+    {
+      "case_id": "HS-011-SOURCE-CORRECTION-RESOLVES-CONTRADICTION",
+      "description": "In-place source correction on (src-synth-bench, claim-boost-mhz-conflict) updates source_revision to bench-r4 and resolves boost clock contradiction.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-cpu-z9",
+        "claim": {
+          "claim_id": "claim-boost-mhz-conflict",
+          "spec_name": "clock_frequency",
+          "spec_type": "frequency",
+          "value": "5.1",
+          "unit": "GHz",
+          "condition": {"clock_mode": "boost"},
+          "source_id": "src-synth-bench",
+          "source_revision": "bench-r4",
+          "status": "verified",
+          "recorded_at": "2026-02-06T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "has_contradictory_specs": false,
+        "resolution_check": {
+          "spec_name": "clock_frequency",
+          "condition": {"clock_mode": "boost"},
+          "consensus_status": "verified",
+          "resolved_value": "5100000000",
+          "resolved_unit": "Hz",
+          "contradiction_flagged": false
+        }
+      }
+    },
+    {
+      "case_id": "HS-012-DECIMAL-CAPACITY-1TB-VS-1000GB-AGREE",
+      "description": "SI decimal capacity claims 1 TB and 1000 GB normalize to 1000000000000 byte and agree while preserving both raw strings/units.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_subject",
+        "subject_type": "product",
+        "subject_id": "uad-hw-prod:synth-ssd-1tb",
+        "manufacturer_id": "mfr-synth-storage",
+        "model_slug": "synth-ssd-1tb",
+        "registered_at": "2026-02-07T00:00:00Z",
+        "license_state": "rights_cleared_cc0",
+        "evidence": [
+          {
+            "issuer_id": "issuer:synthetic-storage-oem",
+            "kind": "publisher_document",
+            "source": "synthetic:storage/synth-ssd-1tb",
+            "rights": "cleared",
+            "license_state": "rights_cleared_cc0",
+            "terms": "CC0-1.0",
+            "retrieved_at": "2026-02-07T00:00:00Z"
+          }
+        ],
+        "spec_claims": [
+          {
+            "claim_id": "claim-ssd-1tb",
+            "spec_name": "storage_capacity",
+            "spec_type": "capacity",
+            "value": "1",
+            "unit": "TB",
+            "condition": {"capacity_scope": "raw_advertised"},
+            "source_id": "src-synth-oem",
+            "source_revision": "spec-v1",
+            "status": "verified",
+            "recorded_at": "2026-02-07T00:00:00Z"
+          },
+          {
+            "claim_id": "claim-ssd-1000gb",
+            "spec_name": "storage_capacity",
+            "spec_type": "capacity",
+            "value": "1000",
+            "unit": "GB",
+            "condition": {"capacity_scope": "raw_advertised"},
+            "source_id": "src-synth-dist",
+            "source_revision": "dist-v1",
+            "status": "verified",
+            "recorded_at": "2026-02-07T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "claims_check": [
+          {
+            "claim_id": "claim-ssd-1tb",
+            "raw_value": "1",
+            "raw_unit": "TB",
+            "normalized_value": "1000000000000",
+            "normalized_unit": "byte",
+            "unit_standard": "si_decimal"
+          },
+          {
+            "claim_id": "claim-ssd-1000gb",
+            "raw_value": "1000",
+            "raw_unit": "GB",
+            "normalized_value": "1000000000000",
+            "normalized_unit": "byte",
+            "unit_standard": "si_decimal"
+          }
+        ],
+        "resolution_check": {
+          "spec_name": "storage_capacity",
+          "condition": {"capacity_scope": "raw_advertised"},
+          "consensus_status": "verified",
+          "resolved_value": "1000000000000",
+          "resolved_unit": "byte",
+          "contradiction_flagged": false
+        }
+      }
+    },
+    {
+      "case_id": "HS-013-BINARY-CAPACITY-1GIB-VS-1024MIB-AGREE",
+      "description": "IEC binary capacity claims 1 GiB and 1024 MiB normalize to 1073741824 byte and agree under iec_binary standard.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_subject",
+        "subject_type": "product",
+        "subject_id": "uad-hw-prod:synth-ram-1gib",
+        "manufacturer_id": "mfr-synth-mem",
+        "model_slug": "synth-ram-1gib",
+        "registered_at": "2026-02-08T00:00:00Z",
+        "license_state": "rights_cleared_mit",
+        "evidence": [
+          {
+            "issuer_id": "issuer:synthetic-mem-oem",
+            "kind": "publisher_document",
+            "source": "synthetic:mem/synth-ram-1gib",
+            "rights": "cleared",
+            "license_state": "rights_cleared_mit",
+            "terms": "MIT",
+            "retrieved_at": "2026-02-08T00:00:00Z"
+          }
+        ],
+        "spec_claims": [
+          {
+            "claim_id": "claim-ram-1gib",
+            "spec_name": "memory_capacity",
+            "spec_type": "capacity",
+            "value": "1",
+            "unit": "GiB",
+            "condition": {"capacity_scope": "usable_iec"},
+            "source_id": "src-synth-oem",
+            "source_revision": "jedec-r1",
+            "status": "verified",
+            "recorded_at": "2026-02-08T00:00:00Z"
+          },
+          {
+            "claim_id": "claim-ram-1024mib",
+            "spec_name": "memory_capacity",
+            "spec_type": "capacity",
+            "value": "1024",
+            "unit": "MiB",
+            "condition": {"capacity_scope": "usable_iec"},
+            "source_id": "src-synth-fw",
+            "source_revision": "spd-r1",
+            "status": "verified",
+            "recorded_at": "2026-02-08T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "claims_check": [
+          {
+            "claim_id": "claim-ram-1gib",
+            "raw_value": "1",
+            "raw_unit": "GiB",
+            "normalized_value": "1073741824",
+            "normalized_unit": "byte",
+            "unit_standard": "iec_binary"
+          },
+          {
+            "claim_id": "claim-ram-1024mib",
+            "raw_value": "1024",
+            "raw_unit": "MiB",
+            "normalized_value": "1073741824",
+            "normalized_unit": "byte",
+            "unit_standard": "iec_binary"
+          }
+        ],
+        "resolution_check": {
+          "spec_name": "memory_capacity",
+          "condition": {"capacity_scope": "usable_iec"},
+          "consensus_status": "verified",
+          "resolved_value": "1073741824",
+          "resolved_unit": "byte",
+          "contradiction_flagged": false
+        }
+      }
+    },
+    {
+      "case_id": "HS-014-DECIMAL-TB-VS-BINARY-TIB-NOT-CONFLATED",
+      "description": "1 TB (1000000000000 byte) vs 1 TiB (1099511627776 byte) under same condition are flagged contradictory and never equated or averaged.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_subject",
+        "subject_type": "product",
+        "subject_id": "uad-hw-prod:synth-ssd-mixed",
+        "manufacturer_id": "mfr-synth-storage",
+        "model_slug": "synth-ssd-mixed",
+        "registered_at": "2026-02-09T00:00:00Z",
+        "license_state": "rights_cleared_synthetic",
+        "evidence": [
+          {
+            "issuer_id": "issuer:synthetic-catalog",
+            "kind": "synthetic_spec",
+            "source": "synthetic:storage/synth-ssd-mixed",
+            "rights": "synthetic",
+            "license_state": "rights_cleared_synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-09T00:00:00Z"
+          }
+        ],
+        "spec_claims": [
+          {
+            "claim_id": "claim-mixed-tb",
+            "spec_name": "storage_capacity",
+            "spec_type": "capacity",
+            "value": "1",
+            "unit": "TB",
+            "condition": {"capacity_scope": "raw_advertised"},
+            "source_id": "src-synth-oem",
+            "source_revision": "spec-v1",
+            "status": "verified",
+            "recorded_at": "2026-02-09T00:00:00Z"
+          },
+          {
+            "claim_id": "claim-mixed-tib",
+            "spec_name": "storage_capacity",
+            "spec_type": "capacity",
+            "value": "1",
+            "unit": "TiB",
+            "condition": {"capacity_scope": "raw_advertised"},
+            "source_id": "src-synth-os",
+            "source_revision": "os-v1",
+            "status": "verified",
+            "recorded_at": "2026-02-09T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "has_contradictory_specs": true,
+        "resolution_check": {
+          "spec_name": "storage_capacity",
+          "condition": {"capacity_scope": "raw_advertised"},
+          "consensus_status": "contradictory",
+          "resolved_value": null,
+          "resolved_unit": "byte",
+          "contradiction_flagged": true,
+          "conflicting_normalized_values": ["1000000000000", "1099511627776"]
+        }
+      }
+    },
+    {
+      "case_id": "HS-015-AMBIGUOUS-CAPACITY-STANDARD-REFUSED",
+      "description": "Binary unit GiB paired with si_decimal unit_standard is refused as ambiguous_unit_standard.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-ssd-1tb",
+        "claim": {
+          "claim_id": "claim-bad-std",
+          "spec_name": "storage_capacity",
+          "spec_type": "capacity",
+          "value": "1000",
+          "unit": "GiB",
+          "unit_standard": "si_decimal",
+          "condition": {"capacity_scope": "raw_advertised"},
+          "source_id": "src-synth-oem",
+          "source_revision": "spec-v2",
+          "status": "verified",
+          "recorded_at": "2026-02-09T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "ambiguous_unit_standard"
+      }
+    },
+    {
+      "case_id": "HS-016-UNKNOWN-CLAIM-EXPLICIT-NO-FAMILY-AVERAGE",
+      "description": "Sibling product in same family fam-synth-z records unknown tdp claim (value: null) and never fills numeric gap from synth-cpu-z9's 65 W.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_subject",
+        "subject_type": "product",
+        "subject_id": "uad-hw-prod:synth-cpu-z9-lite",
+        "manufacturer_id": "mfr-synth-alpha",
+        "model_slug": "synth-cpu-z9-lite",
+        "product_family_id": "fam-synth-z",
+        "registered_at": "2026-02-10T00:00:00Z",
+        "license_state": "rights_cleared_synthetic",
+        "evidence": [
+          {
+            "issuer_id": "issuer:synthetic-cpu-db",
+            "kind": "synthetic_spec",
+            "source": "synthetic:cpu-db/synth-cpu-z9-lite",
+            "rights": "synthetic",
+            "license_state": "rights_cleared_synthetic",
+            "terms": null,
+            "retrieved_at": "2026-02-10T00:00:00Z"
+          }
+        ],
+        "spec_claims": [
+          {
+            "claim_id": "claim-z9-lite-tdp-unknown",
+            "spec_name": "tdp",
+            "spec_type": "power",
+            "value": null,
+            "unit": "W",
+            "condition": {"power_profile": "sustained"},
+            "source_id": "src-synth-prelim",
+            "source_revision": "prelim-r0",
+            "status": "unknown",
+            "recorded_at": "2026-02-10T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "resolution_check": {
+          "spec_name": "tdp",
+          "condition": {"power_profile": "sustained"},
+          "consensus_status": "unknown",
+          "resolved_value": null,
+          "resolved_unit": "W",
+          "contradiction_flagged": false,
+          "family_average_used": false
+        }
+      }
+    },
+    {
+      "case_id": "HS-017-UNKNOWN-CLAIM-WITH-NUMERIC-VALUE-REFUSED",
+      "description": "Claim with status 'unknown' and a non-null numeric value is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-cpu-z9-lite",
+        "claim": {
+          "claim_id": "claim-bad-unknown-val",
+          "spec_name": "tdp",
+          "spec_type": "power",
+          "value": 65,
+          "unit": "W",
+          "condition": {"power_profile": "sustained"},
+          "source_id": "src-synth-prelim",
+          "source_revision": "prelim-r1",
+          "status": "unknown",
+          "recorded_at": "2026-02-10T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_claim_must_have_null_value"
+      }
+    },
+    {
+      "case_id": "HS-018-FAMILY-AVERAGE-FILL-ATTEMPT-REFUSED",
+      "description": "Explicit attempt to fill missing specs from family averages is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "resolve_specifications",
+        "subject_id": "uad-hw-prod:synth-cpu-z9-lite",
+        "fill_from_family_average": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "family_average_fill_forbidden"
+      }
+    },
+    {
+      "case_id": "HS-019-UNPROVEN-SPEC-AND-UNAPPROVED-LICENSE-DRAFT",
+      "description": "Revision subject with unapproved_proprietary license and unverified spec stays unpublished (published: false, rights_cleared: false).",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_subject",
+        "subject_type": "revision",
+        "subject_id": "uad-hw-rev:synth-cpu-z9-b0",
+        "manufacturer_id": "mfr-synth-alpha",
+        "model_slug": "synth-cpu-z9",
+        "product_family_id": "fam-synth-z",
+        "revision_id": "B0",
+        "registered_at": "2026-02-11T00:00:00Z",
+        "license_state": "unapproved_proprietary",
+        "evidence": [
+          {
+            "issuer_id": "issuer:synthetic-vendor-draft",
+            "kind": "draft_datasheet",
+            "source": "synthetic:vendor/synth-cpu-z9-b0-draft",
+            "rights": "not_cleared",
+            "license_state": "unapproved_proprietary",
+            "terms": null,
+            "retrieved_at": "2026-02-11T00:00:00Z"
+          }
+        ],
+        "spec_claims": [
+          {
+            "claim_id": "claim-b0-turbo-w",
+            "spec_name": "max_turbo_power",
+            "spec_type": "power",
+            "value": 125,
+            "unit": "W",
+            "condition": {"power_profile": "peak_turbo"},
+            "source_id": "src-synth-draft",
+            "source_revision": "draft-r0",
+            "status": "unverified",
+            "recorded_at": "2026-02-11T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "published": false,
+        "rights_cleared": false,
+        "license_state": "unapproved_proprietary",
+        "resolution_check": {
+          "spec_name": "max_turbo_power",
+          "condition": {"power_profile": "peak_turbo"},
+          "consensus_status": "unverified",
+          "resolved_value": "125",
+          "resolved_unit": "W",
+          "contradiction_flagged": false
+        }
+      }
+    },
+    {
+      "case_id": "HS-020-PUBLISH-UNAPPROVED-LICENSE-REFUSED",
+      "description": "Publishing a subject with unapproved_proprietary license is refused with unapproved_license_state.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_subject",
+        "subject_id": "uad-hw-rev:synth-cpu-z9-b0",
+        "curated_by": "curator:synthetic-alice",
+        "curation_status": "curated",
+        "curated_at": "2026-02-11T01:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unapproved_license_state"
+      }
+    },
+    {
+      "case_id": "HS-021-PUBLISH-CONTRADICTORY-CURATED-REFUSED",
+      "description": "Publishing a subject with contradictory specs under curation_status 'curated' is refused with contradictory_spec_conflict.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_subject",
+        "subject_id": "uad-hw-prod:synth-ssd-mixed",
+        "curated_by": "curator:synthetic-alice",
+        "curation_status": "curated",
+        "curated_at": "2026-02-11T02:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "contradictory_spec_conflict"
+      }
+    },
+    {
+      "case_id": "HS-022-PUBLISH-CLEARED-SUBJECT-ACCEPTED",
+      "description": "Publishing synth-cpu-z9 after contradiction resolution with cleared license and curation succeeds with source_bytes_published: false.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_subject",
+        "subject_id": "uad-hw-prod:synth-cpu-z9",
+        "curated_by": "curator:synthetic-alice",
+        "curation_status": "curated",
+        "curated_at": "2026-02-11T03:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "published": true,
+        "curation_status": "curated",
+        "source_bytes_published": false
+      }
+    },
+    {
+      "case_id": "HS-023-RAW-SOURCE-BYTES-REFUSED",
+      "description": "Payload containing raw_source_bytes or publish_source_bytes: true is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-laptop-x1",
+        "raw_source_bytes": "SYNTHETIC_HTML_BYTES_PLACEHOLDER",
+        "publish_source_bytes": true,
+        "claim": {
+          "claim_id": "claim-src-bytes",
+          "spec_name": "tdp",
+          "spec_type": "power",
+          "value": 65,
+          "unit": "W",
+          "condition": {"power_profile": "sustained"},
+          "source_id": "src-synth-oem",
+          "source_revision": "rev-2026.3",
+          "status": "verified",
+          "recorded_at": "2026-02-12T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unapproved_source_bytes_refused"
+      }
+    },
+    {
+      "case_id": "HS-024-FORBIDDEN-UNIT-SERIAL-TENANT-REFUSED",
+      "description": "Unit serials, device UUIDs, tenant IDs, and observation IDs are refused at any depth in hardware_catalog.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-laptop-x1",
+        "unit_serial": "SYNTH-SERIAL-0001",
+        "tenant_id": "tenant-synth-1",
+        "claim": {
+          "claim_id": "claim-forbidden-leak",
+          "spec_name": "tdp",
+          "spec_type": "power",
+          "value": 65,
+          "unit": "W",
+          "condition": {"power_profile": "sustained"},
+          "device_uuid": "00000000-0000-4000-8000-000000000001",
+          "observation_id": "obs-synth-1",
+          "source_id": "src-synth-oem",
+          "source_revision": "rev-2026.3",
+          "status": "verified",
+          "recorded_at": "2026-02-12T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["device_uuid", "observation_id", "tenant_id", "unit_serial"]
+      }
+    },
+    {
+      "case_id": "HS-025-FORBIDDEN-TARGET-COLLECTION-REFUSED",
+      "description": "Operations targeting user_data instead of hardware_catalog are refused.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "record_spec_claim",
+        "subject_id": "uad-hw-prod:synth-laptop-x1",
+        "claim": {
+          "claim_id": "claim-wrong-col",
+          "spec_name": "tdp",
+          "spec_type": "power",
+          "value": 65,
+          "unit": "W",
+          "condition": {"power_profile": "sustained"},
+          "source_id": "src-synth-oem",
+          "source_revision": "rev-2026.3",
+          "status": "verified",
+          "recorded_at": "2026-02-12T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    }
+  ]
+}
