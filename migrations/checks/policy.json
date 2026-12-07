@@ -1,0 +1,84 @@
+{
+  "contract_id": "e17-wp09-migration-journal-gate",
+  "contract_version": "1.0.0",
+  "work_items": {
+    "parent": "UAD-E17-WP09 (#1265)",
+    "task": "UAD-E17-WP09-T01 (#1286)",
+    "subtask": "UAD-E17-WP09-T01-ST01 (#1309)"
+  },
+  "pinned_postgres_release": {
+    "image": "postgres:16.8-alpine",
+    "server_version_num_min": 160000,
+    "server_version_num_max_exclusive": 170000
+  },
+  "roles": {
+    "migration_role": "uad_migrator",
+    "compatibility_reader_role": "uad_app_reader",
+    "forbidden_ddl_roles": [
+      "uad_ingest_writer",
+      "uad_tenant_reader",
+      "uad_raw_envelope_reader",
+      "uad_hw_catalog_writer",
+      "uad_sw_catalog_writer",
+      "uad_catalog_reader",
+      "uad_app_reader",
+      "uad_backup_reader"
+    ]
+  },
+  "schemas": [
+    "user_data",
+    "hardware_catalog",
+    "software_catalog"
+  ],
+  "journal_table": "public.uad_migration_ledger",
+  "lease": {
+    "table": "public.uad_migration_lease",
+    "advisory_lock_key": "uad_migration_lease",
+    "single_run_required": true,
+    "default_ttl_seconds": 300,
+    "min_ttl_seconds": 30,
+    "max_ttl_seconds": 3600
+  },
+  "deadlines": {
+    "lock_timeout": "5s",
+    "lock_timeout_ms": 5000,
+    "lock_timeout_bounds_ms": {
+      "min": 100,
+      "max": 30000
+    },
+    "statement_timeout": "30s",
+    "statement_timeout_ms": 30000,
+    "statement_timeout_bounds_ms": {
+      "min": 500,
+      "max": 300000
+    },
+    "idle_in_transaction_session_timeout": "15s",
+    "idle_in_transaction_session_timeout_ms": 15000
+  },
+  "compatibility": {
+    "window": "N-1_to_N",
+    "expand_must_retain_previous_readers": true,
+    "expand_cannot_be_destructive": true,
+    "contract_requires_retired_old_readers": true,
+    "contract_requires_content_approval": true,
+    "supported_readers": {
+      "1": {
+        "api_version": "1.0.0",
+        "role": "old_reader",
+        "required_column": "label"
+      },
+      "2": {
+        "api_version": "1.1.0",
+        "role": "new_reader",
+        "required_column": "display_name"
+      }
+    }
+  },
+  "invariants": {
+    "preserve_synthetic_device_uuids": true,
+    "preserve_source_payload_lineage": true,
+    "explicit_unverified_catalog_fields": true,
+    "passive_discovery_only": true,
+    "compute_participation_opt_in": false
+  }
+}
