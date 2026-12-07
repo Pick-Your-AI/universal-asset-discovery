@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/hardware-catalog/motherboard-catalog/motherboard-catalog.v1.json",
+  "title": "UAD Motherboard Catalog Contract v1",
+  "description": "Catalogs motherboard models, documented PCB revisions, sockets, chipsets, supported memory, and revision/firmware-scoped compatibility notes in hardware_catalog. Never stores unit serials, host asset tags, or user/device observations; keeps unproven specs and licensing states explicit and never publishes unapproved source bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "collection", "board_model"],
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "collection": {"const": "hardware_catalog"},
+    "board_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "board_model_id",
+        "category",
+        "manufacturer_id",
+        "model_slug",
+        "marketing_name",
+        "form_factor",
+        "socket",
+        "chipset",
+        "supported_memory",
+        "spec_claims",
+        "pcb_revisions",
+        "compatibility_notes",
+        "licensing",
+        "evidence",
+        "registered_at"
+      ],
+      "properties": {
+        "board_model_id": {"type": "string", "format": "uuid"},
+        "category": {"const": "motherboard"},
+        "manufacturer_id": {"type": "string", "minLength": 1},
+        "model_slug": {"type": "string", "minLength": 1},
+        "marketing_name": {"type": "string", "minLength": 1},
+        "form_factor": {
+          "enum": [
+            "ATX",
+            "Micro-ATX",
+            "Mini-ITX",
+            "E-ATX",
+            "SSI-EEB",
+            "SSI-CEB",
+            "Proprietary",
+            "unknown"
+          ]
+        },
+        "socket": {"$ref": "#/$defs/qualifiedSpec"},
+        "chipset": {"$ref": "#/$defs/qualifiedSpec"},
+        "supported_memory": {"$ref": "#/$defs/supportedMemory"},
+        "spec_claims": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/specClaim"}
+        },
+        "pcb_revisions": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/pcbRevision"}
+        },
+        "compatibility_notes": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/compatibilityNote"}
+        },
+        "licensing": {"$ref": "#/$defs/licensingState"},
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/evidenceItem"}
+        },
+        "registered_at": {"type": "string", "format": "date-time"}
+      }
+    }
+  },
+  "$defs": {
+    "verificationState": {
+      "enum": ["verified", "unverified", "unknown"]
+    },
+    "qualifiedSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "verification_state"],
+      "properties": {
+        "value": {"type": ["string", "null"]},
+        "verification_state": {"$ref": "#/$defs/verificationState"}
+      }
+    },
+    "supportedMemory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memory_type",
+        "max_capacity_gb",
+        "slots",
+        "channels",
+        "ecc_supported",
+        "max_speed_mts",
+        "verification_state"
+      ],
+      "properties": {
+        "memory_type": {"type": ["string", "null"]},
+        "max_capacity_gb": {"type": ["integer", "null"], "minimum": 1},
+        "slots": {"type": ["integer", "null"], "minimum": 1},
+        "channels": {"type": ["integer", "null"], "minimum": 1},
+        "ecc_supported": {"type": ["boolean", "null"]},
+        "max_speed_mts": {"type": ["integer", "null"], "minimum": 1},
+        "verification_state": {"$ref": "#/$defs/verificationState"}
+      }
+    },
+    "specClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "value", "verification_state"],
+      "properties": {
+        "field": {"type": "string", "minLength": 1},
+        "value": {},
+        "unit": {"type": ["string", "null"]},
+        "verification_state": {"$ref": "#/$defs/verificationState"}
+      }
+    },
+    "licensingState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["license_state", "rights_cleared", "source_bytes_published"],
+      "properties": {
+        "license_state": {
+          "enum": [
+            "rights_cleared_cc0",
+            "rights_cleared_mit",
+            "rights_cleared_open_spec",
+            "rights_cleared_synthetic",
+            "cleared",
+            "synthetic",
+            "open"
+          ]
+        },
+        "rights_cleared": {"const": true},
+        "source_bytes_published": {"const": false}
+      }
+    },
+    "evidenceItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "source_type", "rights", "retrieved_at"],
+      "properties": {
+        "source_id": {"type": "string", "minLength": 1},
+        "source_type": {"type": "string", "minLength": 1},
+        "rights": {"enum": ["cleared", "synthetic"]},
+        "terms": {"type": ["string", "null"]},
+        "retrieved_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "pcbRevision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision_id",
+        "pcb_revision",
+        "revision_status",
+        "socket",
+        "chipset",
+        "supported_memory",
+        "spec_claims",
+        "valid_from",
+        "valid_until",
+        "licensing",
+        "evidence",
+        "recorded_at"
+      ],
+      "properties": {
+        "revision_id": {"type": "string", "format": "uuid"},
+        "pcb_revision": {"type": "string", "minLength": 1},
+        "revision_status": {"enum": ["documented", "uncertain"]},
+        "socket": {
+          "anyOf": [{"$ref": "#/$defs/qualifiedSpec"}, {"type": "null"}]
+        },
+        "chipset": {
+          "anyOf": [{"$ref": "#/$defs/qualifiedSpec"}, {"type": "null"}]
+        },
+        "supported_memory": {
+          "anyOf": [{"$ref": "#/$defs/supportedMemory"}, {"type": "null"}]
+        },
+        "spec_claims": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/specClaim"}
+        },
+        "valid_from": {"type": ["string", "null"]},
+        "valid_until": {"type": ["string", "null"]},
+        "licensing": {"$ref": "#/$defs/licensingState"},
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/evidenceItem"}
+        },
+        "recorded_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "compatibilityNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "note_id",
+        "board_qualifier",
+        "firmware_qualifier",
+        "target_component_class",
+        "target_identifier",
+        "compatibility_status",
+        "verification_state",
+        "note",
+        "licensing",
+        "evidence",
+        "recorded_at"
+      ],
+      "properties": {
+        "note_id": {"type": "string", "format": "uuid"},
+        "board_qualifier": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pcb_revision"],
+          "properties": {
+            "pcb_revision": {"type": "string", "minLength": 1}
+          }
+        },
+        "firmware_qualifier": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["firmware_vendor"],
+          "properties": {
+            "firmware_vendor": {"type": "string", "minLength": 1},
+            "exact_version": {"type": ["string", "null"]},
+            "min_version": {"type": ["string", "null"]},
+            "max_version": {"type": ["string", "null"]},
+            "agesa_or_microcode": {"type": ["string", "null"]}
+          }
+        },
+        "target_component_class": {
+          "enum": ["cpu", "memory", "pcie_device", "storage", "firmware_feature"]
+        },
+        "target_identifier": {"type": "string", "minLength": 1},
+        "compatibility_status": {
+          "enum": ["supported", "unsupported", "conditional", "unverified"]
+        },
+        "verification_state": {"$ref": "#/$defs/verificationState"},
+        "note": {"type": "string", "minLength": 1},
+        "licensing": {"$ref": "#/$defs/licensingState"},
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/evidenceItem"}
+        },
+        "recorded_at": {"type": "string", "format": "date-time"}
+      }
+    }
+  }
+}

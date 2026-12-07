@@ -1,0 +1,628 @@
+{
+  "fixture_id": "uad.motherboard-catalog.v1",
+  "schema_version": "1.0.0",
+  "collection": "hardware_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic motherboard catalog fixture cases for UAD-E08-WP12-T01 (#590) and UAD-E08-WP12-T01-ST01 (#612): board models, two PCB revisions under the same marketing name, generic firmware support claim refusal, revision/firmware-scoped compatibility resolution, board serial and host asset tag rejection, and Decision 5A licensing/source-bytes enforcement.",
+  "cases": [
+    {
+      "case_id": "MB-001-REGISTER-BOARD-MODEL",
+      "description": "Register a board model with socket, chipset, baseline supported memory (explicit unverified speed), and Decision 5A synthetic licensing; pcb_revisions starts empty.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_board_model",
+        "manufacturer_id": "mfr-synth-acme",
+        "model_slug": "synthboard-z790-pro",
+        "marketing_name": "SynthBoard Z790 Pro",
+        "form_factor": "ATX",
+        "socket": {"value": "LGA1700", "verification_state": "verified"},
+        "chipset": {"value": "Synth-Z790", "verification_state": "verified"},
+        "supported_memory": {
+          "memory_type": "DDR5",
+          "max_capacity_gb": 192,
+          "slots": 4,
+          "channels": 2,
+          "ecc_supported": false,
+          "max_speed_mts": 6400,
+          "verification_state": "unverified"
+        },
+        "spec_claims": [
+          {"field": "pcie_x16_slots", "value": 2, "unit": "count", "verification_state": "verified"}
+        ],
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:board-spec-registry",
+            "source_type": "synthetic_datasheet",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-10T00:00:00Z"
+          }
+        ],
+        "registered_at": "2026-01-10T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "board_model_id_present": true,
+        "pcb_revisions_count": 0,
+        "supported_memory_verification_state": "unverified",
+        "source_bytes_published": false
+      }
+    },
+    {
+      "case_id": "MB-002-REGISTER-PCB-REV-1-0",
+      "description": "Register first documented PCB revision (1.0) under the same board marketing name.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_pcb_revision",
+        "board_model_id_case": "MB-001-REGISTER-BOARD-MODEL",
+        "pcb_revision": "1.0",
+        "revision_status": "documented",
+        "supported_memory": {
+          "memory_type": "DDR5",
+          "max_capacity_gb": 128,
+          "slots": 4,
+          "channels": 2,
+          "ecc_supported": false,
+          "max_speed_mts": 6400,
+          "verification_state": "verified"
+        },
+        "spec_claims": [
+          {"field": "m2_gen5_slots", "value": 0, "unit": "count", "verification_state": "verified"}
+        ],
+        "valid_from": "2025-01-01",
+        "valid_until": null,
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:pcb-rev1-manual",
+            "source_type": "synthetic_manual",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-11T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-11T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "pcb_revisions_count": 1
+      }
+    },
+    {
+      "case_id": "MB-003-REGISTER-PCB-REV-2-0",
+      "description": "Register second documented PCB revision (2.0) under the same board marketing name with updated memory speed and an unverified VRM claim.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_pcb_revision",
+        "board_model_id_case": "MB-001-REGISTER-BOARD-MODEL",
+        "pcb_revision": "2.0",
+        "revision_status": "documented",
+        "supported_memory": {
+          "memory_type": "DDR5",
+          "max_capacity_gb": 192,
+          "slots": 4,
+          "channels": 2,
+          "ecc_supported": false,
+          "max_speed_mts": 7200,
+          "verification_state": "verified"
+        },
+        "spec_claims": [
+          {"field": "m2_gen5_slots", "value": 1, "unit": "count", "verification_state": "verified"},
+          {"field": "vrm_phase_count", "value": 18, "unit": "phases", "verification_state": "unverified"}
+        ],
+        "valid_from": "2025-09-01",
+        "valid_until": null,
+        "licensing": {
+          "license_state": "rights_cleared_cc0",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:pcb-rev2-manual",
+            "source_type": "synthetic_manual",
+            "rights": "cleared",
+            "terms": "CC0-1.0",
+            "retrieved_at": "2026-01-12T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-12T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "pcb_revisions_count": 2
+      }
+    },
+    {
+      "case_id": "MB-004-LOOKUP-MARKETING-NAME-AMBIGUOUS-REVISIONS",
+      "description": "Replaying the same board marketing name without a PCB revision surfaces both documented PCB revisions and infers no default.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "lookup_board_by_marketing_name",
+        "marketing_name": "SynthBoard Z790 Pro"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "resolution_status": "ambiguous_revision",
+        "candidate_revisions": ["1.0", "2.0"],
+        "default_revision_inferred": false
+      }
+    },
+    {
+      "case_id": "MB-005-LOOKUP-MARKETING-NAME-EXPLICIT-REVISION",
+      "description": "Replaying the board marketing name with explicit pcb_revision=2.0 resolves cleanly to revision 2.0.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "lookup_board_by_marketing_name",
+        "marketing_name": "SynthBoard Z790 Pro",
+        "pcb_revision": "2.0"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "resolution_status": "resolved",
+        "candidate_revisions": ["2.0"],
+        "default_revision_inferred": false
+      }
+    },
+    {
+      "case_id": "MB-006-GENERIC-FIRMWARE-CLAIM-REFUSED",
+      "description": "A generic firmware support claim without explicit board PCB revision and explicit firmware version bound is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_compatibility_note",
+        "board_model_id_case": "MB-001-REGISTER-BOARD-MODEL",
+        "board_qualifier": {"pcb_revision": "any"},
+        "firmware_qualifier": {"firmware_vendor": "generic", "min_version": "generic"},
+        "target_component_class": "cpu",
+        "target_identifier": "synth-cpu-14900k",
+        "compatibility_status": "supported",
+        "verification_state": "unverified",
+        "note": "Generic firmware support claim without board revision or BIOS version.",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:generic-forum-claim",
+            "source_type": "synthetic_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-13T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-13T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_compatibility_qualifiers",
+        "missing_qualifiers": [
+          "board_qualifier.pcb_revision",
+          "firmware_qualifier.firmware_vendor",
+          "firmware_qualifier.min_version"
+        ]
+      }
+    },
+    {
+      "case_id": "MB-007-UNQUALIFIED-FIRMWARE-VERSION-REFUSED",
+      "description": "A compatibility note with explicit PCB revision but generic 'latest' firmware version is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_compatibility_note",
+        "board_model_id_case": "MB-001-REGISTER-BOARD-MODEL",
+        "board_qualifier": {"pcb_revision": "1.0"},
+        "firmware_qualifier": {"firmware_vendor": "Synthetic-AMI", "min_version": "latest"},
+        "target_component_class": "cpu",
+        "target_identifier": "synth-cpu-14900k",
+        "compatibility_status": "supported",
+        "verification_state": "unverified",
+        "note": "Claims support on latest BIOS without concrete version.",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:unqualified-fw-claim",
+            "source_type": "synthetic_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-14T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-14T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_compatibility_qualifiers",
+        "missing_qualifiers": ["firmware_qualifier.min_version"]
+      }
+    },
+    {
+      "case_id": "MB-008-COMPAT-NOTE-REV-1-WITH-EXPLICIT-FIRMWARE",
+      "description": "Record a revision-scoped compatibility note tied to PCB 1.0 and Synthetic-AMI BIOS >= 1.20.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_compatibility_note",
+        "board_model_id_case": "MB-001-REGISTER-BOARD-MODEL",
+        "board_qualifier": {"pcb_revision": "1.0"},
+        "firmware_qualifier": {
+          "firmware_vendor": "Synthetic-AMI",
+          "min_version": "1.20",
+          "agesa_or_microcode": "0x129-synth"
+        },
+        "target_component_class": "cpu",
+        "target_identifier": "synth-cpu-14900k",
+        "compatibility_status": "supported",
+        "verification_state": "verified",
+        "note": "PCB 1.0 supports synth-cpu-14900k starting at Synthetic-AMI BIOS 1.20.",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:qvl-rev1",
+            "source_type": "synthetic_qvl",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-15T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-15T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "compatibility_notes_count": 1
+      }
+    },
+    {
+      "case_id": "MB-009-COMPAT-NOTE-REV-2-UNVERIFIED-MEMORY",
+      "description": "Record an explicit unverified memory compatibility note scoped to PCB 2.0 and Synthetic-AMI BIOS >= 2.00.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_compatibility_note",
+        "board_model_id_case": "MB-001-REGISTER-BOARD-MODEL",
+        "board_qualifier": {"pcb_revision": "2.0"},
+        "firmware_qualifier": {
+          "firmware_vendor": "Synthetic-AMI",
+          "min_version": "2.00"
+        },
+        "target_component_class": "memory",
+        "target_identifier": "synth-ddr5-7200-kit",
+        "compatibility_status": "unverified",
+        "verification_state": "unverified",
+        "note": "Reported DDR5-7200 XMP stability on PCB 2.0 with BIOS >= 2.00; awaiting verification.",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:qvl-rev2",
+            "source_type": "synthetic_qvl",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-16T00:00:00Z"
+          }
+        ],
+        "recorded_at": "2026-01-16T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "compatibility_notes_count": 2
+      }
+    },
+    {
+      "case_id": "MB-010-RESOLVE-COMPAT-REV-1-MATCHES",
+      "description": "Resolving compatibility for PCB 1.0 and BIOS 1.25 returns the Rev 1.0 note.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "resolve_compatibility",
+        "board_model_id_case": "MB-001-REGISTER-BOARD-MODEL",
+        "pcb_revision": "1.0",
+        "firmware_version": "1.25",
+        "firmware_vendor": "Synthetic-AMI"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "matched_note_count": 1
+      }
+    },
+    {
+      "case_id": "MB-011-RESOLVE-COMPAT-REV-2-ISOLATED-AT-1-25",
+      "description": "Resolving compatibility for PCB 2.0 and BIOS 1.25 excludes PCB 1.0 notes and excludes PCB 2.0 notes requiring >= 2.00.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "resolve_compatibility",
+        "board_model_id_case": "MB-001-REGISTER-BOARD-MODEL",
+        "pcb_revision": "2.0",
+        "firmware_version": "1.25",
+        "firmware_vendor": "Synthetic-AMI"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "matched_note_count": 0
+      }
+    },
+    {
+      "case_id": "MB-012-BOARD-SERIAL-REJECTED",
+      "description": "Board serial number is rejected at admission and never stored in hardware_catalog.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_board_model",
+        "manufacturer_id": "mfr-synth-acme",
+        "model_slug": "synthboard-serial-leak",
+        "marketing_name": "SynthBoard Serial Leak",
+        "form_factor": "ATX",
+        "socket": {"value": "LGA1700", "verification_state": "verified"},
+        "chipset": {"value": "Synth-Z790", "verification_state": "verified"},
+        "supported_memory": {
+          "memory_type": "DDR5",
+          "max_capacity_gb": 128,
+          "slots": 4,
+          "channels": 2,
+          "ecc_supported": false,
+          "max_speed_mts": 5600,
+          "verification_state": "verified"
+        },
+        "board_serial": "SYNTH-MB-SERIAL-0001",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:leak-probe",
+            "source_type": "synthetic_datasheet",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-17T00:00:00Z"
+          }
+        ],
+        "registered_at": "2026-01-17T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["board_serial"]
+      }
+    },
+    {
+      "case_id": "MB-013-HOST-ASSET-TAG-REJECTED",
+      "description": "Host asset tag is rejected at admission at any nesting depth.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "record_compatibility_note",
+        "board_model_id_case": "MB-001-REGISTER-BOARD-MODEL",
+        "board_qualifier": {"pcb_revision": "1.0"},
+        "firmware_qualifier": {"firmware_vendor": "Synthetic-AMI", "min_version": "1.20"},
+        "target_component_class": "cpu",
+        "target_identifier": "synth-cpu-14700k",
+        "compatibility_status": "supported",
+        "verification_state": "verified",
+        "note": "Synthetic asset tag leak probe.",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:asset-tag-probe",
+            "source_type": "synthetic_note",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-18T00:00:00Z",
+            "host_asset_tag": "SYNTH-ASSET-TAG-999"
+          }
+        ],
+        "recorded_at": "2026-01-18T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["host_asset_tag"]
+      }
+    },
+    {
+      "case_id": "MB-014-UNAPPROVED-SOURCE-BYTES-REFUSED",
+      "description": "Unapproved raw source bytes are refused and never published.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_board_model",
+        "manufacturer_id": "mfr-synth-acme",
+        "model_slug": "synthboard-bytes-probe",
+        "marketing_name": "SynthBoard Bytes Probe",
+        "form_factor": "Micro-ATX",
+        "socket": {"value": "AM5", "verification_state": "verified"},
+        "chipset": {"value": "Synth-B650", "verification_state": "verified"},
+        "supported_memory": {
+          "memory_type": "DDR5",
+          "max_capacity_gb": 128,
+          "slots": 4,
+          "channels": 2,
+          "ecc_supported": false,
+          "max_speed_mts": 5200,
+          "verification_state": "verified"
+        },
+        "raw_source_bytes": "c3ludGhldGljLXNvdXJjZS1ieXRlcw==",
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:bytes-probe",
+            "source_type": "synthetic_datasheet",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-19T00:00:00Z"
+          }
+        ],
+        "registered_at": "2026-01-19T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unapproved_source_bytes_or_license"
+      }
+    },
+    {
+      "case_id": "MB-015-UNAPPROVED-LICENSE-REFUSED",
+      "description": "Unapproved proprietary license state is refused explicitly.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_board_model",
+        "manufacturer_id": "mfr-synth-acme",
+        "model_slug": "synthboard-unapproved-license",
+        "marketing_name": "SynthBoard Unapproved License",
+        "form_factor": "ATX",
+        "socket": {"value": "AM5", "verification_state": "verified"},
+        "chipset": {"value": "Synth-X670", "verification_state": "verified"},
+        "supported_memory": {
+          "memory_type": "DDR5",
+          "max_capacity_gb": 128,
+          "slots": 4,
+          "channels": 2,
+          "ecc_supported": false,
+          "max_speed_mts": 5200,
+          "verification_state": "verified"
+        },
+        "licensing": {
+          "license_state": "unapproved_proprietary",
+          "rights_cleared": false
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:unapproved-src",
+            "source_type": "synthetic_datasheet",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-20T00:00:00Z"
+          }
+        ],
+        "registered_at": "2026-01-20T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unapproved_source_bytes_or_license"
+      }
+    },
+    {
+      "case_id": "MB-016-CLEARED-WITHOUT-TERMS-REFUSED",
+      "description": "Evidence marked rights='cleared' without explicit license terms is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_board_model",
+        "manufacturer_id": "mfr-synth-acme",
+        "model_slug": "synthboard-missing-terms",
+        "marketing_name": "SynthBoard Missing Terms",
+        "form_factor": "ATX",
+        "socket": {"value": "AM5", "verification_state": "verified"},
+        "chipset": {"value": "Synth-B650", "verification_state": "verified"},
+        "supported_memory": {
+          "memory_type": "DDR5",
+          "max_capacity_gb": 128,
+          "slots": 4,
+          "channels": 2,
+          "ecc_supported": false,
+          "max_speed_mts": 5200,
+          "verification_state": "verified"
+        },
+        "licensing": {
+          "license_state": "rights_cleared_open_spec",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:no-terms-src",
+            "source_type": "synthetic_datasheet",
+            "rights": "cleared",
+            "terms": "",
+            "retrieved_at": "2026-01-21T00:00:00Z"
+          }
+        ],
+        "registered_at": "2026-01-21T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "cleared_rights_require_terms"
+      }
+    },
+    {
+      "case_id": "MB-017-USER-DATA-COLLECTION-REFUSED",
+      "description": "Operations targeting user_data instead of hardware_catalog are refused.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "lookup_board_by_marketing_name",
+        "marketing_name": "SynthBoard Z790 Pro"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "MB-018-UNKNOWN-SPEC-AND-NO-REVISION-MODEL-FACTS",
+      "description": "Board model with explicit unknown memory specs and no documented PCB revisions keeps model-level facts available without inventing a revision.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_board_model",
+        "manufacturer_id": "mfr-synth-beta",
+        "model_slug": "synthboard-b650m-unknown",
+        "marketing_name": "SynthBoard B650M UnknownSpec",
+        "form_factor": "Micro-ATX",
+        "socket": {"value": "AM5", "verification_state": "verified"},
+        "chipset": {"value": null, "verification_state": "unknown"},
+        "supported_memory": {
+          "memory_type": null,
+          "max_capacity_gb": null,
+          "slots": null,
+          "channels": null,
+          "ecc_supported": null,
+          "max_speed_mts": null,
+          "verification_state": "unknown"
+        },
+        "spec_claims": [
+          {"field": "vrm_phases", "value": null, "unit": "phases", "verification_state": "unknown"}
+        ],
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:partial-board-sheet",
+            "source_type": "synthetic_datasheet",
+            "rights": "synthetic",
+            "terms": null,
+            "retrieved_at": "2026-01-22T00:00:00Z"
+          }
+        ],
+        "registered_at": "2026-01-22T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "board_model_id_present": true,
+        "pcb_revisions_count": 0,
+        "supported_memory_verification_state": "unknown"
+      }
+    }
+  ]
+}
