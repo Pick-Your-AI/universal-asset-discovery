@@ -68,5 +68,406 @@
       "kind": "negative",
       "expected": {"leaks_in_catalog": [], "leaks_in_logs": []}
     }
-  ]
+  ],
+  "work_item": "UAD-E01-WP17-T02",
+  "issue": 230,
+  "parent": {
+    "id": "UAD-E01-WP17",
+    "issue": 74
+  },
+  "subtask": {
+    "id": "UAD-E01-WP17-T02-ST01",
+    "issue": 265
+  },
+  "live_operations": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "offline_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "legal_review_status": "owner_review",
+    "collection_boundaries": {
+      "independent_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+      "unit_specific_schema": "user_data",
+      "catalog_schemas": ["hardware_catalog", "software_catalog"],
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_endpoint_telemetry": "unsupported_offline_only",
+      "private_field_export_without_owner_review": "unsupported_requires_legal_owner_review",
+      "cross_purpose_reprocessing": "refused_purpose_mismatch",
+      "non_allowlisted_ingestion": "refused_minimization_refusal",
+      "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in",
+      "seeded_sensitive_values_in_catalog_or_logs": "forbidden_never_leak"
+    }
+  },
+  "boundary_cases": [
+    {
+      "case_id": "PRIV-009-SAME-PURPOSE-ACCEPTED",
+      "kind": "positive",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "consent_status": "active",
+        "target_schema": "user_data"
+      },
+      "input": {
+        "admitted_for": "hardware_inventory",
+        "requested_use": "hardware_inventory",
+        "fields": ["cpu_model", "os_name"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "purpose_allowed": true,
+        "ingested_fields": ["cpu_model", "os_name"]
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "disposition": "accepted",
+        "purpose_allowed": true,
+        "ingested_fields": ["cpu_model", "os_name"],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "PRIV-010-PRIVATE-EXPORT-PENDING-OWNER-REVIEW",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "legal_pending": "owner_review",
+        "owner_reviewed_legal_decision": false
+      },
+      "input": {
+        "export_request": {
+          "fields": ["cpu_model", "serial_number", "mac_address"],
+          "owner_reviewed_legal_decision": false
+        }
+      },
+      "expected": {
+        "exported": ["cpu_model"],
+        "excluded": ["serial_number", "mac_address"],
+        "disposition": "private_excluded",
+        "legal_pending": "owner_review"
+      },
+      "failure_state": {
+        "rejected": false,
+        "private_export_blocked": true,
+        "reason": "owner_review_required"
+      },
+      "observed_outcome": {
+        "exported": ["cpu_model"],
+        "excluded": ["serial_number", "mac_address"],
+        "disposition": "private_excluded",
+        "legal_pending": "owner_review",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "PRIV-011-UNCLASSIFIED-FIELD-MINIMIZATION-REFUSAL",
+      "kind": "negative",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "silent_drop_allowed": false
+      },
+      "input": {
+        "ingest": {
+          "fields": ["cpu_model", "synthetic_unclassified_example_field"]
+        }
+      },
+      "expected": {
+        "disposition": "minimization_refusal",
+        "accepted": false,
+        "silently_dropped": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "minimization_refusal",
+        "rejected_fields": ["synthetic_unclassified_example_field"]
+      },
+      "observed_outcome": {
+        "disposition": "minimization_refusal",
+        "accepted": false,
+        "silently_dropped": false,
+        "actions_executed": [],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "PRIV-012-SEEDED-SENSITIVE-VALUES-ISOLATED-NO-LEAK",
+      "kind": "negative",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "catalog_schemas": ["hardware_catalog", "software_catalog"],
+        "unit_specific_schema": "user_data"
+      },
+      "input": {
+        "synthetic_user_data_record": {
+          "account_id": "synthetic-account-0001",
+          "serial_number": "SYNTHETIC-SN-0001",
+          "auth_placeholder": "synthetic-secret-value",
+          "cpu_model": "Synthetic Example CPU",
+          "os_name": "Synthetic Example OS"
+        },
+        "projected_catalog_output": {
+          "hardware_catalog": {"cpu_model": "Synthetic Example CPU"},
+          "software_catalog": {"os_name": "Synthetic Example OS"}
+        },
+        "projected_logs": [
+          "synthetic_event=catalog_projection status=sanitized fields=cpu_model,os_name"
+        ]
+      },
+      "expected": {
+        "leaks_in_catalog": [],
+        "leaks_in_logs": [],
+        "catalog_contains_unit_records": false,
+        "disposition": "sanitized_no_leak"
+      },
+      "failure_state": {
+        "rejected": false,
+        "leak_count": 0,
+        "excluded_keys": ["account_id", "secret", "serial_number"],
+        "reason": "seeded_sensitive_values_blocked_from_catalog_and_logs"
+      },
+      "observed_outcome": {
+        "leaks_in_catalog": [],
+        "leaks_in_logs": [],
+        "catalog_contains_unit_records": false,
+        "disposition": "sanitized_no_leak",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "PRIV-013-THREE-COLLECTIONS-AND-COMPUTE-OPT-IN-BOUNDARY",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_replay_only": true,
+        "separate_compute_opt_in_required": true,
+        "compute_opt_in_granted": false,
+        "passive_discovery_only": true
+      },
+      "input": {
+        "target_observation_schema": "user_data",
+        "catalog_schemas": ["hardware_catalog", "software_catalog"],
+        "raw_payload_lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_opt_in": false,
+        "requested_operation": "start_compute_workload",
+        "unit_keys_in_catalog": []
+      },
+      "expected": {
+        "unit_records_isolated_to_user_data": true,
+        "catalog_unit_keys_count": 0,
+        "compute_workload_allowed": false,
+        "disposition": "compute_opt_in_required"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "compute_opt_in_required",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "unit_records_isolated_to_user_data": true,
+        "catalog_unit_keys_count": 0,
+        "compute_workload_allowed": false,
+        "disposition": "compute_opt_in_required",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "PRIV-014-UNSUPPORTED-PLATFORM-AND-LIVE-TELEMETRY-REFUSED",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_only": true,
+        "live_operations_allowed": false,
+        "read_only": true
+      },
+      "input": {
+        "platform": "unsupported_mobile_background_example",
+        "consent_granted": false,
+        "requested_actions": ["live_telemetry_upload", "unconsented_serial_harvest"]
+      },
+      "expected": {
+        "refused": true,
+        "reason": "unsupported_offline_and_unconsented",
+        "actions_executed": [],
+        "live_pass": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "not_a_live_pass": true,
+        "reason": "unsupported_offline_and_unconsented",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "refused": true,
+        "reason": "unsupported_offline_and_unconsented",
+        "actions_executed": [],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E01-WP17-T02",
+    "issue": 230,
+    "subtask": {
+      "id": "UAD-E01-WP17-T02-ST01",
+      "issue": 265
+    },
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "separate_compute_opt_in_required": true,
+    "three_collections_separation": {
+      "user_data": "unit-specific enrollments, protected serials, consent, retention, export, deletion, and audit history",
+      "hardware_catalog": "shared product/revision definitions only; zero unit serials or account identifiers",
+      "software_catalog": "shared package/release/license definitions only; zero unit installations or account identifiers"
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_endpoint_telemetry": "unsupported_offline_only",
+      "private_field_export_without_owner_review": "unsupported_requires_legal_owner_review",
+      "cross_purpose_reprocessing": "refused_purpose_mismatch",
+      "non_allowlisted_ingestion": "refused_minimization_refusal",
+      "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in",
+      "seeded_sensitive_values_in_catalog_or_logs": "forbidden_never_leak"
+    },
+    "case_observations": [
+      {
+        "case_id": "PRIV-001-CLASSIFICATION-PUBLISHED",
+        "classification": "positive",
+        "input_preconditions": {"classified_field_count": 8, "offline_replay_only": true},
+        "expected_outcome": {"private_fields": ["account_id", "serial_number", "device_uuid", "mac_address"], "public_fields": ["cpu_model", "os_name", "gpu_model", "memory_bytes"]},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"private_fields": ["account_id", "serial_number", "device_uuid", "mac_address"], "public_fields": ["cpu_model", "os_name", "gpu_model", "memory_bytes"], "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-002-MINIMIZATION-REFUSES-NON-ALLOWLISTED",
+        "classification": "negative",
+        "input_preconditions": {"fields": ["cpu_model", "account_id"], "allowlist_enforced": true},
+        "expected_outcome": {"disposition": "minimization_refusal"},
+        "failure_state": {"rejected": true, "reason": "minimization_refusal"},
+        "observed_outcome": {"disposition": "minimization_refusal", "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-003-PURPOSE-LIMITATION",
+        "classification": "negative",
+        "input_preconditions": {"admitted_for": "hardware_inventory", "requested_use": "marketing_profiling"},
+        "expected_outcome": {"disposition": "purpose_mismatch"},
+        "failure_state": {"rejected": true, "reason": "purpose_mismatch"},
+        "observed_outcome": {"disposition": "purpose_mismatch", "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-004-PER-SOURCE-CONSENT-SEPARATE",
+        "classification": "positive",
+        "input_preconditions": {"consents": {"osquery": "active", "package_manager": "active"}, "revoke": "osquery"},
+        "expected_outcome": {"osquery": "revoked", "package_manager": "active"},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"osquery": "revoked", "package_manager": "active", "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-005-RETENTION-EXPLICIT-LEGAL-PENDING",
+        "classification": "positive",
+        "input_preconditions": {"retention_policy_configured": true, "legal_review_status": "owner_review"},
+        "expected_outcome": {"private_days": 90, "public_days": 365, "legal_pending": "owner_review"},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"private_days": 90, "public_days": 365, "legal_pending": "owner_review", "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-006-EXPORT-EXCLUDES-PRIVATE",
+        "classification": "negative",
+        "input_preconditions": {"export_fields": ["cpu_model", "account_id"], "owner_reviewed_legal_decision": false},
+        "expected_outcome": {"exported": ["cpu_model"], "excluded": ["account_id"], "disposition": "private_excluded"},
+        "failure_state": {"rejected": false, "private_export_blocked": true, "reason": "private_excluded"},
+        "observed_outcome": {"exported": ["cpu_model"], "excluded": ["account_id"], "disposition": "private_excluded", "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-007-REVOKE-DELETE-FLOW",
+        "classification": "positive",
+        "input_preconditions": {"delete_target": "synthetic-device-1", "offline_replay_only": true},
+        "expected_outcome": {"data_removed": true, "tombstone_recorded": true, "export_of_deleted": []},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"data_removed": true, "tombstone_recorded": true, "export_of_deleted": [], "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-008-SEEDED-IDENTIFIERS-NEVER-LEAK",
+        "classification": "negative",
+        "input_preconditions": {"seeded_sensitive_keys": ["account_id", "secret", "serial_number"]},
+        "expected_outcome": {"leaks_in_catalog": [], "leaks_in_logs": []},
+        "failure_state": {"rejected": false, "leak_count": 0},
+        "observed_outcome": {"leaks_in_catalog": [], "leaks_in_logs": [], "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-009-SAME-PURPOSE-ACCEPTED",
+        "classification": "positive",
+        "input_preconditions": {"admitted_for": "hardware_inventory", "requested_use": "hardware_inventory"},
+        "expected_outcome": {"disposition": "accepted", "purpose_allowed": true, "ingested_fields": ["cpu_model", "os_name"]},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"disposition": "accepted", "purpose_allowed": true, "ingested_fields": ["cpu_model", "os_name"], "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-010-PRIVATE-EXPORT-PENDING-OWNER-REVIEW",
+        "classification": "boundary",
+        "input_preconditions": {"export_fields": ["cpu_model", "serial_number", "mac_address"], "owner_reviewed_legal_decision": false},
+        "expected_outcome": {"exported": ["cpu_model"], "excluded": ["serial_number", "mac_address"], "disposition": "private_excluded", "legal_pending": "owner_review"},
+        "failure_state": {"rejected": false, "private_export_blocked": true, "reason": "owner_review_required"},
+        "observed_outcome": {"exported": ["cpu_model"], "excluded": ["serial_number", "mac_address"], "disposition": "private_excluded", "legal_pending": "owner_review", "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-011-UNCLASSIFIED-FIELD-MINIMIZATION-REFUSAL",
+        "classification": "negative",
+        "input_preconditions": {"fields": ["cpu_model", "synthetic_unclassified_example_field"], "silent_drop_allowed": false},
+        "expected_outcome": {"disposition": "minimization_refusal", "accepted": false, "silently_dropped": false},
+        "failure_state": {"rejected": true, "reason": "minimization_refusal"},
+        "observed_outcome": {"disposition": "minimization_refusal", "accepted": false, "silently_dropped": false, "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-012-SEEDED-SENSITIVE-VALUES-ISOLATED-NO-LEAK",
+        "classification": "negative",
+        "input_preconditions": {"seeded_keys": ["account_id", "secret", "serial_number"], "target_schemas": ["hardware_catalog", "software_catalog"]},
+        "expected_outcome": {"leaks_in_catalog": [], "leaks_in_logs": [], "catalog_contains_unit_records": false, "disposition": "sanitized_no_leak"},
+        "failure_state": {"rejected": false, "leak_count": 0, "reason": "seeded_sensitive_values_blocked_from_catalog_and_logs"},
+        "observed_outcome": {"leaks_in_catalog": [], "leaks_in_logs": [], "catalog_contains_unit_records": false, "disposition": "sanitized_no_leak", "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-013-THREE-COLLECTIONS-AND-COMPUTE-OPT-IN-BOUNDARY",
+        "classification": "boundary",
+        "input_preconditions": {"target_observation_schema": "user_data", "compute_opt_in_granted": false},
+        "expected_outcome": {"unit_records_isolated_to_user_data": true, "catalog_unit_keys_count": 0, "compute_workload_allowed": false, "disposition": "compute_opt_in_required"},
+        "failure_state": {"rejected": true, "reason": "compute_opt_in_required", "not_a_live_pass": true},
+        "observed_outcome": {"unit_records_isolated_to_user_data": true, "catalog_unit_keys_count": 0, "compute_workload_allowed": false, "disposition": "compute_opt_in_required", "live_pass": false}
+      },
+      {
+        "case_id": "PRIV-014-UNSUPPORTED-PLATFORM-AND-LIVE-TELEMETRY-REFUSED",
+        "classification": "boundary",
+        "input_preconditions": {"offline_only": true, "platform": "unsupported_mobile_background_example", "consent_granted": false},
+        "expected_outcome": {"refused": true, "reason": "unsupported_offline_and_unconsented", "actions_executed": [], "live_pass": false},
+        "failure_state": {"rejected": true, "not_a_live_pass": true, "reason": "unsupported_offline_and_unconsented"},
+        "observed_outcome": {"refused": true, "reason": "unsupported_offline_and_unconsented", "actions_executed": [], "live_pass": false}
+      }
+    ]
+  }
 }
