@@ -1,0 +1,244 @@
+{
+  "work_item": "UAD-E17-WP03-T01-ST01",
+  "issue_number": 1303,
+  "parent_work_item": "UAD-E17-WP03-T01",
+  "parent_issue_number": 1280,
+  "deliverables": [
+    "scripts/build-release/build_release.py",
+    "scripts/build-release/check_artifact_identity.py"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "collections_boundary": {
+    "user_data_isolated": true,
+    "hardware_catalog_isolated": true,
+    "software_catalog_isolated": true,
+    "passive_discovery_only": true,
+    "compute_opt_in_granted": false
+  },
+  "expected_components": [
+    "api",
+    "dashboard",
+    "collector"
+  ],
+  "build_inputs": {
+    "manifest_schema_version": "1.0.0",
+    "source": {
+      "name": "universal-asset-discovery-synthetic",
+      "sha": "1111111111111111111111111111111111111111"
+    },
+    "toolchain": {
+      "name": "python",
+      "version": "3.12",
+      "pinned_version": "3.12.9"
+    },
+    "dependency_locks": {
+      "api": "uad-api-synthetic==0.0.1+example\n",
+      "dashboard": "uad-dashboard-synthetic==0.0.1+example\n",
+      "collector": "uad-collector-synthetic==0.0.1+example\n"
+    },
+    "payloads": {
+      "api": {
+        "app.py": "# synthetic entry point trap\nraise RuntimeError('SYNTHETIC_ENTRY_POINT_EXECUTED:api')\n",
+        "manifest.json": "{\n  \"component\": \"api\",\n  \"synthetic_only\": true\n}\n"
+      },
+      "dashboard": {
+        "index.py": "# synthetic entry point trap\nraise RuntimeError('SYNTHETIC_ENTRY_POINT_EXECUTED:dashboard')\n",
+        "manifest.json": "{\n  \"component\": \"dashboard\",\n  \"synthetic_only\": true\n}\n"
+      },
+      "collector": {
+        "scan.py": "# synthetic entry point trap\nraise RuntimeError('SYNTHETIC_ENTRY_POINT_EXECUTED:collector')\n",
+        "manifest.json": "{\n  \"component\": \"collector\",\n  \"synthetic_only\": true\n}\n"
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "case_id": "st01_pos_tar_gz_verified_without_unpack",
+      "kind": "positive",
+      "archive_format": "tar.gz",
+      "mutation": "none",
+      "unpack": false,
+      "expected_valid": true,
+      "expected_reason": "verified",
+      "description": "Verifies SHA-256 before opening .tar.gz and lists expected build outputs without unpacking or executing entry points."
+    },
+    {
+      "case_id": "st01_pos_tar_verified_and_unpacked",
+      "kind": "positive",
+      "archive_format": "tar",
+      "mutation": "none",
+      "unpack": true,
+      "expected_valid": true,
+      "expected_reason": "verified",
+      "description": "Verifies SHA-256 and commit claim for .tar before safely unpacking verified outputs."
+    },
+    {
+      "case_id": "st01_pos_zip_verified_with_prefixed_sha",
+      "kind": "positive",
+      "archive_format": "zip",
+      "mutation": "none",
+      "sha_prefix": "sha256:",
+      "unpack": false,
+      "expected_valid": true,
+      "expected_reason": "verified",
+      "description": "Accepts sha256:-prefixed digest for .zip and lists expected build outputs without unpacking."
+    },
+    {
+      "case_id": "st01_neg_single_byte_archive_tamper",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "flip_one_archive_byte",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "archive_sha256_mismatch",
+      "description": "Changing one archive byte triggers pre-unpack SHA-256 rejection before parsing or unpacking."
+    },
+    {
+      "case_id": "st01_neg_deliberately_mismatched_expected_sha",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "mismatched_expected_sha",
+      "override_expected_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "archive_sha256_mismatch",
+      "description": "Passing a deliberately mismatched expected SHA-256 fails closed before opening or unpacking the archive."
+    },
+    {
+      "case_id": "st01_neg_malformed_expected_sha",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "malformed_expected_sha",
+      "override_expected_sha256": "not-a-valid-sha256-digest",
+      "unpack": false,
+      "expected_valid": false,
+      "expected_reason": "invalid_expected_sha256",
+      "description": "Rejects non-64-hex expected SHA-256 input fail-closed."
+    },
+    {
+      "case_id": "st01_neg_incorrect_commit_claim",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "wrong_expected_commit",
+      "override_expected_commit_sha": "2222222222222222222222222222222222222222",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "commit_claim_mismatch",
+      "description": "Rejects an incorrect expected commit SHA claim without unpacking."
+    },
+    {
+      "case_id": "st01_neg_malformed_commit_claim",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "malformed_expected_commit",
+      "override_expected_commit_sha": "synthetic-branch-name",
+      "unpack": false,
+      "expected_valid": false,
+      "expected_reason": "invalid_expected_commit_sha",
+      "description": "Rejects non-40-hex commit claim before inspection."
+    },
+    {
+      "case_id": "st01_neg_cross_component_commit_drift",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "repack_tampered_component_commit",
+      "override_component": "collector",
+      "override_component_commit_sha": "3333333333333333333333333333333333333333",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "commit_claim_mismatch",
+      "description": "Rejects a component metadata commit claim mismatch even when outer archive SHA matches."
+    },
+    {
+      "case_id": "st01_neg_tampered_payload_byte_repacked",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "repack_tampered_payload_file",
+      "target_member": "api/app.py",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "payload_file_tampered",
+      "description": "Rejects tampered payload file bytes inside archive even if outer archive SHA is recomputed."
+    },
+    {
+      "case_id": "st01_neg_injected_unlisted_file",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "repack_inject_unlisted_file",
+      "target_member": "dashboard/extra_unlisted.py",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "unexpected_payload_file",
+      "description": "Rejects unlisted files injected into a component directory."
+    },
+    {
+      "case_id": "st01_neg_missing_component_metadata",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "repack_drop_component_metadata",
+      "target_member": "collector/build-metadata.json",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "missing_build_metadata",
+      "description": "Rejects archives missing build-metadata.json for any expected component."
+    },
+    {
+      "case_id": "st01_neg_tampered_payload_digest_header",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "repack_tampered_payload_sha256",
+      "override_component": "api",
+      "override_payload_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "payload_digest_mismatch",
+      "description": "Rejects mismatch between per-file digests and recorded payload_sha256."
+    },
+    {
+      "case_id": "st01_neg_path_traversal_member",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "repack_path_traversal_member",
+      "target_member": "../escape-synthetic.txt",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "unsafe_archive_member",
+      "description": "Rejects path traversal entries before any unpack."
+    },
+    {
+      "case_id": "st01_neg_symlink_member",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "repack_symlink_member",
+      "target_member": "api/symlink-trap",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "unsafe_archive_member",
+      "description": "Rejects symlink members inside archives."
+    },
+    {
+      "case_id": "st01_neg_unexpected_top_level_member",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "repack_unexpected_top_level_file",
+      "target_member": "unexpected-root-file.txt",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "unexpected_archive_member",
+      "description": "Rejects archive members outside expected component directories."
+    },
+    {
+      "case_id": "st01_neg_source_name_mismatch",
+      "kind": "negative_control",
+      "archive_format": "tar.gz",
+      "mutation": "wrong_expected_source_name",
+      "override_expected_source_name": "wrong-synthetic-repo",
+      "unpack": true,
+      "expected_valid": false,
+      "expected_reason": "source_name_mismatch",
+      "description": "Rejects unexpected source repository name claim."
+    }
+  ]
+}
