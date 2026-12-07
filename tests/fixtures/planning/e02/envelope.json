@@ -1,8 +1,31 @@
 {
   "contract": "uad.observation-envelope",
   "contract_version": "2.0.0",
+  "work_item": "UAD-E02-WP10-T02",
+  "subtask": "UAD-E02-WP10-T02-ST01",
   "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_telemetry_or_credentials": false,
   "note": "Synthetic envelopes only. Invented UUIDs, labels and raw-store locations.",
+  "architectural_constraints": {
+    "three_collections": ["user_data", "hardware_catalog", "software_catalog"],
+    "unit_records_schema": "user_data",
+    "hardware_catalog_unit_records": false,
+    "software_catalog_unit_records": false,
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false,
+    "never_invent_missing_timestamps": true
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_host_or_collector_ingestion": "unsupported_offline_synthetic_only",
+    "live_raw_store_blob_access": "unsupported_offline_synthetic_only",
+    "postgresql_storage_persistence": "unsupported_offline_in_memory_only",
+    "unsupported_platform_collector": "unsupported_platform_metadata_only_no_live_pass",
+    "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in",
+    "cross_tenant_idempotency_replay": "isolated_distinct_tenant_prefix"
+  },
   "cases": [
     {"name": "inline-raw-synchronized", "expect": "accept", "envelope": {
       "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
@@ -359,6 +382,768 @@
         },
         {"case": "same-source-record-other-tenant"}
       ]
+    }
+  ],
+  "boundary_cases": [
+    {"name": "boundary-raw-ref-exact-limit", "expect": "accept", "note": "raw_ref at exact 16 MiB ceiling (16777216 bytes) is accepted.", "envelope": {
+      "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+      "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+      "observation_id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+      "idempotency_key": "uad-idem-v1/7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14/c7efb4259cd8f8666f1326f13c39aed08aa70d560a0726e3c5eac5292352b6cc",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-raw-ref-exact-limit",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "ingested_at": "2026-01-01T00:00:01Z",
+      "clock": {"origin": "device", "quality": "synchronized", "skew_ms": 120},
+      "collector_version": "fixture-1",
+      "schema_version": "2.0.0",
+      "consent": {"purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52"},
+      "payload_schema": {"id": "uad.payload.cpu", "version": "1.0.0"},
+      "normalized_value": {"kind": "cpu", "product_display": "Example CPU A", "logical_processors": 8},
+      "catalog_id": null,
+      "match_confidence": null,
+      "quality": {"state": "partial", "reasons": ["physical_core_count_unknown"]},
+      "raw_ref": {"digest": "sha256:6c45c60e0d5a60c190bf94a3d33f0857c648f89aee86761d46bd27f716537570", "size_bytes": 16777216, "media_type": "application/json", "location": "raw-store://synthetic/alpha/raw-max-limit"}
+    }},
+    {"name": "negative-neither-raw-value-nor-raw-ref", "expect": "reject", "expect_error": "raw_evidence_needs_exactly_one_of_value_or_ref", "note": "Preserving source payload lineage requires either raw_value or raw_ref.", "envelope": {
+      "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+      "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+      "observation_id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+      "idempotency_key": "uad-idem-v1/7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14/5d712680571f617fee1f5128a9ac0d6e624d418ed1988785b0393b0d9ce88529",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-no-raw-evidence",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "ingested_at": "2026-01-01T00:00:01Z",
+      "clock": {"origin": "device", "quality": "synchronized", "skew_ms": 120},
+      "collector_version": "fixture-1",
+      "schema_version": "2.0.0",
+      "consent": {"purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52"},
+      "payload_schema": {"id": "uad.payload.cpu", "version": "1.0.0"},
+      "normalized_value": {"kind": "cpu", "product_display": "Example CPU A", "logical_processors": 8},
+      "catalog_id": null,
+      "match_confidence": null,
+      "quality": {"state": "partial", "reasons": ["physical_core_count_unknown"]}
+    }},
+    {"name": "negative-clock-missing-with-observed-at", "expect": "reject", "expect_error": "clock_missing_but_time_present", "note": "Non-null observed_at cannot declare clock origin=none or quality=missing.", "envelope": {
+      "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+      "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+      "observation_id": "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f",
+      "idempotency_key": "uad-idem-v1/7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14/40c65005aa8a8198036a4aa641b78a747dca4c7ba27318d32f5f2c3caf787657",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-clock-missing-with-time",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "ingested_at": "2026-01-01T00:00:01Z",
+      "clock": {"origin": "none", "quality": "missing", "skew_ms": null},
+      "collector_version": "fixture-1",
+      "schema_version": "2.0.0",
+      "consent": {"purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52"},
+      "payload_schema": {"id": "uad.payload.cpu", "version": "1.0.0"},
+      "raw_value": {"label": "Example CPU A", "logical_cpus": 8},
+      "normalized_value": {"kind": "cpu", "product_display": "Example CPU A", "logical_processors": 8},
+      "catalog_id": null,
+      "match_confidence": null,
+      "quality": {"state": "partial", "reasons": ["physical_core_count_unknown"]}
+    }},
+    {"name": "negative-v1-schema-version-rejected", "expect": "reject", "expect_error": "schema_version: must equal '2.0.0'", "note": "v1 schema_version 1.0.0 is rejected by envelope v2.", "envelope": {
+      "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+      "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+      "observation_id": "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f80",
+      "idempotency_key": "uad-idem-v1/7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14/4133e9f0de47f5b3471141a30222bfe356b34d81941e128bb17079bec72bac8f",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-v1-schema-version",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "ingested_at": "2026-01-01T00:00:01Z",
+      "clock": {"origin": "device", "quality": "synchronized", "skew_ms": 120},
+      "collector_version": "fixture-1",
+      "schema_version": "1.0.0",
+      "consent": {"purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52"},
+      "payload_schema": {"id": "uad.payload.cpu", "version": "1.0.0"},
+      "raw_value": {"label": "Example CPU A", "logical_cpus": 8},
+      "normalized_value": {"kind": "cpu", "product_display": "Example CPU A", "logical_processors": 8},
+      "catalog_id": null,
+      "match_confidence": null,
+      "quality": {"state": "partial", "reasons": ["physical_core_count_unknown"]}
+    }},
+    {"name": "boundary-unsupported-platform-offline-only", "expect": "accept", "note": "Synthetic unsupported-platform record with explicit unverified fields; offline replay only, not a live pass.", "envelope": {
+      "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+      "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+      "observation_id": "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8091",
+      "idempotency_key": "uad-idem-v1/7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14/a69595902d332e87e25f3949a726bd8bd926f27c20fecb194716cde5dc59cb0d",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-unsupported-platform-record",
+      "observed_at": null,
+      "ingested_at": "2026-01-01T00:00:02Z",
+      "clock": {"origin": "none", "quality": "missing", "skew_ms": null},
+      "collector_version": "unsupported-platform-example-0.0",
+      "schema_version": "2.0.0",
+      "consent": {"purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52"},
+      "payload_schema": {"id": "uad.payload.cpu", "version": "1.0.0"},
+      "raw_value": {"label": "Example Unsupported Platform CPU", "platform": "unsupported-example-os"},
+      "normalized_value": {"kind": "cpu", "product_display": "Example Unsupported Platform CPU"},
+      "catalog_id": null,
+      "match_confidence": null,
+      "quality": {"state": "unknown", "reasons": ["unsupported_platform_offline_only", "missing_source_timestamp"]}
+    }}
+  ],
+  "boundary_batches": [
+    {
+      "name": "multiple-missing-timestamps-and-tie-break-order",
+      "note": "Two untimed envelopes stay in arrival order in unordered without inventing times; timed envelopes with equal observed_at tie-break by ingested_at.",
+      "expect_history_order": ["fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae", "f7a8b9c0-1d2e-4f3a-8b4c-5d6e7f8a9b0c"],
+      "expect_unordered": ["1c9e4b72-5d03-4a86-b2f1-8e7a0c3d6f49", "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8091"],
+      "expect_duplicates": [],
+      "expect_conflicts": [],
+      "arrival": [
+        {"case": "missing-observed-at-kept-null"},
+        {
+          "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+          "observation_id": "f7a8b9c0-1d2e-4f3a-8b4c-5d6e7f8a9b0c",
+          "idempotency_key": "uad-idem-v1/7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14/e5aae023549840d80520020ba2b01516ac2be0bfe76140112dee6fabac2b5f25",
+          "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-same-observed-later-ingest",
+          "observed_at": "2026-01-01T00:00:00Z",
+          "ingested_at": "2026-01-01T00:05:00Z",
+          "clock": {"origin": "device", "quality": "synchronized", "skew_ms": 120},
+          "collector_version": "fixture-1",
+          "schema_version": "2.0.0",
+          "consent": {"purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52"},
+          "payload_schema": {"id": "uad.payload.cpu", "version": "1.0.0"},
+          "raw_value": {"label": "Example CPU A", "logical_cpus": 8},
+          "normalized_value": {"kind": "cpu", "product_display": "Example CPU A", "logical_processors": 8},
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {"state": "partial", "reasons": ["physical_core_count_unknown"]}
+        },
+        {"boundary_case": "boundary-unsupported-platform-offline-only"},
+        {"case": "inline-raw-synchronized"}
+      ]
+    }
+  ],
+  "case_observations": [
+    {
+      "case_id": "ENV-001-INLINE-RAW-SYNCHRONIZED",
+      "target_type": "case",
+      "target_name": "inline-raw-synchronized",
+      "classification": "positive",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "schema_version": "2.0.0",
+        "clock_quality": "synchronized",
+        "observed_before_ingested": true,
+        "raw_evidence_mode": "inline_raw_value",
+        "consent_purpose": "passive_discovery"
+      },
+      "expected_outcome": {
+        "accepted": true,
+        "validation_errors": [],
+        "observed_at_preserved": "2026-01-01T00:00:00Z"
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "validation_errors": [],
+        "observed_at": "2026-01-01T00:00:00Z",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-002-RAW-DIGEST-POINTER",
+      "target_type": "case",
+      "target_name": "raw-digest-pointer",
+      "classification": "positive",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "raw_evidence_mode": "raw_ref",
+        "size_bytes": 2097152,
+        "location_scheme": "raw-store://"
+      },
+      "expected_outcome": {
+        "accepted": true,
+        "validation_errors": [],
+        "lineage_pointer_preserved": true
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "validation_errors": [],
+        "lineage_pointer_preserved": true,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-003-MISSING-OBSERVED-AT-KEPT-NULL",
+      "target_type": "case",
+      "target_name": "missing-observed-at-kept-null",
+      "classification": "boundary",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "observed_at": null,
+        "clock_origin": "none",
+        "clock_quality": "missing"
+      },
+      "expected_outcome": {
+        "accepted": true,
+        "observed_at_stays_null": true,
+        "time_invented": false,
+        "placed_in_unordered": true
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "observed_at_stays_null": true,
+        "time_invented": false,
+        "placed_in_unordered": true,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-004-DEVICE-CLOCK-AHEAD-UNSYNCHRONIZED",
+      "target_type": "case",
+      "target_name": "device-clock-ahead-unsynchronized",
+      "classification": "boundary",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "observed_at": "2026-01-01T00:05:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "clock_quality": "unsynchronized"
+      },
+      "expected_outcome": {
+        "accepted": true,
+        "observed_at_preserved_as_reported": "2026-01-01T00:05:00Z"
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "observed_at_preserved_as_reported": "2026-01-01T00:05:00Z",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-005-SAME-SOURCE-RECORD-OTHER-TENANT",
+      "target_type": "case",
+      "target_name": "same-source-record-other-tenant",
+      "classification": "positive",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+        "shared_source_record_id": "synthetic-boinc-cpu-observation"
+      },
+      "expected_outcome": {
+        "accepted": true,
+        "distinct_tenant_idempotency_key": true,
+        "cross_tenant_dedup": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "distinct_tenant_idempotency_key": true,
+        "cross_tenant_dedup": false,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-006-OVERSIZED-RAW-REF-REJECTED",
+      "target_type": "case",
+      "target_name": "negative-oversized-raw-ref",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "raw_ref_size_bytes": 16777217,
+        "max_raw_ref_bytes": 16777216
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_substring": "raw_ref.size_bytes: above"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "raw_ref.size_bytes: above 16777216",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_substring": "raw_ref.size_bytes: above",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-007-RAW-REF-EXACT-MAX-LIMIT",
+      "target_type": "boundary_case",
+      "target_name": "boundary-raw-ref-exact-limit",
+      "classification": "boundary",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "raw_ref_size_bytes": 16777216,
+        "max_raw_ref_bytes": 16777216
+      },
+      "expected_outcome": {
+        "accepted": true,
+        "validation_errors": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "validation_errors": [],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-008-RAW-REF-NOT-RAW-STORE",
+      "target_type": "case",
+      "target_name": "negative-raw-ref-not-raw-store",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "location": "https://example.invalid/raw"
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_substring": "raw_ref.location"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "raw_ref.location does not match ^raw-store://",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_substring": "raw_ref.location",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-009-RAW-VALUE-AND-RAW-REF-CONFLICT",
+      "target_type": "case",
+      "target_name": "negative-raw-value-and-raw-ref",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "has_raw_value": true,
+        "has_raw_ref": true
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_code": "raw_evidence_needs_exactly_one_of_value_or_ref"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "raw_evidence_needs_exactly_one_of_value_or_ref",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_code": "raw_evidence_needs_exactly_one_of_value_or_ref",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-010-NEITHER-RAW-VALUE-NOR-RAW-REF",
+      "target_type": "boundary_case",
+      "target_name": "negative-neither-raw-value-nor-raw-ref",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "has_raw_value": false,
+        "has_raw_ref": false
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_code": "raw_evidence_needs_exactly_one_of_value_or_ref"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "raw_evidence_needs_exactly_one_of_value_or_ref",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_code": "raw_evidence_needs_exactly_one_of_value_or_ref",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-011-OBSERVED-AT-ABSENT-REJECTED",
+      "target_type": "case",
+      "target_name": "negative-observed-at-absent",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "observed_at_key_present": false
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_substring": "missing observed_at"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "schema: $: missing observed_at",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_substring": "missing observed_at",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-012-MISSING-TIME-CLAIMS-SYNCHRONIZED",
+      "target_type": "case",
+      "target_name": "negative-missing-time-claims-synchronized",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "observed_at": null,
+        "clock_origin": "device",
+        "clock_quality": "synchronized"
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_code": "missing_time_needs_clock_missing"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "missing_time_needs_clock_missing",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_code": "missing_time_needs_clock_missing",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-013-CLOCK-MISSING-WITH-OBSERVED-AT",
+      "target_type": "boundary_case",
+      "target_name": "negative-clock-missing-with-observed-at",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "observed_at": "2026-01-01T00:00:00Z",
+        "clock_origin": "none",
+        "clock_quality": "missing"
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_code": "clock_missing_but_time_present"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "clock_missing_but_time_present",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_code": "clock_missing_but_time_present",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-014-SYNCHRONIZED-CLOCK-AFTER-INGEST",
+      "target_type": "case",
+      "target_name": "negative-synchronized-clock-after-ingest",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "observed_at": "2026-01-01T00:05:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "clock_quality": "synchronized"
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_code": "synchronized_clock_after_ingest"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "synchronized_clock_after_ingest",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_code": "synchronized_clock_after_ingest",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-015-TIME-WITHOUT-OFFSET",
+      "target_type": "case",
+      "target_name": "negative-time-without-offset",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "observed_at": "2026-01-01T00:00:00"
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_substring": "observed_at: not an RFC 3339"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "observed_at: not an RFC 3339 date-time with offset",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_substring": "observed_at: not an RFC 3339",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-016-IDEMPOTENCY-KEY-OTHER-TENANT",
+      "target_type": "case",
+      "target_name": "negative-idempotency-key-other-tenant",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "envelope_tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "idempotency_key_tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726"
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_code": "idempotency_key_mismatch"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "idempotency_key_mismatch",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_code": "idempotency_key_mismatch",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-017-CONFIDENCE-WITHOUT-CATALOG-MATCH",
+      "target_type": "case",
+      "target_name": "negative-confidence-without-catalog-match",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "catalog_id": null,
+        "match_confidence": 0.9
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_substring": "match_confidence: expected"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "unmatched observation must keep match_confidence null",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_substring": "match_confidence: expected",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-018-V1-SCHEMA-VERSION-REJECTED",
+      "target_type": "boundary_case",
+      "target_name": "negative-v1-schema-version-rejected",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "schema_version": "1.0.0"
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "error_substring": "schema_version: must equal '2.0.0'"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "schema_version must equal '2.0.0'",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_substring": "schema_version: must equal '2.0.0'",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-019-OUT-OF-ORDER-ARRIVAL-RETRY-AND-CONFLICT",
+      "target_type": "batch",
+      "target_name": "out-of-order-arrival-with-retry-and-conflict",
+      "classification": "boundary",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "arrival_count": 7,
+        "includes_late_observed_last_arrived": true,
+        "includes_missing_observed_at": true,
+        "includes_retry_duplicate": true,
+        "includes_conflicting_content": true
+      },
+      "expected_outcome": {
+        "history_order": [
+          "f6a20d8b-93c1-4e5f-b047-2d9e6c1a8f35",
+          "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+          "8f40c3b6-2e17-4d9a-b5c8-0a6d1e3f7b92",
+          "d2a6f018-7b3e-4c95-a14d-6e0b9f2c8a37"
+        ],
+        "unordered": ["1c9e4b72-5d03-4a86-b2f1-8e7a0c3d6f49"],
+        "duplicates": ["b7c03e9d-5a16-4f82-a0d4-8e3f9c1b6a72"],
+        "conflicts": ["4d81c6e2-0f3a-4b97-9c25-a8e1d7f30b64"],
+        "rejected": []
+      },
+      "failure_state": {
+        "conflict_reported_without_overwrite": true,
+        "reason": "conflicting content for same tenant-qualified idempotency key",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "history_order": [
+          "f6a20d8b-93c1-4e5f-b047-2d9e6c1a8f35",
+          "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+          "8f40c3b6-2e17-4d9a-b5c8-0a6d1e3f7b92",
+          "d2a6f018-7b3e-4c95-a14d-6e0b9f2c8a37"
+        ],
+        "unordered": ["1c9e4b72-5d03-4a86-b2f1-8e7a0c3d6f49"],
+        "duplicates": ["b7c03e9d-5a16-4f82-a0d4-8e3f9c1b6a72"],
+        "conflicts": ["4d81c6e2-0f3a-4b97-9c25-a8e1d7f30b64"],
+        "rejected": [],
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-020-MULTIPLE-MISSING-TIMESTAMPS-ARRIVAL-ORDER",
+      "target_type": "boundary_batch",
+      "target_name": "multiple-missing-timestamps-and-tie-break-order",
+      "classification": "boundary",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "untimed_count": 2,
+        "same_observed_at_different_ingest_count": 2
+      },
+      "expected_outcome": {
+        "history_order": [
+          "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+          "f7a8b9c0-1d2e-4f3a-8b4c-5d6e7f8a9b0c"
+        ],
+        "unordered": [
+          "1c9e4b72-5d03-4a86-b2f1-8e7a0c3d6f49",
+          "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8091"
+        ],
+        "times_invented": 0
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "history_order": [
+          "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+          "f7a8b9c0-1d2e-4f3a-8b4c-5d6e7f8a9b0c"
+        ],
+        "unordered": [
+          "1c9e4b72-5d03-4a86-b2f1-8e7a0c3d6f49",
+          "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8091"
+        ],
+        "times_invented": 0,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "ENV-021-UNSUPPORTED-PLATFORM-OFFLINE-NO-LIVE-PASS",
+      "target_type": "boundary_case",
+      "target_name": "boundary-unsupported-platform-offline-only",
+      "classification": "boundary",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "collector_version": "unsupported-platform-example-0.0",
+        "observed_at": null,
+        "live_operations_allowed": false
+      },
+      "expected_outcome": {
+        "accepted": true,
+        "catalog_id": null,
+        "match_confidence": null,
+        "observed_at": null,
+        "quality_state": "unknown",
+        "live_pass": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "unsupported_platform_identified": true,
+        "reason": "unsupported_platform_offline_only",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "catalog_id": null,
+        "match_confidence": null,
+        "observed_at": null,
+        "quality_state": "unknown",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
     }
   ]
 }
