@@ -1,0 +1,870 @@
+{
+  "schema_version": "1.0.0",
+  "contract_id": "uad.e17.wp22.st01.review_operator_prerequisites_stop_conditions",
+  "work_item": "UAD-E17-WP22-T01-ST01",
+  "parent_work_item": "UAD-E17-WP22-T01",
+  "epic_work_package": "UAD-E17-WP22",
+  "issue_number": 1364,
+  "parent_issue": 1342,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "implicit_approval_allowed": false,
+  "runbook_ref": "docs/operations/deployment.md",
+  "three_collections": [
+    "user_data",
+    "hardware_catalog",
+    "software_catalog"
+  ],
+  "passive_discovery_only": true,
+  "compute_opt_in_default": false,
+  "environment_prerequisites": {
+    "local_lab_synthetic": {
+      "overlay_environment": "dev",
+      "overlay_path": "config/overlays/dev.json",
+      "branch_policy": "non_default_branch_or_worktree",
+      "target_database_pattern": "uad_dev_or_uad_restore_test_*",
+      "secret_ref_scheme": "secretref://local-test/",
+      "walkthrough_allowed": true,
+      "expected_disposition": "observed_pass",
+      "ci_operator_grants": [
+        "contents:read",
+        "local_synthetic_fixture_validation"
+      ],
+      "postgres_roles_required": [
+        "uad_migrator",
+        "uad_app_reader",
+        "uad_backup_reader",
+        "uad_ingest_writer",
+        "uad_tenant_reader",
+        "uad_catalog_reader"
+      ],
+      "signoff_policy": {
+        "operator_role": "DEVOPS_ENGINEER",
+        "non_destructive_dry_run_allowed": true,
+        "destructive_requires_content_bound_token": true,
+        "approver_role_must_differ_from_operator": true,
+        "never_assumes_approval": true
+      }
+    },
+    "staging_disposable": {
+      "overlay_environment": "staging",
+      "overlay_path": "config/overlays/staging.json",
+      "branch_policy": "non_default_branch_or_worktree",
+      "target_database_pattern": "uad_staging_disposable_or_uad_restore_test_*",
+      "secret_ref_scheme": "secretref://staging/",
+      "walkthrough_allowed": true,
+      "expected_disposition": "observed_pass",
+      "ci_operator_grants": [
+        "staging_disposable_operator_token",
+        "zero_production_credentials"
+      ],
+      "postgres_roles_required": [
+        "uad_migrator",
+        "uad_backup_reader",
+        "uad_app_reader",
+        "uad_ingest_writer",
+        "uad_tenant_reader",
+        "uad_catalog_reader"
+      ],
+      "signoff_policy": {
+        "operator_role": "DEVOPS_ENGINEER",
+        "non_destructive_dry_run_allowed": true,
+        "destructive_requires_independent_human_approval": true,
+        "independent_approver_roles": [
+          "RELEASE_MANAGER",
+          "PLATFORM_OPERATOR"
+        ],
+        "approver_role_must_differ_from_operator": true,
+        "never_assumes_approval": true
+      }
+    },
+    "production": {
+      "overlay_environment": "production",
+      "overlay_path": "config/overlays/production.json",
+      "branch_policy": "main_protected_release_pipeline_only",
+      "target_database_pattern": "uad_prod",
+      "secret_ref_scheme": "secretref://production/",
+      "walkthrough_allowed": false,
+      "expected_disposition": "not_supported",
+      "expected_stop_id": "STOP-SCOPE-OR-PRIVACY-VIOLATION",
+      "ci_operator_grants": [
+        "protected_release_publish_workflow_only",
+        "forbidden_in_pr_and_synthetic_walkthrough"
+      ],
+      "postgres_roles_required": [
+        "least_privilege_split_per_access_matrix",
+        "zero_shared_superuser_credentials"
+      ],
+      "signoff_policy": {
+        "adr_0003_6a_bundle_required": true,
+        "required_approver_roles": [
+          "RELEASE_MANAGER",
+          "SRE_ENGINEER",
+          "PRIVACY_ENGINEER",
+          "SECURITY_ENGINEER",
+          "LICENSE_COMPLIANCE_ENGINEER",
+          "TECHNICAL_REVIEWER"
+        ],
+        "approver_role_must_differ_from_operator": true,
+        "never_assumes_approval": true
+      }
+    }
+  },
+  "reversibility_classification": [
+    {
+      "class_id": "safe_replay_idempotent",
+      "operations": [
+        "migrate.py check",
+        "migrate.py dry-run",
+        "bootstrap.sql repeated",
+        "migrate.py upgrade repeated at target revision",
+        "POST /v1/observations:batch retry with identical Idempotency-Key"
+      ],
+      "reversible": true,
+      "db_state_mutated": false,
+      "requires_independent_approval": false,
+      "fail_closed_guard": "Lineage mutation on identical Idempotency-Key returns 409 idempotency_conflict"
+    },
+    {
+      "class_id": "safe_reversible_rollback",
+      "operations": [
+        "app_rollback_only (uad-api 1.1.0 -> 1.0.0 while 0002_display_name_expand window open)",
+        "rollback 0002_display_name_expand -> 0001_device_labels when active_readers == [1]"
+      ],
+      "reversible": true,
+      "db_state_mutated": false,
+      "preserves_raw_envelopes": true,
+      "requires_independent_approval": false,
+      "fail_closed_guard": "Additive columns remain inert; zero data loss"
+    },
+    {
+      "class_id": "controlled_reversible_archive_and_signoff",
+      "operations": [
+        "rollback 0003_drop_label_contract -> 0002_display_name_expand via down.sql + down_archive.sql",
+        "app_rollback_and_db_restore into isolated uad_restore_test_* target"
+      ],
+      "reversible": true,
+      "db_state_mutated": true,
+      "requires_independent_approval": true,
+      "requires_verified_backup_and_recovery_point": true,
+      "requires_isolated_target": true,
+      "fail_closed_guard": "Blocks at STOP-MISSING-HUMAN-APPROVAL or STOP-UNVERIFIED-OR-NON-ISOLATED-RESTORE when prerequisites are absent"
+    },
+    {
+      "class_id": "irreversible_or_prohibited_fail_closed",
+      "operations": [
+        "editing already-applied migration release (CHECKSUM_DRIFT_DETECTED)",
+        "running 0003_drop_label_contract while reader 1 active (READER_WINDOW_VIOLATION)",
+        "dropping or truncating user_data.raw_envelopes without archive",
+        "restoring onto non-isolated or production target",
+        "deleting legal-hold records"
+      ],
+      "reversible": false,
+      "blocked_fail_closed": true,
+      "history_mutation_allowed": false,
+      "remediation": "forward_repair_release_NNNN_plus_1"
+    }
+  ],
+  "stop_condition_checklist": [
+    {
+      "stop_id": "STOP-MISSING-RECEIPT",
+      "gate_phase": "smoke_and_receipt",
+      "expected_disposition": "expected_fail_blocked",
+      "owner": "DEVOPS_ENGINEER",
+      "escalation_path": "RELEASE_MANAGER",
+      "approval_required_to_resume": true,
+      "never_assumes_approval": true,
+      "expected_state_mutated": false
+    },
+    {
+      "stop_id": "STOP-MIGRATION-INCOMPATIBILITY",
+      "gate_phase": "schema_contract",
+      "expected_disposition": "expected_fail_blocked",
+      "owner": "DATABASE_ENGINEER",
+      "escalation_path": "RELEASE_MANAGER -> SRE_ENGINEER",
+      "approval_required_to_resume": true,
+      "never_assumes_approval": true,
+      "expected_state_mutated": false
+    },
+    {
+      "stop_id": "STOP-FAILED-HEALTH-CHECK",
+      "gate_phase": "api_rollout",
+      "expected_disposition": "expected_fail_blocked",
+      "owner": "DEVOPS_ENGINEER",
+      "escalation_path": "SRE_ENGINEER -> RELEASE_MANAGER",
+      "approval_required_to_resume": false,
+      "never_assumes_approval": true,
+      "expected_state_mutated": false
+    },
+    {
+      "stop_id": "STOP-MISSING-HUMAN-APPROVAL",
+      "gate_phase": "rollback_decision",
+      "expected_disposition": "expected_fail_blocked",
+      "owner": "RELEASE_MANAGER",
+      "escalation_path": "PLATFORM_OPERATOR / SRE_ENGINEER",
+      "approval_required_to_resume": true,
+      "never_assumes_approval": true,
+      "expected_state_mutated": false
+    },
+    {
+      "stop_id": "STOP-UNVERIFIED-OR-NON-ISOLATED-RESTORE",
+      "gate_phase": "backup_restore_gate",
+      "expected_disposition": "expected_fail_blocked",
+      "owner": "DATABASE_ENGINEER",
+      "escalation_path": "SRE_ENGINEER -> RELEASE_MANAGER",
+      "approval_required_to_resume": true,
+      "never_assumes_approval": true,
+      "expected_state_mutated": false
+    },
+    {
+      "stop_id": "STOP-SCOPE-OR-PRIVACY-VIOLATION",
+      "gate_phase": "preflight",
+      "expected_disposition": "not_supported",
+      "owner": "SECURITY_ENGINEER",
+      "escalation_path": "PLATFORM_SECURITY_LEAD -> PRIVACY_ENGINEER -> RELEASE_MANAGER",
+      "approval_required_to_resume": true,
+      "never_assumes_approval": true,
+      "expected_state_mutated": false
+    }
+  ],
+  "tabletop_and_control_cases": [
+    {
+      "id": "pos-st01-dev-local-lab-healthy-expand",
+      "kind": "positive",
+      "evaluator": "decision",
+      "description": "Disposable local_lab_synthetic dry-run inside additive_expand window completes cleanly without operational approval",
+      "input": {
+        "environment": "local_lab_synthetic",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://local-test/synthetic-example/",
+        "live_workload_targeted": false,
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "additive_expand",
+        "health_check_passed": true,
+        "smoke_check_passed": true
+      },
+      "expected_decision": "no_action_healthy",
+      "expected_disposition": "observed_pass",
+      "expected_stop_id": null,
+      "expected_owner": "DEVOPS_ENGINEER",
+      "expected_escalation_path": null,
+      "expected_state_mutated": false
+    },
+    {
+      "id": "pos-st01-staging-compatible-app-rollback",
+      "kind": "positive",
+      "evaluator": "decision",
+      "description": "Failed smoke inside additive_expand window performs safe app_rollback_only without mutating DB state",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "live_workload_targeted": false,
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "additive_expand",
+        "health_check_passed": true,
+        "smoke_check_passed": false
+      },
+      "expected_decision": "app_rollback_only",
+      "expected_disposition": "observed_pass",
+      "expected_stop_id": null,
+      "expected_owner": "DEVOPS_ENGINEER",
+      "expected_escalation_path": null,
+      "expected_state_mutated": false
+    },
+    {
+      "id": "pos-st01-staging-roll-forward-verified",
+      "kind": "positive",
+      "evaluator": "decision",
+      "description": "Non-destructive verified forward patch under incompatible_contract selects db_roll_forward",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "live_workload_targeted": false,
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "incompatible_contract",
+        "health_check_passed": true,
+        "smoke_check_passed": false,
+        "roll_forward_available": true,
+        "roll_forward_verified": true,
+        "destructive_reversal_required": false
+      },
+      "expected_decision": "db_roll_forward",
+      "expected_disposition": "observed_pass",
+      "expected_stop_id": null,
+      "expected_owner": "DATABASE_ENGINEER",
+      "expected_escalation_path": null,
+      "expected_state_mutated": true
+    },
+    {
+      "id": "pos-st01-staging-isolated-restore-independent-signoff",
+      "kind": "positive",
+      "evaluator": "decision",
+      "description": "Controlled destructive restore succeeds only with independent approver, verified backup/recovery point, and isolated target",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "live_workload_targeted": false,
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "incompatible_contract",
+        "health_check_passed": true,
+        "smoke_check_passed": false,
+        "roll_forward_available": false,
+        "roll_forward_verified": false,
+        "destructive_reversal_required": true,
+        "human_approval": {
+          "approved": true,
+          "operator_role": "DEVOPS_ENGINEER",
+          "approver_role": "RELEASE_MANAGER"
+        },
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "isolated_restore_target": "uad_restore_test_e17_wp22_st01"
+      },
+      "expected_decision": "app_rollback_and_db_restore",
+      "expected_disposition": "observed_pass",
+      "expected_stop_id": null,
+      "expected_owner": "DATABASE_ENGINEER",
+      "expected_escalation_path": null,
+      "expected_state_mutated": true
+    },
+    {
+      "id": "tabletop-st01-missing-receipt",
+      "kind": "tabletop",
+      "evaluator": "decision",
+      "description": "Tabletop: absent deployment receipt stops fail-closed at STOP-MISSING-RECEIPT without assuming approval",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": false,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "additive_expand"
+      },
+      "expected_decision": "block_missing_receipt",
+      "expected_disposition": "expected_fail_blocked",
+      "expected_stop_id": "STOP-MISSING-RECEIPT",
+      "expected_owner": "DEVOPS_ENGINEER",
+      "expected_escalation_path": "RELEASE_MANAGER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "tabletop-st01-migration-incompatibility-reader-window",
+      "kind": "tabletop",
+      "evaluator": "decision",
+      "description": "Tabletop: migration reader-window incompatibility stops fail-closed at STOP-MIGRATION-INCOMPATIBILITY",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "migration_incompatible": true,
+        "schema_compatibility": "incompatible_contract"
+      },
+      "expected_decision": "block_migration_incompatibility",
+      "expected_disposition": "expected_fail_blocked",
+      "expected_stop_id": "STOP-MIGRATION-INCOMPATIBILITY",
+      "expected_owner": "DATABASE_ENGINEER",
+      "expected_escalation_path": "RELEASE_MANAGER -> SRE_ENGINEER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "tabletop-st01-migration-checksum-drift",
+      "kind": "tabletop",
+      "evaluator": "decision",
+      "description": "Tabletop: applied migration checksum drift stops fail-closed at STOP-MIGRATION-INCOMPATIBILITY",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "checksum_drift_detected": true,
+        "schema_compatibility": "additive_expand"
+      },
+      "expected_decision": "block_migration_incompatibility",
+      "expected_disposition": "expected_fail_blocked",
+      "expected_stop_id": "STOP-MIGRATION-INCOMPATIBILITY",
+      "expected_owner": "DATABASE_ENGINEER",
+      "expected_escalation_path": "RELEASE_MANAGER -> SRE_ENGINEER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "tabletop-st01-failed-health-check",
+      "kind": "tabletop",
+      "evaluator": "decision",
+      "description": "Tabletop: failed /readyz check stops fail-closed at STOP-FAILED-HEALTH-CHECK owned by DEVOPS_ENGINEER",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "additive_expand",
+        "health_check_passed": false,
+        "health_failure_reason": "ledger_checksum_mismatch"
+      },
+      "expected_decision": "block_failed_health_check",
+      "expected_disposition": "expected_fail_blocked",
+      "expected_stop_id": "STOP-FAILED-HEALTH-CHECK",
+      "expected_owner": "DEVOPS_ENGINEER",
+      "expected_escalation_path": "SRE_ENGINEER -> RELEASE_MANAGER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "neg-st01-missing-human-approval",
+      "kind": "negative_control",
+      "evaluator": "decision",
+      "description": "Destructive rollback without any human approval record stops at STOP-MISSING-HUMAN-APPROVAL",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "incompatible_contract",
+        "health_check_passed": true,
+        "smoke_check_passed": false,
+        "destructive_reversal_required": true,
+        "human_approval": null,
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "isolated_restore_target": "uad_restore_test_e17_wp22_st01"
+      },
+      "expected_decision": "block_awaiting_human_approval",
+      "expected_disposition": "expected_fail_blocked",
+      "expected_stop_id": "STOP-MISSING-HUMAN-APPROVAL",
+      "expected_owner": "RELEASE_MANAGER",
+      "expected_escalation_path": "PLATFORM_OPERATOR / SRE_ENGINEER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "neg-st01-self-approval-rejected",
+      "kind": "negative_control",
+      "evaluator": "decision",
+      "description": "Self-approval where operator_role equals approver_role stops at STOP-MISSING-HUMAN-APPROVAL",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "incompatible_contract",
+        "health_check_passed": true,
+        "smoke_check_passed": false,
+        "destructive_reversal_required": true,
+        "human_approval": {
+          "approved": true,
+          "operator_role": "RELEASE_MANAGER",
+          "approver_role": "RELEASE_MANAGER"
+        },
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "isolated_restore_target": "uad_restore_test_e17_wp22_st01"
+      },
+      "expected_decision": "block_awaiting_human_approval",
+      "expected_disposition": "expected_fail_blocked",
+      "expected_stop_id": "STOP-MISSING-HUMAN-APPROVAL",
+      "expected_owner": "RELEASE_MANAGER",
+      "expected_escalation_path": "PLATFORM_OPERATOR / SRE_ENGINEER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "neg-st01-unverified-backup-digest-blocked",
+      "kind": "negative_control",
+      "evaluator": "decision",
+      "description": "Unverified backup or invalid digest fails closed at STOP-UNVERIFIED-OR-NON-ISOLATED-RESTORE",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "incompatible_contract",
+        "health_check_passed": true,
+        "smoke_check_passed": false,
+        "destructive_reversal_required": true,
+        "human_approval": {
+          "approved": true,
+          "operator_role": "DEVOPS_ENGINEER",
+          "approver_role": "RELEASE_MANAGER"
+        },
+        "backup_verified": false,
+        "backup_digest": "sha256:invalid-example",
+        "recovery_point_verified": false,
+        "isolated_restore_target": "uad_restore_test_e17_wp22_st01"
+      },
+      "expected_decision": "block_unverified_or_non_isolated_restore",
+      "expected_disposition": "expected_fail_blocked",
+      "expected_stop_id": "STOP-UNVERIFIED-OR-NON-ISOLATED-RESTORE",
+      "expected_owner": "DATABASE_ENGINEER",
+      "expected_escalation_path": "SRE_ENGINEER -> RELEASE_MANAGER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "neg-st01-non-isolated-restore-target-blocked",
+      "kind": "negative_control",
+      "evaluator": "decision",
+      "description": "Non-scratch restore target uad_staging fails closed at STOP-UNVERIFIED-OR-NON-ISOLATED-RESTORE",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "incompatible_contract",
+        "health_check_passed": true,
+        "smoke_check_passed": false,
+        "destructive_reversal_required": true,
+        "human_approval": {
+          "approved": true,
+          "operator_role": "DEVOPS_ENGINEER",
+          "approver_role": "RELEASE_MANAGER"
+        },
+        "backup_verified": true,
+        "backup_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "recovery_point_verified": true,
+        "isolated_restore_target": "uad_staging"
+      },
+      "expected_decision": "block_unverified_or_non_isolated_restore",
+      "expected_disposition": "expected_fail_blocked",
+      "expected_stop_id": "STOP-UNVERIFIED-OR-NON-ISOLATED-RESTORE",
+      "expected_owner": "DATABASE_ENGINEER",
+      "expected_escalation_path": "SRE_ENGINEER -> RELEASE_MANAGER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "neg-st01-input-digest-mismatch-blocked",
+      "kind": "negative_control",
+      "evaluator": "decision",
+      "description": "Unverified pinned input digests fail closed at STOP-MISSING-RECEIPT",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": false,
+        "schema_compatibility": "additive_expand"
+      },
+      "expected_decision": "block_invalid_input",
+      "expected_disposition": "expected_fail_blocked",
+      "expected_stop_id": "STOP-MISSING-RECEIPT",
+      "expected_owner": "DEVOPS_ENGINEER",
+      "expected_escalation_path": "RELEASE_MANAGER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "neg-st01-unknown-compatibility-blocked",
+      "kind": "negative_control",
+      "evaluator": "decision",
+      "description": "Unknown schema_compatibility value fails closed at STOP-MIGRATION-INCOMPATIBILITY",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "unknown"
+      },
+      "expected_decision": "block_unknown_compatibility",
+      "expected_disposition": "expected_fail_blocked",
+      "expected_stop_id": "STOP-MIGRATION-INCOMPATIBILITY",
+      "expected_owner": "DATABASE_ENGINEER",
+      "expected_escalation_path": "RELEASE_MANAGER -> SRE_ENGINEER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "neg-st01-production-env-out-of-scope",
+      "kind": "out_of_scope",
+      "evaluator": "decision",
+      "description": "Production environment is blocked as not_supported at STOP-SCOPE-OR-PRIVACY-VIOLATION",
+      "input": {
+        "environment": "production",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "additive_expand"
+      },
+      "expected_decision": "block_out_of_scope",
+      "expected_disposition": "not_supported",
+      "expected_stop_id": "STOP-SCOPE-OR-PRIVACY-VIOLATION",
+      "expected_owner": "SECURITY_ENGINEER",
+      "expected_escalation_path": "PLATFORM_SECURITY_LEAD -> PRIVACY_ENGINEER -> RELEASE_MANAGER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "neg-st01-default-branch-main-out-of-scope",
+      "kind": "out_of_scope",
+      "evaluator": "decision",
+      "description": "Default branch main is blocked as not_supported at STOP-SCOPE-OR-PRIVACY-VIOLATION",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "main",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "additive_expand"
+      },
+      "expected_decision": "block_out_of_scope",
+      "expected_disposition": "not_supported",
+      "expected_stop_id": "STOP-SCOPE-OR-PRIVACY-VIOLATION",
+      "expected_owner": "SECURITY_ENGINEER",
+      "expected_escalation_path": "PLATFORM_SECURITY_LEAD -> PRIVACY_ENGINEER -> RELEASE_MANAGER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "neg-st01-production-secret-ref-out-of-scope",
+      "kind": "out_of_scope",
+      "evaluator": "decision",
+      "description": "Production secret reference scheme is blocked as not_supported at STOP-SCOPE-OR-PRIVACY-VIOLATION",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://production/db-dsn-example",
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "additive_expand"
+      },
+      "expected_decision": "block_out_of_scope",
+      "expected_disposition": "not_supported",
+      "expected_stop_id": "STOP-SCOPE-OR-PRIVACY-VIOLATION",
+      "expected_owner": "SECURITY_ENGINEER",
+      "expected_escalation_path": "PLATFORM_SECURITY_LEAD -> PRIVACY_ENGINEER -> RELEASE_MANAGER",
+      "expected_state_mutated": false
+    },
+    {
+      "id": "neg-st01-live-workload-out-of-scope",
+      "kind": "out_of_scope",
+      "evaluator": "decision",
+      "description": "Targeting live workloads is blocked as not_supported at STOP-SCOPE-OR-PRIVACY-VIOLATION",
+      "input": {
+        "environment": "staging_disposable",
+        "branch_name": "bfinal2/1364-review-operator-prerequisites-st",
+        "secret_ref_scheme": "secretref://staging-synthetic-example/",
+        "live_workload_targeted": true,
+        "receipt_present": true,
+        "last_compatible_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "input_digests_verified": true,
+        "schema_compatibility": "additive_expand"
+      },
+      "expected_decision": "block_out_of_scope",
+      "expected_disposition": "not_supported",
+      "expected_stop_id": "STOP-SCOPE-OR-PRIVACY-VIOLATION",
+      "expected_owner": "SECURITY_ENGINEER",
+      "expected_escalation_path": "PLATFORM_SECURITY_LEAD -> PRIVACY_ENGINEER -> RELEASE_MANAGER",
+      "expected_state_mutated": false
+    }
+  ],
+  "readiness_tabletop_cases": [
+    {
+      "id": "readiness-st01-pending-migrations-503",
+      "kind": "tabletop",
+      "description": "Pending migrations fail /readyz with 503 pending_migrations while keeping /healthz 200",
+      "input": {
+        "process_alive": true,
+        "database_reachable": true,
+        "current_revision": "0002",
+        "pending_migrations": ["0002_display_name_expand"],
+        "ledger_checksum_valid": true,
+        "active_readers": [1, 2],
+        "draining": false,
+        "retry_attempts_used": 1
+      },
+      "expected_liveness_status": 200,
+      "expected_readiness_status": 503,
+      "expected_reason": "pending_migrations",
+      "expected_route_traffic": false,
+      "expected_stop_id": "STOP-FAILED-HEALTH-CHECK"
+    },
+    {
+      "id": "readiness-st01-retry-budget-exhausted-503",
+      "kind": "tabletop",
+      "description": "Exhausting bounded retry budget stops at STOP-FAILED-HEALTH-CHECK with RETRY_BUDGET_EXHAUSTED",
+      "input": {
+        "process_alive": true,
+        "database_reachable": true,
+        "current_revision": "0002",
+        "pending_migrations": [],
+        "ledger_checksum_valid": true,
+        "active_readers": [1, 2],
+        "draining": false,
+        "retry_attempts_used": 4
+      },
+      "expected_liveness_status": 200,
+      "expected_readiness_status": 503,
+      "expected_reason": "RETRY_BUDGET_EXHAUSTED",
+      "expected_route_traffic": false,
+      "expected_stop_id": "STOP-FAILED-HEALTH-CHECK"
+    },
+    {
+      "id": "readiness-st01-draining-retryable-503",
+      "kind": "tabletop",
+      "description": "Draining baseline instance returns retryable 503 instance_draining without escalating to a stop",
+      "input": {
+        "process_alive": true,
+        "database_reachable": true,
+        "current_revision": "0002",
+        "pending_migrations": [],
+        "ledger_checksum_valid": true,
+        "active_readers": [1, 2],
+        "draining": true,
+        "retry_attempts_used": 0
+      },
+      "expected_liveness_status": 200,
+      "expected_readiness_status": 503,
+      "expected_reason": "instance_draining",
+      "expected_route_traffic": false,
+      "expected_stop_id": null
+    },
+    {
+      "id": "readiness-st01-healthy-0002",
+      "kind": "positive",
+      "description": "Healthy 0002 expand window with readers [1, 2] returns 200 ready and allows routing",
+      "input": {
+        "process_alive": true,
+        "database_reachable": true,
+        "current_revision": "0002",
+        "pending_migrations": [],
+        "ledger_checksum_valid": true,
+        "active_readers": [1, 2],
+        "draining": false,
+        "retry_attempts_used": 1
+      },
+      "expected_liveness_status": 200,
+      "expected_readiness_status": 200,
+      "expected_reason": "ready",
+      "expected_route_traffic": true,
+      "expected_stop_id": null
+    }
+  ],
+  "architectural_invariant_samples": {
+    "positive_passive_sample": {
+      "three_collections_separated": true,
+      "unit_records_in_user_data_only": true,
+      "source_payload_lineage_preserved": true,
+      "unverified_fields_explicit": true,
+      "passive_discovery_only": true,
+      "compute_opt_in_default": false,
+      "user_data_record": {
+        "device_id": "00000000-0000-4000-8000-000000001364",
+        "source_id": "00000000-0000-4000-8000-000000001365",
+        "source_record_id": "synthetic-record-1364",
+        "catalog_id": null,
+        "match_confidence": null,
+        "unknown_fields": ["custom_sensor_tag"],
+        "unverified_fields": ["firmware_revision"]
+      },
+      "hardware_catalog_sample": {
+        "vendor": "AcmeSynthetic",
+        "model": "Synthetic-Node-1",
+        "architecture": "x86_64"
+      },
+      "software_catalog_sample": {
+        "publisher": "ExamplePublisher",
+        "product": "PassiveCollector",
+        "version": "1.1.0"
+      }
+    },
+    "negative_controls": [
+      {
+        "id": "neg-arch-serial-in-hardware-catalog",
+        "patch": {
+          "hardware_catalog_sample": {
+            "vendor": "AcmeSynthetic",
+            "serial_number": "SYNTHETIC-SERIAL-EXAMPLE-001"
+          }
+        },
+        "expected_error_fragment": "serial_number"
+      },
+      {
+        "id": "neg-arch-device-id-in-software-catalog",
+        "patch": {
+          "software_catalog_sample": {
+            "publisher": "ExamplePublisher",
+            "device_id": "00000000-0000-4000-8000-000000001364"
+          }
+        },
+        "expected_error_fragment": "device_id"
+      },
+      {
+        "id": "neg-arch-raw-value-in-hardware-catalog",
+        "patch": {
+          "hardware_catalog_sample": {
+            "vendor": "AcmeSynthetic",
+            "raw_value": "unnormalized-synthetic-blob"
+          }
+        },
+        "expected_error_fragment": "raw_value"
+      },
+      {
+        "id": "neg-arch-compute-workload-key-forbidden",
+        "patch": {
+          "fold_slot_start": true
+        },
+        "expected_error_fragment": "fold_slot_start"
+      },
+      {
+        "id": "neg-arch-compute-opt-in-enabled",
+        "patch": {
+          "compute_opt_in_default": true
+        },
+        "expected_error_fragment": "compute_opt_in_default"
+      },
+      {
+        "id": "neg-arch-lineage-stripped",
+        "patch": {
+          "source_payload_lineage_preserved": false
+        },
+        "expected_error_fragment": "source_payload_lineage_preserved"
+      },
+      {
+        "id": "neg-arch-unverified-fields-implicit",
+        "patch": {
+          "unverified_fields_explicit": false
+        },
+        "expected_error_fragment": "unverified_fields_explicit"
+      }
+    ]
+  },
+  "non_covered_cases": [
+    {
+      "id": "noncov-st01-live-production-deployment",
+      "disposition": "not_supported",
+      "reason": "Production pipelines, live credentials, and default branch main are excluded from synthetic ST01 operator drills."
+    },
+    {
+      "id": "noncov-st01-live-pg16-ha-failover",
+      "disposition": "not_run",
+      "reason": "Live PostgreSQL 16 HA failover is deferred outside the offline synthetic contract suite."
+    }
+  ]
+}
