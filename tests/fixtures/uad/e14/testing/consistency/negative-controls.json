@@ -1,0 +1,301 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e14.testing.consistency",
+  "contract_version": "1.0.0",
+  "issue": 1107,
+  "work_item": "UAD-E14-WP18-T01-ST01",
+  "parent_work_item": "UAD-E14-WP18-T01",
+  "parent_issue": 1085,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP18-T01-ST01 (#1107): race rollback, multi-table atomic rollback, concurrent unique race rollback, orphan foreign-key violations, duplicate unique-key violations, SQL RLS isolation violations, append-only rewrite attempts, and static harness/fixture mutation checks.",
+  "controls": [
+    {
+      "control_id": "NC-CONS-001-RACE-ROLLBACK-OBSERVATION",
+      "category": "race_rollback",
+      "synthetic": true,
+      "kind": "race_rollback",
+      "description": "An aborted transaction inserting a synthetic raw envelope and observation into user_data leaves baseline counts unchanged after ROLLBACK.",
+      "table": "user_data.observations",
+      "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "device_id": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000a",
+      "envelope_id": "2b3c4d5e-0000-4000-8000-00000000109b",
+      "observation_id": "1a2b3c4d-0000-4000-8000-00000000109b",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "rolled-back",
+      "expected": {
+        "committed": false,
+        "baseline_count": "2",
+        "after_rollback_count": "2",
+        "raw_envelopes_after_rollback": "2",
+        "race_rollback_clean": true
+      }
+    },
+    {
+      "control_id": "NC-CONS-002-RACE-ROLLBACK-MULTI-TABLE-ATOMIC",
+      "category": "race_rollback",
+      "synthetic": true,
+      "kind": "multi_table_rollback",
+      "description": "A transaction inserting a raw envelope, an observation, and a failing orphan or duplicate row rolls back atomically with zero partial rows in any table.",
+      "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "device_id": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000a",
+      "envelope_id": "2b3c4d5e-0000-4000-8000-000000001098",
+      "observation_id": "1a2b3c4d-0000-4000-8000-000000001098",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "atomic-rollback-synthetic",
+      "failing_orphan_device_id": "00000000-0000-4000-8000-000000001085",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "23503",
+        "partial_rows_allowed": false,
+        "raw_envelopes_count": "2",
+        "observations_count": "2"
+      }
+    },
+    {
+      "control_id": "NC-CONS-003-RACE-CONCURRENT-UNIQUE-COLLISION",
+      "category": "race_rollback",
+      "synthetic": true,
+      "kind": "concurrent_unique_race",
+      "description": "Two concurrent writers attempt to insert the same synthetic (tenant_id, source_id, source_record_id) raw envelope: exactly one commits (+1 row) and the loser fails with 23505 and rolls back cleanly.",
+      "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "device_id": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000a",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "race-concurrent-synthetic-1",
+      "winner_envelope_id": "2b3c4d5e-0000-4000-8000-000000001099",
+      "loser_envelope_id": "2b3c4d5e-0000-4000-8000-00000000109a",
+      "expected": {
+        "winners": 1,
+        "losers": 1,
+        "loser_sqlstate": "23505",
+        "final_raw_envelopes_count": "3"
+      }
+    },
+    {
+      "control_id": "NC-CONS-004-ORPHAN-UNKNOWN-DEVICE-OBSERVATION",
+      "category": "orphan",
+      "synthetic": true,
+      "kind": "orphan_fk",
+      "description": "Inserting an observation referencing an unknown device_id fails with foreign-key violation SQLSTATE 23503.",
+      "table": "user_data.observations",
+      "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "device_id": "00000000-0000-4000-8000-000000001085",
+      "envelope_id": "2b3c4d5e-0000-4000-8000-000000001085",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "orphan",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "23503",
+        "message_keywords": [
+          "foreign key",
+          "violates"
+        ],
+        "orphan_refused": true
+      }
+    },
+    {
+      "control_id": "NC-CONS-005-ORPHAN-CROSS-TENANT-DEVICE-FK",
+      "category": "orphan",
+      "synthetic": true,
+      "kind": "orphan_fk",
+      "description": "Inserting an observation for tenant A pointing to tenant B's device_id fails composite tenant-qualified FK (device_id, tenant_id) with SQLSTATE 23503.",
+      "table": "user_data.observations",
+      "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "device_id": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000b",
+      "envelope_id": "2b3c4d5e-0000-4000-8000-000000001085",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "cross-tenant-device-fk-synthetic",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "23503",
+        "message_keywords": [
+          "foreign key",
+          "violates"
+        ],
+        "orphan_refused": true
+      }
+    },
+    {
+      "control_id": "NC-CONS-006-ORPHAN-UNKNOWN-ENVELOPE-OBSERVATION",
+      "category": "orphan",
+      "synthetic": true,
+      "kind": "orphan_fk",
+      "description": "Inserting an observation referencing an unknown envelope_id fails composite FK (envelope_id, tenant_id) with SQLSTATE 23503.",
+      "table": "user_data.observations",
+      "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "device_id": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000a",
+      "envelope_id": "2b3c4d5e-0000-4000-8000-999999999999",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "orphan-envelope-synthetic",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "23503",
+        "message_keywords": [
+          "foreign key",
+          "violates"
+        ],
+        "orphan_refused": true
+      }
+    },
+    {
+      "control_id": "NC-CONS-007-DUPLICATE-RAW-ENVELOPE",
+      "category": "duplication",
+      "synthetic": true,
+      "kind": "duplicate_key",
+      "description": "Inserting a second raw_envelopes row with identical (tenant_id, source_id, source_record_id) fails unique constraint with SQLSTATE 23505.",
+      "table": "user_data.raw_envelopes",
+      "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "device_id": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000a",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "consistency-a",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "23505",
+        "message_keywords": [
+          "unique",
+          "duplicate"
+        ],
+        "duplicate_refused": true
+      }
+    },
+    {
+      "control_id": "NC-CONS-008-DUPLICATE-OBSERVATION-ENVELOPE",
+      "category": "duplication",
+      "synthetic": true,
+      "kind": "duplicate_key",
+      "description": "Inserting a second observation referencing an already-used envelope_id fails unique constraint on observations(envelope_id) with SQLSTATE 23505.",
+      "table": "user_data.observations",
+      "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "device_id": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000a",
+      "envelope_id": "2b3c4d5e-0000-4000-8000-000000001085",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "consistency-a-dup-obs",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "23505",
+        "message_keywords": [
+          "unique",
+          "duplicate"
+        ],
+        "duplicate_refused": true
+      }
+    },
+    {
+      "control_id": "NC-CONS-009-DUPLICATE-DEVICE-IDENTIFIER-SAME-TENANT",
+      "category": "duplication",
+      "synthetic": true,
+      "kind": "duplicate_key",
+      "description": "Inserting a duplicate (tenant_id, namespace, identifier) into user_data.device_identifiers fails primary key constraint with SQLSTATE 23505.",
+      "table": "user_data.device_identifiers",
+      "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "device_id": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000a",
+      "namespace": "boinc",
+      "identifier": "consistency-token",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "23505",
+        "message_keywords": [
+          "unique",
+          "duplicate"
+        ],
+        "duplicate_refused": true
+      }
+    },
+    {
+      "control_id": "NC-CONS-010-RLS-CROSS-TENANT-WRITE",
+      "category": "sql_isolation",
+      "synthetic": true,
+      "kind": "rls_cross_tenant_write",
+      "description": "uad_ingest_writer with uad.tenant_id = tenant A attempting to write an observation for tenant B is refused with SQLSTATE 42501.",
+      "role": "uad_ingest_writer",
+      "session_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "row_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0002",
+      "row_device": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000b",
+      "row_envelope": "2b3c4d5e-0000-4000-8000-000000001086",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "42501",
+        "message_keywords": [
+          "tenant",
+          "policy",
+          "row-level"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-CONS-011-RLS-UNSET-TENANT-READ-ZERO",
+      "category": "sql_isolation",
+      "synthetic": true,
+      "kind": "rls_unset_read",
+      "description": "Querying user_data.observations with uad.tenant_id unset ('') fails closed and returns 0 rows.",
+      "session_tenant": "",
+      "expected": {
+        "count": "0"
+      }
+    },
+    {
+      "control_id": "NC-CONS-012-APPEND-ONLY-REWRITE-REFUSED",
+      "category": "append_only",
+      "synthetic": true,
+      "kind": "append_only_rewrite",
+      "description": "UPDATE, DELETE, and TRUNCATE on append-only history tables fail with SQLSTATE 42501 ('append-only') and leave row counts unchanged.",
+      "tables": [
+        "user_data.device_identifiers",
+        "user_data.consent_events",
+        "user_data.device_lifecycle_events",
+        "user_data.device_variables",
+        "user_data.software_installations"
+      ],
+      "operations": [
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE"
+      ],
+      "expected": {
+        "accepted": false,
+        "sqlstate": "42501",
+        "message_substring": "append-only",
+        "rows_unchanged": true
+      }
+    },
+    {
+      "control_id": "NC-CONS-013-STATIC-INVALID-TENANT-UUID",
+      "category": "static_mutation",
+      "synthetic": true,
+      "kind": "fixture_mutation",
+      "description": "Replacing tenants.a with a non-UUID value is rejected by verify_db_testing_consistency.check_static.",
+      "mutation": "invalid_tenant_uuid",
+      "expected_problem_substring": "tenant a must be a UUID"
+    },
+    {
+      "control_id": "NC-CONS-014-STATIC-MISSING-FORBIDDEN-CATALOG-COL",
+      "category": "static_mutation",
+      "synthetic": true,
+      "kind": "fixture_mutation",
+      "description": "Omitting 'serial_number' from forbidden_catalog_columns is rejected by verify_db_testing_consistency.check_static.",
+      "mutation": "omit_serial_number_forbidden_column",
+      "expected_problem_substring": "forbidden_catalog_columns missing serial_number"
+    },
+    {
+      "control_id": "NC-CONS-015-STATIC-RLS-UNSET-NONZERO",
+      "category": "static_mutation",
+      "synthetic": true,
+      "kind": "fixture_mutation",
+      "description": "Setting rls_expectations.unset to '1' instead of '0' is rejected by verify_db_testing_consistency.check_static.",
+      "mutation": "rls_unset_nonzero",
+      "expected_problem_substring": "rls_expectations must be"
+    },
+    {
+      "control_id": "NC-CONS-016-STATIC-MISSING-HARNESS-FUNCTION",
+      "category": "static_mutation",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Renaming def verify_negative_controls( in harness source is detected by check_static.",
+      "old_snippet": "def verify_negative_controls(",
+      "new_snippet": "def verify_negative_controls_disabled(",
+      "expected_problem_substring": "consistency harness is missing verify_negative_controls"
+    }
+  ]
+}
