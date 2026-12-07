@@ -1,0 +1,413 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 1121,
+  "work_item": "UAD-E15-WP07-T01-ST01",
+  "parent_work_item": "UAD-E15-WP07-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "controls": [
+    {
+      "control_id": "NC-SW-BROWSE-001-ROUTE-PRIVATE-VALUES-AND-CONTRACT",
+      "category": "route_validation",
+      "synthetic": true,
+      "description": "Reject private identifiers (UUID, email, MAC, raw hex) and malformed or multi-segment handles, traversal, whitespace, schemes, fragments, and raw IDs in software browse paths.",
+      "route_cases": [
+        {
+          "case_id": "uuid-in-product-path",
+          "path": "/catalog/software/products/15941709-aeca-49bd-bad5-7bda6f21a620",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "uuid-in-release-path",
+          "path": "/catalog/software/releases/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "email-in-package-path",
+          "path": "/catalog/software/packages/synthetic-user@example.invalid",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "mac-in-release-path",
+          "path": "/catalog/software/releases/02:00:00:00:00:01",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "raw-hex-without-prefix-in-path",
+          "path": "/catalog/software/products/0123456789abcdef0123",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "serial-placeholder-in-path",
+          "path": "/catalog/software/products/EXAMPLE-SERIAL-0001",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "raw-catalog-id-in-path",
+          "path": "/catalog/software/products/uad-sw-prod:synthetic-studio%2Falpha-suite",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "wrong-prefix-swr-on-product-route",
+          "path": "/catalog/software/products/swr_0123456789abcdef",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "wrong-prefix-pkg-on-release-route",
+          "path": "/catalog/software/releases/pkg_0123456789abcdef",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "wrong-prefix-swp-on-package-route",
+          "path": "/catalog/software/packages/swp_0123456789abcdef",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "two-handles-in-product-path",
+          "path": "/catalog/software/products/swp_0123456789abcdef/swp_fedcba9876543210",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "two-handles-in-release-path",
+          "path": "/catalog/software/releases/swr_0123456789abcdef/swr_fedcba9876543210",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "two-handles-in-package-path",
+          "path": "/catalog/software/packages/pkg_0123456789abcdef/pkg_fedcba9876543210",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "path-traversal-dotdot",
+          "path": "/catalog/software/../hardware",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "path-traversal-dot",
+          "path": "/catalog/software/./products/swp_0123456789abcdef",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "whitespace-in-path",
+          "path": "/catalog/software/products/swp_0123456789abcdef ",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "url-scheme-in-path",
+          "path": "https://example.invalid/catalog/software",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "fragment-in-path",
+          "path": "/catalog/software#main-content",
+          "expected_error": "contract"
+        }
+      ],
+      "empty_handle_inputs": ["", null]
+    },
+    {
+      "control_id": "NC-SW-BROWSE-002-SHARED-PLANE-AND-QUERY-REJECTIONS",
+      "category": "shared_plane_and_query_validation",
+      "synthetic": true,
+      "description": "Reject tenant context on shared catalog routes, private query keys/values, route-disallowed filters, cursor-in-URL, unknown/duplicate keys, invalid platform/package_type, and control characters.",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "query_cases": [
+        {
+          "case_id": "tenant-id-query",
+          "route": "release-detail",
+          "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "device-id-query",
+          "route": "release-detail",
+          "query": "device_id=15941709-aeca-49bd-bad5-7bda6f21a620",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "install-source-query",
+          "route": "release-detail",
+          "query": "install_source=EXAMPLE",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "serial-number-query",
+          "route": "release-detail",
+          "query": "serial_number=EXAMPLE-SERIAL-0001",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "hostname-query",
+          "route": "release-detail",
+          "query": "hostname=synthetic-workstation",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "uuid-in-platform-value",
+          "route": "release-detail",
+          "query": "platform=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "filter-on-index-route",
+          "route": "software-index",
+          "query": "platform=macos",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "filter-on-product-route",
+          "route": "product-detail",
+          "query": "package_type=deb",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "filter-on-package-route",
+          "route": "package-detail",
+          "query": "platform=linux",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "cursor-in-url-rejected",
+          "route": "release-detail",
+          "query": "cursor=synthetic-cursor-token",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "unknown-query-key",
+          "route": "release-detail",
+          "query": "sort=name",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "invalid-platform-value",
+          "route": "release-detail",
+          "query": "platform=freebsd",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "invalid-package-type-value",
+          "route": "release-detail",
+          "query": "package_type=brew",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "duplicate-platform-key",
+          "route": "release-detail",
+          "query": "platform=macos&platform=linux",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "blank-platform-value",
+          "route": "release-detail",
+          "query": "platform=",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "control-char-in-platform",
+          "route": "release-detail",
+          "query": "platform=macos%0a",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "unknown-route-name",
+          "route": "unknown-route",
+          "query": "",
+          "expected_error": "contract"
+        }
+      ],
+      "invalid_build_queries": [
+        {"platform": "solaris", "package_type": null},
+        {"platform": null, "package_type": "apk"}
+      ]
+    },
+    {
+      "control_id": "NC-SW-BROWSE-003-UNIT-DATA-COUNTS-AND-KEY-LEAKS",
+      "category": "unit_and_count_leak_guards",
+      "synthetic": true,
+      "description": "Fail closed when installation counts, unit/tenant/device/serial fields, private keys, or private identifier values appear in API documents or cards.",
+      "catalog_leak_mutations": [
+        {
+          "case_id": "release-serial-number-leak",
+          "target": "release_detail",
+          "path": ["serial_number"],
+          "value": "EXAMPLE-NOT-A-SERIAL"
+        },
+        {
+          "case_id": "product-tenant-id-leak",
+          "target": "product_detail",
+          "path": ["product", "tenant_id"],
+          "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        },
+        {
+          "case_id": "package-installation-id-leak",
+          "target": "package_doc",
+          "path": ["installation_id"],
+          "value": "15941709-aeca-49bd-bad5-7bda6f21a620"
+        },
+        {
+          "case_id": "package-install-path-leak",
+          "target": "package_doc",
+          "path": ["install_path"],
+          "value": "/opt/example/synthetic"
+        },
+        {
+          "case_id": "list-device-id-leak",
+          "target": "product_list",
+          "path": ["items", 0, "device_id"],
+          "value": "15941709-aeca-49bd-bad5-7bda6f21a620"
+        }
+      ],
+      "card_security_mutations": [
+        {
+          "case_id": "direct-hosts-count-rejected",
+          "target": "direct_assert_card_safe",
+          "payload": {"hosts_count": 3},
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "installation_count_exposed"
+        },
+        {
+          "case_id": "direct-installed-count-rejected",
+          "target": "direct_assert_card_safe",
+          "payload": {"installed_count": 12},
+          "expected_exception": "CatalogLeakError",
+          "expected_code": "leak:"
+        },
+        {
+          "case_id": "direct-installation-count-rejected",
+          "target": "direct_assert_card_safe",
+          "payload": {"installation_count": 4},
+          "expected_exception": "CatalogLeakError",
+          "expected_code": "leak:"
+        },
+        {
+          "case_id": "direct-device-count-rejected",
+          "target": "direct_assert_card_safe",
+          "payload": {"device_count": 7},
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "installation_count_exposed"
+        },
+        {
+          "case_id": "direct-private-key-api-key-rejected",
+          "target": "direct_assert_card_safe",
+          "payload": {"api_key": "example-placeholder-api-key-0001"},
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_key_in_card"
+        },
+        {
+          "case_id": "direct-private-value-uuid-in-card-rejected",
+          "target": "direct_assert_card_safe",
+          "payload": {"notes": "15941709-aeca-49bd-bad5-7bda6f21a620"},
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_card"
+        },
+        {
+          "case_id": "direct-private-value-email-in-card-rejected",
+          "target": "direct_assert_card_safe",
+          "payload": {"contact": "synthetic-admin@example.invalid"},
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_card"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-SW-BROWSE-004-MODEL-LICENSE-AND-EVIDENCE-INTEGRITY",
+      "category": "model_and_license_integrity",
+      "synthetic": true,
+      "description": "Reject missing evidence, mismatched license flags, invented SPDX expressions on unresolved licenses, resolved licenses missing SPDX expressions, malformed payloads, and raw server errors in announcements.",
+      "model_rejections": [
+        {
+          "case_id": "product-missing-evidence",
+          "target": "product_detail",
+          "path": ["product", "evidence"],
+          "value": [],
+          "expected_substring": "evidence"
+        },
+        {
+          "case_id": "release-missing-evidence",
+          "target": "release_detail",
+          "path": ["release", "evidence"],
+          "value": [],
+          "expected_substring": "evidence"
+        },
+        {
+          "case_id": "package-missing-evidence",
+          "target": "package_doc",
+          "path": ["evidence"],
+          "value": [],
+          "expected_substring": "evidence"
+        },
+        {
+          "case_id": "license-flag-disagreement",
+          "target": "release_detail",
+          "path": ["license_claims", 0, "flags", "license_unknown"],
+          "value": false,
+          "expected_substring": "disagree"
+        },
+        {
+          "case_id": "unknown-license-with-invented-spdx",
+          "target": "release_detail",
+          "path": ["license_claims", 0, "spdx_expression"],
+          "value": "MIT",
+          "expected_substring": "unknown license must not carry an expression"
+        },
+        {
+          "case_id": "resolved-license-missing-spdx",
+          "target": "release_detail",
+          "path": ["license_claims", 2, "spdx_expression"],
+          "value": null,
+          "expected_substring": "resolved license needs an spdx expression"
+        }
+      ],
+      "raw_server_error_leak_check": {
+        "http_status": 500,
+        "document": {
+          "code": "UAD_INTERNAL",
+          "detail": "SELECT * FROM user_data WHERE device_id = '15941709-aeca-49bd-bad5-7bda6f21a620'"
+        },
+        "forbidden_tokens": [
+          "select *",
+          "user_data",
+          "15941709-aeca-49bd-bad5-7bda6f21a620"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-SW-BROWSE-005-DATASET-VALIDATION-AND-LOADER-GUARDS",
+      "category": "dataset_and_fixture_loader",
+      "synthetic": true,
+      "description": "Reject invalid catalog mutations (leak, non-canonical PURL, version mismatch, dangling release, unresolved allowing redistribution) and invalid browse fixture shapes.",
+      "dataset_rejections": [
+        {
+          "case_id": "catalog-leak-install-id",
+          "patch": [{"op": "set", "path": ["packages", 0, "installation_id"], "value": "0ff65684-8a0f-45bd-ab89-9d42a939e16a"}],
+          "expected_error": "leak:"
+        },
+        {
+          "case_id": "catalog-non-canonical-purl",
+          "patch": [{"op": "set", "path": ["packages", 0, "id"], "value": "pkg:DEB/debian/Alpha-Suite@3.2.0?arch=amd64"}],
+          "expected_error": "non-canonical purl:"
+        },
+        {
+          "case_id": "catalog-purl-version-differs",
+          "patch": [{"op": "set", "path": ["packages", 2, "id"], "value": "pkg:pypi/alpha-suite@3.2.1"}],
+          "expected_error": "purl version differs from release:"
+        },
+        {
+          "case_id": "catalog-unresolved-allows-redistribution",
+          "patch": [{"op": "set", "path": ["license_claims", 2, "redistribution"], "value": "allowed_with_notices"}],
+          "expected_error": "unresolved license cannot allow redistribution:"
+        }
+      ],
+      "loader_mutations": [
+        {"case_id": "non-synthetic-flag", "op": "set", "field": "synthetic", "value": false},
+        {"case_id": "missing-required-field", "op": "delete", "field": "dataset_cases"},
+        {"case_id": "bad-api-fixture-prefix", "op": "set", "field": "api_fixture", "value": "other/fixtures.json"},
+        {"case_id": "empty-route-group", "op": "set", "field": "routes", "value": []},
+        {"case_id": "duplicate-route-case-id", "op": "duplicate_first_id", "field": "routes"},
+        {"case_id": "non-string-query-case-id", "op": "non_string_first_id", "field": "query_states"}
+      ]
+    }
+  ]
+}

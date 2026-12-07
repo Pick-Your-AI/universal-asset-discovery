@@ -1,0 +1,114 @@
+{
+  "synthetic": true,
+  "description": "Synthetic E15-07 (UAD-E15-WP07-T01-ST01, #1121) software catalog browser fixture validated by software_browse_model.load_fixture. Catalog data comes from the E13-10 synthetic fixture; no real device, tenant, serial, or installation record.",
+  "api_fixture": "services/api/catalog/software/fixtures.json",
+  "product_id": "uad-sw-prod:example-editor",
+  "release_id": "uad-sw-rel:example-editor-community-2.1.0",
+  "package_purl": "pkg:pypi/example-editor@2.1.0",
+  "routes": [
+    {"id": "index", "path": "/catalog/software", "expected": {"match": true, "route": "software-index", "handle": false}},
+    {"id": "product", "path": "/catalog/software/products/{product_handle}", "expected": {"match": true, "route": "product-detail", "handle": true}},
+    {"id": "release", "path": "/catalog/software/releases/{release_handle}", "expected": {"match": true, "route": "release-detail", "handle": true}},
+    {"id": "package", "path": "/catalog/software/packages/{package_handle}", "expected": {"match": true, "route": "package-detail", "handle": true}},
+    {"id": "trailing-slash", "path": "/catalog/software/", "expected": {"match": true, "route": "software-index", "handle": false}},
+    {"id": "uuid-in-path", "path": "/catalog/software/products/15941709-aeca-49bd-bad5-7bda6f21a620", "expected": {"error": "private_value_in_url"}},
+    {"id": "serial-in-path", "path": "/catalog/software/products/EXAMPLE-SERIAL-0001", "expected": {"error": "contract"}},
+    {"id": "two-handles", "path": "/catalog/software/products/swp_0123456789abcdef/swp_fedcba9876543210", "expected": {"error": "contract"}},
+    {"id": "traversal", "path": "/catalog/software/../hardware", "expected": {"error": "contract"}},
+    {"id": "unknown", "path": "/catalog/hardware", "expected": {"match": false}}
+  ],
+  "query_states": [
+    {"id": "valid-platform", "route": "release-detail", "query": "platform=macos", "expected": {"valid": true, "canonical": "platform=macos"}},
+    {"id": "valid-package-type", "route": "release-detail", "query": "package_type=deb", "expected": {"valid": true, "canonical": "package_type=deb"}},
+    {"id": "valid-both", "route": "release-detail", "query": "platform=linux&package_type=rpm", "expected": {"valid": true, "canonical": "package_type=rpm&platform=linux"}},
+    {"id": "empty", "route": "release-detail", "query": "", "expected": {"valid": true, "canonical": ""}},
+    {"id": "tenant-id", "route": "release-detail", "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "expected": {"error": "private_value_in_url"}},
+    {"id": "device-id", "route": "release-detail", "query": "device_id=15941709-aeca-49bd-bad5-7bda6f21a620", "expected": {"error": "private_value_in_url"}},
+    {"id": "install-source", "route": "release-detail", "query": "install_source=EXAMPLE", "expected": {"error": "private_value_in_url"}},
+    {"id": "uuid-value", "route": "release-detail", "query": "platform=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "expected": {"error": "private_value_in_url"}},
+    {"id": "invalid-platform", "route": "release-detail", "query": "platform=freebsd", "expected": {"error": "contract"}},
+    {"id": "invalid-package-type", "route": "release-detail", "query": "package_type=brew", "expected": {"error": "contract"}},
+    {"id": "filter-on-index", "route": "software-index", "query": "platform=macos", "expected": {"error": "contract"}},
+    {"id": "duplicate-key", "route": "release-detail", "query": "platform=macos&platform=linux", "expected": {"error": "contract"}}
+  ],
+  "states": [
+    {"id": "loading", "elapsed_ms": 0, "expected": {"status": "loading", "aria_busy": true, "politeness": "polite"}},
+    {"id": "slow", "elapsed_ms": 1500, "expected": {"status": "slow", "aria_busy": true, "politeness": "polite"}},
+    {"id": "ready", "http_status": 200, "document": {"items": [{"id": "uad-sw-prod:example-editor"}]}, "expected": {"status": "ready", "aria_busy": false}},
+    {"id": "empty", "http_status": 200, "document": {"items": []}, "expected": {"status": "empty", "aria_busy": false}},
+    {"id": "denied-403", "http_status": 403, "document": {"code": "UAD_AUTH_FORBIDDEN"}, "expected": {"status": "denied", "code": "UAD_AUTH_FORBIDDEN", "retryable": false, "politeness": "assertive"}},
+    {"id": "error-503", "http_status": 503, "document": {"code": "UAD_DEPENDENCY_UNAVAILABLE"}, "expected": {"status": "error", "code": "UAD_DEPENDENCY_UNAVAILABLE", "retryable": true, "politeness": "assertive"}},
+    {"id": "error-404", "http_status": 404, "document": {"code": "UAD_RESOURCE_NOT_FOUND"}, "expected": {"status": "error", "code": "UAD_RESOURCE_NOT_FOUND", "retryable": false}},
+    {"id": "unknown-problem", "http_status": 418, "document": {"code": "UAD_UNKNOWN"}, "expected": {"status": "error", "code": "UAD_UNKNOWN", "retryable": false}}
+  ],
+  "cards": [
+    {
+      "id": "product-editions-and-releases",
+      "kind": "product",
+      "subject": "product_id",
+      "expected": {
+        "editions": 2,
+        "releases": 3,
+        "distinct_versions": 2,
+        "same_version_multiple_editions": true,
+        "publishers": 1
+      }
+    },
+    {
+      "id": "release-package-ecosystems",
+      "kind": "release",
+      "subject": "release_id",
+      "expected": {
+        "packages": 4,
+        "distinct_package_types": 4,
+        "distinct_ecosystems": 4,
+        "platform_unknown": 4,
+        "license_claims": 3,
+        "license_unknown": true,
+        "license_incompatible": true
+      }
+    },
+    {
+      "id": "release-platform-macos-filter",
+      "kind": "release",
+      "subject": "release_id",
+      "query": "platform=macos",
+      "expected": {"packages": 4, "platform_compatible": 1, "platform_incompatible": 3}
+    },
+    {
+      "id": "release-package-type-deb",
+      "kind": "release",
+      "subject": "release_id",
+      "query": "package_type=deb",
+      "expected": {"packages": 1, "filtered_out_packages": 3}
+    },
+    {
+      "id": "package-pypi",
+      "kind": "package",
+      "subject": "package_purl",
+      "expected": {"ecosystem": "pep440", "version_state": "comparable", "version_state_conflict": false, "os": "any", "arch": "any"}
+    },
+    {"id": "product-list", "kind": "list", "query": "", "expected": {"cards": 1, "state": "ready"}},
+    {"id": "product-list-empty", "kind": "list", "query": "publisher_id=uad-sw-pub:missing", "expected": {"cards": 0, "state": "empty"}}
+  ],
+  "dataset_cases": [
+    {
+      "id": "duplicate-publisher-names",
+      "patch": [
+        {"op": "append", "path": ["publishers"], "value": {"id": "uad-sw-pub:example-publisher-mirror", "name": "Example Publisher", "evidence": [{"source": "synthetic-publisher-notes", "retrieved_at": "2026-01-01T00:00:00Z", "locator": "mirror"}]}},
+        {"op": "append", "path": ["products"], "value": {"id": "uad-sw-prod:mirror-editor", "publisher_id": "uad-sw-pub:example-publisher-mirror", "name": "Example Editor Mirror", "evidence": [{"source": "synthetic-publisher-notes", "retrieved_at": "2026-01-01T00:00:00Z", "locator": "mirror-product"}]}}
+      ],
+      "expected": {"product_cards": 2, "same_publisher_name": true, "distinct_publisher_ids": 2}
+    },
+    {
+      "id": "missing-license",
+      "patch": [{"op": "set", "path": ["license_claims"], "value": []}],
+      "expected": {"license_state": "unknown", "license_claims": 0, "license_unknown": true}
+    },
+    {
+      "id": "platform-ecosystem-mismatch",
+      "patch": [{"op": "set", "path": ["packages", 0, "os"], "value": "windows"}],
+      "expected": {"mismatch_packages": 1}
+    }
+  ]
+}
