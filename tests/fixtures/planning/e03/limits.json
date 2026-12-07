@@ -1,0 +1,815 @@
+{
+  "fixture_id": "uad.e03.resource-controls.limits.v1",
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E03-WP08-T02",
+  "issue": 307,
+  "parent": {
+    "id": "UAD-E03-WP08",
+    "issue": 102,
+    "implementation_id": "UAD-E03-WP08-T01",
+    "implementation_issue": 306
+  },
+  "subtask": {
+    "id": "UAD-E03-WP08-T02-ST01",
+    "issue": 335
+  },
+  "synthetic": true,
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "network_access": "disabled",
+    "clock_source": "injectable_deterministic_clock",
+    "passive_discovery_only": true,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "budget": {
+      "max_workers": 2,
+      "timeout_seconds": 30.0,
+      "max_io_bytes": 1000,
+      "max_queue_depth": 2,
+      "max_cpu_percent": 80,
+      "max_rss_mb": 2048
+    },
+    "enforcement_model": {
+      "platform_enforced": ["concurrency", "time", "queue", "workload"],
+      "best_effort_measured": ["io", "cpu", "rss"]
+    }
+  },
+  "architectural_constraints": {
+    "three_collections": ["user_data", "hardware_catalog", "software_catalog"],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": ["hardware_catalog", "software_catalog"],
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false,
+    "no_compute_workloads": true
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_host_os_cgroup_or_job_object_enforcement": "unsupported_offline_synthetic_only_not_a_live_pass",
+    "live_proc_or_rss_cpu_telemetry_sampling": "best_effort_synthetic_metrics_only_not_a_live_pass",
+    "live_thermal_or_battery_hardware_sensors": "synthetic_mode_override_only_not_a_live_pass",
+    "denied_runtime_permission_or_sandbox_block": "fail_closed_platform_enforced_not_a_live_pass",
+    "compute_participation_without_separate_opt_in": "refused_workload_requires_separate_opt_in",
+    "live_collector_network_or_device_telemetry": "prohibited_offline_synthetic_only_not_a_live_pass"
+  },
+  "cases": [
+    {
+      "case_id": "LIM-01-BASELINE-PASSIVE-COMPLETES",
+      "classification": "positive",
+      "category": "baseline",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "normal",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:passive-collector",
+          "source_record_id": "synthetic-rec-lim-01",
+          "unverified_fields": ["thermal_headroom_estimate"]
+        },
+        "steps": [
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-passive-ok",
+            "kind": "passive",
+            "advance": 5.0,
+            "metrics": {"io_bytes": 400, "cpu_percent": 35, "rss_mb": 512}
+          }
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["completed"],
+        "calls_made": ["synthetic-passive-ok"],
+        "active_workers_after": 0,
+        "exhaustion_events": []
+      },
+      "failure_state": {
+        "failure_triggered": false,
+        "disposition": "completed",
+        "reason": "within_all_bounds",
+        "platform_enforcement": "none_triggered",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["completed"],
+        "calls_made": ["synthetic-passive-ok"],
+        "active_workers_after": 0,
+        "exhaustion_events": []
+      }
+    },
+    {
+      "case_id": "LIM-02-SLOW-ADAPTER-TIMES-OUT",
+      "classification": "negative",
+      "category": "timeout",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "normal",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:slow-collector",
+          "source_record_id": "synthetic-rec-lim-02",
+          "unverified_fields": ["adapter_wall_clock_jitter"]
+        },
+        "steps": [
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-slow-adapter",
+            "kind": "passive",
+            "advance": 40.0,
+            "metrics": {"io_bytes": 9999, "cpu_percent": 99, "rss_mb": 9999}
+          }
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["timeout_cancelled"],
+        "calls_made": ["synthetic-slow-adapter"],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "time", "limit": 30.0, "observed": 40.0}
+        ]
+      },
+      "failure_state": {
+        "failure_triggered": true,
+        "disposition": "timeout_cancelled",
+        "reason": "elapsed_exceeded_timeout_seconds",
+        "platform_enforcement": "hard_cancelled_and_slot_released",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["timeout_cancelled"],
+        "calls_made": ["synthetic-slow-adapter"],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "time", "limit": 30.0, "observed": 40.0}
+        ]
+      }
+    },
+    {
+      "case_id": "LIM-03-TIMEOUT-AND-METRIC-EXACT-BOUNDARY",
+      "classification": "boundary",
+      "category": "timeout_and_thresholds_boundary",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "normal",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:boundary-collector",
+          "source_record_id": "synthetic-rec-lim-03",
+          "unverified_fields": ["rss_peak_estimate"]
+        },
+        "steps": [
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-boundary-exact",
+            "kind": "passive",
+            "advance": 30.0,
+            "metrics": {"io_bytes": 1000, "cpu_percent": 80, "rss_mb": 2048}
+          }
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["completed"],
+        "calls_made": ["synthetic-boundary-exact"],
+        "active_workers_after": 0,
+        "exhaustion_events": []
+      },
+      "failure_state": {
+        "failure_triggered": false,
+        "disposition": "completed",
+        "reason": "strict_greater_than_thresholds_not_exceeded_at_exact_limit",
+        "platform_enforcement": "none_triggered",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["completed"],
+        "calls_made": ["synthetic-boundary-exact"],
+        "active_workers_after": 0,
+        "exhaustion_events": []
+      }
+    },
+    {
+      "case_id": "LIM-04-TIMEOUT-JUST-ABOVE-BOUNDARY",
+      "classification": "boundary",
+      "category": "timeout_boundary",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "normal",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:boundary-collector",
+          "source_record_id": "synthetic-rec-lim-04",
+          "unverified_fields": ["adapter_wall_clock_jitter"]
+        },
+        "steps": [
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-boundary-over",
+            "kind": "passive",
+            "advance": 30.5,
+            "metrics": {"io_bytes": 100, "cpu_percent": 15, "rss_mb": 256}
+          }
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["timeout_cancelled"],
+        "calls_made": ["synthetic-boundary-over"],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "time", "limit": 30.0, "observed": 30.5}
+        ]
+      },
+      "failure_state": {
+        "failure_triggered": true,
+        "disposition": "timeout_cancelled",
+        "reason": "elapsed_above_timeout_boundary",
+        "platform_enforcement": "hard_cancelled_and_slot_released",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["timeout_cancelled"],
+        "calls_made": ["synthetic-boundary-over"],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "time", "limit": 30.0, "observed": 30.5}
+        ]
+      }
+    },
+    {
+      "case_id": "LIM-05-BACKOFF-EXPONENTIAL-CAPPED-AND-RESET",
+      "classification": "positive",
+      "category": "backoff",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "normal",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:flaky-collector",
+          "source_record_id": "synthetic-rec-lim-05",
+          "unverified_fields": ["transient_transport_cause"]
+        },
+        "steps": [
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-flaky-adapter",
+            "kind": "passive",
+            "transient": true,
+            "advance": 1.0,
+            "metrics": null
+          },
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-flaky-adapter",
+            "kind": "passive",
+            "transient": true,
+            "advance": 1.0,
+            "metrics": null
+          },
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-flaky-adapter",
+            "kind": "passive",
+            "transient": false,
+            "advance": 1.0,
+            "metrics": {"io_bytes": 128, "cpu_percent": 20, "rss_mb": 256}
+          },
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-flaky-adapter",
+            "kind": "passive",
+            "transient": true,
+            "advance": 1.0,
+            "metrics": null
+          }
+        ],
+        "backoff_schedule_attempts": [1, 2, 3, 4, 5, 6, 7, 8]
+      },
+      "expected_outcome": {
+        "outcomes": ["retry_wait", "retry_wait", "completed", "retry_wait"],
+        "delays_seconds": [2.0, 4.0, 0.0, 2.0],
+        "calls_made": [
+          "synthetic-flaky-adapter",
+          "synthetic-flaky-adapter",
+          "synthetic-flaky-adapter",
+          "synthetic-flaky-adapter"
+        ],
+        "active_workers_after": 0,
+        "exhaustion_events": [],
+        "backoff_schedule_delays": [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 60.0, 60.0]
+      },
+      "failure_state": {
+        "failure_triggered": true,
+        "disposition": "retry_wait_then_completed_and_reset",
+        "reason": "transient_failure_triggers_caller_owned_capped_exponential_backoff",
+        "platform_enforcement": "slot_released_controller_never_sleeps",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["retry_wait", "retry_wait", "completed", "retry_wait"],
+        "delays_seconds": [2.0, 4.0, 0.0, 2.0],
+        "calls_made": [
+          "synthetic-flaky-adapter",
+          "synthetic-flaky-adapter",
+          "synthetic-flaky-adapter",
+          "synthetic-flaky-adapter"
+        ],
+        "active_workers_after": 0,
+        "exhaustion_events": [],
+        "backoff_schedule_delays": [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 60.0, 60.0]
+      }
+    },
+    {
+      "case_id": "LIM-06-HOT-MODE-SKIPS-SAFELY-AND-RECOVERS",
+      "classification": "negative",
+      "category": "thermal_mode",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "hot",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:thermal-guard",
+          "source_record_id": "synthetic-rec-lim-06",
+          "unverified_fields": ["thermal_sensor_state"]
+        },
+        "steps": [
+          {
+            "op": "set_mode",
+            "mode": "hot"
+          },
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-hot-adapter",
+            "kind": "passive",
+            "advance": 45.0,
+            "metrics": {"io_bytes": 5000, "cpu_percent": 95, "rss_mb": 4096}
+          },
+          {
+            "op": "set_mode",
+            "mode": "normal"
+          },
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-hot-adapter",
+            "kind": "passive",
+            "advance": 2.0,
+            "metrics": {"io_bytes": 100, "cpu_percent": 20, "rss_mb": 256}
+          }
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["skipped_hot", "completed"],
+        "calls_made": ["synthetic-hot-adapter"],
+        "skipped_call_count": 0,
+        "active_workers_after": 0,
+        "exhaustion_events": []
+      },
+      "failure_state": {
+        "failure_triggered": true,
+        "disposition": "skipped_hot",
+        "reason": "hot_mode_skips_before_adapter_or_slot_acquisition",
+        "platform_enforcement": "safe_skip_zero_budget_consumed",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["skipped_hot", "completed"],
+        "calls_made": ["synthetic-hot-adapter"],
+        "skipped_call_count": 0,
+        "active_workers_after": 0,
+        "exhaustion_events": []
+      }
+    },
+    {
+      "case_id": "LIM-07-BATTERY-CONSTRAINED-MODE-SKIPS-SAFELY",
+      "classification": "negative",
+      "category": "battery_mode",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "battery_constrained",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:battery-guard",
+          "source_record_id": "synthetic-rec-lim-07",
+          "unverified_fields": ["battery_level_estimate"]
+        },
+        "steps": [
+          {
+            "op": "set_mode",
+            "mode": "battery_constrained"
+          },
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-battery-adapter",
+            "kind": "passive",
+            "advance": 45.0,
+            "metrics": {"io_bytes": 5000, "cpu_percent": 95, "rss_mb": 4096}
+          }
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["skipped_battery"],
+        "calls_made": [],
+        "active_workers_after": 0,
+        "exhaustion_events": []
+      },
+      "failure_state": {
+        "failure_triggered": true,
+        "disposition": "skipped_battery",
+        "reason": "battery_constrained_mode_skips_before_adapter_or_slot_acquisition",
+        "platform_enforcement": "safe_skip_zero_budget_consumed",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["skipped_battery"],
+        "calls_made": [],
+        "active_workers_after": 0,
+        "exhaustion_events": []
+      }
+    },
+    {
+      "case_id": "LIM-08-WORKER-CONCURRENCY-HARD-ENFORCED",
+      "classification": "negative",
+      "category": "concurrency",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "normal",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:worker-pool",
+          "source_record_id": "synthetic-rec-lim-08",
+          "unverified_fields": []
+        },
+        "steps": [
+          {"op": "acquire_slot"},
+          {"op": "acquire_slot"},
+          {"op": "acquire_slot"},
+          {"op": "release_slot"},
+          {"op": "release_slot"}
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["acquired", "acquired", "error:concurrency_exhausted", "released", "released"],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "concurrency", "limit": 2, "observed": 3}
+        ]
+      },
+      "failure_state": {
+        "failure_triggered": true,
+        "disposition": "refused",
+        "reason": "concurrency_exhausted",
+        "platform_enforcement": "hard_fail_closed",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["acquired", "acquired", "error:concurrency_exhausted", "released", "released"],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "concurrency", "limit": 2, "observed": 3}
+        ]
+      }
+    },
+    {
+      "case_id": "LIM-09-QUEUE-BOUND-HARD-ENFORCED",
+      "classification": "negative",
+      "category": "queue",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "normal",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:queue-controller",
+          "source_record_id": "synthetic-rec-lim-09",
+          "unverified_fields": []
+        },
+        "steps": [
+          {"op": "enqueue", "task_id": "synthetic-task-1"},
+          {"op": "enqueue", "task_id": "synthetic-task-2"},
+          {"op": "enqueue", "task_id": "synthetic-task-3"}
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["enqueued", "enqueued", "error:queue_exhausted"],
+        "queued_after": ["synthetic-task-1", "synthetic-task-2"],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "queue", "limit": 2, "observed": 3}
+        ]
+      },
+      "failure_state": {
+        "failure_triggered": true,
+        "disposition": "refused",
+        "reason": "queue_exhausted",
+        "platform_enforcement": "hard_fail_closed",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["enqueued", "enqueued", "error:queue_exhausted"],
+        "queued_after": ["synthetic-task-1", "synthetic-task-2"],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "queue", "limit": 2, "observed": 3}
+        ]
+      }
+    },
+    {
+      "case_id": "LIM-10-BEST-EFFORT-IO-CPU-RSS-NON-BLOCKING",
+      "classification": "boundary",
+      "category": "best_effort_thresholds",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "normal",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:metric-observer",
+          "source_record_id": "synthetic-rec-lim-10",
+          "unverified_fields": ["cpu_sampling_window", "rss_resident_estimate"]
+        },
+        "steps": [
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-io-part-1",
+            "kind": "passive",
+            "advance": 0.5,
+            "metrics": {"io_bytes": 700, "cpu_percent": 80, "rss_mb": 2048}
+          },
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-io-cpu-rss-part-2",
+            "kind": "passive",
+            "advance": 0.5,
+            "metrics": {"io_bytes": 500, "cpu_percent": 95, "rss_mb": 4096}
+          }
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["completed", "completed"],
+        "calls_made": ["synthetic-io-part-1", "synthetic-io-cpu-rss-part-2"],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "io", "limit": 1000, "observed": 1200},
+          {"kind": "cpu", "limit": 80, "observed": 95},
+          {"kind": "rss", "limit": 2048, "observed": 4096}
+        ]
+      },
+      "failure_state": {
+        "failure_triggered": true,
+        "disposition": "completed_with_observable_exhaustion",
+        "reason": "best_effort_thresholds_exceeded_without_crashing",
+        "platform_enforcement": "best_effort_measured_non_blocking",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["completed", "completed"],
+        "calls_made": ["synthetic-io-part-1", "synthetic-io-cpu-rss-part-2"],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "io", "limit": 1000, "observed": 1200},
+          {"kind": "cpu", "limit": 80, "observed": 95},
+          {"kind": "rss", "limit": 2048, "observed": 4096}
+        ]
+      }
+    },
+    {
+      "case_id": "LIM-11-WORKLOAD-AND-COMPUTE-ADAPTERS-REFUSED",
+      "classification": "negative",
+      "category": "no_compute_workloads",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "normal",
+        "compute_opt_in_granted": false,
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:compute-guard",
+          "source_record_id": "synthetic-rec-lim-11",
+          "unverified_fields": []
+        },
+        "steps": [
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-workload-adapter",
+            "kind": "workload",
+            "advance": 1.0,
+            "metrics": {"io_bytes": 0, "cpu_percent": 10, "rss_mb": 100}
+          },
+          {
+            "op": "run_adapter",
+            "adapter_id": "synthetic-compute-adapter",
+            "kind": "compute",
+            "advance": 1.0,
+            "metrics": {"io_bytes": 0, "cpu_percent": 10, "rss_mb": 100}
+          }
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["refused_workload", "refused_workload"],
+        "calls_made": [],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "workload", "limit": "workload", "observed": "refused"},
+          {"kind": "workload", "limit": "compute", "observed": "refused"}
+        ]
+      },
+      "failure_state": {
+        "failure_triggered": true,
+        "disposition": "refused_workload",
+        "reason": "passive_discovery_only_no_compute_workloads",
+        "platform_enforcement": "hard_refused_never_scheduled",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["refused_workload", "refused_workload"],
+        "calls_made": [],
+        "active_workers_after": 0,
+        "exhaustion_events": [
+          {"kind": "workload", "limit": "workload", "observed": "refused"},
+          {"kind": "workload", "limit": "compute", "observed": "refused"}
+        ]
+      }
+    },
+    {
+      "case_id": "LIM-12-MALFORMED-INPUTS-FAIL-CLOSED",
+      "classification": "negative",
+      "category": "malformed_inputs",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "mode": "normal",
+        "budget": {
+          "max_workers": 2,
+          "timeout_seconds": 30.0,
+          "max_io_bytes": 1000,
+          "max_queue_depth": 2,
+          "max_cpu_percent": 80,
+          "max_rss_mb": 2048
+        },
+        "source_lineage": {
+          "collection": "user_data",
+          "source_id": "synthetic:input-validator",
+          "source_record_id": "synthetic-rec-lim-12",
+          "unverified_fields": []
+        },
+        "steps": [
+          {"op": "set_mode", "mode": "synthetic_invalid_turbo"},
+          {"op": "run_adapter", "adapter_id": "", "kind": "passive", "advance": 0.0, "metrics": null},
+          {"op": "enqueue", "task_id": ""},
+          {"op": "release_slot"}
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": [
+          "error:mode must be one of normal, hot, battery_constrained",
+          "error:adapter_id must be a non-empty string",
+          "error:task_id must be a non-empty string",
+          "error:no worker slot to release"
+        ],
+        "active_workers_after": 0,
+        "exhaustion_events": []
+      },
+      "failure_state": {
+        "failure_triggered": true,
+        "disposition": "refused",
+        "reason": "malformed_input_or_invalid_slot_release",
+        "platform_enforcement": "hard_fail_closed",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": [
+          "error:mode must be one of normal, hot, battery_constrained",
+          "error:adapter_id must be a non-empty string",
+          "error:task_id must be a non-empty string",
+          "error:no worker slot to release"
+        ],
+        "active_workers_after": 0,
+        "exhaustion_events": []
+      }
+    }
+  ]
+}
