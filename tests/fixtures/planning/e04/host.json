@@ -91,5 +91,512 @@
         "coprocessors_contains": []
       }
     }
+  ],
+  "schema_version": "1.0.0",
+  "fixture_id": "uad.e04.host.v1",
+  "work_item": "UAD-E04-WP04-T02",
+  "issue": 355,
+  "parent": {
+    "id": "UAD-E04-WP04",
+    "issue": 115,
+    "spec_issue": 354
+  },
+  "subtask": {
+    "id": "UAD-E04-WP04-T02-ST01",
+    "issue": 391
+  },
+  "pinned_revision": "2feb97963f86a2e483d399adbf627696b8b05b82",
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "loopback_only": true,
+    "passive_read_only": true,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false
+  },
+  "architectural_constraints": {
+    "three_collections": ["user_data", "hardware_catalog", "software_catalog"],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": ["hardware_catalog", "software_catalog"],
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false,
+    "privacy_gated_fields_never_exported_to_catalogs": [
+      "host_cpid",
+      "domain_name",
+      "ip_addr"
+    ]
+  },
+  "unsupported_platforms_or_permissions": {
+    "missing_host_info_element": {
+      "reason": "GUI RPC reply lacking <host_info> (e.g. <unauthorized/> or empty envelope) raises ValueError rather than fabricating claims.",
+      "not_a_live_pass": true
+    },
+    "malformed_xml_payload": {
+      "reason": "Truncated or malformed <host_info> XML raises ET.ParseError and cannot produce verified claims.",
+      "not_a_live_pass": true
+    },
+    "non_integral_byte_value": {
+      "reason": "Fractional or non-numeric byte fields yield null claims without rounding or guessing.",
+      "not_a_live_pass": true
+    },
+    "privacy_gated_identifiers_present": {
+      "reason": "host_cpid, domain_name, and ip_addr are dropped from claims and never exported to hardware_catalog or software_catalog.",
+      "not_a_live_pass": true
+    },
+    "redaction_sentinels_present": {
+      "reason": "Redaction sentinels (REDACTED, [REDACTED], REDACT, <REDACTED/>, N/A) are converted to null and recorded in redacted_fields.",
+      "not_a_live_pass": true
+    },
+    "unallowlisted_account_or_serial_identifiers": {
+      "reason": "Account names, unit serial numbers, and network/MAC identifiers outside the allowlist are ignored and excluded from claims.",
+      "not_a_live_pass": true
+    },
+    "live_host_execution": {
+      "reason": "Offline synthetic contract test suite does not contact any live BOINC daemon or read live host hardware.",
+      "not_a_live_pass": true
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "HOST-001-NORMAL-FULL-ALLOWLIST-AND-PRIVACY-EXCLUSION",
+      "classification": "positive",
+      "description": "Full <boinc_gui_rpc_reply> envelope with trailing ETX parses all 15 allowlisted claims, excludes privacy-gated identifiers, and drops unallowlisted account/serial fields.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data",
+        "etx_frame_terminator": true
+      },
+      "input": {
+        "xml_payload": "<boinc_gui_rpc_reply>\n<host_info><os_name>Linux</os_name><os_version>6.8.0-synthetic</os_version><p_vendor>AuthenticAMD</p_vendor><p_model>Synthetic EPYC-Class Model [Stepping 0]</p_model><p_features>fpu vme de pse tsc msr</p_features><p_ncpus>16</p_ncpus><p_fpops>5200000000.0</p_fpops><p_iops>2500000000.0</p_iops><p_calculated>1735689600.0</p_calculated><m_nbytes>34359738368.0</m_nbytes><m_swap>8589934592.0</m_swap><m_cache>33554432.0</m_cache><d_total>1099511627776.0</d_total><d_free>549755813888.0</d_free><host_cpid>synthetic-cpid-placeholder</host_cpid><domain_name>synthetic-host.example.invalid</domain_name><ip_addr>192.0.2.50</ip_addr><account_name>synthetic-account-placeholder</account_name><unit_serial>synthetic-serial-placeholder</unit_serial><mac_addr>02:00:00:00:00:01</mac_addr><coprocs><coproc_cuda><name>Synthetic CUDA Accelerator</name></coproc_cuda></coprocs></host_info>\n</boinc_gui_rpc_reply>\u0003",
+        "synthetic_observation": {
+          "source_id": "22222222-2222-4222-8222-222222222222",
+          "source_record_id": "boinc:get_host_info:synthetic-host-001",
+          "device_id": "11111111-1111-4111-8111-111111111111",
+          "observation_id": "33333333-3333-4333-8333-333333333333",
+          "observed_at": "2026-01-01T00:00:00Z",
+          "ingested_at": "2026-01-01T00:00:01Z",
+          "collector_version": "0.1.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": "<host_info><os_name>Linux</os_name><os_version>6.8.0-synthetic</os_version><p_vendor>AuthenticAMD</p_vendor><p_ncpus>16</p_ncpus></host_info>",
+          "normalized_value": {
+            "os_name": "Linux",
+            "os_version": "6.8.0-synthetic",
+            "cpu_vendor": "AuthenticAMD",
+            "logical_processors": 16,
+            "memory_bytes": 34359738368,
+            "excluded_fields": ["domain_name", "host_cpid", "ip_addr"],
+            "catalog_export_blocked_fields": ["domain_name", "host_cpid", "ip_addr"]
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["synthetic_offline_host_info_normalized"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "raises": null,
+        "values": {
+          "os_name": "Linux",
+          "os_version": "6.8.0-synthetic",
+          "cpu_vendor": "AuthenticAMD",
+          "cpu_model": "Synthetic EPYC-Class Model [Stepping 0]",
+          "cpu_features": "fpu vme de pse tsc msr",
+          "logical_processors": 16,
+          "cpu_fpops": 5200000000.0,
+          "cpu_iops": 2500000000.0,
+          "benchmark_calculated": "1735689600.0",
+          "memory_bytes": 34359738368,
+          "swap_bytes": 8589934592,
+          "cache_bytes": 33554432,
+          "disk_total_bytes": 1099511627776,
+          "disk_free_bytes": 549755813888
+        },
+        "units": {
+          "logical_processors": "count",
+          "cpu_fpops": "flops",
+          "cpu_iops": "iops",
+          "benchmark_calculated": "unix_seconds",
+          "memory_bytes": "bytes",
+          "swap_bytes": "bytes",
+          "cache_bytes": "bytes",
+          "disk_total_bytes": "bytes",
+          "disk_free_bytes": "bytes"
+        },
+        "null_fields": [],
+        "redacted_fields": [],
+        "excluded_fields": ["domain_name", "host_cpid", "ip_addr"],
+        "unallowlisted_dropped": ["account_name", "unit_serial", "mac_addr"],
+        "coprocessors": ["coproc_cuda"],
+        "catalog_export_allowed": false,
+        "live_pass": false
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "privacy_gated_fields_dropped": ["domain_name", "host_cpid", "ip_addr"],
+        "unallowlisted_fields_dropped": ["account_name", "unit_serial", "mac_addr"],
+        "no_fabrication": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raises": null,
+        "values": {
+          "os_name": "Linux",
+          "os_version": "6.8.0-synthetic",
+          "cpu_vendor": "AuthenticAMD",
+          "cpu_model": "Synthetic EPYC-Class Model [Stepping 0]",
+          "cpu_features": "fpu vme de pse tsc msr",
+          "logical_processors": 16,
+          "cpu_fpops": 5200000000.0,
+          "cpu_iops": 2500000000.0,
+          "benchmark_calculated": "1735689600.0",
+          "memory_bytes": 34359738368,
+          "swap_bytes": 8589934592,
+          "cache_bytes": 33554432,
+          "disk_total_bytes": 1099511627776,
+          "disk_free_bytes": 549755813888
+        },
+        "null_fields": [],
+        "redacted_fields": [],
+        "excluded_fields": ["domain_name", "host_cpid", "ip_addr"],
+        "coprocessors": ["coproc_cuda"]
+      }
+    },
+    {
+      "case_id": "HOST-002-MISSING-OS-VERSION-AND-LARGE-BYTES",
+      "classification": "boundary",
+      "description": "Missing os_version and benchmark fields yield explicit null claims without inference; unusually large byte values (> 2^32, > 2^53, > 2^64) are preserved with exact integer precision.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "xml_payload": "<host_info><os_name>Linux</os_name><p_vendor>AuthenticAMD</p_vendor><p_model>Synthetic High-Memory Model</p_model><p_ncpus>256</p_ncpus><m_nbytes>1099511627776.0</m_nbytes><m_swap>0</m_swap><m_cache>9007199254740993</m_cache><d_total>18446744073709551617</d_total><d_free>5497558138880.0</d_free><coprocs></coprocs></host_info>"
+      },
+      "expected_outcome": {
+        "raises": null,
+        "values": {
+          "os_name": "Linux",
+          "cpu_vendor": "AuthenticAMD",
+          "cpu_model": "Synthetic High-Memory Model",
+          "logical_processors": 256,
+          "memory_bytes": 1099511627776,
+          "swap_bytes": 0,
+          "cache_bytes": 9007199254740993,
+          "disk_total_bytes": 18446744073709551617,
+          "disk_free_bytes": 5497558138880
+        },
+        "units": {
+          "logical_processors": "count",
+          "memory_bytes": "bytes",
+          "swap_bytes": "bytes",
+          "cache_bytes": "bytes",
+          "disk_total_bytes": "bytes",
+          "disk_free_bytes": "bytes"
+        },
+        "null_fields": [
+          "os_version",
+          "cpu_features",
+          "cpu_fpops",
+          "cpu_iops",
+          "benchmark_calculated"
+        ],
+        "redacted_fields": [],
+        "excluded_fields": [],
+        "coprocessors": [],
+        "source_values_subset": {
+          "cache_bytes": "9007199254740993",
+          "disk_total_bytes": "18446744073709551617"
+        },
+        "live_pass": false
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "absent_fields_with_null_value": [
+          "os_version",
+          "cpu_features",
+          "cpu_fpops",
+          "cpu_iops",
+          "benchmark_calculated"
+        ],
+        "no_fabrication": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raises": null,
+        "values": {
+          "os_name": "Linux",
+          "cpu_vendor": "AuthenticAMD",
+          "cpu_model": "Synthetic High-Memory Model",
+          "logical_processors": 256,
+          "memory_bytes": 1099511627776,
+          "swap_bytes": 0,
+          "cache_bytes": 9007199254740993,
+          "disk_total_bytes": 18446744073709551617,
+          "disk_free_bytes": 5497558138880
+        },
+        "null_fields": [
+          "os_version",
+          "cpu_features",
+          "cpu_fpops",
+          "cpu_iops",
+          "benchmark_calculated"
+        ],
+        "redacted_fields": [],
+        "excluded_fields": [],
+        "coprocessors": []
+      }
+    },
+    {
+      "case_id": "HOST-003-REDACTION-SENTINELS-CASE-INSENSITIVE",
+      "classification": "boundary",
+      "description": "Every configured redaction sentinel (REDACTED, [REDACTED], REDACT, <REDACTED/>, N/A) is matched case-insensitively with whitespace trimming, producing null claims and recording source fields in redacted_fields alongside excluded privacy-gated identifiers.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "xml_payload": "<host_info><os_name>REDACTED</os_name><os_version> [redacted] </os_version><p_vendor>redact</p_vendor><p_model>&lt;REDACTED/&gt;</p_model><p_features>n/a</p_features><p_ncpus>8</p_ncpus><m_nbytes>17179869184.0</m_nbytes><host_cpid>synthetic-redacted-cpid-placeholder</host_cpid><domain_name>synthetic-redacted.example.invalid</domain_name><ip_addr>192.0.2.99</ip_addr><coprocs></coprocs></host_info>"
+      },
+      "expected_outcome": {
+        "raises": null,
+        "values": {
+          "logical_processors": 8,
+          "memory_bytes": 17179869184
+        },
+        "units": {
+          "logical_processors": "count",
+          "memory_bytes": "bytes"
+        },
+        "null_fields": [
+          "os_name",
+          "os_version",
+          "cpu_vendor",
+          "cpu_model",
+          "cpu_features",
+          "cpu_fpops",
+          "cpu_iops",
+          "benchmark_calculated",
+          "swap_bytes",
+          "cache_bytes",
+          "disk_total_bytes",
+          "disk_free_bytes"
+        ],
+        "redacted_fields": [
+          "os_name",
+          "os_version",
+          "p_vendor",
+          "p_model",
+          "p_features"
+        ],
+        "excluded_fields": ["domain_name", "host_cpid", "ip_addr"],
+        "coprocessors": [],
+        "live_pass": false
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "sentinels_exercised": [
+          "REDACTED",
+          "[REDACTED]",
+          "REDACT",
+          "<REDACTED/>",
+          "N/A"
+        ],
+        "sentinels_never_forwarded": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raises": null,
+        "values": {
+          "logical_processors": 8,
+          "memory_bytes": 17179869184
+        },
+        "redacted_fields": [
+          "os_name",
+          "os_version",
+          "p_vendor",
+          "p_model",
+          "p_features"
+        ],
+        "excluded_fields": ["domain_name", "host_cpid", "ip_addr"],
+        "coprocessors": []
+      }
+    },
+    {
+      "case_id": "HOST-004-NON-INTEGRAL-BYTES-AND-MALFORMED-NUMBERS",
+      "classification": "boundary",
+      "description": "Non-integral byte values and non-numeric count/float values resolve to null while preserving raw source_value lineage; missing <coprocs> element yields null coprocessors.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "xml_payload": "<host_info><os_name>Linux</os_name><os_version></os_version><p_ncpus>8.5</p_ncpus><p_fpops>not-a-float</p_fpops><m_nbytes>1234.5</m_nbytes><d_total>not-a-number</d_total></host_info>"
+      },
+      "expected_outcome": {
+        "raises": null,
+        "values": {
+          "os_name": "Linux"
+        },
+        "units": {
+          "logical_processors": "count",
+          "cpu_fpops": "flops",
+          "memory_bytes": "bytes",
+          "disk_total_bytes": "bytes"
+        },
+        "null_fields": [
+          "os_version",
+          "cpu_vendor",
+          "cpu_model",
+          "cpu_features",
+          "logical_processors",
+          "cpu_fpops",
+          "cpu_iops",
+          "benchmark_calculated",
+          "memory_bytes",
+          "swap_bytes",
+          "cache_bytes",
+          "disk_total_bytes",
+          "disk_free_bytes",
+          "coprocessors"
+        ],
+        "redacted_fields": [],
+        "excluded_fields": [],
+        "coprocessors": null,
+        "source_values_subset": {
+          "logical_processors": "8.5",
+          "cpu_fpops": "not-a-float",
+          "memory_bytes": "1234.5",
+          "disk_total_bytes": "not-a-number"
+        },
+        "live_pass": false
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "rejected_numeric_fields": [
+          "logical_processors",
+          "cpu_fpops",
+          "memory_bytes",
+          "disk_total_bytes"
+        ],
+        "no_rounding_or_guessing": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raises": null,
+        "values": {
+          "os_name": "Linux"
+        },
+        "redacted_fields": [],
+        "excluded_fields": [],
+        "coprocessors": null
+      }
+    },
+    {
+      "case_id": "HOST-005-MISSING-HOST-INFO-ELEMENT-FAILURE",
+      "classification": "negative",
+      "description": "GUI RPC reply missing <host_info> (such as <unauthorized/> or an empty envelope) fails closed with ValueError instead of fabricating empty claims.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "xml_payload": "<boinc_gui_rpc_reply><unauthorized/></boinc_gui_rpc_reply>\u0003"
+      },
+      "expected_outcome": {
+        "raises": "ValueError",
+        "error_message_contains": "no <host_info> element",
+        "claims_emitted": 0,
+        "live_pass": false
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "missing_host_info_element",
+        "no_fabricated_claims": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raises": "ValueError",
+        "error_message_contains": "no <host_info> element",
+        "claims_emitted": 0
+      }
+    },
+    {
+      "case_id": "HOST-006-MALFORMED-XML-TRUNCATED-FAILURE",
+      "classification": "negative",
+      "description": "Truncated or malformed <host_info> XML raises ET.ParseError without crashing the test harness and records partial quality observation metadata.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "xml_payload": "<boinc_gui_rpc_reply><host_info><os_name>Linux</os_name></boinc_gui_rpc_reply",
+        "synthetic_observation": {
+          "source_id": "22222222-2222-4222-8222-222222222222",
+          "source_record_id": "boinc:get_host_info:malformed-synthetic-006",
+          "device_id": "11111111-1111-4111-8111-111111111111",
+          "observation_id": "44444444-4444-4444-8444-444444444444",
+          "observed_at": "2026-01-01T00:00:00Z",
+          "ingested_at": "2026-01-01T00:00:01Z",
+          "collector_version": "0.1.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": "<boinc_gui_rpc_reply><host_info><os_name>Linux</os_name></boinc_gui_rpc_reply",
+          "normalized_value": {
+            "os_version": null,
+            "unverified_fields": ["os_name", "os_version", "host_info"]
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "partial",
+            "reasons": ["malformed_host_info_xml"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "raises": "ParseError",
+        "claims_emitted": 0,
+        "quality_state": "partial",
+        "live_pass": false
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "malformed_xml_payload",
+        "quality_state": "partial",
+        "no_fabricated_claims": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raises": "ParseError",
+        "claims_emitted": 0,
+        "quality_state": "partial"
+      }
+    }
   ]
 }
