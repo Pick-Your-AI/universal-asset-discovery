@@ -769,6 +769,461 @@
         "expected_reason": "cross_environment_bridge_denied",
         "expected_max_attempts": 0
       }
-    ]
+    ],
+    "st01_failure_and_isolation_cases": {
+      "work_item": "UAD-E17-WP06-T01-ST01",
+      "issue": 1306,
+      "synthetic_only": true,
+      "contains_real_pii_or_serials": false,
+      "backpressure_cases": [
+        {
+          "case_id": "st01_bp_initial_retry",
+          "failure_id": "fail_ingestion_backpressure",
+          "attempts": 1,
+          "buffered_records": 5,
+          "buffer_capacity_records": 1000,
+          "expected_http_status": 429,
+          "expected_user_visible_code": "UAD_RATE_LIMITED",
+          "expected_retryable": true,
+          "expected_stopped": false,
+          "expected_next_backoff_seconds": 5,
+          "expected_stop_reason": null,
+          "expected_isolated_zones": ["TZ-0", "TZ-4", "TZ-6"],
+          "expected_plaintext_fallback": false
+        },
+        {
+          "case_id": "st01_bp_backoff_capped_at_300s",
+          "failure_id": "fail_ingestion_backpressure",
+          "attempts": 8,
+          "buffered_records": 250,
+          "buffer_capacity_records": 1000,
+          "expected_http_status": 429,
+          "expected_user_visible_code": "UAD_RATE_LIMITED",
+          "expected_retryable": true,
+          "expected_stopped": false,
+          "expected_next_backoff_seconds": 300,
+          "expected_stop_reason": null,
+          "expected_isolated_zones": ["TZ-0", "TZ-4", "TZ-6"],
+          "expected_plaintext_fallback": false
+        },
+        {
+          "case_id": "st01_bp_stop_at_max_attempts",
+          "failure_id": "fail_ingestion_backpressure",
+          "attempts": 10,
+          "buffered_records": 250,
+          "buffer_capacity_records": 1000,
+          "expected_http_status": 429,
+          "expected_user_visible_code": "UAD_RATE_LIMITED",
+          "expected_retryable": true,
+          "expected_stopped": true,
+          "expected_next_backoff_seconds": 0,
+          "expected_stop_reason": "buffer_capacity_exhausted",
+          "expected_isolated_zones": ["TZ-0", "TZ-4", "TZ-6"],
+          "expected_plaintext_fallback": false
+        },
+        {
+          "case_id": "st01_bp_stop_at_buffer_capacity",
+          "failure_id": "fail_ingestion_backpressure",
+          "attempts": 2,
+          "buffered_records": 1000,
+          "buffer_capacity_records": 1000,
+          "expected_http_status": 429,
+          "expected_user_visible_code": "UAD_RATE_LIMITED",
+          "expected_retryable": true,
+          "expected_stopped": true,
+          "expected_next_backoff_seconds": 0,
+          "expected_stop_reason": "buffer_capacity_exhausted",
+          "expected_isolated_zones": ["TZ-0", "TZ-4", "TZ-6"],
+          "expected_plaintext_fallback": false
+        }
+      ],
+      "postgresql_outage_cases": [
+        {
+          "case_id": "st01_pg_initial_retry",
+          "failure_id": "fail_postgresql_outage",
+          "attempts": 1,
+          "buffered_records": 12,
+          "buffer_capacity_records": 1000,
+          "buffer_age_hours": 1,
+          "expected_http_status": 503,
+          "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_retryable": true,
+          "expected_stopped": false,
+          "expected_next_backoff_seconds": 15,
+          "expected_stop_reason": null,
+          "expected_isolated_zones": ["TZ-0", "TZ-1", "TZ-4"],
+          "expected_plaintext_fallback": false
+        },
+        {
+          "case_id": "st01_pg_stop_at_max_attempts",
+          "failure_id": "fail_postgresql_outage",
+          "attempts": 5,
+          "buffered_records": 40,
+          "buffer_capacity_records": 1000,
+          "buffer_age_hours": 4,
+          "expected_http_status": 503,
+          "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_retryable": true,
+          "expected_stopped": true,
+          "expected_next_backoff_seconds": 0,
+          "expected_stop_reason": "buffer_ttl_or_capacity_exhausted",
+          "expected_isolated_zones": ["TZ-0", "TZ-1", "TZ-4"],
+          "expected_plaintext_fallback": false
+        },
+        {
+          "case_id": "st01_pg_stop_at_72h_ttl",
+          "failure_id": "fail_postgresql_outage",
+          "attempts": 2,
+          "buffered_records": 40,
+          "buffer_capacity_records": 1000,
+          "buffer_age_hours": 72,
+          "expected_http_status": 503,
+          "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_retryable": true,
+          "expected_stopped": true,
+          "expected_next_backoff_seconds": 0,
+          "expected_stop_reason": "buffer_ttl_or_capacity_exhausted",
+          "expected_isolated_zones": ["TZ-0", "TZ-1", "TZ-4"],
+          "expected_plaintext_fallback": false
+        }
+      ],
+      "idp_outage_cases": [
+        {
+          "case_id": "st01_idp_probe_retry_with_valid_mtls",
+          "failure_id": "fail_idp_outage",
+          "attempts": 2,
+          "enrolled_collector_mtls_valid": true,
+          "expected_http_status": 503,
+          "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_retryable": true,
+          "expected_stopped": false,
+          "expected_next_backoff_seconds": 4,
+          "expected_stop_reason": null,
+          "expected_enrolled_ingest_allowed": true,
+          "expected_interactive_login_allowed": false,
+          "expected_isolated_zones": ["TZ-0", "TZ-1"]
+        },
+        {
+          "case_id": "st01_idp_circuit_open_with_valid_mtls",
+          "failure_id": "fail_idp_outage",
+          "attempts": 3,
+          "enrolled_collector_mtls_valid": true,
+          "expected_http_status": 503,
+          "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_retryable": true,
+          "expected_stopped": true,
+          "expected_next_backoff_seconds": 0,
+          "expected_stop_reason": "circuit_breaker_open_fail_closed",
+          "expected_enrolled_ingest_allowed": true,
+          "expected_interactive_login_allowed": false,
+          "expected_isolated_zones": ["TZ-0", "TZ-1"]
+        },
+        {
+          "case_id": "st01_idp_circuit_open_invalid_mtls_denied",
+          "failure_id": "fail_idp_outage",
+          "attempts": 3,
+          "enrolled_collector_mtls_valid": false,
+          "expected_http_status": 503,
+          "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_retryable": true,
+          "expected_stopped": true,
+          "expected_next_backoff_seconds": 0,
+          "expected_stop_reason": "circuit_breaker_open_fail_closed",
+          "expected_enrolled_ingest_allowed": false,
+          "expected_interactive_login_allowed": false,
+          "expected_isolated_zones": ["TZ-0", "TZ-1"]
+        }
+      ],
+      "disconnected_collector_cases": [
+        {
+          "case_id": "st01_dc_initial_backoff",
+          "failure_id": "fail_disconnected_collector",
+          "attempts": 1,
+          "buffered_records": 10,
+          "buffer_capacity_records": 1000,
+          "buffer_age_hours": 0,
+          "expected_http_status": 503,
+          "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_user_visible_state": "stale_or_offline",
+          "expected_stopped": false,
+          "expected_next_backoff_seconds": 30,
+          "expected_stop_reason": null,
+          "expected_isolated_zones": ["TZ-3", "TZ-4", "TZ-5", "TZ-6", "TZ-7"],
+          "expected_plaintext_fallback": false
+        },
+        {
+          "case_id": "st01_dc_backoff_capped_at_300s",
+          "failure_id": "fail_disconnected_collector",
+          "attempts": 6,
+          "buffered_records": 200,
+          "buffer_capacity_records": 1000,
+          "buffer_age_hours": 12,
+          "expected_http_status": 503,
+          "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_user_visible_state": "stale_or_offline",
+          "expected_stopped": false,
+          "expected_next_backoff_seconds": 300,
+          "expected_stop_reason": null,
+          "expected_isolated_zones": ["TZ-3", "TZ-4", "TZ-5", "TZ-6", "TZ-7"],
+          "expected_plaintext_fallback": false
+        },
+        {
+          "case_id": "st01_dc_stop_at_72h_ttl",
+          "failure_id": "fail_disconnected_collector",
+          "attempts": 4,
+          "buffered_records": 100,
+          "buffer_capacity_records": 1000,
+          "buffer_age_hours": 72,
+          "expected_http_status": 503,
+          "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_user_visible_state": "stale_or_offline",
+          "expected_stopped": true,
+          "expected_next_backoff_seconds": 0,
+          "expected_stop_reason": "buffer_full_or_ttl_stop_spooling",
+          "expected_isolated_zones": ["TZ-3", "TZ-4", "TZ-5", "TZ-6", "TZ-7"],
+          "expected_plaintext_fallback": false
+        },
+        {
+          "case_id": "st01_dc_stop_at_max_attempts",
+          "failure_id": "fail_disconnected_collector",
+          "attempts": 12,
+          "buffered_records": 100,
+          "buffer_capacity_records": 1000,
+          "buffer_age_hours": 24,
+          "expected_http_status": 503,
+          "expected_user_visible_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_user_visible_state": "stale_or_offline",
+          "expected_stopped": true,
+          "expected_next_backoff_seconds": 0,
+          "expected_stop_reason": "buffer_full_or_ttl_stop_spooling",
+          "expected_isolated_zones": ["TZ-3", "TZ-4", "TZ-5", "TZ-6", "TZ-7"],
+          "expected_plaintext_fallback": false
+        }
+      ],
+      "cross_zone_and_isolation_denials": [
+        {
+          "case_id": "st01_deny_collector_direct_db",
+          "source_zone": "TZ-1",
+          "destination_zone": "TZ-5",
+          "service_identity": "role_collector_client",
+          "environment": "staging",
+          "target_environment": "staging",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "direct_db_path_forbidden",
+          "expected_max_attempts": 0
+        },
+        {
+          "case_id": "st01_deny_catalog_maintainer_userdata",
+          "source_zone": "TZ-6",
+          "destination_zone": "TZ-5",
+          "service_identity": "role_catalog_maintainer",
+          "target_schema": "user_data",
+          "environment": "staging",
+          "target_environment": "staging",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "catalog_to_userdata_forbidden",
+          "expected_max_attempts": 0
+        },
+        {
+          "case_id": "st01_deny_dashboard_direct_db",
+          "source_zone": "TZ-7",
+          "destination_zone": "TZ-5",
+          "service_identity": "role_dashboard_bff",
+          "environment": "staging",
+          "target_environment": "staging",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "dashboard_direct_db_forbidden",
+          "expected_max_attempts": 0
+        },
+        {
+          "case_id": "st01_deny_passive_to_compute_exec",
+          "source_zone": "TZ-1",
+          "destination_zone": "TZ-EXEC",
+          "service_identity": "role_collector_client",
+          "environment": "staging",
+          "target_environment": "staging",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "execution_blocked_passive_only",
+          "expected_max_attempts": 0
+        },
+        {
+          "case_id": "st01_deny_reverse_ingest_to_collector",
+          "source_zone": "TZ-2",
+          "destination_zone": "TZ-1",
+          "service_identity": "role_collector_ingest",
+          "environment": "staging",
+          "target_environment": "staging",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "reverse_connection_denied",
+          "expected_max_attempts": 0
+        },
+        {
+          "case_id": "st01_deny_reverse_dashboard_to_collector",
+          "source_zone": "TZ-7",
+          "destination_zone": "TZ-1",
+          "service_identity": "role_dashboard_bff",
+          "environment": "staging",
+          "target_environment": "staging",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "reverse_connection_denied",
+          "expected_max_attempts": 0
+        },
+        {
+          "case_id": "st01_deny_cross_env_staging_to_prod",
+          "source_zone": "TZ-2",
+          "destination_zone": "TZ-5",
+          "service_identity": "role_collector_ingest",
+          "environment": "staging",
+          "target_environment": "production",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "cross_environment_bridge_denied",
+          "expected_max_attempts": 0
+        },
+        {
+          "case_id": "st01_deny_cross_env_local_to_staging",
+          "source_zone": "TZ-1",
+          "destination_zone": "TZ-2",
+          "service_identity": "role_collector_client",
+          "environment": "local_test",
+          "target_environment": "staging",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "cross_environment_bridge_denied",
+          "expected_max_attempts": 0
+        },
+        {
+          "case_id": "st01_deny_unknown_environment",
+          "source_zone": "TZ-1",
+          "destination_zone": "TZ-2",
+          "service_identity": "role_collector_client",
+          "environment": "synthetic_unknown_env",
+          "target_environment": "staging",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "unknown_environment_rejected",
+          "expected_max_attempts": 0
+        },
+        {
+          "case_id": "st01_deny_undeclared_tz4_to_tz5",
+          "source_zone": "TZ-4",
+          "destination_zone": "TZ-5",
+          "service_identity": "role_idp_verifier",
+          "environment": "staging",
+          "target_environment": "staging",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "unclassified_interface_rejected",
+          "expected_max_attempts": 0
+        },
+        {
+          "case_id": "st01_deny_forbidden_boinc_benchmark_action",
+          "source_zone": "TZ-0",
+          "destination_zone": "TZ-1",
+          "service_identity": "role_collector_client",
+          "requested_action": "run_benchmarks",
+          "environment": "staging",
+          "target_environment": "staging",
+          "expected_allowed": false,
+          "expected_http_status": 403,
+          "expected_reason": "execution_controls_absent",
+          "expected_max_attempts": 0
+        }
+      ],
+      "negative_controls": [
+        {
+          "control_id": "st01_neg_missing_required_failure_idp",
+          "mutation_kind": "drop_failure_by_id",
+          "target_failure_id": "fail_idp_outage",
+          "expected_violation_prefix": "missing_required_failures:fail_idp_outage"
+        },
+        {
+          "control_id": "st01_neg_missing_user_visible_behavior",
+          "mutation_kind": "clear_failure_field",
+          "target_failure_id": "fail_postgresql_outage",
+          "field": "user_visible_behavior",
+          "expected_violation_prefix": "missing_user_visible_behavior:fail_postgresql_outage"
+        },
+        {
+          "control_id": "st01_neg_missing_isolated_zones",
+          "mutation_kind": "clear_failure_field",
+          "target_failure_id": "fail_ingestion_backpressure",
+          "field": "unaffected_or_isolated_zones",
+          "expected_violation_prefix": "missing_isolated_zones:fail_ingestion_backpressure"
+        },
+        {
+          "control_id": "st01_neg_unbounded_max_attempts",
+          "mutation_kind": "set_retry_policy_field",
+          "target_failure_id": "fail_disconnected_collector",
+          "field": "max_attempts",
+          "value": -1,
+          "expected_violation_prefix": "unbounded_max_attempts:fail_disconnected_collector"
+        },
+        {
+          "control_id": "st01_neg_unbounded_backoff_cap",
+          "mutation_kind": "set_retry_policy_field",
+          "target_failure_id": "fail_postgresql_outage",
+          "field": "backoff_cap_seconds",
+          "value": -1,
+          "expected_violation_prefix": "unbounded_backoff_cap:fail_postgresql_outage"
+        },
+        {
+          "control_id": "st01_neg_missing_stop_condition",
+          "mutation_kind": "set_retry_policy_field",
+          "target_failure_id": "fail_idp_outage",
+          "field": "stop_condition",
+          "value": "",
+          "expected_violation_prefix": "missing_stop_condition:fail_idp_outage"
+        },
+        {
+          "control_id": "st01_neg_allow_collector_direct_db",
+          "mutation_kind": "append_allowed_connection",
+          "connection": {
+            "connection_id": "conn_illegal_collector_direct_db_test",
+            "source_zone": "TZ-1",
+            "destination_zone": "TZ-5",
+            "direction": "one_way_internal",
+            "owner": "Collector Runtime Owner",
+            "service_identity": "role_collector_client",
+            "allowed_destination": "pg-userdata.internal.synthetic.uad.invalid:user_data",
+            "data_classification": "tenant_restricted",
+            "transport_profile": "profile_service_db_userdata_mtls",
+            "allowed": true,
+            "boinc_fah_execution_controls": "absent"
+          },
+          "expected_violation_prefix": "direct_collector_to_db_forbidden:conn_illegal_collector_direct_db_test"
+        },
+        {
+          "control_id": "st01_neg_allow_reverse_to_tz1",
+          "mutation_kind": "append_allowed_connection",
+          "connection": {
+            "connection_id": "conn_illegal_reverse_tz3_to_tz1_test",
+            "source_zone": "TZ-3",
+            "destination_zone": "TZ-1",
+            "direction": "one_way_internal",
+            "owner": "Ingestion and API Owners",
+            "service_identity": "role_normalization_matcher",
+            "allowed_destination": "tz1_listener_synthetic",
+            "data_classification": "tenant_restricted",
+            "transport_profile": "profile_service_internal_mtls",
+            "allowed": true,
+            "boinc_fah_execution_controls": "absent"
+          },
+          "expected_violation_prefix": "reverse_connection_to_tz1_forbidden:conn_illegal_reverse_tz3_to_tz1_test"
+        },
+        {
+          "control_id": "st01_neg_enable_cross_env_bridge",
+          "mutation_kind": "enable_cross_env_bridge",
+          "environment": "staging",
+          "expected_violation_prefix": "cross_env_bridge_must_be_false:staging"
+        }
+      ]
+    }
   }
 }
