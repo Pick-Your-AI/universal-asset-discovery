@@ -1,0 +1,241 @@
+{
+  "work_item": "UAD-E20-WP09-T01",
+  "subtasks": ["UAD-E20-WP09-T01-ST01", "UAD-E20-WP09-T01-ST02"],
+  "dry_run_id": "e20-wp09-synthetic-upgrade-001",
+  "owner": "RELEASE_MANAGER",
+  "environment": "disposable-local-synthetic (1A)",
+  "evidence_mode": "disposable_synthetic_only",
+  "operational_approval_granted": false,
+  "implicit_deploy_allowed": false,
+  "runbook_ref": "docs/release/upgrade.md",
+  "source": {
+    "name": "universal-asset-discovery",
+    "commit_sha": "5355e5f887c586be973484cf47d84933de023852"
+  },
+  "input_digests": {
+    "schemas/observations/v1.json": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417",
+    "database/migrate/releases/synthetic/readers.json": "sha256:df722916c509457b43a6602a465c3cd552994fe3a155071d99cffee925f4d87d",
+    "database/migrate/releases/synthetic/0001_device_labels/manifest.json": "sha256:4712dbd21fb073305f5c1d238f699c176cd02e5c6adc30319d38d609585f954c",
+    "database/migrate/releases/synthetic/0002_display_name_expand/manifest.json": "sha256:a80930598227bbccd3d7954651f4afeba36f1617412c285af985af87bd73f2a1",
+    "database/migrate/releases/synthetic/0003_drop_label_contract/manifest.json": "sha256:25c6b78d3c33b853822352927d4365871b6773c279130cd3e443a1c6c9952c69",
+    "services/api/versions/compat/versions_compat.py": "sha256:cee20daba911c390c4d7edd57c0209f25641929842158815874955fdda8d7e61"
+  },
+  "artifact_hashes": {
+    "release_0001_device_labels": "sha256:5becd63b5fdb3f491a664e89e963ebfa9cf2a7f91aac8b609017e991f8ec4310",
+    "release_0002_display_name_expand": "sha256:da999c434ed447599b19e4d96758a668b93482d07824c3b867ada5f52af1eba2",
+    "release_0003_drop_label_contract": "sha256:c87883f59e3924d125029a285c062780bb5b6512e28d90279f9261ba76729f5e"
+  },
+  "version_transition": {
+    "before": {
+      "label": "N-1",
+      "schema_release": "0001_device_labels",
+      "schema_checksum": "sha256:5becd63b5fdb3f491a664e89e963ebfa9cf2a7f91aac8b609017e991f8ec4310",
+      "db_readers": [1],
+      "app_version": "1.0.0",
+      "collector_version": "1.0.0",
+      "envelope_schema_version": "1.0.0"
+    },
+    "intermediate_expand": {
+      "label": "partial_rollout",
+      "schema_release": "0002_display_name_expand",
+      "schema_checksum": "sha256:da999c434ed447599b19e4d96758a668b93482d07824c3b867ada5f52af1eba2",
+      "db_readers": [1, 2],
+      "app_versions": ["1.0.0", "1.1.0"],
+      "collector_versions": ["1.0.0", "1.1.0"],
+      "envelope_schema_version": "1.0.0"
+    },
+    "after": {
+      "label": "N",
+      "schema_release": "0003_drop_label_contract",
+      "schema_checksum": "sha256:c87883f59e3924d125029a285c062780bb5b6512e28d90279f9261ba76729f5e",
+      "db_readers": [2],
+      "app_version": "1.1.0",
+      "collector_version": "1.1.0",
+      "envelope_schema_version": "1.0.0"
+    }
+  },
+  "declared_compatibility_window": {
+    "partial_rollout_supported_versions": ["1.0.0", "1.1.0"],
+    "partial_rollout_reader_ids": [1, 2],
+    "post_contract_supported_versions": ["1.1.0"],
+    "post_contract_reader_ids": [2],
+    "sunset_versions": ["0.9.0"],
+    "unknown_version_policy": "reject_explicitly"
+  },
+  "schema_readiness": {
+    "three_collections": ["user_data", "hardware_catalog", "software_catalog"],
+    "unit_records_schema": "user_data",
+    "preserve_source_lineage": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_only": true,
+    "compute_requires_separate_opt_in": true,
+    "migrator_role": "uad_migrator",
+    "app_reader_role": "uad_app_reader",
+    "lock_timeout": "5s"
+  },
+  "preflight": {
+    "verify_source_sha": true,
+    "verify_input_digests": true,
+    "verify_release_checksums": true,
+    "verify_migration_static_rules": true,
+    "verify_dry_run_rollback": true,
+    "verify_compatibility_window": true
+  },
+  "bounded_retry": {
+    "max_attempts": 3,
+    "initial_delay_seconds": 2,
+    "backoff_factor": 2,
+    "max_delay_seconds": 8,
+    "max_total_wait_seconds": 14,
+    "on_exhaustion": "abort_and_rollback_to_checkpoint"
+  },
+  "rollback_point": {
+    "safe_rollback_release_id": "0002",
+    "safe_rollback_release_name": "0002_display_name_expand",
+    "rollback_requires_active_readers_subset_of": [1, 2],
+    "contract_release_id": "0003",
+    "contract_approval_ref_example": "up:0003:c87883f59e3924d1",
+    "forward_repair_required_when": "down.sql absent or rollback breaks active readers"
+  },
+  "smoke_checks": [
+    {
+      "id": "smoke-schema-readers",
+      "description": "Verify active reader queries during expand [1, 2] and post-contract [2] without CREATE privilege",
+      "expected_outcome": "pass",
+      "actual_outcome": "pass"
+    },
+    {
+      "id": "smoke-api-compat",
+      "description": "Verify 1.0.0 and 1.1.0 negotiate ok during expand while 0.9.0 sunset and unknown versions fail",
+      "expected_outcome": "pass",
+      "actual_outcome": "pass"
+    },
+    {
+      "id": "smoke-envelope-lineage",
+      "description": "Verify synthetic observation preserves source lineage and explicit unverified catalog_id=null",
+      "expected_outcome": "pass",
+      "actual_outcome": "pass"
+    },
+    {
+      "id": "smoke-passive-only",
+      "description": "Verify collector upgrade smoke test starts zero compute workloads without separate opt-in",
+      "expected_outcome": "pass",
+      "actual_outcome": "pass"
+    }
+  ],
+  "checks": [
+    {
+      "id": "pos-n-minus-1-to-n-ordered-upgrade",
+      "kind": "positive",
+      "description": "Execute ordered disposable N-1 (0001/1.0.0) -> expand (0002) -> partial rollout -> contract (0003/1.1.0) plan",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "expected_outcome": "ordered_plan_verified",
+      "actual_outcome": "ordered_plan_verified",
+      "state_mutated": false
+    },
+    {
+      "id": "pos-partial-rollout-window",
+      "kind": "positive",
+      "description": "Verify N-1 (1.0.0) and N (1.1.0) clients operate concurrently within declared expand window with bounded retry",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "expected_outcome": "mixed_window_supported",
+      "actual_outcome": "mixed_window_supported",
+      "state_mutated": false
+    },
+    {
+      "id": "pos-rollback-to-safe-point",
+      "kind": "positive",
+      "description": "Verify rollback plan to checkpoint 0002 preserves active reader window and role separation",
+      "expected_disposition": "observed_pass",
+      "actual_disposition": "observed_pass",
+      "expected_outcome": "rollback_checkpoint_verified",
+      "actual_outcome": "rollback_checkpoint_verified",
+      "state_mutated": false
+    },
+    {
+      "id": "neg-stale-client-outside-window",
+      "kind": "negative_control",
+      "description": "Reject sunset 0.9.0 client during rollout and reject stale N-1 (1.0.0) client after contract closes window",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "expected_outcome": "blocked_stale_client",
+      "actual_outcome": "blocked_stale_client",
+      "failure_reason": "STALE_CLIENT_OUTSIDE_WINDOW",
+      "state_mutated": false
+    },
+    {
+      "id": "neg-unknown-version-rejected",
+      "kind": "negative_control",
+      "description": "Reject unknown client/app version 9.9.9 during preflight and negotiation",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "expected_outcome": "blocked_unknown_version",
+      "actual_outcome": "blocked_unknown_version",
+      "failure_reason": "UNKNOWN_VERSION_REJECTED",
+      "state_mutated": false
+    },
+    {
+      "id": "neg-contract-during-partial-rollout",
+      "kind": "negative_control",
+      "description": "Block contract migration 0003_drop_label_contract while N-1 reader 1 remains active",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "expected_outcome": "blocked_reader_window",
+      "actual_outcome": "blocked_reader_window",
+      "failure_reason": "READER_WINDOW_VIOLATION",
+      "state_mutated": false
+    },
+    {
+      "id": "neg-digest-mismatch",
+      "kind": "negative_control",
+      "description": "Abort preflight before any migration or rollout step when input or release digest mismatches",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "expected_outcome": "blocked_digest_mismatch",
+      "actual_outcome": "blocked_digest_mismatch",
+      "failure_reason": "INPUT_DIGEST_MISMATCH",
+      "state_mutated": false
+    },
+    {
+      "id": "neg-retry-budget-exhausted",
+      "kind": "negative_control",
+      "description": "Abort and trigger rollback to checkpoint when bounded retry budget (3 attempts / 14s) is exceeded",
+      "expected_disposition": "expected_fail_blocked",
+      "actual_disposition": "expected_fail_blocked",
+      "expected_outcome": "aborted_and_rolled_back",
+      "actual_outcome": "aborted_and_rolled_back",
+      "failure_reason": "RETRY_BUDGET_EXHAUSTED",
+      "state_mutated": false
+    },
+    {
+      "id": "live-prod-cluster-upgrade",
+      "kind": "out_of_scope",
+      "description": "Production cluster and live enrolled device upgrade execution",
+      "expected_disposition": "not_supported",
+      "actual_disposition": "not_supported",
+      "expected_outcome": "out_of_scope_deferred",
+      "actual_outcome": "out_of_scope_deferred",
+      "state_mutated": false
+    },
+    {
+      "id": "live-postgres-execution",
+      "kind": "deferred_infra",
+      "description": "Live PostgreSQL 16 container execution of upgrade SQL (runs only when UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN is set)",
+      "expected_disposition": "not_run",
+      "actual_disposition": "not_run",
+      "expected_outcome": "deferred_to_postgres_lane",
+      "actual_outcome": "deferred_to_postgres_lane",
+      "state_mutated": false
+    }
+  ],
+  "non_covered_cases": [
+    "Production cluster or live multi-node database upgrade execution (deferred until M6 with verified operational approvals)",
+    "Live enrolled user devices or BYOD collector fleet upgrades (deferred per ADR 0003 1A/2A)",
+    "Live PostgreSQL container SQL execution in offline contract lane (not_run unless UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN is configured)",
+    "Direct N-2 (0.9.0) or skipped-version upgrades bypassing N-1 (1.0.0) expand-contract staging",
+    "Compute workload participation (BOINC / Folding@home execution requires separate opt-in outside passive discovery upgrades)"
+  ],
+  "overall_decision": "disposable_synthetic_runbook_verified_no_operational_approval"
+}
