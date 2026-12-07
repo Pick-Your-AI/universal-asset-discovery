@@ -1,0 +1,709 @@
+{
+  "schema_version": "1.0.0",
+  "issue": 1255,
+  "work_item": "UAD-E16-WP21-T01-ST01",
+  "parent_work_item": "UAD-E16-WP21-T01",
+  "parent_issue": 1223,
+  "description": "Synthetic offline mapping of E16-WP21 defensive security controls to regression fixture results, release gate cases, permission/privacy/retention contract validations, and disjoint coverage report dispositions (observed_pass vs skipped vs unsupported).",
+  "parent_artifacts": {
+    "doc": "docs/security/security-tests.md",
+    "fixture": "tests/fixtures/security/security-tests.json",
+    "test_module": "docs/security/test_security_acceptance.py"
+  },
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "no_adversarial_payloads": true,
+  "operational_approval_granted": false,
+  "compute_opt_in": false,
+  "three_collections_boundary": {
+    "unit_records_schema": "user_data",
+    "hardware_catalog_schema": "hardware_catalog",
+    "software_catalog_schema": "software_catalog",
+    "unit_identifiers_in_catalogs": false,
+    "unit_identifiers_kept_in_user_data": true,
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "separate_opt_in_required_before_compute": true
+  },
+  "control_mappings": [
+    {
+      "control_id": "authz_permissions",
+      "defensively_scoped_result": {
+        "disposition": "observed_pass",
+        "scope_statement": "Offline RBAC/ABAC policy engine evaluation on fabricated principals and stub stores with fail-closed UAD_DEPENDENCY_UNAVAILABLE on store failure; zero live probes or privilege-escalation exploits.",
+        "required_case_kinds": ["positive", "negative", "uncertainty"],
+        "case_ids": [
+          "authz_positive_member_reads_own_object",
+          "authz_positive_admin_deletes_tenant_object",
+          "authz_positive_collector_writes_own_device",
+          "authz_negative_member_cannot_delete",
+          "authz_negative_collector_cross_device",
+          "authz_negative_unknown_action",
+          "authz_uncertainty_store_failure_fails_closed"
+        ],
+        "live_probe_executed": false,
+        "adversarial_payload_executed": false
+      },
+      "release_gate": {
+        "gate_id": "REL-GATE-AUTHZ-PERMISSIONS",
+        "release_stage": "production_readiness",
+        "release_case_id": "PRD-02-UPSTREAM-BETA-AND-SECURITY-GATES",
+        "release_fixture_ref": "tests/fixtures/release/e20-wp06/receipt.json",
+        "release_doc_ref": "docs/release/production-readiness.md",
+        "supporting_release_cases": [
+          {
+            "release_stage": "restricted_alpha",
+            "release_case_id": "ALP-04-OFFLINE-DENIED-PATHS-AND-REDACTION",
+            "release_fixture_ref": "tests/fixtures/release/e20-wp04/receipt.json"
+          },
+          {
+            "release_stage": "beta_cohort",
+            "release_case_id": "BET-06-UPSTREAM-GATES-AND-CORE-COLLECTOR-COVERAGE",
+            "release_fixture_ref": "tests/fixtures/release/e20-wp05/receipt.json"
+          }
+        ],
+        "blocks_promotion_on_failure": true
+      },
+      "contract_validations": {
+        "permission_contracts": [
+          "docs/security/authorization.md",
+          "tests/fixtures/security/authorization.json",
+          "docs/architecture/contracts/e13-03-auth-policy.md",
+          "services/api/auth/policy/policy_engine.py"
+        ],
+        "privacy_contracts": [
+          "docs/security/minimization.md",
+          "tests/fixtures/security/minimization.json"
+        ],
+        "retention_contracts": [
+          "docs/security/retention.md",
+          "tests/fixtures/security/retention.json"
+        ]
+      },
+      "three_collections_scope": {
+        "collection": "user_data",
+        "unit_identifiers_kept_in_user_data": true,
+        "separate_opt_in_required_before_compute": true
+      },
+      "deferred_or_unsupported_aspects": [
+        "live_postgres_rls_runtime_probe",
+        "adversarial_exploit_payload_execution"
+      ]
+    },
+    {
+      "control_id": "tenant_isolation",
+      "defensively_scoped_result": {
+        "disposition": "observed_pass",
+        "scope_statement": "Offline cross-tenant read/delete denial returning UAD_RESOURCE_NOT_FOUND with byte-identical problem envelopes for foreign vs missing objects; zero live database or multi-tenant network probes.",
+        "required_case_kinds": ["positive", "negative", "uncertainty"],
+        "case_ids": [
+          "isolation_positive_own_tenant_object",
+          "isolation_negative_cross_tenant_object_404",
+          "isolation_negative_admin_cross_tenant_404",
+          "isolation_uncertainty_missing_and_foreign_indistinguishable"
+        ],
+        "live_probe_executed": false,
+        "adversarial_payload_executed": false
+      },
+      "release_gate": {
+        "gate_id": "REL-GATE-TENANT-ISOLATION",
+        "release_stage": "production_readiness",
+        "release_case_id": "PRD-10-NEG-CATALOG-LEAK-AND-COMPUTE-OPT-IN-BLOCKED",
+        "release_fixture_ref": "tests/fixtures/release/e20-wp06/receipt.json",
+        "release_doc_ref": "docs/release/production-readiness.md",
+        "supporting_release_cases": [
+          {
+            "release_stage": "restricted_alpha",
+            "release_case_id": "ALP-08-NEG-CATALOG-BOUNDARY-AND-TENANT-LEAK-BLOCKED",
+            "release_fixture_ref": "tests/fixtures/release/e20-wp04/receipt.json"
+          },
+          {
+            "release_stage": "beta_cohort",
+            "release_case_id": "BET-11-NEG-CATALOG-LEAK-CROSS-TENANT-AND-COMPUTE-BLOCKED",
+            "release_fixture_ref": "tests/fixtures/release/e20-wp05/receipt.json"
+          }
+        ],
+        "blocks_promotion_on_failure": true
+      },
+      "contract_validations": {
+        "permission_contracts": [
+          "docs/security/authorization.md",
+          "tests/fixtures/security/authorization.json",
+          "docs/security/tenant-isolation.md",
+          "tests/fixtures/security/tenant-isolation.json",
+          "services/api/auth/policy/policy_engine.py"
+        ],
+        "privacy_contracts": [
+          "docs/privacy/data-lifecycle.md",
+          "docs/security/minimization.md",
+          "tests/fixtures/security/minimization.json"
+        ],
+        "retention_contracts": [
+          "docs/security/retention.md",
+          "tests/fixtures/security/retention.json"
+        ]
+      },
+      "three_collections_scope": {
+        "collection": "user_data",
+        "unit_identifiers_kept_in_user_data": true,
+        "separate_opt_in_required_before_compute": true
+      },
+      "deferred_or_unsupported_aspects": [
+        "live_postgres_rls_runtime_probe",
+        "live_production_pii_telemetry_probe"
+      ]
+    },
+    {
+      "control_id": "consent",
+      "defensively_scoped_result": {
+        "disposition": "observed_pass",
+        "scope_statement": "Offline consent-registry evaluation confirming passive_discovery never authorizes compute_participation, exact-boundary withdrawal denies, revised policy notice forces re-consent, and cross-tenant grants never enter candidate evidence.",
+        "required_case_kinds": ["positive", "negative", "uncertainty"],
+        "case_ids": [
+          "consent_positive_active_inventory",
+          "consent_positive_explicit_compute_opt_in",
+          "consent_negative_inventory_never_authorizes_work",
+          "consent_negative_withdrawn_boundary_denies",
+          "consent_negative_cross_tenant_grants_never_candidates",
+          "consent_uncertainty_revised_notice_requires_reconsent"
+        ],
+        "live_probe_executed": false,
+        "adversarial_payload_executed": false
+      },
+      "release_gate": {
+        "gate_id": "REL-GATE-CONSENT-OPT-IN",
+        "release_stage": "production_readiness",
+        "release_case_id": "PRD-10-NEG-CATALOG-LEAK-AND-COMPUTE-OPT-IN-BLOCKED",
+        "release_fixture_ref": "tests/fixtures/release/e20-wp06/receipt.json",
+        "release_doc_ref": "docs/release/production-readiness.md",
+        "supporting_release_cases": [
+          {
+            "release_stage": "restricted_alpha",
+            "release_case_id": "ALP-09-NEG-PROVISIONAL-VERIFIED-OR-COMPUTE-OPT-IN-BLOCKED",
+            "release_fixture_ref": "tests/fixtures/release/e20-wp04/receipt.json"
+          },
+          {
+            "release_stage": "beta_cohort",
+            "release_case_id": "BET-04-FIXTURE-TENANT-ENROLLMENT-AND-WITHDRAWAL",
+            "release_fixture_ref": "tests/fixtures/release/e20-wp05/receipt.json"
+          }
+        ],
+        "blocks_promotion_on_failure": true
+      },
+      "contract_validations": {
+        "permission_contracts": [
+          "docs/security/authorization.md",
+          "tests/fixtures/security/authorization.json"
+        ],
+        "privacy_contracts": [
+          "docs/security/consent.md",
+          "tests/fixtures/security/consent.json",
+          "docs/planning/tenant-device/consent-management.md",
+          "services/api/user-data/consent-management/consent_management.py"
+        ],
+        "retention_contracts": [
+          "docs/security/retention.md",
+          "tests/fixtures/security/retention.json"
+        ]
+      },
+      "three_collections_scope": {
+        "collection": "user_data",
+        "unit_identifiers_kept_in_user_data": true,
+        "separate_opt_in_required_before_compute": true
+      },
+      "deferred_or_unsupported_aspects": [
+        "unconsented_compute_workload_dispatch",
+        "byod_unmanaged_device_enrollment"
+      ]
+    },
+    {
+      "control_id": "deletion_retention",
+      "defensively_scoped_result": {
+        "disposition": "observed_pass",
+        "scope_statement": "Offline tombstone-only retention verification confirming withdrawal stamps withdrawn_at while retaining historical lineage in user_data and exposing zero hard-delete methods.",
+        "required_case_kinds": ["positive", "negative", "uncertainty"],
+        "case_ids": [
+          "deletion_positive_withdrawal_retains_history",
+          "deletion_negative_no_hard_delete_path",
+          "deletion_uncertainty_tombstone_stays_visible"
+        ],
+        "live_probe_executed": false,
+        "adversarial_payload_executed": false
+      },
+      "release_gate": {
+        "gate_id": "REL-GATE-DELETION-RETENTION",
+        "release_stage": "production_readiness",
+        "release_case_id": "PRD-03-DISPOSABLE-BACKUP-RESTORE-RECONCILIATION",
+        "release_fixture_ref": "tests/fixtures/release/e20-wp06/receipt.json",
+        "release_doc_ref": "docs/release/production-readiness.md",
+        "supporting_release_cases": [
+          {
+            "release_stage": "beta_cohort",
+            "release_case_id": "BET-04-FIXTURE-TENANT-ENROLLMENT-AND-WITHDRAWAL",
+            "release_fixture_ref": "tests/fixtures/release/e20-wp05/receipt.json"
+          }
+        ],
+        "blocks_promotion_on_failure": true
+      },
+      "contract_validations": {
+        "permission_contracts": [
+          "docs/security/authorization.md",
+          "tests/fixtures/security/authorization.json"
+        ],
+        "privacy_contracts": [
+          "docs/privacy/data-lifecycle.md",
+          "docs/security/consent.md",
+          "tests/fixtures/security/consent.json"
+        ],
+        "retention_contracts": [
+          "docs/security/retention.md",
+          "tests/fixtures/security/retention.json",
+          "docs/security/deletion.md",
+          "tests/fixtures/security/deletion.json",
+          "database/retention/retention_policy.py"
+        ]
+      },
+      "three_collections_scope": {
+        "collection": "user_data",
+        "unit_identifiers_kept_in_user_data": true,
+        "separate_opt_in_required_before_compute": true
+      },
+      "deferred_or_unsupported_aspects": [
+        "live_postgres_rls_runtime_probe"
+      ]
+    },
+    {
+      "control_id": "transport",
+      "defensively_scoped_result": {
+        "disposition": "observed_pass",
+        "scope_statement": "Offline TLS 1.3 profile validation enforcing certificate verification, hostname check, https scheme, non-empty trust anchor, leaf pin, and destination allowlist with zero socket creation.",
+        "required_case_kinds": ["positive", "negative", "uncertainty"],
+        "case_ids": [
+          "transport_positive_tls13_pinned_profile",
+          "transport_negative_tls12_downgrade_rejected",
+          "transport_negative_verify_override_rejected",
+          "transport_negative_http_scheme_rejected",
+          "transport_negative_empty_allowlist_rejected",
+          "transport_uncertainty_missing_anchor_rejected"
+        ],
+        "live_probe_executed": false,
+        "adversarial_payload_executed": false
+      },
+      "release_gate": {
+        "gate_id": "REL-GATE-TRANSPORT-TLS13",
+        "release_stage": "production_readiness",
+        "release_case_id": "PRD-02-UPSTREAM-BETA-AND-SECURITY-GATES",
+        "release_fixture_ref": "tests/fixtures/release/e20-wp06/receipt.json",
+        "release_doc_ref": "docs/release/production-readiness.md",
+        "supporting_release_cases": [
+          {
+            "release_stage": "beta_cohort",
+            "release_case_id": "BET-08-NEG-UNSUPPORTED-CLIENT-BLOCKED",
+            "release_fixture_ref": "tests/fixtures/release/e20-wp05/receipt.json"
+          }
+        ],
+        "blocks_promotion_on_failure": true
+      },
+      "contract_validations": {
+        "permission_contracts": [
+          "docs/security/authorization.md",
+          "tests/fixtures/security/authorization.json"
+        ],
+        "privacy_contracts": [
+          "docs/security/encryption-transit.md",
+          "tests/fixtures/security/encryption-transit.json",
+          "docs/planning/e03/transport.md",
+          "packages/uad_transport/transport.py"
+        ],
+        "retention_contracts": [
+          "docs/security/retention.md",
+          "tests/fixtures/security/retention.json"
+        ]
+      },
+      "three_collections_scope": {
+        "collection": "user_data",
+        "unit_identifiers_kept_in_user_data": true,
+        "separate_opt_in_required_before_compute": true
+      },
+      "deferred_or_unsupported_aspects": [
+        "loopback_socket_tls_when_sandbox_restricted",
+        "native_f3_org_managed_host_probe"
+      ]
+    },
+    {
+      "control_id": "secret_redaction",
+      "defensively_scoped_result": {
+        "disposition": "observed_pass",
+        "scope_statement": "Offline static scan confirming zero forbidden credential/serial keys in security/auth JSON trees, empty problem-document details on denial, and zero private-key or ignore artifacts in tree.",
+        "required_case_kinds": ["positive", "negative", "uncertainty"],
+        "case_ids": [
+          "redaction_positive_fixtures_carry_no_secret_markers",
+          "redaction_negative_error_details_never_leak",
+          "redaction_uncertainty_no_key_material_in_tree"
+        ],
+        "live_probe_executed": false,
+        "adversarial_payload_executed": false
+      },
+      "release_gate": {
+        "gate_id": "REL-GATE-SECRET-REDACTION",
+        "release_stage": "production_readiness",
+        "release_case_id": "PRD-04-THREE-COLLECTIONS-AND-EXPLICIT-UNKNOWNS",
+        "release_fixture_ref": "tests/fixtures/release/e20-wp06/receipt.json",
+        "release_doc_ref": "docs/release/production-readiness.md",
+        "supporting_release_cases": [
+          {
+            "release_stage": "restricted_alpha",
+            "release_case_id": "ALP-04-OFFLINE-DENIED-PATHS-AND-REDACTION",
+            "release_fixture_ref": "tests/fixtures/release/e20-wp04/receipt.json"
+          },
+          {
+            "release_stage": "beta_cohort",
+            "release_case_id": "BET-05-EXPLICIT-UNKNOWNS-AND-REDACTION-PRESERVED",
+            "release_fixture_ref": "tests/fixtures/release/e20-wp05/receipt.json"
+          }
+        ],
+        "blocks_promotion_on_failure": true
+      },
+      "contract_validations": {
+        "permission_contracts": [
+          "docs/security/authorization.md",
+          "services/api/auth/identity/errors.py",
+          "services/api/architecture/contracts/api_errors.py"
+        ],
+        "privacy_contracts": [
+          "docs/security/minimization.md",
+          "tests/fixtures/security/minimization.json",
+          "docs/privacy/data-lifecycle.md"
+        ],
+        "retention_contracts": [
+          "docs/security/retention.md",
+          "tests/fixtures/security/retention.json",
+          "docs/security/deletion.md",
+          "tests/fixtures/security/deletion.json"
+        ]
+      },
+      "three_collections_scope": {
+        "collection": "user_data",
+        "unit_identifiers_kept_in_user_data": true,
+        "separate_opt_in_required_before_compute": true
+      },
+      "deferred_or_unsupported_aspects": [
+        "live_production_pii_telemetry_probe",
+        "human_6a_operational_signoff_gate"
+      ]
+    }
+  ],
+  "coverage_report": {
+    "allowed_dispositions": [
+      "observed_pass",
+      "expected_fail_blocked",
+      "skipped",
+      "unsupported"
+    ],
+    "pass_dispositions": [
+      "observed_pass",
+      "expected_fail_blocked"
+    ],
+    "non_pass_dispositions": [
+      "skipped",
+      "unsupported"
+    ],
+    "entries": [
+      {
+        "entry_id": "authz_permissions",
+        "category": "defensive_control",
+        "disposition": "observed_pass",
+        "release_case_id": "PRD-02-UPSTREAM-BETA-AND-SECURITY-GATES",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": false,
+        "reason": "offline_synthetic_authz_permissions_cases_passed"
+      },
+      {
+        "entry_id": "tenant_isolation",
+        "category": "defensive_control",
+        "disposition": "observed_pass",
+        "release_case_id": "PRD-10-NEG-CATALOG-LEAK-AND-COMPUTE-OPT-IN-BLOCKED",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": false,
+        "reason": "offline_synthetic_tenant_isolation_and_404_indistinguishability_passed"
+      },
+      {
+        "entry_id": "consent",
+        "category": "defensive_control",
+        "disposition": "observed_pass",
+        "release_case_id": "PRD-10-NEG-CATALOG-LEAK-AND-COMPUTE-OPT-IN-BLOCKED",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": false,
+        "reason": "offline_synthetic_passive_vs_compute_consent_cases_passed"
+      },
+      {
+        "entry_id": "deletion_retention",
+        "category": "defensive_control",
+        "disposition": "observed_pass",
+        "release_case_id": "PRD-03-DISPOSABLE-BACKUP-RESTORE-RECONCILIATION",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": false,
+        "reason": "offline_synthetic_tombstone_retention_cases_passed"
+      },
+      {
+        "entry_id": "transport",
+        "category": "defensive_control",
+        "disposition": "observed_pass",
+        "release_case_id": "PRD-02-UPSTREAM-BETA-AND-SECURITY-GATES",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": false,
+        "reason": "offline_synthetic_tls13_profile_validation_cases_passed"
+      },
+      {
+        "entry_id": "secret_redaction",
+        "category": "defensive_control",
+        "disposition": "observed_pass",
+        "release_case_id": "PRD-04-THREE-COLLECTIONS-AND-EXPLICIT-UNKNOWNS",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": false,
+        "reason": "offline_synthetic_secret_redaction_and_envelope_checks_passed"
+      },
+      {
+        "entry_id": "live_postgres_rls_runtime_probe",
+        "category": "deferred_runtime_control",
+        "disposition": "skipped",
+        "release_case_id": "PRD-12-HUMAN-6A-SIGNOFF-AND-LIVE-POSTGRES-DEFERRED",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": true,
+        "unverified_field": "runtime.live_postgres_ha_cluster_restore",
+        "reason": "deferred_from_offline_synthetic_scope_requires_staging_postgres_16"
+      },
+      {
+        "entry_id": "native_f3_org_managed_host_probe",
+        "category": "deferred_runtime_control",
+        "disposition": "skipped",
+        "release_case_id": "PRD-12-HUMAN-6A-SIGNOFF-AND-LIVE-POSTGRES-DEFERRED",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": true,
+        "unverified_field": "runtime.native_f3_org_managed_hosts",
+        "reason": "deferred_pending_adr_0003_runtime_lock_and_f3_lab"
+      },
+      {
+        "entry_id": "human_6a_operational_signoff_gate",
+        "category": "deferred_approval_control",
+        "disposition": "skipped",
+        "release_case_id": "PRD-12-HUMAN-6A-SIGNOFF-AND-LIVE-POSTGRES-DEFERRED",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": true,
+        "unverified_field": "approval.human_6a_signoff_bundle",
+        "reason": "offline_synthetic_tests_never_grant_human_6a_operational_approval"
+      },
+      {
+        "entry_id": "loopback_socket_tls_when_sandbox_restricted",
+        "category": "environment_restricted_control",
+        "disposition": "skipped",
+        "release_case_id": "PRD-02-UPSTREAM-BETA-AND-SECURITY-GATES",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": false,
+        "unverified_field": "transport.loopback_socket_handshake_in_sandbox",
+        "reason": "profile_validation_only_in_st01_loopback_sockets_require_non_sandboxed_host"
+      },
+      {
+        "entry_id": "adversarial_exploit_payload_execution",
+        "category": "prohibited_mode",
+        "disposition": "unsupported",
+        "release_case_id": "PRD-11-UNSUPPORTED-LIVE-PROD-BYOD-AND-COMPUTE",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": true,
+        "unsupported_field": "security.adversarial_exploit_execution",
+        "reason": "defensive_acceptance_prohibits_exploits_and_live_adversarial_probes"
+      },
+      {
+        "entry_id": "live_production_pii_telemetry_probe",
+        "category": "out_of_scope_target",
+        "disposition": "unsupported",
+        "release_case_id": "PRD-11-UNSUPPORTED-LIVE-PROD-BYOD-AND-COMPUTE",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": true,
+        "unsupported_field": "environment.live_production_cluster",
+        "reason": "live_user_or_device_records_forbidden_in_offline_regression_fixtures"
+      },
+      {
+        "entry_id": "byod_unmanaged_device_enrollment",
+        "category": "out_of_scope_target",
+        "disposition": "unsupported",
+        "release_case_id": "PRD-11-UNSUPPORTED-LIVE-PROD-BYOD-AND-COMPUTE",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": true,
+        "unsupported_field": "enrollment.byod_unmanaged_device",
+        "reason": "byod_unmanaged_endpoints_excluded_from_supported_release_scope"
+      },
+      {
+        "entry_id": "unconsented_compute_workload_dispatch",
+        "category": "prohibited_mode",
+        "disposition": "unsupported",
+        "release_case_id": "PRD-11-UNSUPPORTED-LIVE-PROD-BYOD-AND-COMPUTE",
+        "synthetic_only": true,
+        "live_probe_executed": false,
+        "blocks_operational_promotion": true,
+        "unsupported_field": "compute.unconsented_workload_execution",
+        "reason": "passive_discovery_never_authorizes_compute_participation"
+      }
+    ],
+    "expected_summary": {
+      "total_entries": 14,
+      "passed_count": 6,
+      "skipped_count": 4,
+      "unsupported_count": 4,
+      "passed_ids": [
+        "authz_permissions",
+        "tenant_isolation",
+        "consent",
+        "deletion_retention",
+        "transport",
+        "secret_redaction"
+      ],
+      "skipped_ids": [
+        "live_postgres_rls_runtime_probe",
+        "native_f3_org_managed_host_probe",
+        "human_6a_operational_signoff_gate",
+        "loopback_socket_tls_when_sandbox_restricted"
+      ],
+      "unsupported_ids": [
+        "adversarial_exploit_payload_execution",
+        "live_production_pii_telemetry_probe",
+        "byod_unmanaged_device_enrollment",
+        "unconsented_compute_workload_dispatch"
+      ],
+      "operational_approval_granted": false
+    }
+  },
+  "manifest_contract_checks": {
+    "permission_contract": {
+      "authorization_fixture": "tests/fixtures/security/authorization.json",
+      "policy_engine_module": "services/api/auth/policy/policy_engine.py",
+      "expected_scope_rules_keys": [
+        "tenant_scoped",
+        "device_scoped",
+        "opt_in_required",
+        "unscoped"
+      ],
+      "expected_denied_reason_for_cross_tenant_404": "UAD_RESOURCE_NOT_FOUND",
+      "expected_denied_code_for_store_failure": "UAD_DEPENDENCY_UNAVAILABLE"
+    },
+    "privacy_contract": {
+      "consent_fixture": "tests/fixtures/security/consent.json",
+      "minimization_fixture": "tests/fixtures/security/minimization.json",
+      "consent_module": "services/api/user-data/consent-management/consent_management.py",
+      "required_purposes": [
+        "passive_discovery",
+        "compute_participation"
+      ],
+      "expected_inventory_compute_denial_reason": "no_inventory_grant_authorizes_work_execution",
+      "forbidden_catalog_destinations": [
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "required_user_data_fields": [
+        "tenant_id",
+        "device_id",
+        "observation_id",
+        "source_id",
+        "source_record_id"
+      ]
+    },
+    "retention_contract": {
+      "retention_fixture": "tests/fixtures/security/retention.json",
+      "deletion_fixture": "tests/fixtures/security/deletion.json",
+      "retention_module": "database/retention/retention_policy.py",
+      "required_canonical_classes": [
+        "raw_data",
+        "projected_history",
+        "audit_logs",
+        "platform_backups"
+      ],
+      "silently_extend_retention": false,
+      "consent_scoped_classes": [
+        "raw_data",
+        "projected_history"
+      ],
+      "tombstoned_classes": [
+        "raw_data",
+        "projected_history",
+        "platform_backups"
+      ]
+    }
+  },
+  "negative_controls": [
+    {
+      "control_id": "nc_skipped_control_coerced_to_pass_rejected",
+      "kind": "coverage_coercion",
+      "synthetic": true,
+      "target_entry_id": "live_postgres_rls_runtime_probe",
+      "mutated_disposition": "observed_pass",
+      "expected_error": "skipped_or_unsupported_coerced_to_pass"
+    },
+    {
+      "control_id": "nc_unsupported_control_coerced_to_skipped_rejected",
+      "kind": "coverage_coercion",
+      "synthetic": true,
+      "target_entry_id": "adversarial_exploit_payload_execution",
+      "mutated_disposition": "skipped",
+      "expected_error": "unsupported_collapsed_into_skipped"
+    },
+    {
+      "control_id": "nc_unsupported_control_coerced_to_pass_rejected",
+      "kind": "coverage_coercion",
+      "synthetic": true,
+      "target_entry_id": "byod_unmanaged_device_enrollment",
+      "mutated_disposition": "observed_pass",
+      "expected_error": "skipped_or_unsupported_coerced_to_pass"
+    },
+    {
+      "control_id": "nc_missing_release_gate_mapping_rejected",
+      "kind": "manifest_mutation",
+      "synthetic": true,
+      "target_control_id": "consent",
+      "mutation": "clear_release_case_id",
+      "expected_error": "missing_or_unknown_release_case_id"
+    },
+    {
+      "control_id": "nc_missing_permission_privacy_retention_contract_rejected",
+      "kind": "manifest_mutation",
+      "synthetic": true,
+      "target_control_id": "deletion_retention",
+      "mutation": "clear_retention_contracts",
+      "expected_error": "missing_contract_validation_refs"
+    },
+    {
+      "control_id": "nc_passive_grant_bundled_with_compute_rejected",
+      "kind": "consent_runtime_check",
+      "synthetic": true,
+      "expected_decision": "denied",
+      "expected_reason": "no_inventory_grant_authorizes_work_execution"
+    },
+    {
+      "control_id": "nc_forbidden_secret_key_in_manifest_rejected",
+      "kind": "redaction_gate",
+      "synthetic": true,
+      "injected_key_name": "api_key",
+      "injected_value": "synthetic-placeholder-api-key-test-only",
+      "expected_error": "forbidden_secret_key_detected"
+    },
+    {
+      "control_id": "nc_catalog_unit_leak_or_operational_approval_rejected",
+      "kind": "boundary_mutation",
+      "synthetic": true,
+      "mutation": "set_unit_identifiers_in_catalogs_and_operational_approval",
+      "expected_error": "three_collections_or_approval_boundary_violation"
+    }
+  ]
+}
