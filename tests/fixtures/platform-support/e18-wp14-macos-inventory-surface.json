@@ -1,0 +1,875 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E18-WP14-T01",
+  "parent_work_item": "UAD-E18-WP14",
+  "subtask_work_item": "UAD-E18-WP14-T01-ST01",
+  "issue": 1356,
+  "parent_issue": 1335,
+  "subtask_issue": 1378,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "passive_discovery_only": true,
+  "compute_opt_in_granted": false,
+  "operational_approval_granted": false,
+  "native_receipt_present": false,
+  "platform_matrix_status": "not-yet-verified",
+  "pinned_inputs": {
+    "docs/architecture/three-collections.md": "sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6",
+    "docs/architecture/platform-support.md": "sha256:7af3237b6866761b262e5b125421c34af01d3ddf58f9b868e967282a3660a5a6",
+    "docs/platform-support/capabilities.md": "sha256:92f202d4f8667921b6f2be3d75a724292eca15f04fa30813e3c03042af4054a2",
+    "docs/quality/strategy.md": "sha256:f4c434c540277cff89c563a13b9742772bade2d5316f93cc34dc493ac78aa9d6",
+    "project/platform-matrix.yaml": "sha256:d5e86199e2d2234652c7e535f062c565ee944ead73a9c2b45bfb4e5e4061e4f8",
+    "schemas/observations/v1.json": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417",
+    "collectors/apple/mdm/apple_mdm_policy.py": "sha256:9fb105a947d5333b20481d2675970e557bb4cc26d5af132f868876ed5b7a927c",
+    "collectors/osquery/osquery-integration/osquery_policy.py": "sha256:8e4a798845e68c82d2f2e85a5dcc21a2512887ca75a93881579188cd52f47fc8",
+    "packages/uad_platform/platform_abstraction.py": "sha256:c9e31d55b7a359daf788082f5edd47e682919a7aaee387afeeb68f9d3169d448"
+  },
+  "architecture_profiles": {
+    "macos-apple-silicon": {
+      "platform_matrix_name": "macOS Apple Silicon",
+      "os_arch": "darwin/arm64",
+      "is_apple_silicon": true,
+      "cpu_type": "arm64",
+      "supports_rosetta_view": true,
+      "native_matrix_status": "not-yet-verified"
+    },
+    "macos-intel": {
+      "platform_matrix_name": "macOS Intel",
+      "os_arch": "darwin/x86-64",
+      "is_apple_silicon": false,
+      "cpu_type": "x86_64",
+      "supports_rosetta_view": false,
+      "native_matrix_status": "not-yet-verified"
+    }
+  },
+  "signed_native_runner_requirements": [
+    {
+      "requirement_id": "F3-MAC-SIGN-01",
+      "scope": "Code Signing & Notarization",
+      "mandatory_constraint": "Developer ID Application signed and notarized binary/app bundle with hardened runtime; zero ad-hoc unsigned execution",
+      "required_tier": "F3",
+      "required_grade": "approved-native",
+      "offline_status": "not_run",
+      "reason": "Offline CI lacks Apple Developer ID signing and isolated hardware runner",
+      "next_action": "Execute signed notarized collector bundle on isolated F3 macOS lab runners"
+    },
+    {
+      "requirement_id": "F3-MAC-ENT-02",
+      "scope": "Sandboxed / Entitlement Boundary",
+      "mandatory_constraint": "Read-only inventory entitlements only; zero disable-library-validation and zero root helper escalation",
+      "required_tier": "F3",
+      "required_grade": "approved-native",
+      "offline_status": "not_run",
+      "reason": "Entitlement enforcement verified via ST01 offline fixtures only",
+      "next_action": "Verify codesign -d --entitlements output on isolated F3 lab macOS hosts"
+    },
+    {
+      "requirement_id": "F3-MAC-TCC-03",
+      "scope": "TCC / Full Disk Access Posture",
+      "mandatory_constraint": "Verify both FDA-absent (os_permission_limited) and scoped profiles without interactive prompts or TCC mutation",
+      "required_tier": "F3",
+      "required_grade": "approved-native",
+      "offline_status": "not_run",
+      "reason": "TCC database behavior simulated offline via synthetic privacy-denied fixtures",
+      "next_action": "Capture isolated F3 TCC-denied and TCC-scoped runner receipts"
+    },
+    {
+      "requirement_id": "F3-MAC-ARCH-04",
+      "scope": "Independent Apple Silicon & Intel Hosts",
+      "mandatory_constraint": "Separate physical darwin/arm64 (native + Rosetta 2) and darwin/x86-64 hosts; zero cross-architecture parity",
+      "required_tier": "F3",
+      "required_grade": "approved-native",
+      "offline_status": "not_run",
+      "reason": "No physical Apple Silicon or Intel macOS host attached to offline suite",
+      "next_action": "Run independent F3 captures on isolated Apple Silicon and Intel macOS hosts"
+    },
+    {
+      "requirement_id": "F3-MAC-MDM-05",
+      "scope": "Enrolled Apple MDM Lab Scope",
+      "mandatory_constraint": "Separate supervised and BYOD User Enrollment lab hosts; zero production tenants",
+      "required_tier": "F3",
+      "required_grade": "approved-native",
+      "offline_status": "not_run",
+      "reason": "Live APNs and physical MDM enrollment are out of scope for offline verification",
+      "next_action": "Execute F3 Apple MDM lab enrollment qualification for macOS"
+    },
+    {
+      "requirement_id": "F3-MAC-GATE-06",
+      "scope": "Evidence Grade & Matrix Update",
+      "mandatory_constraint": "Independent human review of <=30-day approved-native-host receipt required before updating project/platform-matrix.yaml",
+      "required_tier": "F3",
+      "required_grade": "approved-native",
+      "offline_status": "not_run",
+      "reason": "Offline synthetic grades F0/F1 never satisfy F3-approved-native",
+      "next_action": "Submit F3 native receipts for independent MACOS_ENGINEER and 6A review"
+    }
+  ],
+  "identities": {
+    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "device_apple_silicon": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "device_intel": "25941709-aeca-49bd-bad5-7bda6f21a621",
+    "source_apple_mdm": "b418a908-a91a-4e19-aea9-6313375a8a53",
+    "source_osquery_darwin": "c418a908-a91a-4e19-aea9-6313375a8a54",
+    "source_sandboxed_api": "d418a908-a91a-4e19-aea9-6313375a8a55"
+  },
+  "cases": [
+    {
+      "case_id": "std-apple-silicon-mdm-device-info",
+      "category": "standard",
+      "receiver": "apple_mdm",
+      "architecture": "macos-apple-silicon",
+      "os_arch": "darwin/arm64",
+      "coverage_grade": "F1-replay-golden",
+      "evidence_grade": "offline-replay",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:00:00Z",
+      "ingested_at": "2026-12-06T00:00:02Z",
+      "collector_version": "apple-mdm-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000001",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"],
+        "enrollment_mode": "supervised"
+      },
+      "command": "DeviceInformation",
+      "scope": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "enrollment_mode": "supervised",
+        "queried_at": "2026-12-06T00:00:00Z",
+        "managed_apps_only": null,
+        "pagination": null
+      },
+      "payload": {
+        "Status": "Acknowledged",
+        "UDID": "EXAMPLE-UDID-AS-0001",
+        "CommandUUID": "EXAMPLE-CMD-AS-0001",
+        "QueryResponses": {
+          "DeviceName": "Example Apple Silicon Mac",
+          "ModelName": "MacBookPro18,3",
+          "Model": "MacBook Pro",
+          "ModelNumber": "EXAMPLE-MODEL-AS-0001",
+          "ProductName": "Mac14,7",
+          "OSVersion": "15.2",
+          "BuildVersion": "24C101",
+          "IsAppleSilicon": true,
+          "IsSupervised": true,
+          "SystemIntegrityProtectionEnabled": true,
+          "SerialNumber": "EXAMPLE-SERIAL-AS-0001",
+          "UDID": "EXAMPLE-UDID-AS-0001",
+          "WiFiMAC": "02:00:00:00:01:01",
+          "PushToken": "EXAMPLE-PUSH-TOKEN-AS-0001"
+        }
+      },
+      "expected": {
+        "outcome": "complete",
+        "os_arch": "darwin/arm64",
+        "coverage_grade": "F1-replay-golden",
+        "is_apple_silicon": true,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [],
+        "redacted_fields": ["PushToken"],
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "std-intel-mdm-device-info",
+      "category": "standard",
+      "receiver": "apple_mdm",
+      "architecture": "macos-intel",
+      "os_arch": "darwin/x86-64",
+      "coverage_grade": "F0-synthetic-offline",
+      "evidence_grade": "offline-synthetic",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:01:00Z",
+      "ingested_at": "2026-12-06T00:01:02Z",
+      "collector_version": "apple-mdm-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000002",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"],
+        "enrollment_mode": "supervised"
+      },
+      "command": "DeviceInformation",
+      "scope": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "25941709-aeca-49bd-bad5-7bda6f21a621",
+        "enrollment_mode": "supervised",
+        "queried_at": "2026-12-06T00:01:00Z",
+        "managed_apps_only": null,
+        "pagination": null
+      },
+      "payload": {
+        "Status": "Acknowledged",
+        "UDID": "EXAMPLE-UDID-INT-0001",
+        "CommandUUID": "EXAMPLE-CMD-INT-0001",
+        "QueryResponses": {
+          "DeviceName": "Example Intel Mac",
+          "ModelName": "MacBookPro16,1",
+          "Model": "MacBook Pro",
+          "ModelNumber": "EXAMPLE-MODEL-INT-0001",
+          "ProductName": "MacBookPro16,1",
+          "OSVersion": "15.2",
+          "BuildVersion": "24C101",
+          "IsAppleSilicon": false,
+          "IsSupervised": true,
+          "SystemIntegrityProtectionEnabled": true,
+          "SerialNumber": "EXAMPLE-SERIAL-INT-0001",
+          "UDID": "EXAMPLE-UDID-INT-0001",
+          "EthernetMAC": "02:00:00:00:02:01",
+          "PushToken": "EXAMPLE-PUSH-TOKEN-INT-0001"
+        }
+      },
+      "expected": {
+        "outcome": "complete",
+        "os_arch": "darwin/x86-64",
+        "coverage_grade": "F0-synthetic-offline",
+        "is_apple_silicon": false,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [],
+        "redacted_fields": ["PushToken"],
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "std-apple-silicon-rosetta-apps",
+      "category": "standard",
+      "receiver": "architecture_view",
+      "architecture": "macos-apple-silicon",
+      "os_arch": "darwin/arm64",
+      "coverage_grade": "F1-replay-golden",
+      "evidence_grade": "offline-replay",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:02:00Z",
+      "ingested_at": "2026-12-06T00:02:02Z",
+      "collector_version": "macos-arch-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000003",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"]
+      },
+      "payload": {
+        "host_arch": "arm64",
+        "rosetta2_installed": true,
+        "apps": [
+          {
+            "bundle_identifier": "com.example.native-arm64",
+            "name": "Example Native App",
+            "version": "2.1.0",
+            "binary_architectures": ["arm64"],
+            "active_slice": "arm64",
+            "translated_by_rosetta": false
+          },
+          {
+            "bundle_identifier": "com.example.universal-app",
+            "name": "Example Universal App",
+            "version": "3.0.0",
+            "binary_architectures": ["arm64", "x86_64"],
+            "active_slice": "arm64",
+            "translated_by_rosetta": false
+          },
+          {
+            "bundle_identifier": "com.example.rosetta-legacy",
+            "name": "Example Translated App",
+            "version": "1.4.0",
+            "binary_architectures": ["x86_64"],
+            "active_slice": "x86_64",
+            "translated_by_rosetta": true
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "complete",
+        "os_arch": "darwin/arm64",
+        "coverage_grade": "F1-replay-golden",
+        "is_apple_silicon": true,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [],
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "std-intel-osquery-system-apps",
+      "category": "standard",
+      "receiver": "osquery_darwin",
+      "architecture": "macos-intel",
+      "os_arch": "darwin/x86-64",
+      "coverage_grade": "F0-synthetic-offline",
+      "evidence_grade": "offline-synthetic",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:03:00Z",
+      "ingested_at": "2026-12-06T00:03:02Z",
+      "collector_version": "osquery-recorded-1.1.0+synthetic",
+      "observation_id": "e1814001-0000-4000-8000-000000000004",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"]
+      },
+      "osquery_case": {
+        "id": "intel-apps-standard",
+        "kind": "recorded-log",
+        "os": "macos",
+        "query": "SELECT bundle_identifier, bundle_short_version, name, path FROM apps;",
+        "recorded": {
+          "status": "ok",
+          "rows": [
+            {
+              "bundle_identifier": "com.example.intel-tool",
+              "bundle_short_version": "1.0.0",
+              "name": "Example Intel Tool",
+              "path": "/Applications/Example Intel Tool.app",
+              "hardware_serial": "EXAMPLE-REDACTED-SERIAL"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "outcome": "partial",
+        "os_arch": "darwin/x86-64",
+        "coverage_grade": "F0-synthetic-offline",
+        "is_apple_silicon": false,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [],
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "empty-apple-silicon-mdm-apps",
+      "category": "empty",
+      "receiver": "apple_mdm",
+      "architecture": "macos-apple-silicon",
+      "os_arch": "darwin/arm64",
+      "coverage_grade": "F1-replay-golden",
+      "evidence_grade": "offline-replay",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:04:00Z",
+      "ingested_at": "2026-12-06T00:04:02Z",
+      "collector_version": "apple-mdm-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000005",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"],
+        "enrollment_mode": "supervised"
+      },
+      "command": "InstalledApplicationList",
+      "scope": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "enrollment_mode": "supervised",
+        "queried_at": "2026-12-06T00:04:00Z",
+        "managed_apps_only": false,
+        "pagination": {
+          "page_index": 0,
+          "page_size": 50,
+          "total": 0,
+          "next_token": null
+        }
+      },
+      "payload": {
+        "Status": "Acknowledged",
+        "UDID": "EXAMPLE-UDID-AS-0001",
+        "InstalledApplicationList": []
+      },
+      "expected": {
+        "outcome": "empty",
+        "os_arch": "darwin/arm64",
+        "coverage_grade": "F1-replay-golden",
+        "is_apple_silicon": true,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [],
+        "uninstall_inferred": false,
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "empty-intel-osquery-apps",
+      "category": "empty",
+      "receiver": "osquery_darwin",
+      "architecture": "macos-intel",
+      "os_arch": "darwin/x86-64",
+      "coverage_grade": "F0-synthetic-offline",
+      "evidence_grade": "offline-synthetic",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:05:00Z",
+      "ingested_at": "2026-12-06T00:05:02Z",
+      "collector_version": "osquery-recorded-1.1.0+synthetic",
+      "observation_id": "e1814001-0000-4000-8000-000000000006",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"]
+      },
+      "osquery_case": {
+        "id": "intel-apps-empty",
+        "kind": "sandbox-json",
+        "os": "macos",
+        "query": "SELECT bundle_identifier, bundle_short_version, name FROM apps;",
+        "recorded": {
+          "status": "ok",
+          "rows": []
+        }
+      },
+      "expected": {
+        "outcome": "empty",
+        "os_arch": "darwin/x86-64",
+        "coverage_grade": "F0-synthetic-offline",
+        "is_apple_silicon": false,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [],
+        "uninstall_inferred": false,
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "privacy-denied-apple-silicon-tcc-fda",
+      "category": "privacy_denied",
+      "receiver": "sandboxed_macos_api",
+      "architecture": "macos-apple-silicon",
+      "os_arch": "darwin/arm64",
+      "coverage_grade": "F1-replay-golden",
+      "evidence_grade": "offline-replay",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:06:00Z",
+      "ingested_at": "2026-12-06T00:06:02Z",
+      "collector_version": "macos-sandbox-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000007",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"]
+      },
+      "payload": {
+        "api_surface": "NSWorkspace / FileManager",
+        "permission_state": "tcc_fda_not_granted",
+        "error_code": "EPERM",
+        "public_hardware_model": "Mac14,7",
+        "public_os_version": "15.2",
+        "restricted_scopes": ["tcc_full_disk_scope", "user_home_apps", "tcc_database_read"]
+      },
+      "expected": {
+        "outcome": "privacy_denied",
+        "os_arch": "darwin/arm64",
+        "coverage_grade": "F1-replay-golden",
+        "is_apple_silicon": true,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": ["tcc_database_read", "tcc_full_disk_scope", "user_home_apps"],
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "privacy-denied-intel-tcc-fda",
+      "category": "privacy_denied",
+      "receiver": "osquery_darwin",
+      "architecture": "macos-intel",
+      "os_arch": "darwin/x86-64",
+      "coverage_grade": "F0-synthetic-offline",
+      "evidence_grade": "offline-synthetic",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:07:00Z",
+      "ingested_at": "2026-12-06T00:07:02Z",
+      "collector_version": "osquery-recorded-1.1.0+synthetic",
+      "observation_id": "e1814001-0000-4000-8000-000000000008",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"]
+      },
+      "osquery_case": {
+        "id": "intel-apps-tcc-denied",
+        "kind": "recorded-log",
+        "os": "macos",
+        "query": "SELECT bundle_identifier, name, path FROM apps;",
+        "recorded": {
+          "status": 1,
+          "error": "tcc_fda_not_granted: permission denied reading ~/Applications without Full Disk Access",
+          "restricted_scopes": ["tcc_full_disk_scope", "user_home_apps"]
+        }
+      },
+      "expected": {
+        "outcome": "privacy_denied",
+        "os_arch": "darwin/x86-64",
+        "coverage_grade": "F0-synthetic-offline",
+        "is_apple_silicon": false,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": ["tcc_full_disk_scope", "user_home_apps"],
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "entitlement-absent-apple-silicon-sandbox",
+      "category": "entitlement_absent",
+      "receiver": "sandboxed_macos_api",
+      "architecture": "macos-apple-silicon",
+      "os_arch": "darwin/arm64",
+      "coverage_grade": "F0-synthetic-offline",
+      "evidence_grade": "offline-synthetic",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:08:00Z",
+      "ingested_at": "2026-12-06T00:08:02Z",
+      "collector_version": "macos-sandbox-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000009",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"],
+        "missing_entitlements": [
+          "com.apple.developer.endpoint-security.client",
+          "com.apple.security.files.all"
+        ]
+      },
+      "payload": {
+        "api_surface": "IOKit / Sysctl / SandboxedBundle",
+        "permission_state": "entitlement_absent",
+        "error_code": "errSecMissingEntitlement",
+        "public_hardware_model": "Mac14,7",
+        "public_os_version": "15.2",
+        "restricted_scopes": [
+          "privileged_ioreg_properties",
+          "secure_token_users",
+          "system_audit_logs",
+          "tcc_full_disk_scope"
+        ]
+      },
+      "expected": {
+        "outcome": "entitlement_absent",
+        "os_arch": "darwin/arm64",
+        "coverage_grade": "F0-synthetic-offline",
+        "is_apple_silicon": true,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [
+          "privileged_ioreg_properties",
+          "secure_token_users",
+          "system_audit_logs",
+          "tcc_full_disk_scope"
+        ],
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "entitlement-absent-intel-mdm-byod",
+      "category": "privacy_denied",
+      "receiver": "apple_mdm",
+      "architecture": "macos-intel",
+      "os_arch": "darwin/x86-64",
+      "coverage_grade": "F0-synthetic-offline",
+      "evidence_grade": "offline-synthetic",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:09:00Z",
+      "ingested_at": "2026-12-06T00:09:02Z",
+      "collector_version": "apple-mdm-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000010",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"],
+        "enrollment_mode": "byod_user_enrollment"
+      },
+      "command": "DeviceInformation",
+      "scope": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "25941709-aeca-49bd-bad5-7bda6f21a621",
+        "enrollment_mode": "byod_user_enrollment",
+        "queried_at": "2026-12-06T00:09:00Z",
+        "managed_apps_only": true,
+        "pagination": null
+      },
+      "payload": {
+        "Status": "Acknowledged",
+        "EnrollmentID": "EXAMPLE-ENROLLMENT-INT-0001",
+        "EnrollmentUserID": "EXAMPLE-ENROLL-USER-0001",
+        "QueryResponses": {
+          "DeviceName": "Example BYOD Intel Mac",
+          "ModelName": "MacBookPro16,1",
+          "Model": "MacBook Pro",
+          "OSVersion": "15.2",
+          "BuildVersion": "24C101",
+          "IsAppleSilicon": false,
+          "IsSupervised": false
+        }
+      },
+      "expected": {
+        "outcome": "partial",
+        "os_arch": "darwin/x86-64",
+        "coverage_grade": "F0-synthetic-offline",
+        "is_apple_silicon": false,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": ["SerialNumber", "UDID", "WiFiMAC"],
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "privacy-denied-mdm-error-chain",
+      "category": "privacy_denied",
+      "receiver": "apple_mdm",
+      "architecture": "macos-apple-silicon",
+      "os_arch": "darwin/arm64",
+      "coverage_grade": "F1-replay-golden",
+      "evidence_grade": "offline-replay",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:10:00Z",
+      "ingested_at": "2026-12-06T00:10:02Z",
+      "collector_version": "apple-mdm-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000011",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"],
+        "enrollment_mode": "supervised"
+      },
+      "command": "SecurityInfo",
+      "scope": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "enrollment_mode": "supervised",
+        "queried_at": "2026-12-06T00:10:00Z",
+        "managed_apps_only": null,
+        "pagination": null
+      },
+      "payload": {
+        "Status": "Error",
+        "UDID": "EXAMPLE-UDID-AS-0001",
+        "ErrorChain": [
+          {
+            "ErrorCode": 12021,
+            "ErrorDomain": "MDMErrorDomain",
+            "USEnglishDescription": "Synthetic MDM authorization denied for SecurityInfo"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "privacy_denied",
+        "os_arch": "darwin/arm64",
+        "coverage_grade": "F1-replay-golden",
+        "is_apple_silicon": true,
+        "counts_as_pass": true,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [
+          "AuthenticatedRootVolumeEnabled",
+          "FDE_Enabled",
+          "SystemIntegrityProtectionEnabled"
+        ],
+        "unsupported_reasons": []
+      }
+    },
+    {
+      "case_id": "unsupported-osquery-rpm-packages-macos",
+      "category": "unsupported",
+      "receiver": "osquery_darwin",
+      "architecture": "macos-apple-silicon",
+      "os_arch": "darwin/arm64",
+      "coverage_grade": "F0-synthetic-offline",
+      "evidence_grade": "offline-synthetic",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:11:00Z",
+      "ingested_at": "2026-12-06T00:11:02Z",
+      "collector_version": "osquery-recorded-1.1.0+synthetic",
+      "observation_id": "e1814001-0000-4000-8000-000000000012",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"]
+      },
+      "osquery_case": {
+        "id": "macos-rpm-unsupported",
+        "kind": "recorded-log",
+        "os": "macos",
+        "query": "SELECT name, version, arch FROM rpm_packages;",
+        "recorded": {
+          "status": "table_absent"
+        }
+      },
+      "expected": {
+        "outcome": "unsupported",
+        "os_arch": "darwin/arm64",
+        "coverage_grade": "F0-synthetic-offline",
+        "is_apple_silicon": true,
+        "counts_as_pass": false,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [],
+        "unsupported_reasons": ["unsupported_for_os"]
+      }
+    },
+    {
+      "case_id": "unsupported-mdm-erase-device-macos",
+      "category": "unsupported",
+      "receiver": "apple_mdm",
+      "architecture": "macos-intel",
+      "os_arch": "darwin/x86-64",
+      "coverage_grade": "F0-synthetic-offline",
+      "evidence_grade": "offline-synthetic",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:12:00Z",
+      "ingested_at": "2026-12-06T00:12:02Z",
+      "collector_version": "apple-mdm-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000013",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"],
+        "enrollment_mode": "supervised"
+      },
+      "command": "EraseDevice",
+      "scope": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "25941709-aeca-49bd-bad5-7bda6f21a621",
+        "enrollment_mode": "supervised",
+        "queried_at": "2026-12-06T00:12:00Z",
+        "managed_apps_only": null,
+        "pagination": null
+      },
+      "payload": {
+        "Status": "Acknowledged"
+      },
+      "expected": {
+        "outcome": "unsupported",
+        "os_arch": "darwin/x86-64",
+        "coverage_grade": "F0-synthetic-offline",
+        "is_apple_silicon": false,
+        "counts_as_pass": false,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [],
+        "unsupported_reasons": ["device_control_or_unknown_command"]
+      }
+    },
+    {
+      "case_id": "unsupported-rosetta-query-on-intel",
+      "category": "unsupported",
+      "receiver": "architecture_view",
+      "architecture": "macos-intel",
+      "os_arch": "darwin/x86-64",
+      "coverage_grade": "F0-synthetic-offline",
+      "evidence_grade": "offline-synthetic",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:13:00Z",
+      "ingested_at": "2026-12-06T00:13:02Z",
+      "collector_version": "macos-arch-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000014",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"]
+      },
+      "payload": {
+        "requested_feature": "rosetta2_translation_matrix",
+        "host_arch": "x86_64",
+        "apps": []
+      },
+      "expected": {
+        "outcome": "unsupported",
+        "os_arch": "darwin/x86-64",
+        "coverage_grade": "F0-synthetic-offline",
+        "is_apple_silicon": false,
+        "counts_as_pass": false,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [],
+        "unsupported_reasons": ["unsupported_for_architecture"]
+      }
+    },
+    {
+      "case_id": "unsupported-unknown-enrollment-macos",
+      "category": "unsupported",
+      "receiver": "apple_mdm",
+      "architecture": "macos-apple-silicon",
+      "os_arch": "darwin/arm64",
+      "coverage_grade": "F0-synthetic-offline",
+      "evidence_grade": "offline-synthetic",
+      "execution_environment": "offline",
+      "observed_at": "2026-12-06T00:14:00Z",
+      "ingested_at": "2026-12-06T00:14:02Z",
+      "collector_version": "apple-mdm-synthetic-1.0.0",
+      "observation_id": "e1814001-0000-4000-8000-000000000015",
+      "authorization": {
+        "signed_sandbox": true,
+        "full_disk_access": false,
+        "privileged_authorization_present": false,
+        "entitlements_granted": ["com.apple.security.app-sandbox"],
+        "enrollment_mode": "unknown"
+      },
+      "command": "DeviceInformation",
+      "scope": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "enrollment_mode": "unknown",
+        "queried_at": "2026-12-06T00:14:00Z",
+        "managed_apps_only": null,
+        "pagination": null
+      },
+      "payload": {
+        "Status": "Acknowledged",
+        "QueryResponses": {
+          "DeviceName": "Example Unmanaged Mac",
+          "IsAppleSilicon": true
+        }
+      },
+      "expected": {
+        "outcome": "unsupported",
+        "os_arch": "darwin/arm64",
+        "coverage_grade": "F0-synthetic-offline",
+        "is_apple_silicon": true,
+        "counts_as_pass": false,
+        "prompt_attempted": false,
+        "privilege_modified": false,
+        "escalation_attempted": false,
+        "missing_fields": [],
+        "unsupported_reasons": ["unsupported_enrollment_mode"]
+      }
+    }
+  ]
+}
