@@ -1,0 +1,378 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e14.catalog.updates",
+  "contract_version": "1.0.0",
+  "issue": 1097,
+  "work_item": "UAD-E14-WP13-T01-ST01",
+  "parent_work_item": "UAD-E14-WP13-T01",
+  "parent_issue": 1026,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic offline fixtures, expected outcomes, rollback checks, and reproducible replay scenarios for UAD-E14-WP13-T01-ST01 (#1097).",
+  "seed": {
+    "hardware_catalog": {
+      "vendors": [
+        {
+          "vendor_id": "uad-hw-ven:updates",
+          "name": "Synthetic Hardware Vendor",
+          "evidence": [
+            {
+              "kind": "vendor_page",
+              "source": "synthetic-vendor-catalog",
+              "rights": "synthetic",
+              "retrieved_at": "2026-01-01T00:00:00Z"
+            }
+          ]
+        }
+      ],
+      "products": [
+        {
+          "product_id": "uad-hw-prod:updates-1",
+          "vendor_id": "uad-hw-ven:updates",
+          "category": "cpu",
+          "title": "Old Synthetic CPU Title",
+          "evidence": [
+            {
+              "kind": "vendor_page",
+              "source": "synthetic-vendor-catalog",
+              "rights": "synthetic",
+              "retrieved_at": "2026-01-01T00:00:00Z"
+            }
+          ]
+        },
+        {
+          "product_id": "uad-hw-prod:updates-2",
+          "vendor_id": "uad-hw-ven:updates",
+          "category": "gpu",
+          "title": "Old Synthetic GPU Title",
+          "evidence": [
+            {
+              "kind": "vendor_page",
+              "source": "synthetic-vendor-catalog",
+              "rights": "synthetic",
+              "retrieved_at": "2026-01-01T00:00:00Z"
+            }
+          ]
+        }
+      ]
+    },
+    "software_catalog": {
+      "software_products": [
+        {
+          "product_id": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401026",
+          "publisher": "SyntheticPub",
+          "product_name": "SearchProduct",
+          "family": "synthetic-search",
+          "source_id": "synthetic-source",
+          "source_record_id": "seed-sw-0001"
+        },
+        {
+          "product_id": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401097",
+          "publisher": "SyntheticSuitePub",
+          "product_name": "Example Suite",
+          "family": null,
+          "source_id": "synthetic-source",
+          "source_record_id": "seed-sw-0002"
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "case_id": "upd-01-hw-apply-product-title",
+      "group": "provenance_promotion",
+      "synthetic": true,
+      "plane": "hardware",
+      "target": "product",
+      "subject": "uad-hw-prod:updates-1",
+      "assertion": {
+        "title": "Example Synthetic CPU A"
+      },
+      "assertion_version": "2",
+      "verification_state": "verified",
+      "approve": true,
+      "provenance": {
+        "source_id": "synthetic-source",
+        "source_record_id": "upd-01",
+        "rights_basis": "synthetic",
+        "evidence_checksum": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "expectation": "applied",
+      "expected_outcome": {
+        "applied": true,
+        "staged_state_after": "applied",
+        "applied_history_added": 1,
+        "live_product_after": {
+          "title": "Example Synthetic CPU A",
+          "evidence_count": 2,
+          "last_evidence_kind": "catalog_update",
+          "last_evidence_source": "synthetic-source",
+          "last_evidence_rights": "synthetic"
+        }
+      }
+    },
+    {
+      "case_id": "upd-02-hw-conflicting-claim",
+      "group": "conflicting_patches",
+      "synthetic": true,
+      "plane": "hardware",
+      "target": "product",
+      "subject": "uad-hw-prod:updates-1",
+      "assertion": {
+        "title": "Example Synthetic CPU B"
+      },
+      "assertion_version": "2",
+      "verification_state": "verified",
+      "approve": true,
+      "provenance": {
+        "source_id": "synthetic-partner-feed",
+        "source_record_id": "upd-02-conflict",
+        "rights_basis": "synthetic",
+        "evidence_checksum": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "expectation": "conflict",
+      "expected_outcome": {
+        "applied": false,
+        "sqlstate": "23505",
+        "error_substring": "catalog_update_conflict",
+        "competing_source_record": "upd-01",
+        "staged_state_after": "approved",
+        "source_tagged_preserved": true,
+        "applied_history_added": 0,
+        "live_product_after": {
+          "title": "Example Synthetic CPU A",
+          "evidence_count": 2
+        }
+      }
+    },
+    {
+      "case_id": "upd-03-hw-rejected-not-approved",
+      "group": "rejected_update",
+      "synthetic": true,
+      "plane": "hardware",
+      "target": "product",
+      "subject": "uad-hw-prod:updates-1",
+      "assertion": {
+        "title": "Example Synthetic CPU C"
+      },
+      "assertion_version": "3",
+      "verification_state": "verified",
+      "approve": false,
+      "provenance": {
+        "source_id": "synthetic-source",
+        "source_record_id": "upd-03-unapproved",
+        "rights_basis": "synthetic",
+        "evidence_checksum": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      "expectation": "rejected_not_approved",
+      "expected_outcome": {
+        "applied": false,
+        "sqlstate": "23514",
+        "error_substring": "not approved",
+        "staged_state_after": "staged",
+        "applied_history_added": 0,
+        "live_product_after": {
+          "title": "Example Synthetic CPU A",
+          "evidence_count": 2
+        }
+      }
+    },
+    {
+      "case_id": "upd-04-hw-rejected-unverified",
+      "group": "rejected_update",
+      "synthetic": true,
+      "plane": "hardware",
+      "target": "product",
+      "subject": "uad-hw-prod:updates-1",
+      "assertion": {
+        "title": "Example Synthetic CPU D"
+      },
+      "assertion_version": "4",
+      "verification_state": "unverified",
+      "approve": true,
+      "provenance": {
+        "source_id": "synthetic-source",
+        "source_record_id": "upd-04-unverified",
+        "rights_basis": "synthetic",
+        "evidence_checksum": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "expectation": "rejected_unverified",
+      "expected_outcome": {
+        "applied": false,
+        "sqlstate": "23514",
+        "error_substring": "not verified",
+        "staged_state_after": "approved",
+        "applied_history_added": 0,
+        "live_product_after": {
+          "title": "Example Synthetic CPU A",
+          "evidence_count": 2
+        }
+      }
+    },
+    {
+      "case_id": "upd-05-hw-cleared-rights-distinct-product",
+      "group": "reproducible_fixture",
+      "synthetic": true,
+      "plane": "hardware",
+      "target": "product",
+      "subject": "uad-hw-prod:updates-2",
+      "assertion": {
+        "title": "Example Synthetic GPU Rev2"
+      },
+      "assertion_version": "2",
+      "verification_state": "verified",
+      "approve": true,
+      "provenance": {
+        "source_id": "synthetic-cleared-datasheet",
+        "source_record_id": "upd-05-cleared",
+        "rights_basis": "cleared",
+        "evidence_checksum": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "expectation": "applied",
+      "expected_outcome": {
+        "applied": true,
+        "staged_state_after": "applied",
+        "applied_history_added": 1,
+        "live_product_after": {
+          "title": "Example Synthetic GPU Rev2",
+          "evidence_count": 2,
+          "last_evidence_kind": "catalog_update",
+          "last_evidence_source": "synthetic-cleared-datasheet",
+          "last_evidence_rights": "cleared"
+        }
+      }
+    },
+    {
+      "case_id": "upd-06-sw-apply-product-name",
+      "group": "provenance_promotion",
+      "synthetic": true,
+      "plane": "software",
+      "target": "product",
+      "subject": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401026",
+      "assertion": {
+        "product_name": "SearchProduct Renamed"
+      },
+      "assertion_version": "2",
+      "verification_state": "verified",
+      "approve": true,
+      "provenance": {
+        "source_id": "synthetic-source",
+        "source_record_id": "upd-06-sw-name",
+        "rights_basis": "synthetic",
+        "evidence_checksum": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+      },
+      "expectation": "applied",
+      "expected_outcome": {
+        "applied": true,
+        "staged_state_after": "applied",
+        "applied_history_added": 1,
+        "live_product_after": {
+          "publisher": "SyntheticPub",
+          "product_name": "SearchProduct Renamed",
+          "family": "synthetic-search"
+        }
+      }
+    },
+    {
+      "case_id": "upd-07-sw-conflicting-claim",
+      "group": "conflicting_patches",
+      "synthetic": true,
+      "plane": "software",
+      "target": "product",
+      "subject": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401026",
+      "assertion": {
+        "product_name": "SearchProduct Competing"
+      },
+      "assertion_version": "2",
+      "verification_state": "verified",
+      "approve": true,
+      "provenance": {
+        "source_id": "synthetic-mirror-feed",
+        "source_record_id": "upd-07-sw-conflict",
+        "rights_basis": "synthetic",
+        "evidence_checksum": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+      },
+      "expectation": "conflict",
+      "expected_outcome": {
+        "applied": false,
+        "sqlstate": "23505",
+        "error_substring": "catalog_update_conflict",
+        "competing_source_record": "upd-06-sw-name",
+        "staged_state_after": "approved",
+        "source_tagged_preserved": true,
+        "applied_history_added": 0,
+        "live_product_after": {
+          "publisher": "SyntheticPub",
+          "product_name": "SearchProduct Renamed",
+          "family": "synthetic-search"
+        }
+      }
+    },
+    {
+      "case_id": "upd-08-sw-rollback-reapply-multi-field",
+      "group": "rollback",
+      "synthetic": true,
+      "plane": "software",
+      "target": "product",
+      "subject": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401097",
+      "assertion": {
+        "publisher": "SyntheticSuitePub Updated",
+        "product_name": "Example Suite v2",
+        "family": "synthetic-suite"
+      },
+      "assertion_version": "2",
+      "verification_state": "verified",
+      "approve": true,
+      "provenance": {
+        "source_id": "synthetic-release-feed",
+        "source_record_id": "upd-08-sw-multi",
+        "rights_basis": "cleared",
+        "evidence_checksum": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+      },
+      "expectation": "applied",
+      "expected_outcome": {
+        "applied": true,
+        "staged_state_after": "applied",
+        "applied_history_added": 1,
+        "live_product_after": {
+          "publisher": "SyntheticSuitePub Updated",
+          "product_name": "Example Suite v2",
+          "family": "synthetic-suite"
+        }
+      }
+    }
+  ],
+  "rollback_and_reproducibility": {
+    "synthetic": true,
+    "expected_replay_outcomes": {
+      "upd-01-hw-apply-product-title": "applied",
+      "upd-02-hw-conflicting-claim": "conflict",
+      "upd-03-hw-rejected-not-approved": "rejected_not_approved",
+      "upd-04-hw-rejected-unverified": "rejected_unverified",
+      "upd-05-hw-cleared-rights-distinct-product": "applied",
+      "upd-06-sw-apply-product-name": "applied",
+      "upd-07-sw-conflicting-claim": "conflict",
+      "upd-08-sw-rollback-reapply-multi-field": "applied"
+    },
+    "expected_final_counts": {
+      "hardware_staged_updates": 5,
+      "hardware_applied_updates": 2,
+      "software_staged_updates": 3,
+      "software_applied_updates": 2
+    },
+    "rollback_drops_objects": {
+      "hardware_catalog": {
+        "tables": ["staged_updates", "applied_updates"],
+        "functions": ["approve_update", "apply_update", "reject_applied_rewrite"],
+        "triggers": ["applied_updates_append_only"]
+      },
+      "software_catalog": {
+        "tables": ["staged_updates", "applied_updates"],
+        "functions": ["approve_update", "apply_update", "reject_applied_rewrite"],
+        "triggers": ["applied_updates_append_only"]
+      }
+    },
+    "reseed_produces_identical_replay": true
+  }
+}
