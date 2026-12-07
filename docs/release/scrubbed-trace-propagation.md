@@ -6,6 +6,7 @@
 - **Evaluator & local recorder:** [`ops/observability/e17_wp15_scrubbed_trace_propagation.py`](../../ops/observability/e17_wp15_scrubbed_trace_propagation.py)
 - **Synthetic fixture:** [`ops/observability/synthetic-trace-fixture.json`](../../ops/observability/synthetic-trace-fixture.json)
 - **Contract tests:** [`tests/contracts/test_e17_wp15_scrubbed_trace_propagation.py`](../../tests/contracts/test_e17_wp15_scrubbed_trace_propagation.py)
+- **ST01 async continuity contract tests (`#1315`):** [`tests/contracts/test_e17_wp15_st01_test_async_trace_continuity.py`](../../tests/contracts/test_e17_wp15_st01_test_async_trace_continuity.py)
 
 > [!IMPORTANT]
 > All trace examples, fixtures, and recorder outputs are **synthetic only** (`synthetic_only: true`, `operational_approval_granted: false`). No live network exporters, production credentials, SQL bind values, raw source bodies, tenant identifiers, or untrusted baggage are emitted.
@@ -27,6 +28,14 @@ Export-safe W3C Trace Context (`traceparent`, filtered `tracestate`) and strict 
 3. **Fail-closed export scrubbing:** `validate_emitted_span` and `parse_emitted_spans` reject any span containing SQL literals/DML, raw source bodies, tenant or unit identifiers, untrusted baggage, UUIDs, emails, IPv4 addresses, long hex digests outside `trace_id`/`span_id`, JWTs, or credential assignments.
 4. **Bounded exporter failure isolation:** `LocalTraceRecorder` operates fail-open (`fail_open_on_exporter_error: true`, `retry_ingestion_on_export_failure: false`, `max_queue_size: 256`). Blocked or failing exports never block or retry ingestion and preserve committed event counts.
 
+## 2A. Async Trace Continuity Verification (`UAD-E17-WP15-T01-ST01`)
+
+The ST01 synthetic fixture extensions (`st01_async_trace_continuity_cases`, `st01_blocked_export_comparison_batch`, `st01_recorded_delayed_missing_context_spans`, and `st01_negative_controls`) in [`ops/observability/synthetic-trace-fixture.json`](../../ops/observability/synthetic-trace-fixture.json) verify:
+
+1. **Delayed queue handoff & zero duplicate parent links:** Delayed queue consumption (`uad.queue_delay_ms`) and redelivery retries emit exactly one deduplicated `async_producer` `SpanLink` (`trace_id`, `span_id`) on `queue_consumption` and preserve `trace_id` continuity into `database_work`.
+2. **Safe root on missing or invalid incoming context:** Missing, empty, `ff`-version, all-zero, or malformed `traceparent` headers generate a new safe root (`parent_span_id: null`, `uad.root_reason: "missing_or_invalid_incoming_context"`) while stripping untrusted baggage and maintaining downstream async link continuity.
+3. **Blocked exporter parity & bounded failure:** Blocking exports (`block_export=True`) across delayed queue batches caps export attempts (`max_export_attempts: 1`), produces zero ingestion retries (`ingestion_retry_count: 0`), and commits the exact same `committed_events_count` as unblocked runs.
+
 ## 3. Architectural Constraints
 
 - **Three independent PostgreSQL collections:** `user_data`, `hardware_catalog`, and `software_catalog` remain isolated; unit-specific records stay inside `user_data`.
@@ -37,6 +46,7 @@ Export-safe W3C Trace Context (`traceparent`, filtered `tracestate`) and strict 
 
 ```text
 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp15_scrubbed_trace_propagation.py
+PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp15_st01_test_async_trace_continuity.py
 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/
 python3 -B scripts/validation/validate_artifacts.py
 python3 -B /tmp/uad-preflight-audit.py <worktree> <base_sha>
