@@ -113,5 +113,5 @@ All loopback TLS 1.3 and mTLS tests generate ephemeral synthetic CA, server, wro
 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/
 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp10_st01_specify_transport_profiles.py
 python3 -B scripts/validation/validate_artifacts.py
-python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b100-1212 1c6eba208ef7a62c03b391759d035cb3876d229a
+python3 -B /tmp/uad-preflight-audit.py <worktree> 1c6eba208ef7a62c03b391759d035cb3876d229a
 ```

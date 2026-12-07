@@ -134,5 +134,5 @@ Reproduce locally:
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q collectors/osquery/service-discovery/
-python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b100-656 090eaeb8053ed84dba156209c487e72aaae4d5c3
+python3 -B /tmp/uad-preflight-audit.py <worktree> 090eaeb8053ed84dba156209c487e72aaae4d5c3
 ```

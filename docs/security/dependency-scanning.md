@@ -91,5 +91,5 @@ The normative tables in §2 (`<!-- BEGIN lock-inventory -->`) and §6 (`<!-- BEG
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp16_lock_bound_dependency_checking.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check 8443e67e375dee81a87983988b9f44c2b9a4bc8d...HEAD
-python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b100-1218 8443e67e375dee81a87983988b9f44c2b9a4bc8d
+python3 -B /tmp/uad-preflight-audit.py <worktree> 8443e67e375dee81a87983988b9f44c2b9a4bc8d
 ```

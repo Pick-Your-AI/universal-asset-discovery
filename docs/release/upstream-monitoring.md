@@ -38,8 +38,8 @@ Every check in `tests/fixtures/release/e20-wp15/receipt.json` carries both `expe
 | `docs/architecture/three-collections.md` | `sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6` |
 | `third-party/notices/upstream-review.md` | `sha256:b4f7e2c5f7ee6460e324e44cf9dcc7497b8874205a37ce205e524fcf25a0d4d1` |
 | `docs/security/licenses.md` | `sha256:a86da6e217f9ac7e3d8dc7a9cbf89b6382596bbfb19df82a9a897f4f2eed95d9` |
-| `docs/security/dependency-scanning.md` | `sha256:9e69fe10256ac92b500cd388f511bd62113668ddff64d617f3f989469b4b2fd9` |
-| `docs/security/vulnerability-scanning.md` | `sha256:c353252dd09b7361572a5c5a7d380e8b53a259e10eb3a59803e64f99f829d1cf` |
+| `docs/security/dependency-scanning.md` | `sha256:bd07ffa1098848db8b9114845b045d714fc469d8457ed61e7225058ae03c4bbf` |
+| `docs/security/vulnerability-scanning.md` | `sha256:dab69241a39a63f5ad5cd74447353482015d247c576576b7a1c7581f54e26597` |
 | `docs/adrs/0003-open-decisions.md` | `sha256:376c551655a33ed771b5c23a52d1141b9b4539abe6ba465ed94795d16d953bbb` |
 
 Verified evaluator hash pinned in `receipt.json`:
