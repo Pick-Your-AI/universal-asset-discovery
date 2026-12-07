@@ -1,0 +1,713 @@
+{
+  "contract": "uad.ingest-dedup-similarity",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP08-T01-ST01",
+  "issue": 917,
+  "parent_issue": 860,
+  "synthetic": true,
+  "note": "Synthetic-only duplicate detection fixtures for UAD-E12-WP08-T01-ST01 (#917). All tenant, source, device, and record IDs are invented test placeholders.",
+  "scenarios": [
+    {
+      "name": "st01-replay-identical-deliveries",
+      "description": "Replaying the same delivery (including canonically equivalent key reordering) stores one record and counts one observation.",
+      "steps": [
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-rec-replay-01",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 16,
+            "raw_value": {"logical_cpus": 16, "synthetic_tag": "example-replay"}
+          },
+          "as": "first",
+          "expect": {
+            "classification": "new_observation",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": [],
+            "confidence_effect": "none"
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-rec-replay-01",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 16,
+            "raw_value": {"logical_cpus": 16, "synthetic_tag": "example-replay"}
+          },
+          "expect": {
+            "classification": "duplicate_delivery",
+            "stored": false,
+            "counts_as_observation": false,
+            "related": [],
+            "confidence_effect": "none"
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-rec-replay-01",
+          "payload": {
+            "raw_value": {"synthetic_tag": "example-replay", "logical_cpus": 16},
+            "normalized_value": 16,
+            "observed_at": "2026-03-01T00:00:00Z",
+            "subject": "cpu.logical_processors",
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917"
+          },
+          "expect": {
+            "classification": "duplicate_delivery",
+            "stored": false,
+            "counts_as_observation": false,
+            "related": [],
+            "confidence_effect": "none"
+          }
+        },
+        {
+          "op": "counts",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "device": "15941709-aeca-49bd-bad5-7bda6f21a917",
+          "subject": "cpu.logical_processors",
+          "expect": {
+            "stored_records": 1,
+            "deliveries_seen": 3,
+            "observations": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "st01-repeated-timestamped-snapshots",
+      "description": "Distinct timestamps from the same source are legitimate repeated observations; a same-timestamp resend under a new record id is stored as semantic_duplicate and not counted.",
+      "steps": [
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-snap-day1",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 16,
+            "raw_value": {"logical_cpus": 16}
+          },
+          "as": "day1",
+          "expect": {
+            "classification": "new_observation",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": []
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-snap-day2",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-02T00:00:00Z",
+            "normalized_value": 16,
+            "raw_value": {"logical_cpus": 16}
+          },
+          "as": "day2",
+          "expect": {
+            "classification": "repeated_observation",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": ["day1"]
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-snap-day2-rebroadcast",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-02T00:00:00Z",
+            "normalized_value": 16,
+            "raw_value": {"logical_cpus": 16, "rebroadcast": true}
+          },
+          "as": "day2_rebroadcast",
+          "expect": {
+            "classification": "semantic_duplicate",
+            "stored": true,
+            "counts_as_observation": false,
+            "related": ["day2"],
+            "confidence_effect": "none"
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-snap-day3",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-03T00:00:00Z",
+            "normalized_value": 16,
+            "raw_value": {"logical_cpus": 16}
+          },
+          "expect": {
+            "classification": "repeated_observation",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": ["day1", "day2", "day2_rebroadcast"]
+          }
+        },
+        {
+          "op": "counts",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "device": "15941709-aeca-49bd-bad5-7bda6f21a917",
+          "subject": "cpu.logical_processors",
+          "expect": {
+            "stored_records": 4,
+            "deliveries_seen": 4,
+            "observations": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "st01-conflicting-source-values",
+      "description": "Disagreeing sources are all stored and flagged as conflicting_value with earlier disagreeing receipts linked.",
+      "steps": [
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-conflict-src1",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 16,
+            "raw_value": {"logical_cpus": 16}
+          },
+          "as": "src1",
+          "expect": {
+            "classification": "new_observation",
+            "stored": true,
+            "counts_as_observation": true
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "synthetic-conflict-src2",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 32,
+            "raw_value": {"logical_cpus": 32}
+          },
+          "as": "src2",
+          "expect": {
+            "classification": "conflicting_value",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": ["src1"],
+            "confidence_effect": "none"
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246",
+          "source_record_id": "synthetic-conflict-src3",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 16,
+            "raw_value": {"logical_cpus": 16}
+          },
+          "expect": {
+            "classification": "conflicting_value",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": ["src2"],
+            "confidence_effect": "none"
+          }
+        },
+        {
+          "op": "counts",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "device": "15941709-aeca-49bd-bad5-7bda6f21a917",
+          "subject": "cpu.logical_processors",
+          "expect": {
+            "stored_records": 3,
+            "deliveries_seen": 3,
+            "observations": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "st01-divergent-payload-same-record",
+      "description": "Same source record id with a different payload preserves every variant and marks divergent_payload without counting until resolved.",
+      "steps": [
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-div-rec-01",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "memory.total_bytes",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 34359738368,
+            "raw_value": {"mem_gib": 32}
+          },
+          "as": "v1",
+          "expect": {
+            "classification": "new_observation",
+            "stored": true,
+            "counts_as_observation": true
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-div-rec-01",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "memory.total_bytes",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 68719476736,
+            "raw_value": {"mem_gib": 64}
+          },
+          "as": "v2",
+          "expect": {
+            "classification": "divergent_payload",
+            "stored": true,
+            "counts_as_observation": false,
+            "related": ["v1"],
+            "confidence_effect": "none"
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-div-rec-01",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "memory.total_bytes",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 68719476736,
+            "raw_value": {"mem_gib": 64}
+          },
+          "expect": {
+            "classification": "duplicate_delivery",
+            "stored": false,
+            "counts_as_observation": false
+          }
+        },
+        {
+          "op": "counts",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "device": "15941709-aeca-49bd-bad5-7bda6f21a917",
+          "subject": "memory.total_bytes",
+          "expect": {
+            "stored_records": 2,
+            "deliveries_seen": 3,
+            "observations": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "st01-corroboration-without-confidence-inflation",
+      "description": "Correlated relay sources share an upstream group and add no independent confidence, while independent groups raise independent source count.",
+      "upstream_groups": {
+        "b418a908-a91a-4e19-aea9-6313375a8a53": "synthetic-group-alpha",
+        "4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246": "synthetic-group-alpha",
+        "cd62f310-20d0-4ade-8835-5ad9a3d13a7e": "synthetic-group-beta"
+      },
+      "steps": [
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-corr-1",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.architecture",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": "x86_64",
+            "raw_value": {"arch": "x86_64"}
+          },
+          "as": "s1",
+          "expect": {
+            "classification": "new_observation",
+            "stored": true,
+            "counts_as_observation": true,
+            "confidence_effect": "none"
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "synthetic-corr-2",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.architecture",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": "x86_64",
+            "raw_value": {"arch": "amd64"}
+          },
+          "as": "s2",
+          "expect": {
+            "classification": "corroboration",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": ["s1"],
+            "confidence_effect": "independent_corroboration"
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246",
+          "source_record_id": "synthetic-corr-3",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.architecture",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": "x86_64",
+            "raw_value": {"arch": "x86_64", "relayed": true}
+          },
+          "as": "s3",
+          "expect": {
+            "classification": "corroboration",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": ["s1", "s2"],
+            "confidence_effect": "none"
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "9f7d6c5b-4a3e-42d1-8c0f-1a2b3c4d5e6f",
+          "source_record_id": "synthetic-corr-4",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.architecture",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": "x86_64",
+            "raw_value": {"arch": "x86_64"}
+          },
+          "expect": {
+            "classification": "corroboration",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": ["s1", "s2", "s3"],
+            "confidence_effect": "independent_corroboration"
+          }
+        },
+        {
+          "op": "independent_sources",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "device": "15941709-aeca-49bd-bad5-7bda6f21a917",
+          "subject": "cpu.architecture",
+          "value": "x86_64",
+          "expect": 3
+        },
+        {
+          "op": "counts",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "device": "15941709-aeca-49bd-bad5-7bda6f21a917",
+          "subject": "cpu.architecture",
+          "expect": {
+            "stored_records": 4,
+            "deliveries_seen": 4,
+            "observations": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "st01-unknown-observed-at-counts-as-observation",
+      "description": "Null or omitted observed_at cannot prove a rebroadcast, so repeated deliveries under new record ids remain repeated_observation.",
+      "steps": [
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-null-ts-1",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "gpu.vendor",
+            "observed_at": null,
+            "normalized_value": "ExampleGPU",
+            "raw_value": {"vendor": "ExampleGPU"}
+          },
+          "as": "n1",
+          "expect": {
+            "classification": "new_observation",
+            "stored": true,
+            "counts_as_observation": true
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-null-ts-2",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "gpu.vendor",
+            "observed_at": null,
+            "normalized_value": "ExampleGPU",
+            "raw_value": {"vendor": "ExampleGPU"}
+          },
+          "as": "n2",
+          "expect": {
+            "classification": "repeated_observation",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": ["n1"]
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-omitted-ts-3",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "gpu.vendor",
+            "normalized_value": "ExampleGPU",
+            "raw_value": {"vendor": "ExampleGPU"}
+          },
+          "expect": {
+            "classification": "repeated_observation",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": ["n1", "n2"]
+          }
+        },
+        {
+          "op": "counts",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "device": "15941709-aeca-49bd-bad5-7bda6f21a917",
+          "subject": "gpu.vendor",
+          "expect": {
+            "stored_records": 3,
+            "deliveries_seen": 3,
+            "observations": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "st01-raw-formatting-differences-semantic-match",
+      "description": "Same normalized_value with different raw_value formatting at the same timestamp is flagged semantic_duplicate while preserving both raw records.",
+      "steps": [
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-fmt-1",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.model",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": {"vendor": "ExampleSilicon", "model": "Synthetix-8"},
+            "raw_value": {"p_model": "ExampleSilicon   Synthetix-8 "}
+          },
+          "as": "fmt1",
+          "expect": {
+            "classification": "new_observation",
+            "stored": true,
+            "counts_as_observation": true
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-fmt-2",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.model",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": {"model": "Synthetix-8", "vendor": "ExampleSilicon"},
+            "raw_value": {"p_model": "ExampleSilicon Synthetix-8", "collector_note": "trimmed"}
+          },
+          "expect": {
+            "classification": "semantic_duplicate",
+            "stored": true,
+            "counts_as_observation": false,
+            "related": ["fmt1"]
+          }
+        },
+        {
+          "op": "counts",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "device": "15941709-aeca-49bd-bad5-7bda6f21a917",
+          "subject": "cpu.model",
+          "expect": {
+            "stored_records": 2,
+            "deliveries_seen": 2,
+            "observations": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "st01-tenant-and-subject-isolation",
+      "description": "Tenant, device, and subject boundaries remain isolated; identical records in separate tenants or subjects never collide.",
+      "steps": [
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-iso-1",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 8,
+            "raw_value": {"logical_cpus": 8}
+          },
+          "expect": {"classification": "new_observation", "stored": true, "counts_as_observation": true}
+        },
+        {
+          "op": "deliver",
+          "tenant": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-iso-1",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 8,
+            "raw_value": {"logical_cpus": 8}
+          },
+          "expect": {"classification": "new_observation", "stored": true, "counts_as_observation": true}
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-iso-2",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "memory.total_bytes",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 8,
+            "raw_value": {"mem_gib": 8}
+          },
+          "expect": {"classification": "new_observation", "stored": true, "counts_as_observation": true}
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-iso-3",
+          "payload": {
+            "device_id": "25941709-aeca-49bd-bad5-7bda6f21b917",
+            "subject": "cpu.logical_processors",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 8,
+            "raw_value": {"logical_cpus": 8}
+          },
+          "expect": {"classification": "new_observation", "stored": true, "counts_as_observation": true}
+        },
+        {
+          "op": "counts",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "device": "15941709-aeca-49bd-bad5-7bda6f21a917",
+          "subject": "cpu.logical_processors",
+          "expect": {"stored_records": 4, "deliveries_seen": 4, "observations": 1}
+        }
+      ]
+    },
+    {
+      "name": "st01-explicit-unknown-value-not-coerced",
+      "description": "Explicit unknown (null) normalized_value is distinct from 0, false, and empty string; disagreements are preserved as conflicting_value.",
+      "steps": [
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-unk-1",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "gpu.opencl_capable",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": null,
+            "raw_value": {"opencl": "unknown"}
+          },
+          "as": "unk",
+          "expect": {"classification": "new_observation", "stored": true, "counts_as_observation": true}
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "synthetic-unk-2",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "gpu.opencl_capable",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": false,
+            "raw_value": {"opencl": false}
+          },
+          "expect": {
+            "classification": "conflicting_value",
+            "stored": true,
+            "counts_as_observation": true,
+            "related": ["unk"]
+          }
+        },
+        {
+          "op": "deliver",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "source": "4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246",
+          "source_record_id": "synthetic-unk-3",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+            "subject": "gpu.opencl_capable",
+            "observed_at": "2026-03-01T00:00:00Z",
+            "normalized_value": 0,
+            "raw_value": {"opencl": 0}
+          },
+          "expect": {
+            "classification": "conflicting_value",
+            "stored": true,
+            "counts_as_observation": true
+          }
+        },
+        {
+          "op": "counts",
+          "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+          "device": "15941709-aeca-49bd-bad5-7bda6f21a917",
+          "subject": "gpu.opencl_capable",
+          "expect": {"stored_records": 3, "deliveries_seen": 3, "observations": 3}
+        }
+      ]
+    }
+  ]
+}
