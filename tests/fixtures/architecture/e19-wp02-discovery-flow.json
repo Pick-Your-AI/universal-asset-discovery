@@ -1,0 +1,528 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E19-WP02-T01",
+  "sub_item": "UAD-E19-WP02-T01-ST01",
+  "issue_number": 1411,
+  "sub_issue_number": 1432,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "passive_discovery_only": true,
+  "compute_execution_controls_present": false,
+  "three_collections": [
+    "user_data",
+    "hardware_catalog",
+    "software_catalog"
+  ],
+  "pinned_inputs": [
+    {
+      "path": "schemas/observations/v1.json",
+      "sha256": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417"
+    },
+    {
+      "path": "tests/fixtures/observations/dual-source.json",
+      "sha256": "sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6"
+    },
+    {
+      "path": "docs/architecture/three-collections.md",
+      "sha256": "sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6"
+    }
+  ],
+  "diagram_required_labels": {
+    "tenant_boundary": [
+      "Tenant Boundary",
+      "Tenant-Free Boundary",
+      "RLS tenant_id"
+    ],
+    "consent_gate": [
+      "Consent Gate",
+      "passive_discovery=active",
+      "compute_opt_in=off"
+    ],
+    "timestamps": [
+      "observed_at",
+      "ingested_at"
+    ],
+    "planes": [
+      "Intake",
+      "Single-Tenant Read API",
+      "Shared Catalog Read API"
+    ],
+    "unresolved": [
+      "UNRESOLVED ROUTE",
+      "unknown_ownership"
+    ]
+  },
+  "phased_sources": [
+    {
+      "phase": "phase_1",
+      "milestone": "M1",
+      "source_adapters": "boinc, foldingathome",
+      "read_only_interface": "BOINC GUI RPC (get_host_info, get_state, get_cc_status, get_disk_usage); FAH Bastet WS (ws://127.0.0.1:7396/api/websocket info, status_snapshot)",
+      "pinned_source_or_version": "BOINC 2feb97963f86a2e483d399adbf627696b8b05b82; FAH 7c4363ae7981ece320047e26200fc244442a91bf",
+      "observed_at_semantics": "Captured by adapter in UTC ISO-8601 when source provides valid time; null if unavailable",
+      "consent_and_opt_in_gate": "passive_discovery active; compute_participation remains off (ADR 0002)"
+    },
+    {
+      "phase": "phase_2",
+      "milestone": "M2",
+      "source_adapters": "fleet, osquery",
+      "read_only_interface": "Fleet REST GET-only host/software endpoints; recorded read-only osquery tables",
+      "pinned_source_or_version": "Fleet fleet-v4.62.0 (0105dc68e6d702a911db54f99206d0dfff8f0d3f); osquery 5.14.1",
+      "observed_at_semantics": "Preserved from source query clock or explicit null (clock.quality = \"missing\")",
+      "consent_and_opt_in_gate": "Requires enrolled host + passive_discovery; mutating Fleet endpoints blocked"
+    },
+    {
+      "phase": "phase_3",
+      "milestone": "M3",
+      "source_adapters": "unified_pipeline",
+      "read_only_interface": "Unified schemas/observations/v1.json + v2 batch envelope over POST /v1/observations:batch",
+      "pinned_source_or_version": "schemas/observations/v1.json (1.0.0); dual-source.json",
+      "observed_at_semantics": "Carried unchanged from user_data.raw_envelopes to user_data.observations",
+      "consent_and_opt_in_gate": "Tenant-scoped intake; zero unit identifiers in hardware_catalog or software_catalog"
+    },
+    {
+      "phase": "phase_4",
+      "milestone": "M4",
+      "source_adapters": "mobile_and_extended",
+      "read_only_interface": "Scoped native OS / MDM capability surfaces (Android, Apple MDM, network import)",
+      "pinned_source_or_version": "docs/architecture/contracts/e11-02-android-platform.md, e11-07-apple-mdm.md, e11-17-network-import.md",
+      "observed_at_semantics": "Source-native capture timestamp or explicit unknown per platform capability",
+      "consent_and_opt_in_gate": "Gated on real platform enrollment evidence (not_run in synthetic alpha); zero inferred parity"
+    }
+  ],
+  "hops": [
+    {
+      "hop_id": "H1",
+      "edge": "TZ-0 -> TZ-1 (Local source probe)",
+      "source_zone": "TZ-0",
+      "destination_zone": "TZ-1",
+      "controlling_component": "collectors/ Passive Adapter (role_collector_client)",
+      "primary_owner": "Collector Runtime Owner",
+      "ownership_status": "assigned",
+      "tenant_boundary_rule": "Device-local only; no cross-tenant view",
+      "consent_gate_rule": "passive_discovery must be active; compute_opt_in = off (TZ-EXEC blocked)",
+      "timestamp_rule": "Adapter records observed_at (UTC) or null if source omits clock; ingested_at not set yet",
+      "target_schema_and_role": "None (endpoint memory)",
+      "contract_reference": "docs/adrs/0002-passive-source-contract.md"
+    },
+    {
+      "hop_id": "H2",
+      "edge": "TZ-1 -> TZ-2 (Outbound mTLS batch submit)",
+      "source_zone": "TZ-1",
+      "destination_zone": "TZ-2",
+      "controlling_component": "Collector Buffer -> Edge Ingestion Gateway (interface_ingest_submit)",
+      "primary_owner": "Ingestion Service Owner",
+      "ownership_status": "assigned",
+      "tenant_boundary_rule": "mTLS client cert + Bearer collector credential bound to enrollment (tenant_id, device_id)",
+      "consent_gate_rule": "Passive scope ingest:write only; no compute or remote-command listener",
+      "timestamp_rule": "Carries source observed_at (or null); collector retry preserves original observed_at",
+      "target_schema_and_role": "None (in-transit encrypted)",
+      "contract_reference": "docs/architecture/contracts/e12-03-auth-collector.md"
+    },
+    {
+      "hop_id": "H3",
+      "edge": "TZ-2 -> TZ-3 (Intake authenticate & validate_seal)",
+      "source_zone": "TZ-2",
+      "destination_zone": "TZ-3",
+      "controlling_component": "services/ingest/http/observations (receive, validate_seal)",
+      "primary_owner": "Ingestion Service Owner",
+      "ownership_status": "assigned",
+      "tenant_boundary_rule": "tenant_id and device_id derived solely from verified enrollment principal; body mismatch rejects batch (403 mixed_tenant / device_mismatch)",
+      "consent_gate_rule": "Rejects workload/compute keys (command, exec, attach_project, enable_compute) at any depth (422 UAD_PASSIVE_POLICY_VIOLATION / record rejected)",
+      "timestamp_rule": "Validates observed_at format (or explicit null); rejects fabrication",
+      "target_schema_and_role": "None (pre-commit validation)",
+      "contract_reference": "docs/architecture/contracts/e12-02-http-observations.md"
+    },
+    {
+      "hop_id": "H4",
+      "edge": "TZ-3 -> TZ-5:user_data (persist_raw + outbox)",
+      "source_zone": "TZ-3",
+      "destination_zone": "TZ-5",
+      "controlling_component": "services/ingest/architecture/pipeline (persist_raw)",
+      "primary_owner": "Data Platform Owner",
+      "ownership_status": "assigned",
+      "tenant_boundary_rule": "Single-transaction INSERT under verified tenant_id; idempotency key (tenant_id, source_namespace, source_id, source_record_id)",
+      "consent_gate_rule": "Non-passive source registration rejected fail-closed",
+      "timestamp_rule": "Assigns ingested_at (server UTC) at commit; preserves observed_at unchanged (observed_at <= ingested_at when known)",
+      "target_schema_and_role": "user_data via uad_ingest_writer",
+      "contract_reference": "docs/architecture/contracts/e12-01-architecture-pipeline.md"
+    },
+    {
+      "hop_id": "H5",
+      "edge": "TZ-5:user_data -> TZ-3 (Outbox relay & normalize)",
+      "source_zone": "TZ-5",
+      "destination_zone": "TZ-3",
+      "controlling_component": "services/ingest/normalize (normalize, project)",
+      "primary_owner": "Ingestion Service Owner",
+      "ownership_status": "assigned",
+      "tenant_boundary_rule": "Outbox message carries IDs only (tenant_id, device_id, envelope_id); loads raw envelope under tenant scope",
+      "consent_gate_rule": "Rejects any queue message kind != \"observation\"",
+      "timestamp_rule": "Preserves both observed_at (never copied from ingested_at) and ingested_at on user_data.observations",
+      "target_schema_and_role": "user_data via uad_ingest_writer / worker role",
+      "contract_reference": "docs/architecture/contracts/e12-05-normalize-canonical.md"
+    },
+    {
+      "hop_id": "H6",
+      "edge": "TZ-3 -> TZ-5 (Allowlisted catalog matching)",
+      "source_zone": "TZ-3",
+      "destination_zone": "TZ-5",
+      "controlling_component": "services/ingest/matching (HardwareIngestMatcher / software matcher)",
+      "primary_owner": "Catalog Owner",
+      "ownership_status": "assigned",
+      "tenant_boundary_rule": "Strips all unit/tenant/serial keys by key and substring before catalog query; writes match result only to user_data",
+      "consent_gate_rule": "Evaluates alias validity at observed_at; zero compute actions",
+      "timestamp_rule": "Preserves observed_at & ingested_at in user_data.observations; catalogs carry no observation timestamps",
+      "target_schema_and_role": "Read hardware_catalog / software_catalog via uad_catalog_reader; write user_data",
+      "contract_reference": "docs/architecture/contracts/e12-09-matching-hardware.md"
+    },
+    {
+      "hop_id": "H7",
+      "edge": "TZ-7 -> TZ-3 -> TZ-5:user_data (Single-tenant readback)",
+      "source_zone": "TZ-7",
+      "destination_zone": "TZ-5",
+      "controlling_component": "services/api (TenantScope.from_principal, observation_read_service)",
+      "primary_owner": "API and Dashboard Owner",
+      "ownership_status": "assigned",
+      "tenant_boundary_rule": "Path & context tenant_id must match verified TenantScope; SQL SET LOCAL uad.tenant_id; cross-tenant object returns 404 UAD_RESOURCE_NOT_FOUND",
+      "consent_gate_rule": "Read-only tenant:read; raw_envelopes denied to uad_tenant_reader; execution params (execute, run) refused 403",
+      "timestamp_rule": "Serves observed_at (known or unknown/null) and ingested_at separately; orders by ingested_at",
+      "target_schema_and_role": "user_data (devices, observations) via uad_tenant_reader",
+      "contract_reference": "docs/architecture/contracts/e13-08-observations-resources.md"
+    },
+    {
+      "hop_id": "H8",
+      "edge": "TZ-7 -> TZ-3 -> TZ-5:catalogs (Shared catalog reads)",
+      "source_zone": "TZ-7",
+      "destination_zone": "TZ-5",
+      "controlling_component": "services/api/catalog (hardware_catalog_api, software_catalog_api)",
+      "primary_owner": "API and Dashboard Owner",
+      "ownership_status": "assigned",
+      "tenant_boundary_rule": "Tenant context MUST be absent (None); any tenant_id header/context/query param fails closed (403 UAD_AUTH_TENANT_MISMATCH)",
+      "consent_gate_rule": "Read-only GET with catalog:read; unit/serial query params rejected (400 UAD_REQ_INVALID_FORMAT)",
+      "timestamp_rule": "Serves rights-cleared retrieved_at catalog provenance only; zero observation observed_at/ingested_at",
+      "target_schema_and_role": "hardware_catalog, software_catalog via uad_catalog_reader",
+      "contract_reference": "docs/architecture/contracts/e13-09-catalog-hardware.md"
+    },
+    {
+      "hop_id": "H_UNRESOLVED_QUEUE",
+      "edge": "TZ-5:outbox -> TZ-3:normalize (Queue product & relay schedule)",
+      "source_zone": "TZ-5",
+      "destination_zone": "TZ-3",
+      "controlling_component": "Unassigned Queue Relay",
+      "primary_owner": "unknown_ownership",
+      "ownership_status": "unresolved_route",
+      "tenant_boundary_rule": "Must preserve (tenant_id, device_id) scoping without payload in queue (e12-01 section 8)",
+      "consent_gate_rule": "Must accept kind = \"observation\" only",
+      "timestamp_rule": "Must not mutate observed_at or ingested_at",
+      "target_schema_and_role": "user_data.outbox",
+      "contract_reference": "docs/architecture/contracts/e12-01-architecture-pipeline.md"
+    },
+    {
+      "hop_id": "H_UNRESOLVED_RAW_EXPORT",
+      "edge": "TZ-7 -> TZ-3 -> TZ-5:raw_envelopes (Async raw payload export)",
+      "source_zone": "TZ-7",
+      "destination_zone": "TZ-5",
+      "controlling_component": "Unassigned Async Raw Export Service",
+      "primary_owner": "unknown_ownership",
+      "ownership_status": "unresolved_route",
+      "tenant_boundary_rule": "Dual-authorized on (tenant_id, subject_id) with bounded export (e13-08 section 5, e13-20 section 6)",
+      "consent_gate_rule": "Requires explicit export authorization; synchronous read forbidden (403)",
+      "timestamp_rule": "Must include original observed_at and ingested_at in export manifest",
+      "target_schema_and_role": "user_data.raw_envelopes via uad_raw_envelope_reader",
+      "contract_reference": "docs/architecture/contracts/e13-08-observations-resources.md"
+    },
+    {
+      "hop_id": "H_UNRESOLVED_DAEMON_M2",
+      "edge": "TZ-0 -> TZ-1 (M2+ daemon runtime & M4 mobile bridge)",
+      "source_zone": "TZ-0",
+      "destination_zone": "TZ-1",
+      "controlling_component": "Unassigned M2+ Endpoint Daemon / M4 Enrollment Bridge",
+      "primary_owner": "unknown_ownership",
+      "ownership_status": "unresolved_route",
+      "tenant_boundary_rule": "Must bind enrollment (tenant_id, device_id) per e12-03",
+      "consent_gate_rule": "Must enforce passive_discovery vs compute_participation separation",
+      "timestamp_rule": "Must preserve source observed_at or explicit null",
+      "target_schema_and_role": "user_data via TZ-2 intake",
+      "contract_reference": "docs/adrs/0003-open-decisions.md"
+    }
+  ],
+  "plane_separation": [
+    {
+      "surface": "intake_batch",
+      "plane": "private_intake",
+      "path_or_endpoint": "POST /v1/observations:batch",
+      "allowed_principal": "collector_service (ingest:write)",
+      "tenant_context_rule": "Derived solely from mTLS/Bearer enrollment credential; body mismatch rejects batch (403)",
+      "postgres_schema_and_role": "user_data (uad_ingest_writer: INSERT only)",
+      "raw_payload_visibility": "Accepted, validated, SHA-256 sealed, stored in user_data.raw_envelopes"
+    },
+    {
+      "surface": "single_tenant_views",
+      "plane": "private_user_device",
+      "path_or_endpoint": "GET /api/v1/tenants/{tenant_id}/observations, /devices, /installations, /receipts",
+      "allowed_principal": "interactive_user (tenant:read)",
+      "tenant_context_rule": "TenantScope.from_principal; path & context tenant_id must match (403 UAD_AUTH_TENANT_MISMATCH); RLS uad.tenant_id; cross-tenant object -> 404 UAD_RESOURCE_NOT_FOUND",
+      "postgres_schema_and_role": "user_data (uad_tenant_reader: SELECT devices/observations; raw_envelopes denied)",
+      "raw_payload_visibility": "redacted (raw_present + count only; synchronous raw read refused 403)"
+    },
+    {
+      "surface": "shared_catalog_reads",
+      "plane": "shared_catalog",
+      "path_or_endpoint": "GET /api/v1/hardware/catalog/*, /api/v1/software/catalog/*",
+      "allowed_principal": "interactive_user or collector_service (catalog:read)",
+      "tenant_context_rule": "Must be None (absent); any tenant context or tenant_id query param rejected (403 UAD_AUTH_TENANT_MISMATCH)",
+      "postgres_schema_and_role": "hardware_catalog, software_catalog (uad_catalog_reader: SELECT only; zero user_data access)",
+      "raw_payload_visibility": "never_present (unit/serial/tenant keys forbidden at schema & API gates)"
+    }
+  ],
+  "edge_checklist": [
+    {
+      "edge_stage": "passive_source",
+      "controlling_component": "collectors/ (role_collector_client)",
+      "required_invariant": "Read-only local/authorized API probe; passive_discovery = active, compute_opt_in = off; captures observed_at or null",
+      "failure_or_rejection_behavior": "Rejects workload/compute keys (422 / rejected); never opens inbound listener (max_attempts = 0)",
+      "verification_link": "docs/adrs/0002-passive-source-contract.md"
+    },
+    {
+      "edge_stage": "normalization",
+      "controlling_component": "services/ingest/normalize (role_normalization_matcher)",
+      "required_invariant": "Preserves raw_value + lineage alongside normalized_value; missing fields stay null (unknown); observed_at never copied from ingested_at",
+      "failure_or_rejection_behavior": "Rejects non-observation queue messages; marks source disagreements conflicting while retaining all revisions",
+      "verification_link": "docs/architecture/contracts/e12-01-architecture-pipeline.md"
+    },
+    {
+      "edge_stage": "storage",
+      "controlling_component": "database/architecture/storage (uad_ingest_writer, uad_catalog_reader)",
+      "required_invariant": "Three separate schemas (user_data, hardware_catalog, software_catalog); FORCE ROW LEVEL SECURITY on user_data; no cross-schema FKs; zero unit keys in catalogs",
+      "failure_or_rejection_behavior": "Missing/empty uad.tenant_id returns 0 rows and blocks writes; catalog CHECK rejects unit/serial/tenant keys",
+      "verification_link": "docs/architecture/contracts/e14-01-architecture-storage.md"
+    },
+    {
+      "edge_stage": "readback",
+      "controlling_component": "services/api (role_user_api)",
+      "required_invariant": "Private single-tenant views enforce TenantScope and redact raw payloads; shared catalog reads forbid any tenant context",
+      "failure_or_rejection_behavior": "Cross-tenant path/context or catalog tenant context -> 403 UAD_AUTH_TENANT_MISMATCH; cross-tenant object -> 404 UAD_RESOURCE_NOT_FOUND",
+      "verification_link": "docs/architecture/contracts/e13-08-observations-resources.md"
+    }
+  ],
+  "sample_source_record_walk": {
+    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+    "source_record_id": "synthetic-boinc-cpu-observation",
+    "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+    "source_namespace": "boinc",
+    "consent_state": {
+      "passive_discovery": "active",
+      "compute_participation": "off"
+    },
+    "record": {
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-boinc-cpu-observation",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "ingested_at": null,
+      "schema_version": "1.0.0",
+      "collector_version": "fixture-1",
+      "raw_value": {
+        "label": "Example CPU A",
+        "logical_cpus": 8
+      },
+      "normalized_value": {
+        "kind": "cpu",
+        "product_display": "Example CPU A",
+        "logical_processors": 8
+      },
+      "catalog_id": null,
+      "match_confidence": null,
+      "quality": {
+        "state": "partial",
+        "reasons": [
+          "physical_core_count_unknown"
+        ]
+      }
+    },
+    "expected_ingested_at": "2026-01-01T00:00:01Z",
+    "catalog_query_fields": {
+      "smbios_manufacturer": "Example Silicon",
+      "smbios_product": "Example CPU A"
+    },
+    "hops": [
+      {
+        "hop_id": "H1",
+        "action": "passive_probe",
+        "passive_discovery_consent": "active",
+        "compute_opt_in": "off",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": null
+      },
+      {
+        "hop_id": "H2",
+        "action": "outbound_mtls_submit",
+        "credential_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "credential_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": null
+      },
+      {
+        "hop_id": "H3",
+        "action": "intake_validate_seal",
+        "principal_kind": "collector_service",
+        "body_tenant_id": null,
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": null
+      },
+      {
+        "hop_id": "H4",
+        "action": "persist_raw",
+        "persisted_schema": "user_data",
+        "db_role": "uad_ingest_writer",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z"
+      },
+      {
+        "hop_id": "H5",
+        "action": "normalize_and_project",
+        "queue_kind": "observation",
+        "persisted_schema": "user_data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "unverified_fields": [
+          "physical_core_count_unknown"
+        ]
+      },
+      {
+        "hop_id": "H6",
+        "action": "allowlisted_catalog_match",
+        "catalog_read_schemas": [
+          "hardware_catalog"
+        ],
+        "persisted_schema": "user_data",
+        "db_role_catalog": "uad_catalog_reader",
+        "catalog_id": null,
+        "match_confidence": null,
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z"
+      },
+      {
+        "hop_id": "H7",
+        "action": "single_tenant_api_readback",
+        "plane": "private_user_device",
+        "principal_kind": "interactive_user",
+        "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "path_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "db_role": "uad_tenant_reader",
+        "rls_setting_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "raw_evidence_disposition": "redacted",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z"
+      },
+      {
+        "hop_id": "H8",
+        "action": "shared_catalog_readback",
+        "plane": "shared_catalog",
+        "principal_kind": "interactive_user",
+        "tenant_context": null,
+        "db_role": "uad_catalog_reader",
+        "read_schemas": [
+          "hardware_catalog"
+        ]
+      }
+    ]
+  },
+  "rejected_cross_tenant_read_walk": {
+    "attacker_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "victim_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "target_observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+    "target_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "stored_rows": [
+      {
+        "schema": "user_data",
+        "table": "observations",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z"
+      }
+    ],
+    "steps": [
+      {
+        "step_id": "XT-01-PATH-MISMATCH",
+        "hop_id": "H7",
+        "plane": "private_user_device",
+        "principal_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "path_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "request_context_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "expected_allowed": false,
+        "expected_http_status": 403,
+        "expected_code": "UAD_AUTH_TENANT_MISMATCH",
+        "expected_rows_returned": 0
+      },
+      {
+        "step_id": "XT-02-OBJECT-ID-PROBE",
+        "hop_id": "H7",
+        "plane": "private_user_device",
+        "principal_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "path_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "object_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+        "expected_allowed": false,
+        "expected_http_status": 404,
+        "expected_code": "UAD_RESOURCE_NOT_FOUND",
+        "expected_rows_returned": 0
+      },
+      {
+        "step_id": "XT-03-RLS-TENANT-B",
+        "hop_id": "H7",
+        "plane": "storage_rls",
+        "db_role": "uad_tenant_reader",
+        "rls_setting_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "target_schema": "user_data",
+        "target_table": "observations",
+        "expected_allowed": false,
+        "expected_http_status": 404,
+        "expected_code": "UAD_RESOURCE_NOT_FOUND",
+        "expected_rows_returned": 0
+      },
+      {
+        "step_id": "XT-04-RLS-EMPTY-CONTEXT",
+        "hop_id": "H7",
+        "plane": "storage_rls",
+        "db_role": "uad_tenant_reader",
+        "rls_setting_tenant_id": "",
+        "target_schema": "user_data",
+        "target_table": "observations",
+        "expected_allowed": false,
+        "expected_http_status": 500,
+        "expected_code": "UAD_INTERNAL",
+        "expected_rows_returned": 0
+      },
+      {
+        "step_id": "XT-05-RAW-ENVELOPE-DENIED",
+        "hop_id": "H_UNRESOLVED_RAW_EXPORT",
+        "plane": "private_user_device",
+        "db_role": "uad_tenant_reader",
+        "target_schema": "user_data",
+        "target_table": "raw_envelopes",
+        "include_raw_requested": true,
+        "expected_allowed": false,
+        "expected_http_status": 403,
+        "expected_code": "UAD_AUTH_FORBIDDEN",
+        "expected_rows_returned": 0
+      },
+      {
+        "step_id": "XT-06-CATALOG-WITH-TENANT-CONTEXT",
+        "hop_id": "H8",
+        "plane": "shared_catalog",
+        "principal_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "tenant_context": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "expected_allowed": false,
+        "expected_http_status": 403,
+        "expected_code": "UAD_AUTH_TENANT_MISMATCH",
+        "expected_rows_returned": 0
+      }
+    ]
+  }
+}
