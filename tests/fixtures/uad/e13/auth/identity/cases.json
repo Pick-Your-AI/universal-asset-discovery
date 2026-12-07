@@ -1,0 +1,770 @@
+{
+  "contract": "uad.e13.auth.identity",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E13-WP02-T01-ST01",
+  "issue": 943,
+  "parent_issue": 913,
+  "synthetic": true,
+  "note": "Synthetic-only identity verification fixtures for UAD-E13-WP02-T01-ST01 (#943). All tenants, devices, subjects, sessions, credentials, and key IDs are invented example placeholders. Signing key bytes are generated ephemerally at test runtime; zero real keys, tokens, or telemetry are stored.",
+  "base_time": "2026-06-01T12:00:00+00:00",
+  "issuer": "https://auth.synthetic.uad.example.invalid",
+  "audience": "https://api.synthetic.uad.example.invalid",
+  "resolver_config": {
+    "max_clock_skew_seconds": 30,
+    "max_rollover_grace_seconds": 3600
+  },
+  "names": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "device_a": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "device_b": "25941709-aeca-49bd-bad5-7bda6f21a621",
+    "subject_a": "synthetic-user-example-01",
+    "subject_b": "synthetic-user-example-02",
+    "session_a": "sess-synthetic-test-01",
+    "session_b": "sess-synthetic-test-02",
+    "collector_a": "synthetic-boinc-collector-01",
+    "collector_cred_a": "cred-synthetic-test-01",
+    "collector_cred_b": "cred-synthetic-test-02"
+  },
+  "keyring": [
+    {
+      "kid": "kid-synthetic-active",
+      "secret_alias": "active-test-key-placeholder",
+      "not_before_offset": -3600,
+      "expires_at_offset": 86400,
+      "rollover_grace_seconds": 900
+    },
+    {
+      "kid": "kid-synthetic-rollover-in-grace",
+      "secret_alias": "rollover-in-grace-test-placeholder",
+      "not_before_offset": -86400,
+      "expires_at_offset": -600,
+      "rollover_grace_seconds": 1800
+    },
+    {
+      "kid": "kid-synthetic-rollover-exact-edge",
+      "secret_alias": "rollover-exact-edge-test-placeholder",
+      "not_before_offset": -86400,
+      "expires_at_offset": -1800,
+      "rollover_grace_seconds": 1800
+    },
+    {
+      "kid": "kid-synthetic-rollover-past-grace",
+      "secret_alias": "rollover-past-grace-test-placeholder",
+      "not_before_offset": -172800,
+      "expires_at_offset": -7200,
+      "rollover_grace_seconds": 600
+    },
+    {
+      "kid": "kid-synthetic-rollover-over-cap",
+      "secret_alias": "rollover-over-cap-test-placeholder",
+      "not_before_offset": -172800,
+      "expires_at_offset": -4000,
+      "rollover_grace_seconds": 7200
+    },
+    {
+      "kid": "kid-synthetic-not-yet-active",
+      "secret_alias": "not-yet-active-test-placeholder",
+      "not_before_offset": 600,
+      "expires_at_offset": 86400,
+      "rollover_grace_seconds": 300
+    },
+    {
+      "kid": "kid-synthetic-negative-grace",
+      "secret_alias": "negative-grace-test-placeholder",
+      "not_before_offset": -3600,
+      "expires_at_offset": 86400,
+      "rollover_grace_seconds": -1
+    }
+  ],
+  "store_records": [
+    {
+      "credential_id": "@session_a",
+      "principal_type": "interactive_user",
+      "tenant_id": "@tenant_a",
+      "subject_id": "@subject_a",
+      "revoked": false
+    },
+    {
+      "credential_id": "@session_b",
+      "principal_type": "interactive_user",
+      "tenant_id": "@tenant_b",
+      "subject_id": "@subject_b",
+      "revoked": false
+    },
+    {
+      "credential_id": "@collector_cred_a",
+      "principal_type": "collector_service",
+      "tenant_id": "@tenant_a",
+      "device_id": "@device_a",
+      "revoked": false
+    },
+    {
+      "credential_id": "@collector_cred_b",
+      "principal_type": "collector_service",
+      "tenant_id": "@tenant_b",
+      "device_id": "@device_b",
+      "revoked": false
+    }
+  ],
+  "baseline_claims": {
+    "interactive_user": {
+      "kid": "kid-synthetic-active",
+      "claims": {
+        "principal_type": "interactive_user",
+        "sub": "@subject_a",
+        "session_id": "@session_a",
+        "auth_method": "oidc",
+        "tenant_id": "@tenant_a",
+        "scopes": ["tenant:read", "catalog:read", "consent:write"],
+        "iat": -60,
+        "exp": 600
+      }
+    },
+    "collector_service": {
+      "kid": "kid-synthetic-active",
+      "claims": {
+        "principal_type": "collector_service",
+        "collector_id": "@collector_a",
+        "device_id": "@device_a",
+        "credential_id": "@collector_cred_a",
+        "collector_type": "boinc",
+        "tenant_id": "@tenant_a",
+        "scopes": ["ingest:write", "devices:write"],
+        "iat": -60,
+        "exp": 600
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "interactive-user-accepted",
+      "category": "resolution_positive",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "none",
+      "expect": {
+        "outcome": "accepted",
+        "principal_type": "interactive_user",
+        "principal_id": "user:synthetic-user-example-01",
+        "tenant_id": "@tenant_a",
+        "subject_id": "@subject_a",
+        "session_id": "@session_a"
+      }
+    },
+    {
+      "name": "collector-service-accepted",
+      "category": "resolution_positive",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "change": "none",
+      "expect": {
+        "outcome": "accepted",
+        "principal_type": "collector_service",
+        "principal_id": "collector:synthetic-boinc-collector-01",
+        "tenant_id": "@tenant_a",
+        "device_id": "@device_a",
+        "collector_type": "boinc"
+      }
+    },
+    {
+      "name": "audience-list-accepted",
+      "category": "resolution_positive",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "aud is a list containing expected_audience",
+      "claims": {
+        "aud": ["https://other.synthetic.uad.example.invalid", "https://api.synthetic.uad.example.invalid"]
+      },
+      "expect": {
+        "outcome": "accepted",
+        "principal_type": "interactive_user",
+        "tenant_id": "@tenant_a"
+      }
+    },
+    {
+      "name": "expired-token-beyond-skew",
+      "category": "expiry",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "exp is 31 s in the past (beyond 30 s skew)",
+      "claims": {"iat": -600, "exp": -31},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "token_expired"
+      }
+    },
+    {
+      "name": "expired-token-within-skew",
+      "category": "expiry",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "exp is 20 s in the past (within 30 s skew)",
+      "claims": {"iat": -600, "exp": -20},
+      "expect": {
+        "outcome": "accepted",
+        "principal_type": "interactive_user",
+        "tenant_id": "@tenant_a"
+      }
+    },
+    {
+      "name": "expired-token-at-skew-boundary",
+      "category": "expiry",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "change": "exp is exactly 30 s in the past (at 30 s skew boundary)",
+      "claims": {"iat": -600, "exp": -30},
+      "expect": {
+        "outcome": "accepted",
+        "principal_type": "collector_service",
+        "tenant_id": "@tenant_a",
+        "device_id": "@device_a"
+      }
+    },
+    {
+      "name": "not-before-in-future-beyond-skew",
+      "category": "expiry",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "nbf is 60 s in the future (beyond 30 s skew)",
+      "claims": {"nbf": 60},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "token_not_yet_valid"
+      }
+    },
+    {
+      "name": "not-before-within-skew",
+      "category": "expiry",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "nbf is 20 s in the future (within 30 s skew)",
+      "claims": {"nbf": 20},
+      "expect": {
+        "outcome": "accepted",
+        "principal_type": "interactive_user",
+        "tenant_id": "@tenant_a"
+      }
+    },
+    {
+      "name": "missing-temporal-claims",
+      "category": "expiry",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "exp omitted",
+      "claims": {"exp": null},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "missing_temporal_claims"
+      }
+    },
+    {
+      "name": "missing-token",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "no token supplied",
+      "raw_token": null,
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "missing_token"
+      }
+    },
+    {
+      "name": "malformed-token-segments",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "token has only two segments",
+      "raw_token": "synthetic-part-one.synthetic-part-two",
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "malformed_token"
+      }
+    },
+    {
+      "name": "invalid-signature",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "signed with a different synthetic key under active kid",
+      "sign_with": "wrong-test-key-placeholder",
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "invalid_signature"
+      }
+    },
+    {
+      "name": "unsupported-alg",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "header alg set to none",
+      "header_override": {"alg": "none"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "unsupported_alg"
+      }
+    },
+    {
+      "name": "unknown-kid",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "kid not registered in keyring",
+      "kid": "kid-synthetic-unknown",
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "unknown_kid"
+      }
+    },
+    {
+      "name": "issuer-mismatch",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "iss points to untrusted synthetic issuer",
+      "claims": {"iss": "https://untrusted.synthetic.uad.example.invalid"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "issuer_mismatch"
+      }
+    },
+    {
+      "name": "audience-mismatch",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "change": "aud points to wrong service",
+      "claims": {"aud": "https://wrong-service.synthetic.uad.example.invalid"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "audience_mismatch"
+      }
+    },
+    {
+      "name": "invalid-principal-type",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "unsupported principal_type claim",
+      "claims": {"principal_type": "super_admin"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "invalid_principal_type"
+      }
+    },
+    {
+      "name": "invalid-tenant-claim",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "tenant_id is not a lowercase UUID",
+      "claims": {"tenant_id": "not-a-uuid"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "invalid_tenant_claim"
+      }
+    },
+    {
+      "name": "invalid-device-uuid",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "change": "device_id is not a lowercase UUID",
+      "claims": {"device_id": "device-not-a-uuid"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "invalid_device_uuid"
+      }
+    },
+    {
+      "name": "mixed-claims-interactive-with-device",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "interactive_user token also carries collector device_id claim",
+      "claims": {"device_id": "@device_a"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "mixed_principal_claims"
+      }
+    },
+    {
+      "name": "mixed-claims-collector-with-session",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "change": "collector_service token also carries interactive session_id claim",
+      "claims": {"session_id": "@session_a"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "mixed_principal_claims"
+      }
+    },
+    {
+      "name": "rollover-key-accepted-within-grace",
+      "category": "bounded_key_rollover",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "signed by key expired 600 s ago with 1800 s rollover grace",
+      "kid": "kid-synthetic-rollover-in-grace",
+      "expect": {
+        "outcome": "accepted",
+        "principal_type": "interactive_user",
+        "tenant_id": "@tenant_a"
+      }
+    },
+    {
+      "name": "rollover-key-accepted-at-grace-boundary",
+      "category": "bounded_key_rollover",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "change": "signed by key expired 1800 s ago with 1800 s rollover grace (exact end)",
+      "kid": "kid-synthetic-rollover-exact-edge",
+      "expect": {
+        "outcome": "accepted",
+        "principal_type": "collector_service",
+        "tenant_id": "@tenant_a",
+        "device_id": "@device_a"
+      }
+    },
+    {
+      "name": "rollover-key-rejected-past-grace",
+      "category": "bounded_key_rollover",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "signed by key expired 7200 s ago with 600 s grace",
+      "kid": "kid-synthetic-rollover-past-grace",
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "key_rollover_expired"
+      }
+    },
+    {
+      "name": "rollover-key-clamped-by-max-grace-cap",
+      "category": "bounded_key_rollover",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "key declares 7200 s grace, clamped to max 3600 s; expired 4000 s ago",
+      "kid": "kid-synthetic-rollover-over-cap",
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "key_rollover_expired"
+      }
+    },
+    {
+      "name": "key-not-yet-active",
+      "category": "bounded_key_rollover",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "signing key not_before is 600 s in the future",
+      "kid": "kid-synthetic-not-yet-active",
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "key_rollover_expired"
+      }
+    },
+    {
+      "name": "key-negative-rollover-grace-rejected",
+      "category": "bounded_key_rollover",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "signing key declares negative rollover_grace_seconds",
+      "kid": "kid-synthetic-negative-grace",
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "key_rollover_expired"
+      }
+    },
+    {
+      "name": "store-lookup-failure-fails-closed",
+      "category": "failed_lookup",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "identity store raises IdentityLookupError",
+      "setup": [{"op": "fail_lookup"}],
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "identity_lookup_failed"
+      }
+    },
+    {
+      "name": "store-credential-not-found",
+      "category": "failed_lookup",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "change": "collector credential_id absent from identity store",
+      "claims": {"credential_id": "cred-synthetic-unknown-test"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "credential_not_found"
+      }
+    },
+    {
+      "name": "store-session-not-found",
+      "category": "failed_lookup",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "interactive session_id absent from identity store",
+      "claims": {"session_id": "sess-synthetic-unknown-test"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "credential_not_found"
+      }
+    },
+    {
+      "name": "store-collector-revoked",
+      "category": "failed_lookup",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "change": "collector credential revoked in identity store",
+      "setup": [{"op": "revoke", "credential_id": "@collector_cred_a"}],
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "credential_revoked"
+      }
+    },
+    {
+      "name": "store-session-revoked",
+      "category": "failed_lookup",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "interactive session revoked in identity store",
+      "setup": [{"op": "revoke", "credential_id": "@session_a"}],
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "credential_revoked"
+      }
+    },
+    {
+      "name": "store-principal-type-mismatch",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "interactive token references a collector credential record in store",
+      "claims": {"session_id": "@collector_cred_a"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "stored_principal_type_mismatch"
+      }
+    },
+    {
+      "name": "store-tenant-mismatch",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "token claims tenant_b for session_a bound to tenant_a",
+      "claims": {"tenant_id": "@tenant_b"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "stored_tenant_mismatch"
+      }
+    },
+    {
+      "name": "store-subject-mismatch",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "change": "token claims subject_b for session_a bound to subject_a",
+      "claims": {"sub": "@subject_b"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "stored_subject_mismatch"
+      }
+    },
+    {
+      "name": "store-device-mismatch",
+      "category": "mismatch",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "change": "token claims device_b for collector_cred_a bound to device_a",
+      "claims": {"device_id": "@device_b"},
+      "expect": {
+        "outcome": "denied",
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_reason": "stored_device_mismatch"
+      }
+    }
+  ],
+  "authorization_cases": [
+    {
+      "name": "authz-interactive-allowed",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "policy": {
+        "allowed_principal_types": ["interactive_user"],
+        "required_tenant_id": "@tenant_a",
+        "required_scopes": ["tenant:read"]
+      },
+      "expect": {
+        "outcome": "accepted",
+        "principal_type": "interactive_user"
+      }
+    },
+    {
+      "name": "authz-collector-allowed-with-device",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "policy": {
+        "allowed_principal_types": ["collector_service"],
+        "required_tenant_id": "@tenant_a",
+        "required_scopes": ["ingest:write"],
+        "required_device_id": "@device_a"
+      },
+      "expect": {
+        "outcome": "accepted",
+        "principal_type": "collector_service"
+      }
+    },
+    {
+      "name": "authz-interactive-denied-on-collector-route",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "policy": {
+        "allowed_principal_types": ["collector_service"],
+        "required_tenant_id": "@tenant_a"
+      },
+      "expect": {
+        "outcome": "denied",
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "audit_reason": "principal_type_not_allowed"
+      }
+    },
+    {
+      "name": "authz-collector-denied-on-interactive-route",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "policy": {
+        "allowed_principal_types": ["interactive_user"],
+        "required_tenant_id": "@tenant_a"
+      },
+      "expect": {
+        "outcome": "denied",
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "audit_reason": "principal_type_not_allowed"
+      }
+    },
+    {
+      "name": "authz-tenant-mismatch-denied",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "policy": {
+        "allowed_principal_types": ["interactive_user"],
+        "required_tenant_id": "@tenant_b",
+        "required_scopes": ["tenant:read"]
+      },
+      "expect": {
+        "outcome": "denied",
+        "http_status": 403,
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "audit_reason": "tenant_mismatch"
+      }
+    },
+    {
+      "name": "authz-missing-scope-denied",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "policy": {
+        "allowed_principal_types": ["interactive_user"],
+        "required_tenant_id": "@tenant_a",
+        "required_scopes": ["privacy:delete"]
+      },
+      "expect": {
+        "outcome": "denied",
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "audit_reason": "missing_required_scopes"
+      }
+    },
+    {
+      "name": "authz-collector-device-mismatch-denied",
+      "synthetic": true,
+      "baseline": "collector_service",
+      "policy": {
+        "allowed_principal_types": ["collector_service"],
+        "required_tenant_id": "@tenant_a",
+        "required_scopes": ["ingest:write"],
+        "required_device_id": "@device_b"
+      },
+      "expect": {
+        "outcome": "denied",
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "audit_reason": "device_id_mismatch"
+      }
+    },
+    {
+      "name": "authz-interactive-denied-when-device-binding-required",
+      "synthetic": true,
+      "baseline": "interactive_user",
+      "policy": {
+        "required_tenant_id": "@tenant_a",
+        "required_device_id": "@device_a"
+      },
+      "expect": {
+        "outcome": "denied",
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "audit_reason": "device_binding_requires_collector"
+      }
+    }
+  ]
+}
