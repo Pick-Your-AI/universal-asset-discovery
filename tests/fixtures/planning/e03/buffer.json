@@ -3,6 +3,57 @@
   "package": "uad_buffer",
   "collection": "user_data",
   "synthetic_only": true,
+  "work_item": "UAD-E03-WP09-T02",
+  "issue": 309,
+  "parent": {
+    "id": "UAD-E03-WP09",
+    "issue": 103
+  },
+  "subtask": {
+    "id": "UAD-E03-WP09-T02-ST01",
+    "issue": 336
+  },
+  "synthetic": true,
+  "contains_credentials_or_telemetry": false,
+  "live_operations": false,
+  "preconditions": {
+    "offline_replay_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "network_access": "disabled",
+    "telemetry_present": false,
+    "credentials_present": false,
+    "supported_platforms": [
+      "macos_keychain_filevault",
+      "linux_tpm2_luks2",
+      "windows_dpapi_bitlocker"
+    ],
+    "unsupported_platforms": [
+      "unmanaged_no_hw_keystore",
+      "ephemeral_container_without_os_keystore"
+    ],
+    "permission_requirements": [
+      "local_spool_dir_rw",
+      "os_keystore_seal_permission"
+    ],
+    "collection_boundaries": {
+      "independent_schemas": [
+        "user_data",
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "unit_specific_schema": "user_data",
+      "catalog_schemas": [
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "buffer_allowed_collection": "user_data",
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "passive_discovery_separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    }
+  },
   "operations": [
     "append_sequence",
     "bounded_fill",
@@ -304,6 +355,558 @@
         "fields": {
           "size": 1
         }
+      }
+    },
+    {
+      "case_id": "BUF-012-FORBIDDEN-HARDWARE-CATALOG",
+      "description": "Buffering into hardware_catalog is refused to preserve user_data isolation.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "append_sequence",
+        "records": [
+          {
+            "source_id": "11111111-1111-4111-8111-111111111111",
+            "source_record_id": "fc-hw-1",
+            "device_id": "22222222-2222-4222-8222-222222222222",
+            "observed_at": "2026-02-01T00:00:00Z",
+            "ingested_at": "2026-02-01T00:00:01Z",
+            "collector_version": "0.1.0",
+            "schema_version": "1.0.0",
+            "raw_value": "EXAMPLE-FORBIDDEN-HW-SYNTH",
+            "normalized_value": {"kind": "synthetic"},
+            "unverified_fields": ["collector_hint"],
+            "catalog_id": null,
+            "match_confidence": null
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "BUF-013-FORBIDDEN-SOFTWARE-CATALOG",
+      "description": "Buffering into software_catalog is refused to preserve user_data isolation.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "append_sequence",
+        "records": [
+          {
+            "source_id": "11111111-1111-4111-8111-111111111111",
+            "source_record_id": "fc-sw-1",
+            "device_id": "22222222-2222-4222-8222-222222222222",
+            "observed_at": "2026-02-01T00:00:00Z",
+            "ingested_at": "2026-02-01T00:00:01Z",
+            "collector_version": "0.1.0",
+            "schema_version": "1.0.0",
+            "raw_value": "EXAMPLE-FORBIDDEN-SW-SYNTH",
+            "normalized_value": {"kind": "synthetic"},
+            "unverified_fields": ["package_hint"],
+            "catalog_id": null,
+            "match_confidence": null
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "BUF-014-UNKNOWN-OPERATION",
+      "description": "An unsupported or unknown buffer operation is refused with unknown_operation.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "unsupported_live_flush"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_operation"
+      }
+    }
+  ],
+  "acceptance_cases": [
+    {
+      "case_id": "E03-WP09-BUF-001-APPEND-STABLE-IDS",
+      "kind": "positive",
+      "case_ref": "BUF-001-APPEND-STABLE-IDS",
+      "description": "Sequential appends into user_data assign deterministic UUIDv5 observation IDs, preserve source lineage, and keep logs free of payload text.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data",
+        "max_records": 100
+      },
+      "input": {
+        "operation": "append_sequence",
+        "record_count": 2,
+        "payload_marker": "EXAMPLE-TEST-PAYLOAD-0001"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "ready_count": 2,
+        "stable_uuid5_ids": true,
+        "log_contains_payload": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "disposition": "accepted",
+        "ready_count": 2,
+        "log_contains_payload": false
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-002-BOUNDED-QUEUE-BACKPRESSURE",
+      "kind": "boundary",
+      "case_ref": "BUF-002-BOUNDED-FULL",
+      "description": "When the bounded queue reaches max_records=2, the third append is refused with buffer_full without silently dropping prior entries.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data",
+        "max_records": 2
+      },
+      "input": {
+        "operation": "bounded_fill",
+        "record_count": 3,
+        "max_records": 2
+      },
+      "expected": {
+        "size": 2,
+        "max_records": 2,
+        "third_disposition": "refused",
+        "third_reason": "buffer_full"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "buffer_full"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "size": 2,
+        "third_disposition": "refused",
+        "third_reason": "buffer_full"
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-003-FULL-DISK-PRESERVES-PRIOR",
+      "kind": "negative",
+      "case_ref": "BUF-003-FULL-DISK",
+      "description": "Simulated full disk (ENOSPC) during append refuses the new write with buffer_write_failed and leaves prior buffered records intact and recoverable.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data",
+        "disk_full": true,
+        "prior_records": 1
+      },
+      "input": {
+        "operation": "full_disk_append",
+        "prior_source_record_id": "fd-1",
+        "failed_source_record_id": "fd-2"
+      },
+      "expected": {
+        "append_disposition": "refused",
+        "append_reason": "buffer_write_failed",
+        "size_after": 1,
+        "prior_size": 1,
+        "prior_record_recoverable": true
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "buffer_write_failed"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "append_disposition": "refused",
+        "append_reason": "buffer_write_failed",
+        "size_after": 1,
+        "prior_record_recoverable": true
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-004-ATOMIC-WRITE-CRASH",
+      "kind": "negative",
+      "case_ref": "BUF-004-ATOMIC-WRITE",
+      "description": "Simulated crash before atomic os.replace leaves the prior journal untouched with zero partial records on reload.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data",
+        "journal_replace_crash": true,
+        "prior_records": 1
+      },
+      "input": {
+        "operation": "atomic_write_crash",
+        "prior_source_record_id": "aw-1",
+        "crashed_source_record_id": "aw-2"
+      },
+      "expected": {
+        "append_disposition": "refused",
+        "append_reason": "buffer_write_failed",
+        "size_after_reload": 1,
+        "prior_size": 1,
+        "temp_journal_leftover_promoted": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "buffer_write_failed"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "append_disposition": "refused",
+        "append_reason": "buffer_write_failed",
+        "size_after_reload": 1
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-005-TRUNCATED-PAYLOAD-QUARANTINED",
+      "kind": "negative",
+      "case_ref": "BUF-005-TRUNCATED-RECORD",
+      "description": "A truncated payload file fails SHA-256 fingerprint verification during recover(), moves to quarantine with payload_fingerprint_mismatch, and never drops healthy records.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data",
+        "payload_corrupted": true
+      },
+      "input": {
+        "operation": "truncate_and_recover",
+        "healthy_source_record_id": "tr-1",
+        "truncated_source_record_id": "tr-2"
+      },
+      "expected": {
+        "restored_in_flight": 0,
+        "quarantined": 1,
+        "ready_count": 1,
+        "quarantine_reasons": [
+          "payload_fingerprint_mismatch"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "payload_fingerprint_mismatch"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "restored_in_flight": 0,
+        "quarantined": 1,
+        "ready_count": 1,
+        "quarantine_reasons": [
+          "payload_fingerprint_mismatch"
+        ]
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-006-MISSING-PAYLOAD-AND-CORRUPT-ENVELOPE",
+      "kind": "negative",
+      "case_ref": null,
+      "description": "Missing side-store payload files and non-object journal envelopes are quarantined as truncated_record during recover() while intact entries stay ready.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data",
+        "direct_store_corruption": true
+      },
+      "input": {
+        "healthy_source_record_id": "tr-direct-ok",
+        "missing_payload_source_record_id": "tr-direct-missing-payload",
+        "corrupt_envelope_source_record_id": "tr-direct-bad-envelope"
+      },
+      "expected": {
+        "quarantined": 2,
+        "ready_count": 1,
+        "quarantine_reasons": [
+          "truncated_record",
+          "truncated_record"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "truncated_record"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "quarantined": 2,
+        "ready_count": 1,
+        "quarantine_reasons": [
+          "truncated_record",
+          "truncated_record"
+        ]
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-007-CRASH-DURING-DEQUEUE-NO-BLIND-LOSS",
+      "kind": "negative",
+      "case_ref": "BUF-006-CRASH-DURING-DEQUEUE",
+      "description": "Crash after dequeue and before ack leaves the entry in_flight; recover() restores it to ready and redelivers the identical observation ID and reassembled payload without blind loss.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data",
+        "crash_before_ack": true
+      },
+      "input": {
+        "operation": "dequeue_crash_recover",
+        "source_record_id": "dq-1"
+      },
+      "expected": {
+        "restored_in_flight": 1,
+        "redelivered_envelope_has_raw": true,
+        "redelivered_matches_dequeued": true
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": "in_flight_recovered_no_blind_loss"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "restored_in_flight": 1,
+        "redelivered_envelope_has_raw": true,
+        "redelivered_matches_dequeued": true
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-008-ACK-FLOW-AND-UNKNOWN-ACK",
+      "kind": "positive",
+      "case_ref": "BUF-007-ACK-FLOW",
+      "description": "A valid ack permanently removes the in-flight entry while an unknown or ready-state ack is refused with unknown_ack.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "ack_flow",
+        "source_record_id": "ak-1",
+        "unknown_ack_id": "00000000-0000-4000-8000-000000000000"
+      },
+      "expected": {
+        "ack_disposition": "accepted",
+        "unknown_ack_disposition": "refused",
+        "unknown_ack_reason": "unknown_ack",
+        "quarantined": 0,
+        "size_after": 0
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "ack_disposition": "accepted",
+        "unknown_ack_disposition": "refused",
+        "quarantined": 0,
+        "size_after": 0
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-009-MINIMIZED-RAW-STORAGE",
+      "kind": "positive",
+      "case_ref": "BUF-008-MINIMIZED-RAW",
+      "description": "Identical payloads deduplicate to a single fingerprint-addressed payload file; journal omits raw_value and dequeue reassembles it with source lineage intact.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data",
+        "minimize_raw": true
+      },
+      "input": {
+        "operation": "minimized_raw",
+        "record_count": 2
+      },
+      "expected": {
+        "distinct_fingerprints": 1,
+        "payload_file_count": 1,
+        "journal_has_raw_value": false,
+        "dequeued_has_raw": true
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "distinct_fingerprints": 1,
+        "payload_file_count": 1,
+        "journal_has_raw_value": false,
+        "dequeued_has_raw": true
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-010-NO-PAYLOAD-IN-LOGS",
+      "kind": "positive",
+      "case_ref": "BUF-009-NO-PAYLOAD-LOGS",
+      "description": "Append, dequeue, and recover log lines record IDs, counts, and reasons only and never emit raw payload markers.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "no_payload_logs",
+        "payload_marker": "EXAMPLE-TEST-LOG-MARKER-42"
+      },
+      "expected": {
+        "log_contains_payload": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "log_contains_payload": false
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-011-INVALID-AND-DUPLICATE-RECORDS",
+      "kind": "negative",
+      "case_ref": "BUF-010-INVALID-RECORD",
+      "description": "Non-object records or missing raw_value refuse with invalid_observation_record; identical re-append refuses with already_buffered and preserves size=1.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "invalid_record": null,
+        "duplicate_case_ref": "BUF-011-ALREADY-BUFFERED"
+      },
+      "expected": {
+        "invalid_disposition": "refused",
+        "invalid_reason": "invalid_observation_record",
+        "duplicate_disposition": "refused",
+        "duplicate_reason": "already_buffered",
+        "duplicate_size_after": 1
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "invalid_observation_record"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "invalid_disposition": "refused",
+        "invalid_reason": "invalid_observation_record",
+        "duplicate_disposition": "refused",
+        "duplicate_reason": "already_buffered",
+        "duplicate_size_after": 1
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-012-THREE-COLLECTIONS-AND-COMPUTE-OPT-IN",
+      "kind": "boundary",
+      "case_ref": "BUF-012-FORBIDDEN-HARDWARE-CATALOG",
+      "description": "Only user_data observations may be buffered; hardware_catalog and software_catalog are refused, source lineage with explicit unverified_fields is preserved, and compute opt-in remains gated off.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "allowed_collection": "user_data",
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "forbidden_collections": [
+          "hardware_catalog",
+          "software_catalog"
+        ],
+        "unverified_fields_example": [
+          "collector_hint"
+        ]
+      },
+      "expected": {
+        "hardware_catalog_reason": "forbidden_target_collection",
+        "software_catalog_reason": "forbidden_target_collection",
+        "compute_participation_allowed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "forbidden_target_collection"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "hardware_catalog_reason": "forbidden_target_collection",
+        "software_catalog_reason": "forbidden_target_collection",
+        "compute_participation_allowed": false
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-013-UNKNOWN-OPERATION-REFUSED",
+      "kind": "negative",
+      "case_ref": "BUF-014-UNKNOWN-OPERATION",
+      "description": "Unsupported buffer operations fail closed with unknown_operation.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operation": "unsupported_live_flush"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_operation"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "unknown_operation"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "disposition": "refused",
+        "reason": "unknown_operation"
+      }
+    },
+    {
+      "case_id": "E03-WP09-BUF-014-UNSUPPORTED-PLATFORM-AND-PERMISSIONS",
+      "kind": "boundary",
+      "case_ref": null,
+      "description": "Unmanaged hosts lacking an OS hardware keystore or missing spool/keystore permissions fail closed without plaintext fallback or live pass.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "unsupported_platform": "unmanaged_no_hw_keystore",
+        "missing_permission": "os_keystore_seal_permission"
+      },
+      "input": {
+        "platform": "unmanaged_no_hw_keystore",
+        "local_spool_dir_rw": false,
+        "os_keystore_seal_permission": false
+      },
+      "expected": {
+        "durable_spool_admitted": false,
+        "plaintext_fallback_allowed": false,
+        "unsupported_disposition": "not_admitted_fail_closed_refuse_durable_spool",
+        "live_pass": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "not_admitted_fail_closed_refuse_durable_spool"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "durable_spool_admitted": false,
+        "plaintext_fallback_allowed": false,
+        "unsupported_disposition": "not_admitted_fail_closed_refuse_durable_spool"
       }
     }
   ]
