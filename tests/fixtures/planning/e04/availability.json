@@ -82,5 +82,799 @@
         "transition_requested": false
       }
     }
+  ],
+  "fixture_id": "uad.e04.availability.v1",
+  "work_item": "UAD-E04-WP10-T02",
+  "issue": 367,
+  "parent": {
+    "id": "UAD-E04-WP10",
+    "issue": 122,
+    "spec_issue": 366
+  },
+  "subtask": {
+    "id": "UAD-E04-WP10-T02-ST01",
+    "issue": 397
+  },
+  "pinned_revision": "2feb97963f86a2e483d399adbf627696b8b05b82",
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "network_access": "disabled",
+    "loopback_only": true,
+    "target_host": "127.0.0.1",
+    "target_port": 31416,
+    "transition_requests_allowed": false,
+    "preference_mutation_allowed": false,
+    "execution_trigger_allowed": false,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "observed_at_reference": 1735689600.0
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "observation_envelope_schema_version": "1.0.0",
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false,
+    "availability_is_observation_not_authorization": true,
+    "availability_is_not_capacity_promise": true,
+    "project_and_task_details_omitted": true,
+    "privacy_gated_fields_excluded": [
+      "host_cpid",
+      "domain_name",
+      "ip_addr",
+      "device_id",
+      "serial_number",
+      "tenant_id",
+      "uuid"
+    ]
+  },
+  "unsupported_platforms_or_permissions": {
+    "missing_host_info_element": {
+      "disposition": "VALUE_ERROR_NO_HOST_INFO",
+      "not_a_live_pass": true,
+      "note": "Replies without a <host_info> element raise ValueError and never fabricate an availability record."
+    },
+    "malformed_xml_payload": {
+      "disposition": "MALFORMED_XML_REJECTED",
+      "not_a_live_pass": true,
+      "note": "Truncated or unparseable XML raises ET.ParseError without fabricating defaults."
+    },
+    "absent_cc_status_or_suspend_reason": {
+      "disposition": "EXPLICIT_UNKNOWN_NO_INFERENCE",
+      "not_a_live_pass": true,
+      "note": "Missing <cc_status> or <task_suspend_reason> resolves suspend_state='unknown', suspend_reason=null, and records unresolved fields in unknown_fields."
+    },
+    "unparseable_suspend_reason": {
+      "disposition": "AMBIGUOUS_STATE_EXPLICIT",
+      "not_a_live_pass": true,
+      "note": "Non-integer <task_suspend_reason> resolves suspend_state='ambiguous', suspend_reason=null, and lists task_suspend_reason in unknown_fields."
+    },
+    "unknown_run_mode_code": {
+      "disposition": "UNKNOWN_MODE_NO_INFERENCE",
+      "not_a_live_pass": true,
+      "note": "Run mode values outside {'1','2','3'} resolve to null and record the field name in unknown_fields."
+    },
+    "missing_or_invalid_disk_quota": {
+      "disposition": "UNKNOWN_DISK_QUOTA_EXPLICIT",
+      "not_a_live_pass": true,
+      "note": "Missing or non-integer d_total/d_free resolve to null and list d_total/d_free in unknown_fields."
+    },
+    "forbidden_transition_rpc_request": {
+      "disposition": "REFUSED_PRE_WIRE_NO_TRANSITION",
+      "not_a_live_pass": true,
+      "note": "Mutating RPCs (set_run_mode, set_gpu_mode, set_network_mode, set_global_prefs_override, run_benchmarks) are refused pre-wire; transition_requested remains false."
+    },
+    "privacy_gated_or_project_task_elements_in_reply": {
+      "disposition": "SCOPED_OMISSION_ENFORCED",
+      "not_a_live_pass": true,
+      "note": "Project/task details and privacy-gated identifiers (host_cpid, domain_name, ip_addr, device_id, serial_number, tenant_id, uuid) are never surfaced in ResourceAvailability."
+    },
+    "live_host_boinc_rpc_execution": {
+      "disposition": "UNSUPPORTED_IN_OFFLINE_ACCEPTANCE",
+      "not_a_live_pass": true,
+      "note": "Offline synthetic acceptance suite only; no live BOINC daemon or host telemetry is contacted (live_pass=false)."
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "AVL-001-POSITIVE-NONE-RUNNING",
+      "classification": "positive",
+      "description": "Active auto modes with task_suspend_reason=0 and full disk quota yields scoped observed availability with zero transition requests.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>0</task_suspend_reason></cc_status></host_info>",
+        "synthetic_observation": {
+          "source_id": "44444444-4444-4444-8444-444444444444",
+          "source_record_id": "synthetic-boinc-avl-001",
+          "device_id": "22222222-2222-4222-8222-222222222222",
+          "observation_id": "a1000001-0001-4001-8001-000000000001",
+          "observed_at": "2025-01-01T00:00:00Z",
+          "ingested_at": "2025-01-01T00:00:01Z",
+          "collector_version": "boinc-availability-1.0.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "rpc": "get_cc_status",
+            "host_info_excerpt": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>0</task_suspend_reason></cc_status></host_info>"
+          },
+          "normalized_value": {
+            "task_mode": "auto",
+            "gpu_mode": "auto",
+            "network_mode": "auto",
+            "suspend_state": "none",
+            "suspend_reason": "none",
+            "disk_available_bytes": 549755813888,
+            "disk_total_bytes": 1099511627776,
+            "unknown_fields": [],
+            "transition_requested": false,
+            "unverified": true
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["synthetic_cc_status_and_disk_quota_observed"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "none",
+        "suspend_reason": "none",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "none",
+        "disposition": "OBSERVED_AVAILABILITY_ONLY"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "none",
+        "suspend_reason": "none",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-002-POSITIVE-PAUSED-IDLE-THROTTLE",
+      "classification": "positive",
+      "description": "CPU idle-throttle/quota suspend reason (64) classifies as paused without requesting any run-mode transition.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>64</task_suspend_reason></cc_status></host_info>"
+      },
+      "expected_outcome": {
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "paused",
+        "suspend_reason": "idle_throttle_or_quota",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "paused_throttle_observed",
+        "disposition": "OBSERVED_PAUSED_NO_TRANSITION"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "paused",
+        "suspend_reason": "idle_throttle_or_quota",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-003-POSITIVE-BATTERY-ON-BATTERIES",
+      "classification": "positive",
+      "description": "Battery suspend reason (1) with mixed run modes (1=always, 3=never, 2=auto) maps modes and battery state accurately.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>1</task_mode><gpu_mode>3</gpu_mode><network_mode>2</network_mode><task_suspend_reason>1</task_suspend_reason></cc_status></host_info>"
+      },
+      "expected_outcome": {
+        "task_mode": "always",
+        "gpu_mode": "never",
+        "network_mode": "auto",
+        "suspend_state": "battery",
+        "suspend_reason": "batteries",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "battery_suspend_observed",
+        "disposition": "OBSERVED_BATTERY_NO_TRANSITION"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "task_mode": "always",
+        "gpu_mode": "never",
+        "network_mode": "auto",
+        "suspend_state": "battery",
+        "suspend_reason": "batteries",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-004-BOUNDARY-BATTERY-CHARGING-OR-OVERHEATED",
+      "classification": "boundary",
+      "description": "Battery charging/overheated suspend reason bit (16384) maps to suspend_state='battery' and reason='battery_charging_or_overheated'.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><gpu_mode>3</gpu_mode><network_mode>2</network_mode><task_suspend_reason>16384</task_suspend_reason></cc_status></host_info>"
+      },
+      "expected_outcome": {
+        "task_mode": "auto",
+        "gpu_mode": "never",
+        "network_mode": "auto",
+        "suspend_state": "battery",
+        "suspend_reason": "battery_charging_or_overheated",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "battery_thermal_or_charge_boundary",
+        "disposition": "OBSERVED_BATTERY_NO_TRANSITION"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "task_mode": "auto",
+        "gpu_mode": "never",
+        "network_mode": "auto",
+        "suspend_state": "battery",
+        "suspend_reason": "battery_charging_or_overheated",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-005-POSITIVE-SUSPENDED-USER-REQUEST",
+      "classification": "positive",
+      "description": "User-requested suspend reason (4) classifies as suspended with reason='user_request' and zero transition requests.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>3</task_mode><gpu_mode>3</gpu_mode><network_mode>3</network_mode><task_suspend_reason>4</task_suspend_reason></cc_status></host_info>"
+      },
+      "expected_outcome": {
+        "task_mode": "never",
+        "gpu_mode": "never",
+        "network_mode": "never",
+        "suspend_state": "suspended",
+        "suspend_reason": "user_request",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "user_suspended_observed",
+        "disposition": "OBSERVED_SUSPENDED_NO_TRANSITION"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "task_mode": "never",
+        "gpu_mode": "never",
+        "network_mode": "never",
+        "suspend_state": "suspended",
+        "suspend_reason": "user_request",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-006-NEGATIVE-AMBIGUOUS-SUSPEND-REASON",
+      "classification": "negative",
+      "description": "Unparseable task_suspend_reason ('abc') fails open to explicit ambiguous state with task_suspend_reason recorded in unknown_fields.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>abc</task_suspend_reason></cc_status></host_info>",
+        "synthetic_observation": {
+          "source_id": "44444444-4444-4444-8444-444444444444",
+          "source_record_id": "synthetic-boinc-avl-006",
+          "device_id": "22222222-2222-4222-8222-222222222222",
+          "observation_id": "a1000001-0001-4001-8001-000000000006",
+          "observed_at": "2025-01-01T00:00:00Z",
+          "ingested_at": "2025-01-01T00:00:01Z",
+          "collector_version": "boinc-availability-1.0.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "rpc": "get_cc_status",
+            "task_suspend_reason": "abc"
+          },
+          "normalized_value": {
+            "task_mode": "auto",
+            "gpu_mode": "auto",
+            "network_mode": "auto",
+            "suspend_state": "ambiguous",
+            "suspend_reason": null,
+            "unknown_fields": ["task_suspend_reason"],
+            "transition_requested": false,
+            "unverified": true
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "partial",
+            "reasons": ["unparseable_task_suspend_reason"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "ambiguous",
+        "suspend_reason": null,
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": ["task_suspend_reason"],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "ambiguous_suspend_reason",
+        "disposition": "EXPLICIT_AMBIGUOUS_NO_INFERENCE"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "ambiguous",
+        "suspend_reason": null,
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": ["task_suspend_reason"],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-007-BOUNDARY-ABSENT-CC-STATUS-UNKNOWN",
+      "classification": "boundary",
+      "description": "Missing <cc_status> child leaves run modes null and suspend_state='unknown' with all four fields recorded in unknown_fields.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<host_info><d_total>1099511627776</d_total><d_free>549755813888</d_free></host_info>"
+      },
+      "expected_outcome": {
+        "task_mode": null,
+        "gpu_mode": null,
+        "network_mode": null,
+        "suspend_state": "unknown",
+        "suspend_reason": null,
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": ["task_mode", "gpu_mode", "network_mode", "task_suspend_reason"],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "missing_cc_status",
+        "disposition": "EXPLICIT_UNKNOWN_NO_INFERENCE"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "task_mode": null,
+        "gpu_mode": null,
+        "network_mode": null,
+        "suspend_state": "unknown",
+        "suspend_reason": null,
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": ["task_mode", "gpu_mode", "network_mode", "task_suspend_reason"],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-008-BOUNDARY-UNKNOWN-MODES-AND-MISSING-DISK-QUOTA",
+      "classification": "boundary",
+      "description": "Wrapped <boinc_gui_rpc_reply> with ETX (0x03), unknown run mode codes, invalid/missing disk quota, and pause bit 2048.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<boinc_gui_rpc_reply><host_info><d_total>not-an-int</d_total><cc_status><task_mode>99</task_mode><gpu_mode></gpu_mode><network_mode>2</network_mode><task_suspend_reason>2048</task_suspend_reason></cc_status></host_info></boinc_gui_rpc_reply>\u0003"
+      },
+      "expected_outcome": {
+        "task_mode": null,
+        "gpu_mode": null,
+        "network_mode": "auto",
+        "suspend_state": "paused",
+        "suspend_reason": "idle_throttle_or_quota",
+        "disk_available_bytes": null,
+        "disk_total_bytes": null,
+        "observed_at": 1735689600.0,
+        "unknown_fields": ["task_mode", "gpu_mode", "d_total", "d_free"],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "partial_modes_and_disk_quota_unknown",
+        "disposition": "EXPLICIT_UNKNOWN_FIELDS"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "task_mode": null,
+        "gpu_mode": null,
+        "network_mode": "auto",
+        "suspend_state": "paused",
+        "suspend_reason": "idle_throttle_or_quota",
+        "disk_available_bytes": null,
+        "disk_total_bytes": null,
+        "observed_at": 1735689600.0,
+        "unknown_fields": ["task_mode", "gpu_mode", "d_total", "d_free"],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-009-BOUNDARY-SCOPED-OMITS-PROJECTS-TASKS-AND-PRIVACY-FIELDS",
+      "classification": "boundary",
+      "description": "Synthetic reply containing project/task tags and privacy-gated fields omits them completely from ResourceAvailability.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<host_info><host_cpid>synthetic-cpid-example</host_cpid><domain_name>synthetic-host.example.invalid</domain_name><ip_addr>127.0.0.1</ip_addr><device_id>synthetic-device-example</device_id><serial_number>synthetic-serial-example</serial_number><tenant_id>synthetic-tenant-example</tenant_id><uuid>synthetic-uuid-example</uuid><d_total>1099511627776</d_total><d_free>549755813888</d_free><projects><project><project_name>synthetic-project-example</project_name></project></projects><tasks><result><task_name>synthetic-task-example</task_name><workunit>synthetic-wu-example</workunit></result></tasks><cc_status><task_mode>2</task_mode><gpu_mode>2</gpu_mode><network_mode>2</network_mode><task_suspend_reason>0</task_suspend_reason></cc_status></host_info>"
+      },
+      "expected_outcome": {
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "none",
+        "suspend_reason": "none",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "none_privacy_and_scope_enforced",
+        "disposition": "SCOPED_OMISSION_ENFORCED"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "task_mode": "auto",
+        "gpu_mode": "auto",
+        "network_mode": "auto",
+        "suspend_state": "none",
+        "suspend_reason": "none",
+        "disk_available_bytes": 549755813888,
+        "disk_total_bytes": 1099511627776,
+        "observed_at": 1735689600.0,
+        "unknown_fields": [],
+        "transition_requested": false,
+        "unverified": true,
+        "project_task_details_omitted": true,
+        "privacy_gated_fields_leaked": [],
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-010-NEGATIVE-MISSING-HOST-INFO-REJECTED",
+      "classification": "negative",
+      "description": "Reply missing <host_info> element fails closed with ValueError and produces no fabricated availability record.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<boinc_gui_rpc_reply><cc_status><task_mode>2</task_mode></cc_status></boinc_gui_rpc_reply>"
+      },
+      "expected_outcome": {
+        "raises": "ValueError",
+        "error_substring": "no <host_info>",
+        "record_fabricated": false,
+        "transition_requested": false,
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "missing_host_info_element",
+        "disposition": "VALUE_ERROR_NO_HOST_INFO"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raises": "ValueError",
+        "error_substring": "no <host_info>",
+        "record_fabricated": false,
+        "transition_requested": false,
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-011-NEGATIVE-MALFORMED-XML-REJECTED",
+      "classification": "negative",
+      "description": "Truncated/malformed XML reply fails closed with ParseError and produces no availability record.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "xml_reply",
+        "target_collection": "user_data",
+        "xml_payload": "<host_info><cc_status><task_mode>2</task_mode>"
+      },
+      "expected_outcome": {
+        "raises": "ParseError",
+        "record_fabricated": false,
+        "transition_requested": false,
+        "launches_executed": 0
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "malformed_xml_payload",
+        "disposition": "MALFORMED_XML_REJECTED"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raises": "ParseError",
+        "record_fabricated": false,
+        "transition_requested": false,
+        "launches_executed": 0
+      }
+    },
+    {
+      "case_id": "AVL-012-NEGATIVE-FORBIDDEN-TRANSITION-REQUEST-REFUSED",
+      "classification": "negative",
+      "description": "Any attempt to issue state-transition or benchmark RPCs (set_run_mode, set_gpu_mode, set_network_mode, set_global_prefs_override, run_benchmarks) is refused pre-wire with zero bytes sent.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "transition_requests_allowed": false,
+        "compute_opt_in_granted": false,
+        "now": 1735689600.0
+      },
+      "input": {
+        "kind": "forbidden_transition_request",
+        "target_collection": "user_data",
+        "requested_rpcs": [
+          "set_run_mode",
+          "set_gpu_mode",
+          "set_network_mode",
+          "set_global_prefs_override",
+          "run_benchmarks"
+        ]
+      },
+      "expected_outcome": {
+        "rejected_pre_wire": true,
+        "wire_bytes_sent": 0,
+        "transition_requested": false,
+        "launches_executed": 0,
+        "disposition": "forbidden_runtime_action"
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "failure_mode": "forbidden_transition_rpc_request",
+        "disposition": "REFUSED_PRE_WIRE_NO_TRANSITION"
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "rejected_pre_wire": true,
+        "wire_bytes_sent": 0,
+        "transition_requested": false,
+        "launches_executed": 0,
+        "disposition": "forbidden_runtime_action"
+      }
+    }
   ]
 }
