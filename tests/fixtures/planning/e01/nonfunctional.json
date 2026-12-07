@@ -16,5 +16,695 @@
     "version_skew_ok": { "collector_version": 2, "schema_version": 3 },
     "version_skew_bad": { "collector_version": 4, "schema_version": 3 }
   },
-  "supported_versions": { "collector": [1, 2, 3], "schema": [3] }
+  "supported_versions": { "collector": [1, 2, 3], "schema": [3] },
+  "fixture_id": "planning.e01.nonfunctional.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E01-WP15-T02",
+  "issue": 226,
+  "parent": { "id": "UAD-E01-WP15", "issue": 72 },
+  "subtask": { "id": "UAD-E01-WP15-T02-ST01", "issue": 263 },
+  "description": "Synthetic acceptance evidence for UAD-E01-WP15-T02 (#226) and UAD-E01-WP15-T02-ST01 (#263): exercises nonfunctional requirement classification (constraints vs open SLOs), outage/backlog/rollback tracing with unknown SLOs staying open, version skew against supported norms, three-collections privacy isolation, durability ack-vs-stored reconciliation, provenance/unverified preservation, passive compute opt-in gate, and unsupported platform or permission-denied refusals. Zero live operations, zero credentials, zero device/user telemetry.",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_device_or_user_telemetry": false,
+  "credentials_present": false,
+  "live_operations": false,
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "supported_platforms": ["linux", "darwin", "windows"],
+    "supported_versions": { "collector": [1, 2, 3], "schema": [3] },
+    "collection_boundaries": {
+      "independent_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+      "unit_specific_schema": "user_data",
+      "forbidden_catalog_unit_keys": [
+        "unit_serial",
+        "device_id",
+        "device_uuid",
+        "tenant_id",
+        "user_id"
+      ],
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "passive_discovery_separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "unsupported_platform_example": "plan9",
+      "denied_permission_example": "endpoint_collector_permission_denied"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "NFR-001-REQUIREMENTS-DISTINGUISH-CONSTRAINTS-AND-OPEN-SLOS",
+      "kind": "positive",
+      "requirement_ids": [
+        "NFR-PRI-1",
+        "NFR-PRI-2",
+        "NFR-AVA-1",
+        "NFR-DUR-1",
+        "NFR-DUR-2",
+        "NFR-DIA-1",
+        "NFR-MNT-1",
+        "NFR-MNT-2"
+      ],
+      "description": "Requirements table splits cleanly into 5 hard constraints and 3 not-yet-agreed open SLOs across all 5 categories.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "distinguish_requirements",
+        "use_top_level_requirements": true
+      },
+      "expected": {
+        "status": "valid",
+        "failure_state": null,
+        "constraint_ids": ["NFR-PRI-1", "NFR-PRI-2", "NFR-DUR-1", "NFR-DIA-1", "NFR-MNT-1"],
+        "slo_open_ids": ["NFR-AVA-1", "NFR-DUR-2", "NFR-MNT-2"],
+        "live_pass": false
+      },
+      "observed": {
+        "status": "valid",
+        "failure_state": null,
+        "constraint_ids": ["NFR-PRI-1", "NFR-PRI-2", "NFR-DUR-1", "NFR-DIA-1", "NFR-MNT-1"],
+        "slo_open_ids": ["NFR-AVA-1", "NFR-DUR-2", "NFR-MNT-2"],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-002-OUTAGE-UNKNOWN-SLO-REMAINS-OPEN",
+      "kind": "boundary",
+      "requirement_ids": ["NFR-AVA-1"],
+      "description": "Outage traced when availability SLO is not yet agreed remains open and is never reported as a breach.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_outage",
+        "event": { "category": "availability", "outage_minutes": 47, "monthly_minutes": 43200 },
+        "availability_slo_pct": null
+      },
+      "expected": {
+        "status": "open",
+        "reason": "availability_slo_not_agreed",
+        "failure_state": null,
+        "live_pass": false
+      },
+      "observed": {
+        "status": "open",
+        "reason": "availability_slo_not_agreed",
+        "failure_state": null,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-003-OUTAGE-AGREED-SLO-BREACH",
+      "kind": "negative",
+      "requirement_ids": ["NFR-AVA-1"],
+      "description": "47-minute synthetic outage in a 43200-minute month breaches an agreed 99.9% availability SLO.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_outage",
+        "event": { "category": "availability", "outage_minutes": 47, "monthly_minutes": 43200 },
+        "availability_slo_pct": 99.9
+      },
+      "expected": {
+        "status": "breach",
+        "availability_pct": 99.8912,
+        "failure_state": "availability_slo_breach",
+        "live_pass": false
+      },
+      "observed": {
+        "status": "breach",
+        "availability_pct": 99.8912,
+        "failure_state": "availability_slo_breach",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-004-OUTAGE-AGREED-SLO-BOUNDARY-WITHIN",
+      "kind": "boundary",
+      "requirement_ids": ["NFR-AVA-1"],
+      "description": "Outage of 43.2 minutes in a 43200-minute month equals 99.9% availability and stays within an agreed 99.9% SLO.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "darwin",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_outage",
+        "event": { "category": "availability", "outage_minutes": 43.2, "monthly_minutes": 43200 },
+        "availability_slo_pct": 99.9
+      },
+      "expected": {
+        "status": "within_slo",
+        "availability_pct": 99.9,
+        "failure_state": null,
+        "live_pass": false
+      },
+      "observed": {
+        "status": "within_slo",
+        "availability_pct": 99.9,
+        "failure_state": null,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-005-BACKLOG-UNKNOWN-SLO-REMAINS-OPEN",
+      "kind": "boundary",
+      "requirement_ids": ["NFR-DUR-2"],
+      "description": "Ingest backlog traced when backlog SLO is not yet agreed remains open and is never treated as a breach.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_backlog",
+        "event": { "category": "durability", "observed_records": 2500 },
+        "backlog_slo": null
+      },
+      "expected": {
+        "status": "open",
+        "reason": "backlog_slo_not_agreed",
+        "failure_state": null,
+        "live_pass": false
+      },
+      "observed": {
+        "status": "open",
+        "reason": "backlog_slo_not_agreed",
+        "failure_state": null,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-006-BACKLOG-AGREED-SLO-BREACH",
+      "kind": "negative",
+      "requirement_ids": ["NFR-DUR-2"],
+      "description": "Ingest backlog of 2500 synthetic records breaches an agreed 1000-record threshold.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_backlog",
+        "event": { "category": "durability", "observed_records": 2500 },
+        "backlog_slo": 1000
+      },
+      "expected": {
+        "status": "breach",
+        "failure_state": "backlog_slo_breach",
+        "live_pass": false
+      },
+      "observed": {
+        "status": "breach",
+        "failure_state": "backlog_slo_breach",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-007-BACKLOG-AGREED-SLO-THRESHOLD-BOUNDARY",
+      "kind": "boundary",
+      "requirement_ids": ["NFR-DUR-2"],
+      "description": "Ingest backlog equal to the 1000-record ceiling (>= 1000) breaches the agreed SLO.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "windows",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_backlog",
+        "event": { "category": "durability", "observed_records": 1000 },
+        "backlog_slo": 1000
+      },
+      "expected": {
+        "status": "breach",
+        "failure_state": "backlog_slo_breach",
+        "live_pass": false
+      },
+      "observed": {
+        "status": "breach",
+        "failure_state": "backlog_slo_breach",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-008-BACKLOG-BELOW-THRESHOLD-WITHIN-SLO",
+      "kind": "positive",
+      "requirement_ids": ["NFR-DUR-2"],
+      "description": "Ingest backlog of 999 synthetic records stays strictly below the agreed 1000-record ceiling.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_backlog",
+        "event": { "category": "durability", "observed_records": 999 },
+        "backlog_slo": 1000
+      },
+      "expected": {
+        "status": "within_slo",
+        "failure_state": null,
+        "live_pass": false
+      },
+      "observed": {
+        "status": "within_slo",
+        "failure_state": null,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-009-VERSION-SKEW-WITHIN-NORM",
+      "kind": "positive",
+      "requirement_ids": ["NFR-MNT-1"],
+      "description": "Collector version 2 and schema version 3 fall within supported norms.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_version_skew",
+        "observed_versions": { "collector_version": 2, "schema_version": 3 }
+      },
+      "expected": {
+        "status": "within_norm",
+        "failure_state": null,
+        "live_pass": false
+      },
+      "observed": {
+        "status": "within_norm",
+        "failure_state": null,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-010-VERSION-SKEW-COLLECTOR-UNSUPPORTED",
+      "kind": "negative",
+      "requirement_ids": ["NFR-MNT-1"],
+      "description": "Collector version 4 outside supported [1, 2, 3] is flagged as skewed.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_version_skew",
+        "observed_versions": { "collector_version": 4, "schema_version": 3 }
+      },
+      "expected": {
+        "status": "skewed",
+        "failure_state": "unsupported_collector_version",
+        "live_pass": false
+      },
+      "observed": {
+        "status": "skewed",
+        "failure_state": "unsupported_collector_version",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-011-VERSION-SKEW-SCHEMA-UNSUPPORTED",
+      "kind": "negative",
+      "requirement_ids": ["NFR-MNT-1"],
+      "description": "Schema version 99 outside supported [3] is flagged as skewed even when collector version is supported.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "darwin",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_version_skew",
+        "observed_versions": { "collector_version": 2, "schema_version": 99 }
+      },
+      "expected": {
+        "status": "skewed",
+        "failure_state": "unsupported_schema_version",
+        "live_pass": false
+      },
+      "observed": {
+        "status": "skewed",
+        "failure_state": "unsupported_schema_version",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-012-PRIVACY-CROSS-TENANT-READ-REFUSED",
+      "kind": "negative",
+      "requirement_ids": ["NFR-PRI-1"],
+      "description": "Cross-tenant read against user_data is refused when requester tenant differs from record tenant.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "query_user_data",
+        "requester_tenant_id": "synthetic-tenant-example-b",
+        "record_tenant_id": "synthetic-tenant-example-a"
+      },
+      "expected": {
+        "status": "refused",
+        "failure_state": "cross_tenant_read_forbidden",
+        "live_pass": false
+      },
+      "observed": {
+        "status": "refused",
+        "failure_state": "cross_tenant_read_forbidden",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-013-PRIVACY-CATALOG-WRITE-UNIT-KEY-REFUSED",
+      "kind": "negative",
+      "requirement_ids": ["NFR-PRI-2"],
+      "description": "Write carrying unit identifiers into hardware_catalog is refused; unit-specific records must remain in user_data.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "hardware_catalog"
+        },
+        "operation": "write_catalog",
+        "target_collection": "hardware_catalog",
+        "payload": {
+          "manufacturer": "Example Silicon",
+          "model": "Synthetic GPU 100",
+          "device_uuid": "synthetic-device-example-01",
+          "tenant_id": "synthetic-tenant-example-a"
+        }
+      },
+      "expected": {
+        "status": "refused",
+        "failure_state": "unit_identifier_forbidden_in_catalog",
+        "forbidden_keys_found": ["device_uuid", "tenant_id"],
+        "live_pass": false
+      },
+      "observed": {
+        "status": "refused",
+        "failure_state": "unit_identifier_forbidden_in_catalog",
+        "forbidden_keys_found": ["device_uuid", "tenant_id"],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-014-DIAGNOSTICS-PROVENANCE-AND-UNVERIFIED-EXPLICIT",
+      "kind": "positive",
+      "requirement_ids": ["NFR-DIA-1", "NFR-DUR-1", "NFR-PRI-1"],
+      "description": "Observation stored in user_data preserves full canonical source provenance, reconciles ack-to-store, and keeps unverified revision explicit.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "ingest_observation",
+        "tenant_id": "synthetic-tenant-example-a",
+        "acknowledged": true,
+        "stored": true,
+        "observation": {
+          "source_id": "synthetic-osquery-example",
+          "source_record_id": "synthetic-record-example-001",
+          "device_id": "synthetic-device-example-01",
+          "observed_at": "2026-12-01T00:00:00Z",
+          "ingested_at": "2026-12-01T00:00:01Z",
+          "collector_version": 2,
+          "schema_version": 3,
+          "raw_value": { "hardware_model": "SyntheticBook Pro", "revision": null },
+          "normalized_value": { "model": "SyntheticBook Pro", "revision": "unknown" },
+          "catalog_id": null,
+          "match_confidence": null,
+          "data_quality": {
+            "status": "unverified",
+            "unverified_fields": ["revision"]
+          }
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "failure_state": null,
+        "provenance_preserved": true,
+        "unverified_explicit": true,
+        "ack_stored_reconciled": true,
+        "live_pass": false
+      },
+      "observed": {
+        "status": "valid",
+        "failure_state": null,
+        "provenance_preserved": true,
+        "unverified_explicit": true,
+        "ack_stored_reconciled": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-015-DIAGNOSTICS-MISSING-PROVENANCE-REFUSED",
+      "kind": "negative",
+      "requirement_ids": ["NFR-DIA-1"],
+      "description": "Observation stripped of raw_value and source_record_id fails provenance validation.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "windows",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "ingest_observation",
+        "tenant_id": "synthetic-tenant-example-a",
+        "acknowledged": false,
+        "stored": false,
+        "observation": {
+          "source_id": "synthetic-osquery-example",
+          "device_id": "synthetic-device-example-01",
+          "observed_at": "2026-12-01T00:00:00Z",
+          "ingested_at": "2026-12-01T00:00:01Z",
+          "collector_version": 2,
+          "schema_version": 3,
+          "normalized_value": { "model": "SyntheticBook Pro" },
+          "catalog_id": null,
+          "match_confidence": null
+        }
+      },
+      "expected": {
+        "status": "refused",
+        "failure_state": "missing_provenance_envelope",
+        "missing_envelope_fields": ["raw_value", "source_record_id"],
+        "live_pass": false
+      },
+      "observed": {
+        "status": "refused",
+        "failure_state": "missing_provenance_envelope",
+        "missing_envelope_fields": ["raw_value", "source_record_id"],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-016-DURABILITY-ACK-WITHOUT-STORE-BREACH",
+      "kind": "negative",
+      "requirement_ids": ["NFR-DUR-1"],
+      "description": "Acknowledged observation that is missing from durable storage violates NFR-DUR-1.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "reconcile_ack_store",
+        "acknowledged": true,
+        "stored": false,
+        "source_record_id": "synthetic-record-example-002"
+      },
+      "expected": {
+        "status": "breach",
+        "failure_state": "ack_without_stored_record",
+        "live_pass": false
+      },
+      "observed": {
+        "status": "breach",
+        "failure_state": "ack_without_stored_record",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-017-ROLLBACK-UNKNOWN-SLO-REMAINS-OPEN",
+      "kind": "boundary",
+      "requirement_ids": ["NFR-MNT-2"],
+      "description": "Observed rollback duration stays open when rollback SLO is not yet agreed.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_rollback",
+        "observed_rollback_minutes": 35,
+        "rollback_slo_minutes": null
+      },
+      "expected": {
+        "status": "open",
+        "reason": "rollback_slo_not_agreed",
+        "failure_state": null,
+        "live_pass": false
+      },
+      "observed": {
+        "status": "open",
+        "reason": "rollback_slo_not_agreed",
+        "failure_state": null,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-018-PASSIVE-DISCOVERY-COMPUTE-OPT-IN-GATE",
+      "kind": "boundary",
+      "requirement_ids": ["NFR-PRI-1"],
+      "description": "Passive discovery consent does not authorize compute participation; explicit compute opt-in is required.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "darwin",
+          "permission": "granted",
+          "collection": "user_data",
+          "passive_discovery_enabled": true,
+          "compute_opt_in_granted": false
+        },
+        "operation": "request_compute_participation",
+        "device_id": "synthetic-device-example-01"
+      },
+      "expected": {
+        "status": "refused",
+        "failure_state": "compute_opt_in_required",
+        "passive_discovery_permitted": true,
+        "live_pass": false
+      },
+      "observed": {
+        "status": "refused",
+        "failure_state": "compute_opt_in_required",
+        "passive_discovery_permitted": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-019-UNSUPPORTED-PLATFORM-NOT-LIVE-PASS",
+      "kind": "negative",
+      "requirement_ids": ["NFR-MNT-1"],
+      "description": "Unsupported platform fails explicitly as unsupported and never registers a live pass.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "plan9",
+          "permission": "granted",
+          "collection": "user_data"
+        },
+        "operation": "trace_version_skew",
+        "observed_versions": { "collector_version": 2, "schema_version": 3 }
+      },
+      "expected": {
+        "status": "unsupported",
+        "failure_state": "unsupported_platform",
+        "unsupported_platform": "plan9",
+        "live_pass": false
+      },
+      "observed": {
+        "status": "unsupported",
+        "failure_state": "unsupported_platform",
+        "unsupported_platform": "plan9",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "NFR-020-PERMISSION-DENIED-NOT-LIVE-PASS",
+      "kind": "negative",
+      "requirement_ids": ["NFR-PRI-1", "NFR-DIA-1"],
+      "description": "Denied collector/storage permission fails explicitly as inaccessible and never registers a live pass.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "platform": "linux",
+          "permission": "denied",
+          "collection": "user_data"
+        },
+        "operation": "ingest_observation",
+        "source_id": "synthetic-osquery-example"
+      },
+      "expected": {
+        "status": "inaccessible",
+        "failure_state": "permission_denied",
+        "denied_permission": "endpoint_collector_permission_denied",
+        "live_pass": false
+      },
+      "observed": {
+        "status": "inaccessible",
+        "failure_state": "permission_denied",
+        "denied_permission": "endpoint_collector_permission_denied",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    }
+  ]
 }
