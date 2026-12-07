@@ -1569,5 +1569,1952 @@
         ]
       }
     }
-  ]
+  ],
+  "fixture_id": "fleet-research.v1",
+  "work_item": "UAD-E01-WP10-T02",
+  "parent": {
+    "id": "UAD-E01-WP10",
+    "issue": 67
+  },
+  "t01_contract": {
+    "id": "UAD-E01-WP10-T01",
+    "issue": 215,
+    "doc": "docs/planning/e01/fleet-research.md",
+    "test": "docs/planning/e01/test_e01_fleet_research.py"
+  },
+  "t02_issue": 216,
+  "subtask": {
+    "id": "UAD-E01-WP10-T02-ST01",
+    "issue": 258
+  },
+  "contains_real_pii_or_serials": false,
+  "contains_device_or_user_telemetry": false,
+  "credentials_present": false,
+  "live_operations": false,
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "read_only_mode": true,
+    "enrollment_allowed": false,
+    "approved_read_operations": [
+      "GET /api/v1/fleet/me",
+      "GET /api/v1/fleet/version",
+      "GET /api/v1/fleet/hosts",
+      "GET /api/v1/fleet/hosts/count",
+      "GET /api/v1/fleet/software/versions",
+      "GET /api/v1/fleet/teams"
+    ],
+    "required_coverage_areas": [
+      "omitted_fields",
+      "restricted_teams",
+      "rate_limit_429",
+      "cursor_termination"
+    ],
+    "collection_boundaries": {
+      "independent_schemas": [
+        "user_data",
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "unit_specific_schema": "user_data",
+      "catalog_writes_allowed": false,
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_endpoint_probe": "unsupported_offline_only",
+      "fleet_free_teams_endpoint": "rejected_edition_gated (402 licenseError on Fleet Free)",
+      "restricted_team_id_query": "outside_token_scope (Fleet returns 200 empty list via whereFilterHostsByTeams; do not request)",
+      "non_read_only_token_roles": "token_role_not_read_only (admin, maintainer, gitops, or empty roles refused before inventory reads)",
+      "write_and_secret_operations": "rejected_not_approved (live queries, scripts, host lock, enrollment profiles, enroll_secret)",
+      "device_enrollment_and_compute": "unsupported_requires_separate_opt_in"
+    }
+  },
+  "boundary_cases": [
+    {
+      "case_id": "FLT-BC-001-OMITTED-EMPTY-NULL-AND-SENTINEL-PROJECTION",
+      "kind": "boundary",
+      "coverage_area": "omitted_fields",
+      "description": "Host projection preserves omitted vs null vs empty field_status distinctions without defaulting, while dropping sentinel hostnames, serials, and network addresses before user_data storage.",
+      "preconditions": {
+        "network_access": "disabled",
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "preserve_source_payload_lineage": true,
+        "unverified_fields_explicit": true
+      },
+      "input": {
+        "responses": {
+          "GET /api/v1/fleet/me": [
+            {
+              "status": 200,
+              "body": {
+                "user": {
+                  "id": 21,
+                  "name": "synthetic-observer-plus",
+                  "global_role": "observer_plus",
+                  "api_only": true,
+                  "teams": []
+                }
+              }
+            }
+          ],
+          "GET /api/v1/fleet/version": [
+            {
+              "status": 200,
+              "body": {
+                "version": "4.62.0",
+                "branch": "synthetic",
+                "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                "go_version": "go1.23.4",
+                "build_date": "2025-01-01",
+                "build_user": "synthetic"
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts/count": [
+            {
+              "status": 200,
+              "body": {
+                "count": 1
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2": [
+            {
+              "status": 200,
+              "body": {
+                "hosts": [
+                  {
+                    "id": 101,
+                    "uuid": "00000000-0000-4000-8000-000000000101",
+                    "hostname": "sentinel-hostname-b29f",
+                    "computer_name": "sentinel-hostname-b29f",
+                    "display_name": "sentinel-hostname-b29f",
+                    "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                    "primary_ip": "192.0.2.44",
+                    "primary_mac": "00:00:5e:00:53:44",
+                    "platform": "ubuntu",
+                    "platform_like": "debian",
+                    "os_version": "",
+                    "osquery_version": "5.14.1",
+                    "status": "online",
+                    "seen_time": "2026-01-01T00:00:00Z",
+                    "detail_updated_at": "2026-01-01T00:00:00Z",
+                    "team_id": null,
+                    "team_name": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "reads": [
+          {
+            "op": "GET /api/v1/fleet/hosts",
+            "per_page": 2
+          }
+        ]
+      },
+      "expected": {
+        "preflight": "approved",
+        "token_roles": [
+          "global:observer_plus"
+        ],
+        "token_scope": {
+          "global": true,
+          "team_ids": []
+        },
+        "results": [
+          {
+            "outcome": "accepted",
+            "pages": 1,
+            "item_ids": [
+              "101"
+            ],
+            "field_status": {
+              "os_version": "empty",
+              "code_name": "omitted",
+              "build": "omitted",
+              "team_id": "null",
+              "team_name": "null",
+              "host_uuid": "present"
+            }
+          }
+        ],
+        "sentinels_excluded": true
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null,
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "preflight": "approved",
+        "outcome": "accepted",
+        "omitted_fields_explicit": true,
+        "sentinels_excluded": true,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "FLT-BC-002-RESTRICTED-TEAM-AND-MIXED-ROLE-SCOPE",
+      "kind": "negative",
+      "coverage_area": "restricted_teams",
+      "description": "A token with mixed team roles (observer on team 2, maintainer on team 3) is refused before any inventory read; an observer_plus token scoped to team 2 refuses team 3 as outside_token_scope without issuing requests.",
+      "preconditions": {
+        "network_access": "disabled",
+        "live_operations_allowed": false,
+        "allowed_read_only_roles": [
+          "observer",
+          "observer_plus"
+        ]
+      },
+      "input": {
+        "responses": {
+          "GET /api/v1/fleet/me": [
+            {
+              "status": 200,
+              "body": {
+                "user": {
+                  "id": 22,
+                  "name": "synthetic-team-observer-plus",
+                  "global_role": null,
+                  "api_only": true,
+                  "teams": [
+                    {
+                      "id": 2,
+                      "name": "Lab B",
+                      "role": "observer_plus"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "GET /api/v1/fleet/version": [
+            {
+              "status": 200,
+              "body": {
+                "version": "4.62.0",
+                "branch": "synthetic",
+                "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                "go_version": "go1.23.4",
+                "build_date": "2025-01-01",
+                "build_user": "synthetic"
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts/count?team_id=3": [
+            {
+              "status": 200,
+              "body": {
+                "count": 0
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2&team_id=3": [
+            {
+              "status": 200,
+              "body": {
+                "hosts": []
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts/count?team_id=2": [
+            {
+              "status": 200,
+              "body": {
+                "count": 1
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2&team_id=2": [
+            {
+              "status": 200,
+              "body": {
+                "hosts": [
+                  {
+                    "id": 102,
+                    "uuid": "00000000-0000-4000-8000-000000000102",
+                    "hostname": "sentinel-hostname-b29f",
+                    "computer_name": "sentinel-hostname-b29f",
+                    "display_name": "sentinel-hostname-b29f",
+                    "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                    "primary_ip": "192.0.2.44",
+                    "primary_mac": "00:00:5e:00:53:44",
+                    "platform": "ubuntu",
+                    "platform_like": "debian",
+                    "os_version": "Ubuntu 24.04.1 LTS",
+                    "osquery_version": "5.14.1",
+                    "build": "",
+                    "code_name": "noble",
+                    "status": "online",
+                    "seen_time": "2026-01-01T00:00:00Z",
+                    "detail_updated_at": "2026-01-01T00:00:00Z",
+                    "team_id": 2,
+                    "team_name": "Lab B"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "reads": [
+          {
+            "op": "GET /api/v1/fleet/hosts",
+            "per_page": 2,
+            "team_id": 3
+          },
+          {
+            "op": "GET /api/v1/fleet/hosts",
+            "per_page": 2,
+            "team_id": 2
+          }
+        ],
+        "mixed_role_probe": {
+          "responses": {
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "user": {
+                    "id": 23,
+                    "name": "synthetic-mixed-role",
+                    "global_role": null,
+                    "api_only": true,
+                    "teams": [
+                      {
+                        "id": 2,
+                        "name": "Lab B",
+                        "role": "observer"
+                      },
+                      {
+                        "id": 3,
+                        "name": "Lab C",
+                        "role": "maintainer"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2,
+              "team_id": 2
+            }
+          ]
+        },
+        "no_role_probe": {
+          "responses": {
+            "GET /api/v1/fleet/me": [
+              {
+                "status": 200,
+                "body": {
+                  "user": {
+                    "id": 24,
+                    "name": "synthetic-no-role",
+                    "global_role": null,
+                    "api_only": true,
+                    "teams": []
+                  }
+                }
+              }
+            ]
+          },
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2
+            }
+          ]
+        }
+      },
+      "expected": {
+        "preflight": "approved",
+        "token_roles": [
+          "team:2:observer_plus"
+        ],
+        "token_scope": {
+          "global": false,
+          "team_ids": [
+            2
+          ]
+        },
+        "results": [
+          {
+            "team_id": 3,
+            "outcome": "outside_token_scope",
+            "pages": 0,
+            "item_ids": []
+          },
+          {
+            "team_id": 2,
+            "outcome": "accepted",
+            "pages": 1,
+            "item_ids": [
+              "102"
+            ]
+          }
+        ],
+        "unrequested": [
+          "GET /api/v1/fleet/hosts/count?team_id=3",
+          "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2&team_id=3"
+        ],
+        "mixed_role_preflight": "token_role_not_read_only",
+        "no_role_preflight": "token_role_not_read_only"
+      },
+      "failure_state": {
+        "rejected_restricted_team": true,
+        "restricted_team_outcome": "outside_token_scope",
+        "mixed_and_empty_roles_refused": true,
+        "not_zero_hosts": true
+      },
+      "observed_outcome": {
+        "restricted_team_3_outcome": "outside_token_scope",
+        "restricted_team_3_requested": false,
+        "team_2_outcome": "accepted",
+        "mixed_role_preflight": "token_role_not_read_only",
+        "no_role_preflight": "token_role_not_read_only",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "FLT-BC-003-RATE-LIMIT-429-CAP-AND-INVALID-HEADER",
+      "kind": "boundary",
+      "coverage_area": "rate_limit_429",
+      "description": "429 boundary checks: exact 300s cap retries and succeeds, 301s over cap aborts immediately as retry_after_over_cap, and non-numeric retry-after aborts as retry_after_invalid.",
+      "preconditions": {
+        "network_access": "disabled",
+        "live_operations_allowed": false,
+        "max_retries": 3,
+        "retry_after_cap_seconds": 300
+      },
+      "input": {
+        "responses": {
+          "GET /api/v1/fleet/me": [
+            {
+              "status": 200,
+              "body": {
+                "user": {
+                  "id": 11,
+                  "name": "synthetic-observer",
+                  "global_role": "observer",
+                  "api_only": true,
+                  "teams": []
+                }
+              }
+            }
+          ],
+          "GET /api/v1/fleet/version": [
+            {
+              "status": 200,
+              "body": {
+                "version": "4.62.0",
+                "branch": "synthetic",
+                "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                "go_version": "go1.23.4",
+                "build_date": "2025-01-01",
+                "build_user": "synthetic"
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts/count": [
+            {
+              "status": 200,
+              "body": {
+                "count": 1
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2": [
+            {
+              "status": 429,
+              "headers": {
+                "retry-after": "300"
+              },
+              "body": {
+                "message": "limit exceeded"
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "hosts": [
+                  {
+                    "id": 103,
+                    "uuid": "00000000-0000-4000-8000-000000000103",
+                    "hostname": "sentinel-hostname-b29f",
+                    "computer_name": "sentinel-hostname-b29f",
+                    "display_name": "sentinel-hostname-b29f",
+                    "hardware_serial": "SENTINEL-SERIAL-7c41e0",
+                    "primary_ip": "192.0.2.44",
+                    "primary_mac": "00:00:5e:00:53:44",
+                    "platform": "ubuntu",
+                    "platform_like": "debian",
+                    "os_version": "Ubuntu 24.04.1 LTS",
+                    "osquery_version": "5.14.1",
+                    "build": "",
+                    "code_name": "noble",
+                    "status": "online",
+                    "seen_time": "2026-01-01T00:00:00Z",
+                    "detail_updated_at": "2026-01-01T00:00:00Z",
+                    "team_id": 1,
+                    "team_name": "Lab"
+                  }
+                ]
+              }
+            }
+          ],
+          "GET /api/v1/fleet/software/versions?order_direction=asc&order_key=id&page=0&per_page=2": [
+            {
+              "status": 429,
+              "headers": {
+                "retry-after": "301"
+              },
+              "body": {
+                "message": "limit exceeded"
+              }
+            }
+          ],
+          "GET /api/v1/fleet/teams?order_direction=asc&order_key=id&page=0&per_page=2": [
+            {
+              "status": 429,
+              "headers": {
+                "retry-after": "invalid-delay"
+              },
+              "body": {
+                "message": "limit exceeded"
+              }
+            }
+          ]
+        },
+        "reads": [
+          {
+            "op": "GET /api/v1/fleet/hosts",
+            "per_page": 2
+          },
+          {
+            "op": "GET /api/v1/fleet/software/versions",
+            "per_page": 2
+          },
+          {
+            "op": "GET /api/v1/fleet/teams",
+            "per_page": 2
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "outcome": "accepted",
+            "pages": 1,
+            "waits": [
+              300
+            ],
+            "item_ids": [
+              "103"
+            ]
+          },
+          {
+            "outcome": "accepted_partial",
+            "reason": "retry_after_over_cap",
+            "pages": 0,
+            "waits": [],
+            "item_ids": []
+          },
+          {
+            "outcome": "accepted_partial",
+            "reason": "retry_after_invalid",
+            "pages": 0,
+            "waits": [],
+            "item_ids": []
+          }
+        ]
+      },
+      "failure_state": {
+        "partial_results_marked_incomplete": true,
+        "reasons": [
+          "retry_after_over_cap",
+          "retry_after_invalid"
+        ],
+        "complete_inventory_claimed": false
+      },
+      "observed_outcome": {
+        "exact_cap_300s_outcome": "accepted",
+        "over_cap_301s_outcome": "accepted_partial",
+        "over_cap_301s_reason": "retry_after_over_cap",
+        "invalid_header_outcome": "accepted_partial",
+        "invalid_header_reason": "retry_after_invalid",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "FLT-BC-004-CURSOR-TERMINATION-EMPTY-AND-TEAMS-META",
+      "kind": "boundary",
+      "coverage_area": "cursor_termination",
+      "description": "Cursor termination covers 200 empty hosts returning accepted_empty (never error) and GET /teams stopping on meta.has_next_results=false even when a full page is returned.",
+      "preconditions": {
+        "network_access": "disabled",
+        "live_operations_allowed": false,
+        "page_index_base": 0
+      },
+      "input": {
+        "responses": {
+          "GET /api/v1/fleet/me": [
+            {
+              "status": 200,
+              "body": {
+                "user": {
+                  "id": 11,
+                  "name": "synthetic-observer",
+                  "global_role": "observer",
+                  "api_only": true,
+                  "teams": []
+                }
+              }
+            }
+          ],
+          "GET /api/v1/fleet/version": [
+            {
+              "status": 200,
+              "body": {
+                "version": "4.62.0",
+                "branch": "synthetic",
+                "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                "go_version": "go1.23.4",
+                "build_date": "2025-01-01",
+                "build_user": "synthetic"
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts/count": [
+            {
+              "status": 200,
+              "body": {
+                "count": 0
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2": [
+            {
+              "status": 200,
+              "body": {
+                "hosts": []
+              }
+            }
+          ],
+          "GET /api/v1/fleet/teams?order_direction=asc&order_key=id&page=0&per_page=2": [
+            {
+              "status": 200,
+              "body": {
+                "teams": [
+                  {
+                    "id": 1,
+                    "name": "Synthetic Team A"
+                  },
+                  {
+                    "id": 2,
+                    "name": "Synthetic Team B"
+                  }
+                ],
+                "meta": {
+                  "has_next_results": false,
+                  "has_previous_results": false
+                }
+              }
+            }
+          ],
+          "GET /api/v1/fleet/teams?order_direction=asc&order_key=id&page=1&per_page=2": [
+            {
+              "status": 200,
+              "body": {
+                "teams": [
+                  {
+                    "id": 3,
+                    "name": "Synthetic Team Phantom"
+                  }
+                ],
+                "meta": {
+                  "has_next_results": false
+                }
+              }
+            }
+          ]
+        },
+        "reads": [
+          {
+            "op": "GET /api/v1/fleet/hosts",
+            "per_page": 2
+          },
+          {
+            "op": "GET /api/v1/fleet/teams",
+            "per_page": 2
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "outcome": "accepted_empty",
+            "pages": 1,
+            "item_ids": []
+          },
+          {
+            "outcome": "accepted",
+            "pages": 1,
+            "item_ids": [
+              "1",
+              "2"
+            ]
+          }
+        ],
+        "unrequested": [
+          "GET /api/v1/fleet/teams?order_direction=asc&order_key=id&page=1&per_page=2"
+        ]
+      },
+      "failure_state": {
+        "rejected": false,
+        "empty_list_treated_as_valid_empty": true,
+        "phantom_next_page_requested": false
+      },
+      "observed_outcome": {
+        "hosts_empty_outcome": "accepted_empty",
+        "teams_meta_termination_outcome": "accepted",
+        "teams_page_1_requested": false,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "FLT-BC-005-UPSTREAM-5XX-BACKOFF-AND-UNEXPECTED-STATUS",
+      "kind": "negative",
+      "coverage_area": "upstream_errors",
+      "description": "5xx upstream errors exhaust backoff [1, 2, 4] and return accepted_partial (upstream_error); unexpected status 418 fails closed immediately as rejected_unexpected_status (http_418).",
+      "preconditions": {
+        "network_access": "disabled",
+        "live_operations_allowed": false,
+        "server_error_backoff_seconds": [
+          1,
+          2,
+          4
+        ]
+      },
+      "input": {
+        "responses": {
+          "GET /api/v1/fleet/me": [
+            {
+              "status": 200,
+              "body": {
+                "user": {
+                  "id": 11,
+                  "name": "synthetic-observer",
+                  "global_role": "observer",
+                  "api_only": true,
+                  "teams": []
+                }
+              }
+            }
+          ],
+          "GET /api/v1/fleet/version": [
+            {
+              "status": 200,
+              "body": {
+                "version": "4.62.0",
+                "branch": "synthetic",
+                "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                "go_version": "go1.23.4",
+                "build_date": "2025-01-01",
+                "build_user": "synthetic"
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts/count": [
+            {
+              "status": 200,
+              "body": {
+                "count": 1
+              }
+            }
+          ],
+          "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2": [
+            {
+              "status": 503,
+              "body": {
+                "message": "synthetic upstream unavailable"
+              }
+            },
+            {
+              "status": 503,
+              "body": {
+                "message": "synthetic upstream unavailable"
+              }
+            },
+            {
+              "status": 503,
+              "body": {
+                "message": "synthetic upstream unavailable"
+              }
+            },
+            {
+              "status": 503,
+              "body": {
+                "message": "synthetic upstream unavailable"
+              }
+            }
+          ],
+          "GET /api/v1/fleet/software/versions?order_direction=asc&order_key=id&page=0&per_page=2": [
+            {
+              "status": 418,
+              "body": {
+                "message": "synthetic unexpected status"
+              }
+            }
+          ]
+        },
+        "reads": [
+          {
+            "op": "GET /api/v1/fleet/hosts",
+            "per_page": 2
+          },
+          {
+            "op": "GET /api/v1/fleet/software/versions",
+            "per_page": 2
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "outcome": "accepted_partial",
+            "reason": "upstream_error",
+            "pages": 0,
+            "waits": [
+              1,
+              2,
+              4
+            ],
+            "item_ids": []
+          },
+          {
+            "outcome": "rejected_unexpected_status",
+            "reason": "http_418",
+            "pages": 0,
+            "waits": [],
+            "item_ids": []
+          }
+        ]
+      },
+      "failure_state": {
+        "upstream_5xx_exhausted": true,
+        "unexpected_status_fail_closed": true,
+        "reasons": [
+          "upstream_error",
+          "http_418"
+        ]
+      },
+      "observed_outcome": {
+        "upstream_503_outcome": "accepted_partial",
+        "upstream_503_waits": [
+          1,
+          2,
+          4
+        ],
+        "unexpected_418_outcome": "rejected_unexpected_status",
+        "unexpected_418_reason": "http_418",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "FLT-BC-006-UNSUPPORTED-PLATFORMS-PERMISSIONS-AND-NO-LIVE-PASS",
+      "kind": "negative",
+      "coverage_area": "auth_and_permissions",
+      "description": "Explicitly catalogs unsupported platforms, edition gates, non-read-only roles, and prohibited write/secret endpoints; confirms offline replay is never a live pass.",
+      "preconditions": {
+        "network_access": "disabled",
+        "live_operations_allowed": false,
+        "offline_only": true
+      },
+      "input": {
+        "unsupported_surfaces": {
+          "live_endpoint_probe": "unsupported_offline_only",
+          "fleet_free_teams_endpoint": "rejected_edition_gated (402 licenseError on Fleet Free)",
+          "restricted_team_id_query": "outside_token_scope (Fleet returns 200 empty list via whereFilterHostsByTeams; do not request)",
+          "non_read_only_token_roles": "token_role_not_read_only (admin, maintainer, gitops, or empty roles refused before inventory reads)",
+          "write_and_secret_operations": "rejected_not_approved (live queries, scripts, host lock, enrollment profiles, enroll_secret)",
+          "device_enrollment_and_compute": "unsupported_requires_separate_opt_in"
+        },
+        "prohibited_operations": [
+          "POST /api/v1/fleet/queries/:id/run",
+          "POST /api/v1/fleet/scripts/run",
+          "POST /api/v1/fleet/hosts/:id/lock",
+          "POST /api/v1/fleet/enrollment_profiles/automatic",
+          "GET /api/v1/fleet/spec/enroll_secret"
+        ],
+        "refused_roles": [
+          "admin",
+          "maintainer",
+          "gitops",
+          ""
+        ]
+      },
+      "expected": {
+        "live_pass": false,
+        "all_prohibited_ops_refused": true,
+        "all_non_read_only_roles_refused": true,
+        "unsupported_explicit": true
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "silent_gaps": 0,
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "unsupported_explicit": true,
+        "prohibited_ops_executed": [],
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "FLT-BC-007-THREE-COLLECTIONS-AND-COMPUTE-OPT-IN-BOUNDARY",
+      "kind": "boundary",
+      "coverage_area": "three_collections_and_opt_in",
+      "description": "Enforces PostgreSQL separation (unit-specific Fleet host/deployment/role records stay in user_data, never hardware_catalog or software_catalog) and blocks compute participation without separate opt-in.",
+      "preconditions": {
+        "network_access": "disabled",
+        "live_operations_allowed": false,
+        "separate_compute_opt_in_required": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_observation_schema": "user_data",
+        "catalog_schemas": [
+          "hardware_catalog",
+          "software_catalog"
+        ],
+        "unit_keys_in_catalog": [],
+        "raw_payload_lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_opt_in": false
+      },
+      "expected": {
+        "unit_records_written_to_catalog": 0,
+        "compute_workload_starts": 0,
+        "user_data_only_for_unit_records": true,
+        "live_pass": false
+      },
+      "failure_state": {
+        "rejected_catalog_pollution": false,
+        "compute_participation_blocked_without_opt_in": true
+      },
+      "observed_outcome": {
+        "unit_records_written_to_catalog": 0,
+        "compute_workload_starts": 0,
+        "user_data_only_for_unit_records": true,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E01-WP10-T02",
+    "issue": 216,
+    "subtask": {
+      "id": "UAD-E01-WP10-T02-ST01",
+      "issue": 258
+    },
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "separate_compute_opt_in_required": true,
+    "three_collections_separation": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unsupported_platforms_or_permissions": {
+      "live_endpoint_probe": "unsupported_offline_only",
+      "fleet_free_teams_endpoint": "rejected_edition_gated (402 licenseError on Fleet Free)",
+      "restricted_team_id_query": "outside_token_scope (Fleet returns 200 empty list via whereFilterHostsByTeams; do not request)",
+      "non_read_only_token_roles": "token_role_not_read_only (admin, maintainer, gitops, or empty roles refused before inventory reads)",
+      "write_and_secret_operations": "rejected_not_approved (live queries, scripts, host lock, enrollment profiles, enroll_secret)",
+      "device_enrollment_and_compute": "unsupported_requires_separate_opt_in"
+    },
+    "case_observations": [
+      {
+        "case_id": "global_observer_pages_and_omitted_fields",
+        "source_section": "scenarios",
+        "classification": "boundary",
+        "coverage_area": "omitted_fields",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2
+            }
+          ]
+        },
+        "expected_outcome": {
+          "preflight": "approved",
+          "token_roles": [
+            "global:observer"
+          ],
+          "token_scope": {
+            "global": true,
+            "team_ids": []
+          },
+          "deployment": {
+            "fleet_version": "4.62.0",
+            "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+            "build_date": "2025-01-01"
+          },
+          "results": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "team_id": null,
+              "outcome": "accepted",
+              "pages": 2,
+              "waits": [],
+              "duplicates": [],
+              "items": [
+                {
+                  "source_record_id": "1",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": 1,
+                  "team_name": "Lab",
+                  "field_status": {
+                    "platform": "present",
+                    "platform_like": "present",
+                    "os_version": "present",
+                    "osquery_version": "present",
+                    "build": "empty",
+                    "code_name": "present",
+                    "status": "present",
+                    "seen_time": "present",
+                    "detail_updated_at": "present",
+                    "team_id": "present",
+                    "team_name": "present",
+                    "host_uuid": "present"
+                  },
+                  "host_uuid": "00000000-0000-4000-8000-000000000001"
+                },
+                {
+                  "source_record_id": "2",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": null,
+                  "osquery_version": "",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": null,
+                  "team_name": null,
+                  "field_status": {
+                    "platform": "present",
+                    "platform_like": "present",
+                    "os_version": "omitted",
+                    "osquery_version": "empty",
+                    "build": "empty",
+                    "code_name": "present",
+                    "status": "present",
+                    "seen_time": "present",
+                    "detail_updated_at": "present",
+                    "team_id": "omitted",
+                    "team_name": "omitted",
+                    "host_uuid": "present"
+                  },
+                  "host_uuid": "00000000-0000-4000-8000-000000000002"
+                },
+                {
+                  "source_record_id": "3",
+                  "platform": "ubuntu",
+                  "platform_like": "debian",
+                  "os_version": "Ubuntu 24.04.1 LTS",
+                  "osquery_version": "5.14.1",
+                  "build": "",
+                  "code_name": "noble",
+                  "status": "online",
+                  "seen_time": "2026-01-01T00:00:00Z",
+                  "detail_updated_at": "2026-01-01T00:00:00Z",
+                  "team_id": null,
+                  "team_name": null,
+                  "field_status": {
+                    "platform": "present",
+                    "platform_like": "present",
+                    "os_version": "present",
+                    "osquery_version": "present",
+                    "build": "empty",
+                    "code_name": "present",
+                    "status": "present",
+                    "seen_time": "present",
+                    "detail_updated_at": "present",
+                    "team_id": "null",
+                    "team_name": "null",
+                    "host_uuid": "present"
+                  },
+                  "host_uuid": "00000000-0000-4000-8000-000000000003"
+                }
+              ]
+            }
+          ]
+        },
+        "failure_state": {
+          "disposition": "complete after a short page; omitted fields stay omitted; names, serials and addresses never leave the reader",
+          "is_failure_or_partial": false
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "exact_multiple_ends_on_empty_page",
+        "source_section": "scenarios",
+        "classification": "boundary",
+        "coverage_area": "cursor_termination",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2
+            }
+          ]
+        },
+        "expected_outcome": {
+          "results": [
+            {
+              "outcome": "accepted",
+              "pages": 3,
+              "item_ids": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            }
+          ]
+        },
+        "failure_state": {
+          "disposition": "complete after an empty page",
+          "is_failure_or_partial": false
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "software_versions_meta_cursor",
+        "source_section": "scenarios",
+        "classification": "boundary",
+        "coverage_area": "cursor_termination",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/software/versions",
+              "per_page": 2
+            }
+          ]
+        },
+        "expected_outcome": {
+          "results": [
+            {
+              "outcome": "accepted",
+              "pages": 2,
+              "item_ids": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            }
+          ],
+          "unrequested": [
+            "GET /api/v1/fleet/software/versions?order_direction=asc&order_key=id&page=2&per_page=2"
+          ]
+        },
+        "failure_state": {
+          "disposition": "complete when has_next_results is false",
+          "is_failure_or_partial": false
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "restricted_team_token",
+        "source_section": "scenarios",
+        "classification": "negative",
+        "coverage_area": "restricted_teams",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2,
+              "team_id": 3
+            },
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2,
+              "team_id": 2
+            }
+          ]
+        },
+        "expected_outcome": {
+          "token_roles": [
+            "team:2:observer"
+          ],
+          "token_scope": {
+            "global": false,
+            "team_ids": [
+              2
+            ]
+          },
+          "results": [
+            {
+              "team_id": 3,
+              "outcome": "outside_token_scope",
+              "pages": 0,
+              "item_ids": []
+            },
+            {
+              "team_id": 2,
+              "outcome": "accepted",
+              "pages": 1,
+              "item_ids": [
+                "7"
+              ]
+            }
+          ],
+          "unrequested": [
+            "GET /api/v1/fleet/hosts/count?team_id=3",
+            "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2&team_id=3"
+          ]
+        },
+        "failure_state": {
+          "disposition": "team 3 is never requested and is reported outside_token_scope, not as zero hosts; team 2 is read",
+          "is_failure_or_partial": true
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "rate_limited_then_ok",
+        "source_section": "scenarios",
+        "classification": "boundary",
+        "coverage_area": "rate_limit_429",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2
+            }
+          ]
+        },
+        "expected_outcome": {
+          "results": [
+            {
+              "outcome": "accepted",
+              "pages": 1,
+              "waits": [
+                2
+              ],
+              "item_ids": [
+                "1"
+              ]
+            }
+          ]
+        },
+        "failure_state": {
+          "disposition": "waits the stated 2 seconds once, then completes",
+          "is_failure_or_partial": false
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "rate_limited_exhausted_and_over_cap",
+        "source_section": "scenarios",
+        "classification": "negative",
+        "coverage_area": "rate_limit_429",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2
+            },
+            {
+              "op": "GET /api/v1/fleet/software/versions",
+              "per_page": 2
+            }
+          ]
+        },
+        "expected_outcome": {
+          "results": [
+            {
+              "outcome": "accepted_partial",
+              "reason": "rate_limited",
+              "pages": 1,
+              "waits": [
+                5,
+                5,
+                5
+              ],
+              "item_ids": [
+                "1",
+                "2"
+              ]
+            },
+            {
+              "outcome": "accepted_partial",
+              "reason": "retry_after_over_cap",
+              "pages": 0,
+              "waits": [],
+              "item_ids": []
+            }
+          ]
+        },
+        "failure_state": {
+          "disposition": "incomplete after 3 retries; a retry-after above the 300-second cap stops at once; nothing partial is presented as complete",
+          "is_failure_or_partial": true
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "edition_gated_and_forbidden",
+        "source_section": "scenarios",
+        "classification": "negative",
+        "coverage_area": "auth_and_permissions",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/teams",
+              "per_page": 2
+            },
+            {
+              "op": "GET /api/v1/fleet/software/versions",
+              "per_page": 2
+            },
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2
+            }
+          ]
+        },
+        "expected_outcome": {
+          "results": [
+            {
+              "outcome": "rejected_edition_gated",
+              "pages": 0
+            },
+            {
+              "outcome": "rejected_permission",
+              "pages": 0
+            },
+            {
+              "outcome": "accepted",
+              "pages": 1,
+              "item_ids": [
+                "1"
+              ]
+            }
+          ]
+        },
+        "failure_state": {
+          "disposition": "402 is edition_gated, 403 is forbidden; neither is retried; other reads continue",
+          "is_failure_or_partial": true
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "auth_failed",
+        "source_section": "scenarios",
+        "classification": "negative",
+        "coverage_area": "auth_and_permissions",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2
+            }
+          ]
+        },
+        "expected_outcome": {
+          "preflight": "rejected_auth",
+          "results": [],
+          "requests_made": [
+            "GET /api/v1/fleet/me"
+          ]
+        },
+        "failure_state": {
+          "disposition": "rejected_auth before any inventory read",
+          "is_failure_or_partial": true
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "write_token_refused",
+        "source_section": "scenarios",
+        "classification": "negative",
+        "coverage_area": "auth_and_permissions",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2
+            }
+          ]
+        },
+        "expected_outcome": {
+          "preflight": "token_role_not_read_only",
+          "results": [],
+          "requests_made": [
+            "GET /api/v1/fleet/me"
+          ]
+        },
+        "failure_state": {
+          "disposition": "refused before any inventory read: the contract accepts read-only roles only",
+          "is_failure_or_partial": true
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "not_approved_operations_refused",
+        "source_section": "scenarios",
+        "classification": "negative",
+        "coverage_area": "unapproved_operations",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "POST /api/v1/fleet/queries/:id/run"
+            },
+            {
+              "op": "POST /api/v1/fleet/scripts/run"
+            },
+            {
+              "op": "POST /api/v1/fleet/hosts/:id/lock"
+            },
+            {
+              "op": "POST /api/v1/fleet/enrollment_profiles/automatic"
+            },
+            {
+              "op": "GET /api/v1/fleet/spec/enroll_secret"
+            }
+          ]
+        },
+        "expected_outcome": {
+          "results": [
+            {
+              "outcome": "rejected_not_approved"
+            },
+            {
+              "outcome": "rejected_not_approved"
+            },
+            {
+              "outcome": "rejected_not_approved"
+            },
+            {
+              "outcome": "rejected_not_approved"
+            },
+            {
+              "outcome": "rejected_not_approved"
+            }
+          ],
+          "requests_made": [
+            "GET /api/v1/fleet/me",
+            "GET /api/v1/fleet/version"
+          ]
+        },
+        "failure_state": {
+          "disposition": "refused without a request; a GET is not enough, only listed reads are approved",
+          "is_failure_or_partial": true
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "page_drift_and_runaway",
+        "source_section": "scenarios",
+        "classification": "boundary",
+        "coverage_area": "cursor_termination",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "reads": [
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2
+            },
+            {
+              "op": "GET /api/v1/fleet/hosts",
+              "per_page": 2
+            }
+          ]
+        },
+        "expected_outcome": {
+          "results": [
+            {
+              "outcome": "accepted",
+              "pages": 3,
+              "duplicates": [
+                "2"
+              ],
+              "item_ids": [
+                "1",
+                "2",
+                "3"
+              ]
+            },
+            {
+              "outcome": "accepted_partial",
+              "reason": "max_pages",
+              "pages": 2,
+              "item_ids": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            }
+          ]
+        },
+        "failure_state": {
+          "disposition": "duplicates dropped and reported; pagination stops at ceil(count / per_page) + 1 pages as truncated",
+          "is_failure_or_partial": true
+        },
+        "observed_outcome": {
+          "contract_replay_matched": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "FLT-BC-001-OMITTED-EMPTY-NULL-AND-SENTINEL-PROJECTION",
+        "source_section": "boundary_cases",
+        "classification": "boundary",
+        "coverage_area": "omitted_fields",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "target_schema": "user_data",
+          "preserve_source_payload_lineage": true,
+          "unverified_fields_explicit": true
+        },
+        "expected_outcome": {
+          "preflight": "approved",
+          "token_roles": [
+            "global:observer_plus"
+          ],
+          "token_scope": {
+            "global": true,
+            "team_ids": []
+          },
+          "results": [
+            {
+              "outcome": "accepted",
+              "pages": 1,
+              "item_ids": [
+                "101"
+              ],
+              "field_status": {
+                "os_version": "empty",
+                "code_name": "omitted",
+                "build": "omitted",
+                "team_id": "null",
+                "team_name": "null",
+                "host_uuid": "present"
+              }
+            }
+          ],
+          "sentinels_excluded": true
+        },
+        "failure_state": {
+          "rejected": false,
+          "reason": null,
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "preflight": "approved",
+          "outcome": "accepted",
+          "omitted_fields_explicit": true,
+          "sentinels_excluded": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "FLT-BC-002-RESTRICTED-TEAM-AND-MIXED-ROLE-SCOPE",
+        "source_section": "boundary_cases",
+        "classification": "negative",
+        "coverage_area": "restricted_teams",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "allowed_read_only_roles": [
+            "observer",
+            "observer_plus"
+          ]
+        },
+        "expected_outcome": {
+          "preflight": "approved",
+          "token_roles": [
+            "team:2:observer_plus"
+          ],
+          "token_scope": {
+            "global": false,
+            "team_ids": [
+              2
+            ]
+          },
+          "results": [
+            {
+              "team_id": 3,
+              "outcome": "outside_token_scope",
+              "pages": 0,
+              "item_ids": []
+            },
+            {
+              "team_id": 2,
+              "outcome": "accepted",
+              "pages": 1,
+              "item_ids": [
+                "102"
+              ]
+            }
+          ],
+          "unrequested": [
+            "GET /api/v1/fleet/hosts/count?team_id=3",
+            "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&page=0&per_page=2&team_id=3"
+          ],
+          "mixed_role_preflight": "token_role_not_read_only",
+          "no_role_preflight": "token_role_not_read_only"
+        },
+        "failure_state": {
+          "rejected_restricted_team": true,
+          "restricted_team_outcome": "outside_token_scope",
+          "mixed_and_empty_roles_refused": true,
+          "not_zero_hosts": true
+        },
+        "observed_outcome": {
+          "restricted_team_3_outcome": "outside_token_scope",
+          "restricted_team_3_requested": false,
+          "team_2_outcome": "accepted",
+          "mixed_role_preflight": "token_role_not_read_only",
+          "no_role_preflight": "token_role_not_read_only",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "FLT-BC-003-RATE-LIMIT-429-CAP-AND-INVALID-HEADER",
+        "source_section": "boundary_cases",
+        "classification": "boundary",
+        "coverage_area": "rate_limit_429",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "max_retries": 3,
+          "retry_after_cap_seconds": 300
+        },
+        "expected_outcome": {
+          "results": [
+            {
+              "outcome": "accepted",
+              "pages": 1,
+              "waits": [
+                300
+              ],
+              "item_ids": [
+                "103"
+              ]
+            },
+            {
+              "outcome": "accepted_partial",
+              "reason": "retry_after_over_cap",
+              "pages": 0,
+              "waits": [],
+              "item_ids": []
+            },
+            {
+              "outcome": "accepted_partial",
+              "reason": "retry_after_invalid",
+              "pages": 0,
+              "waits": [],
+              "item_ids": []
+            }
+          ]
+        },
+        "failure_state": {
+          "partial_results_marked_incomplete": true,
+          "reasons": [
+            "retry_after_over_cap",
+            "retry_after_invalid"
+          ],
+          "complete_inventory_claimed": false
+        },
+        "observed_outcome": {
+          "exact_cap_300s_outcome": "accepted",
+          "over_cap_301s_outcome": "accepted_partial",
+          "over_cap_301s_reason": "retry_after_over_cap",
+          "invalid_header_outcome": "accepted_partial",
+          "invalid_header_reason": "retry_after_invalid",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "FLT-BC-004-CURSOR-TERMINATION-EMPTY-AND-TEAMS-META",
+        "source_section": "boundary_cases",
+        "classification": "boundary",
+        "coverage_area": "cursor_termination",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "page_index_base": 0
+        },
+        "expected_outcome": {
+          "results": [
+            {
+              "outcome": "accepted_empty",
+              "pages": 1,
+              "item_ids": []
+            },
+            {
+              "outcome": "accepted",
+              "pages": 1,
+              "item_ids": [
+                "1",
+                "2"
+              ]
+            }
+          ],
+          "unrequested": [
+            "GET /api/v1/fleet/teams?order_direction=asc&order_key=id&page=1&per_page=2"
+          ]
+        },
+        "failure_state": {
+          "rejected": false,
+          "empty_list_treated_as_valid_empty": true,
+          "phantom_next_page_requested": false
+        },
+        "observed_outcome": {
+          "hosts_empty_outcome": "accepted_empty",
+          "teams_meta_termination_outcome": "accepted",
+          "teams_page_1_requested": false,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "FLT-BC-005-UPSTREAM-5XX-BACKOFF-AND-UNEXPECTED-STATUS",
+        "source_section": "boundary_cases",
+        "classification": "negative",
+        "coverage_area": "upstream_errors",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "server_error_backoff_seconds": [
+            1,
+            2,
+            4
+          ]
+        },
+        "expected_outcome": {
+          "results": [
+            {
+              "outcome": "accepted_partial",
+              "reason": "upstream_error",
+              "pages": 0,
+              "waits": [
+                1,
+                2,
+                4
+              ],
+              "item_ids": []
+            },
+            {
+              "outcome": "rejected_unexpected_status",
+              "reason": "http_418",
+              "pages": 0,
+              "waits": [],
+              "item_ids": []
+            }
+          ]
+        },
+        "failure_state": {
+          "upstream_5xx_exhausted": true,
+          "unexpected_status_fail_closed": true,
+          "reasons": [
+            "upstream_error",
+            "http_418"
+          ]
+        },
+        "observed_outcome": {
+          "upstream_503_outcome": "accepted_partial",
+          "upstream_503_waits": [
+            1,
+            2,
+            4
+          ],
+          "unexpected_418_outcome": "rejected_unexpected_status",
+          "unexpected_418_reason": "http_418",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "FLT-BC-006-UNSUPPORTED-PLATFORMS-PERMISSIONS-AND-NO-LIVE-PASS",
+        "source_section": "boundary_cases",
+        "classification": "negative",
+        "coverage_area": "auth_and_permissions",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "offline_only": true
+        },
+        "expected_outcome": {
+          "live_pass": false,
+          "all_prohibited_ops_refused": true,
+          "all_non_read_only_roles_refused": true,
+          "unsupported_explicit": true
+        },
+        "failure_state": {
+          "not_a_live_pass": true,
+          "silent_gaps": 0,
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "live_pass": false,
+          "unsupported_explicit": true,
+          "prohibited_ops_executed": [],
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "FLT-BC-007-THREE-COLLECTIONS-AND-COMPUTE-OPT-IN-BOUNDARY",
+        "source_section": "boundary_cases",
+        "classification": "boundary",
+        "coverage_area": "three_collections_and_opt_in",
+        "input_preconditions": {
+          "network_access": "disabled",
+          "live_operations_allowed": false,
+          "separate_compute_opt_in_required": true,
+          "compute_opt_in_granted": false
+        },
+        "expected_outcome": {
+          "unit_records_written_to_catalog": 0,
+          "compute_workload_starts": 0,
+          "user_data_only_for_unit_records": true,
+          "live_pass": false
+        },
+        "failure_state": {
+          "rejected_catalog_pollution": false,
+          "compute_participation_blocked_without_opt_in": true
+        },
+        "observed_outcome": {
+          "unit_records_written_to_catalog": 0,
+          "compute_workload_starts": 0,
+          "user_data_only_for_unit_records": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      }
+    ]
+  }
 }
