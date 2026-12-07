@@ -1,0 +1,234 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 999,
+  "work_item": "UAD-E13-WP14-T01-ST01",
+  "parent_work_item": "UAD-E13-WP14-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E13-WP14-T01-ST01 (#999): invalid/tampered/stale cursors, sort/filter binding mismatches, cross-tenant replay, and invalid limits rejected without row leaks.",
+  "controls": [
+    {
+      "control_id": "NC-PAG-001-MALFORMED-CURSOR-TOKENS",
+      "category": "invalid_cursor",
+      "synthetic": true,
+      "description": "Malformed cursor strings lacking valid payload.signature base64url structure are rejected with UAD_REQ_INVALID_CURSOR and return zero rows.",
+      "operation": "literal_cursors",
+      "tokens": [
+        "not-a-cursor",
+        "",
+        "single-segment-without-dot",
+        "part1.part2.part3",
+        "not$base64.not$base64"
+      ],
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-002-TAMPERED-SIGNATURE-REJECTED",
+      "category": "invalid_cursor",
+      "synthetic": true,
+      "description": "Flipping a character in the cursor HMAC signature fails verification with UAD_REQ_INVALID_CURSOR without returning rows.",
+      "operation": "tamper_signature",
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-003-TAMPERED-PAYLOAD-REJECTED",
+      "category": "invalid_cursor",
+      "synthetic": true,
+      "description": "Modifying the signed payload (e.g. rewriting last_key) while keeping the original signature fails HMAC verification.",
+      "operation": "tamper_payload",
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-004-WRONG-SIGNING-KEY-REJECTED",
+      "category": "invalid_cursor",
+      "synthetic": true,
+      "description": "A cursor signed with a different synthetic signing key is rejected on decode.",
+      "operation": "wrong_secret",
+      "secret_label": "wrong_synthetic_test_key",
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-005-STALE-CURSOR-EXPIRED-PAST-TTL",
+      "category": "invalid_cursor",
+      "synthetic": true,
+      "description": "A cursor replayed 301 seconds after issued_at (1s past 300s TTL) is rejected without row leaks.",
+      "operation": "time_offset",
+      "now_offset_seconds": 301,
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-006-FUTURE-ISSUED-AT-BEYOND-SKEW",
+      "category": "invalid_cursor",
+      "synthetic": true,
+      "description": "A cursor whose issued_at is 61 seconds ahead of now (beyond 60s skew tolerance) is rejected.",
+      "operation": "time_offset",
+      "now_offset_seconds": -61,
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-007-OFFSET-PAGE-SHAPED-PAYLOAD-REJECTED",
+      "category": "invalid_cursor",
+      "synthetic": true,
+      "description": "Even when signed with the real key, an offset/page-number payload is rejected because cursors must carry keyset structure.",
+      "operation": "sign_raw_payload",
+      "raw_payload": {"page": 2, "offset": 50, "limit": 25},
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-008-UNSUPPORTED-CURSOR-VERSION",
+      "category": "invalid_cursor",
+      "synthetic": true,
+      "description": "A signed cursor carrying unsupported version=2 is rejected.",
+      "operation": "sign_raw_payload",
+      "raw_payload": {
+        "version": 2,
+        "resource": "query:observed_at:{\"category\":\"hardware\"}",
+        "tenant_id": "tenant-synthetic-alpha-001",
+        "last_key": "[200,\"row-synthetic-02\"]",
+        "direction": "next",
+        "issued_at": 1735689600
+      },
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-009-INVALID-DIRECTION-REJECTED",
+      "category": "invalid_cursor",
+      "synthetic": true,
+      "description": "A signed cursor carrying an invalid direction is rejected.",
+      "operation": "sign_raw_payload",
+      "raw_payload": {
+        "version": 1,
+        "resource": "query:observed_at:{\"category\":\"hardware\"}",
+        "tenant_id": "tenant-synthetic-alpha-001",
+        "last_key": "[200,\"row-synthetic-02\"]",
+        "direction": "sideways",
+        "issued_at": 1735689600
+      },
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-010-SORT-FIELD-CHANGE-REJECTED",
+      "category": "duplicate_sort_key",
+      "synthetic": true,
+      "description": "Replaying a cursor generated for sort_field='observed_at' on a query with sort_field='id' fails resource binding check.",
+      "operation": "sort_field_switch",
+      "issue_sort_field": "observed_at",
+      "replay_sort_field": "id",
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-011-FILTER-CHANGE-REJECTED",
+      "category": "duplicate_sort_key",
+      "synthetic": true,
+      "description": "Replaying a cursor after altering or adding query filters fails resource binding check without returning rows.",
+      "operation": "filter_switch",
+      "issue_filters": {"category": "hardware"},
+      "replay_filters_variants": [
+        {"category": "software"},
+        {"category": "hardware", "status": "online"},
+        {}
+      ],
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-012-TENANT-SWITCH-ALPHA-TO-BETA-REJECTED",
+      "category": "tenant_switch",
+      "synthetic": true,
+      "description": "Replaying a valid cursor from tenant_alpha while querying as tenant_beta is rejected with UAD_REQ_INVALID_CURSOR and zero row leaks, even when both tenants hold matching rows.",
+      "operation": "tenant_switch",
+      "issue_tenant": "tenant_alpha",
+      "replay_tenant": "tenant_beta",
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-013-SHARED-VS-TENANT-BOUND-MISMATCH",
+      "category": "tenant_switch",
+      "synthetic": true,
+      "description": "A shared-plane cursor (tenant_id=null) cannot be replayed in a tenant-bound context, and vice versa.",
+      "operation": "shared_vs_tenant_cursor_mismatch",
+      "tenant_id": "tenant-synthetic-alpha-001",
+      "resource": "query:observed_at:{\"category\":\"hardware\"}",
+      "expected": {
+        "must_reject": true,
+        "exception": "ContractValidationError",
+        "error_code": "UAD_REQ_INVALID_CURSOR",
+        "rows_leaked": 0
+      }
+    },
+    {
+      "control_id": "NC-PAG-014-CONCURRENT-APPEND-BOUNDARY-LIMIT-BOUNDS",
+      "category": "concurrent_append",
+      "synthetic": true,
+      "description": "Out-of-range page limits (0, -1, 201) fail closed with ValueError without returning rows.",
+      "operation": "invalid_limits",
+      "limits": [0, -1, 201],
+      "expected": {
+        "must_reject": true,
+        "exception": "ValueError",
+        "rows_leaked": 0
+      }
+    }
+  ]
+}

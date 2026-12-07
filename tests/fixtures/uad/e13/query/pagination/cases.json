@@ -1,0 +1,315 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 999,
+  "work_item": "UAD-E13-WP14-T01-ST01",
+  "parent_work_item": "UAD-E13-WP14-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic E13-14 (UAD-E13-WP14-T01-ST01, #999) offline query pagination fixtures covering concurrent append, duplicate sort key, cursor bounds, and tenant isolation. Synthetic-only; no real users, tenants, devices, or credentials.",
+  "now": 1735689600,
+  "bounds": {
+    "max_page_limit": 200,
+    "default_ttl_seconds": 300,
+    "max_clock_skew_seconds": 60,
+    "cursor_version": 1
+  },
+  "tenants": {
+    "tenant_alpha": "tenant-synthetic-alpha-001",
+    "tenant_beta": "tenant-synthetic-beta-002"
+  },
+  "datasets": {
+    "tie_break_devices": [
+      {"id": "row-synthetic-04", "observed_at": 200, "hostname": "synthetic-host-b"},
+      {"id": "row-synthetic-01", "observed_at": 100, "hostname": "synthetic-host-a"},
+      {"id": "row-synthetic-05", "observed_at": 300, "hostname": "synthetic-host-c"},
+      {"id": "row-synthetic-03", "observed_at": 200, "hostname": "synthetic-host-b"},
+      {"id": "row-synthetic-02", "observed_at": 200, "hostname": "synthetic-host-b"},
+      {"id": "row-synthetic-07", "observed_at": 400, "hostname": "synthetic-host-d"},
+      {"id": "row-synthetic-06", "observed_at": 400, "hostname": "synthetic-host-d"}
+    ],
+    "concurrent_base": [
+      {"id": "row-synthetic-01", "observed_at": 100},
+      {"id": "row-synthetic-02", "observed_at": 200},
+      {"id": "row-synthetic-03", "observed_at": 200},
+      {"id": "row-synthetic-04", "observed_at": 300},
+      {"id": "row-synthetic-05", "observed_at": 400}
+    ],
+    "tenant_beta_devices": [
+      {"id": "row-synthetic-b1", "observed_at": 150},
+      {"id": "row-synthetic-b2", "observed_at": 250},
+      {"id": "row-synthetic-b3", "observed_at": 250}
+    ]
+  },
+  "cases": [
+    {
+      "id": "DUP-001-SINGLE-PAGE-TIE-BREAK-ON-ID",
+      "category": "duplicate_sort_key",
+      "synthetic": true,
+      "op": "single_page",
+      "description": "Unsorted rows with duplicate observed_at values sort deterministically by (observed_at, id).",
+      "dataset": "tie_break_devices",
+      "tenant": "tenant_alpha",
+      "sort_field": "observed_at",
+      "filters": {"category": "hardware", "plane": "user_data"},
+      "limit": 50,
+      "expected": {
+        "item_ids": [
+          "row-synthetic-01",
+          "row-synthetic-02",
+          "row-synthetic-03",
+          "row-synthetic-04",
+          "row-synthetic-05",
+          "row-synthetic-06",
+          "row-synthetic-07"
+        ],
+        "has_next_cursor": false
+      }
+    },
+    {
+      "id": "DUP-002-PAGE-BOUNDARY-SPLITS-TIE-GROUP",
+      "category": "duplicate_sort_key",
+      "synthetic": true,
+      "op": "full_walk",
+      "description": "Paginating with limit=2 splits the observed_at=200 tie group cleanly across page 1 and page 2 without skips or duplicates.",
+      "dataset": "tie_break_devices",
+      "tenant": "tenant_alpha",
+      "sort_field": "observed_at",
+      "filters": {"category": "hardware"},
+      "limit": 2,
+      "expected": {
+        "pages": [
+          ["row-synthetic-01", "row-synthetic-02"],
+          ["row-synthetic-03", "row-synthetic-04"],
+          ["row-synthetic-05", "row-synthetic-06"],
+          ["row-synthetic-07"]
+        ],
+        "total_unique_ids": [
+          "row-synthetic-01",
+          "row-synthetic-02",
+          "row-synthetic-03",
+          "row-synthetic-04",
+          "row-synthetic-05",
+          "row-synthetic-06",
+          "row-synthetic-07"
+        ]
+      }
+    },
+    {
+      "id": "DUP-003-STRING-SORT-KEY-TIE-BREAK",
+      "category": "duplicate_sort_key",
+      "synthetic": true,
+      "op": "full_walk",
+      "description": "Duplicate string sort keys (hostname) break deterministically on id across pages.",
+      "dataset": "tie_break_devices",
+      "tenant": "tenant_alpha",
+      "sort_field": "hostname",
+      "filters": {"category": "hardware"},
+      "limit": 3,
+      "expected": {
+        "pages": [
+          ["row-synthetic-01", "row-synthetic-02", "row-synthetic-03"],
+          ["row-synthetic-04", "row-synthetic-05", "row-synthetic-06"],
+          ["row-synthetic-07"]
+        ],
+        "total_unique_ids": [
+          "row-synthetic-01",
+          "row-synthetic-02",
+          "row-synthetic-03",
+          "row-synthetic-04",
+          "row-synthetic-05",
+          "row-synthetic-06",
+          "row-synthetic-07"
+        ]
+      }
+    },
+    {
+      "id": "DUP-004-CANONICAL-FILTER-KEY-ORDER-EQUIVALENCE",
+      "category": "duplicate_sort_key",
+      "synthetic": true,
+      "op": "canonical_filter_walk",
+      "description": "Reordering keys in the filters dict produces the same canonical cursor resource and resumes page 2 cleanly.",
+      "dataset": "tie_break_devices",
+      "tenant": "tenant_alpha",
+      "sort_field": "observed_at",
+      "page1_filters": {"category": "hardware", "status": "online"},
+      "page2_filters": {"status": "online", "category": "hardware"},
+      "limit": 3,
+      "expected": {
+        "page1_ids": ["row-synthetic-01", "row-synthetic-02", "row-synthetic-03"],
+        "page2_ids": ["row-synthetic-04", "row-synthetic-05", "row-synthetic-06"],
+        "page2_has_next_cursor": true
+      }
+    },
+    {
+      "id": "APP-001-CONCURRENT-APPEND-HIGHER-SORT-KEY",
+      "category": "concurrent_append",
+      "synthetic": true,
+      "op": "concurrent_mutations",
+      "description": "Appending rows with higher sort keys between pages surfaces them on subsequent pages with no skips or duplicates.",
+      "dataset": "concurrent_base",
+      "tenant": "tenant_alpha",
+      "sort_field": "observed_at",
+      "filters": {"category": "hardware"},
+      "limit": 2,
+      "steps": [
+        {
+          "append_before_fetch": [],
+          "expected_ids": ["row-synthetic-01", "row-synthetic-02"],
+          "expected_has_next": true
+        },
+        {
+          "append_before_fetch": [
+            {"id": "row-synthetic-06", "observed_at": 500}
+          ],
+          "expected_ids": ["row-synthetic-03", "row-synthetic-04"],
+          "expected_has_next": true
+        },
+        {
+          "append_before_fetch": [
+            {"id": "row-synthetic-07", "observed_at": 600}
+          ],
+          "expected_ids": ["row-synthetic-05", "row-synthetic-06"],
+          "expected_has_next": true
+        },
+        {
+          "append_before_fetch": [],
+          "expected_ids": ["row-synthetic-07"],
+          "expected_has_next": false
+        }
+      ]
+    },
+    {
+      "id": "APP-002-CONCURRENT-APPEND-TIED-SORT-KEY-HIGHER-ID",
+      "category": "concurrent_append",
+      "synthetic": true,
+      "op": "concurrent_mutations",
+      "description": "Appending a row with the same sort key as the cursor boundary (observed_at=200) and a higher ID appears immediately on page 2.",
+      "dataset": "concurrent_base",
+      "tenant": "tenant_alpha",
+      "sort_field": "observed_at",
+      "filters": {"category": "hardware"},
+      "limit": 2,
+      "steps": [
+        {
+          "append_before_fetch": [],
+          "expected_ids": ["row-synthetic-01", "row-synthetic-02"],
+          "expected_has_next": true
+        },
+        {
+          "append_before_fetch": [
+            {"id": "row-synthetic-02b", "observed_at": 200}
+          ],
+          "expected_ids": ["row-synthetic-02b", "row-synthetic-03"],
+          "expected_has_next": true
+        },
+        {
+          "append_before_fetch": [],
+          "expected_ids": ["row-synthetic-04", "row-synthetic-05"],
+          "expected_has_next": false
+        }
+      ]
+    },
+    {
+      "id": "APP-003-CONCURRENT-INSERT-BEFORE-CURSOR-NO-DUPLICATE",
+      "category": "concurrent_append",
+      "synthetic": true,
+      "op": "concurrent_mutations",
+      "description": "Inserting an earlier row strictly before the keyset cursor after page 1 does not shift or duplicate boundary rows onto page 2.",
+      "dataset": "concurrent_base",
+      "tenant": "tenant_alpha",
+      "sort_field": "observed_at",
+      "filters": {"category": "hardware"},
+      "limit": 2,
+      "steps": [
+        {
+          "append_before_fetch": [],
+          "expected_ids": ["row-synthetic-01", "row-synthetic-02"],
+          "expected_has_next": true
+        },
+        {
+          "append_before_fetch": [
+            {"id": "row-synthetic-00", "observed_at": 50}
+          ],
+          "expected_ids": ["row-synthetic-03", "row-synthetic-04"],
+          "expected_has_next": true
+        },
+        {
+          "append_before_fetch": [],
+          "expected_ids": ["row-synthetic-05"],
+          "expected_has_next": false
+        }
+      ]
+    },
+    {
+      "id": "APP-004-EMPTY-RESULT-AND-EXACT-LIMIT-NO-NEXT-CURSOR",
+      "category": "concurrent_append",
+      "synthetic": true,
+      "op": "empty_and_exact_limit",
+      "description": "Empty row lists and exact-limit pages return no next_cursor.",
+      "dataset": "concurrent_base",
+      "tenant": "tenant_alpha",
+      "sort_field": "observed_at",
+      "filters": {"category": "hardware"},
+      "exact_limit": 5,
+      "expected": {
+        "empty_items": [],
+        "empty_has_next_cursor": false,
+        "exact_ids": [
+          "row-synthetic-01",
+          "row-synthetic-02",
+          "row-synthetic-03",
+          "row-synthetic-04",
+          "row-synthetic-05"
+        ],
+        "exact_has_next_cursor": false
+      }
+    },
+    {
+      "id": "CUR-001-TTL-AND-CLOCK-SKEW-BOUNDARY-ALLOWANCE",
+      "category": "invalid_cursor",
+      "synthetic": true,
+      "op": "cursor_time_boundaries",
+      "description": "Cursors remain valid at exactly +300s (TTL ceiling) and -60s (max clock skew allowance).",
+      "dataset": "concurrent_base",
+      "tenant": "tenant_alpha",
+      "sort_field": "observed_at",
+      "filters": {"category": "hardware"},
+      "limit": 2,
+      "ttl_offset_seconds": 300,
+      "skew_offset_seconds": -60,
+      "expected": {
+        "page2_ids": ["row-synthetic-03", "row-synthetic-04"]
+      }
+    },
+    {
+      "id": "TEN-001-INDEPENDENT-TENANT-WALKS-ISOLATED",
+      "category": "tenant_switch",
+      "synthetic": true,
+      "op": "tenant_isolation_walk",
+      "description": "Tenant alpha and tenant beta each paginate their own dataset independently with distinct tenant-bound cursors.",
+      "tenant_a": "tenant_alpha",
+      "dataset_a": "concurrent_base",
+      "tenant_b": "tenant_beta",
+      "dataset_b": "tenant_beta_devices",
+      "sort_field": "observed_at",
+      "filters": {"category": "hardware"},
+      "limit": 2,
+      "expected": {
+        "tenant_a_ids": [
+          "row-synthetic-01",
+          "row-synthetic-02",
+          "row-synthetic-03",
+          "row-synthetic-04",
+          "row-synthetic-05"
+        ],
+        "tenant_b_ids": [
+          "row-synthetic-b1",
+          "row-synthetic-b2",
+          "row-synthetic-b3"
+        ]
+      }
+    }
+  ]
+}
