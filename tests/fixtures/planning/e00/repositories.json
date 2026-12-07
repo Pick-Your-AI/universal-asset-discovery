@@ -1,5 +1,23 @@
 {
   "contract_version": "1.0.0",
+  "fixture_id": "e00-repositories-synthetic-v1",
+  "issue": "UAD-E00-WP02-T02",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "preconditions": {
+    "offline_replay_only": true,
+    "live_operations": false,
+    "credentials_committed": false,
+    "device_or_user_telemetry": false,
+    "apply_requires_owner_approval": true,
+    "unsupported_or_blocked_conditions": [
+      "live_github_api_mutations",
+      "unapproved_apply_without_owner_gate",
+      "name_collision_under_different_owner",
+      "public_or_non_private_visibility",
+      "default_branch_or_ruleset_drift"
+    ]
+  },
   "desired": {
     "owner": "Pick-Your-AI",
     "name": "universal-asset-discovery",
@@ -45,6 +63,134 @@
       ],
       "expected_decision": "block",
       "expected_reason": "settings_mismatch"
+    },
+    {
+      "case_id": "ruleset_mismatch_blocks",
+      "kind": "negative",
+      "repos": [
+        { "owner": "Pick-Your-AI", "name": "universal-asset-discovery", "visibility": "private", "default_branch": "main", "ruleset": "synthetic-unapproved-ruleset" }
+      ],
+      "expected_decision": "block",
+      "expected_operations": [],
+      "expected_reason": "settings_mismatch"
+    },
+    {
+      "case_id": "name_collision_precedes_public_visibility",
+      "kind": "boundary",
+      "repos": [
+        { "owner": "Other-Owner-Example", "name": "universal-asset-discovery", "visibility": "public", "default_branch": "develop", "ruleset": "synthetic-other-ruleset" }
+      ],
+      "expected_decision": "block",
+      "expected_operations": [],
+      "expected_reason": "name_collision"
+    },
+    {
+      "case_id": "unrelated_repo_present_still_creates",
+      "kind": "boundary",
+      "repos": [
+        { "owner": "Pick-Your-AI", "name": "synthetic-unrelated-repo", "visibility": "private", "default_branch": "main", "ruleset": "required-signatures" }
+      ],
+      "expected_decision": "create",
+      "expected_operations": ["create_repo", "set_default_branch", "apply_ruleset"]
     }
-  ]
+  ],
+  "acceptance_evidence": {
+    "second_dry_run_idempotency": {
+      "input": {
+        "case_id": "missing_repo_creates",
+        "apply_approved": true
+      },
+      "expected": {
+        "first_decision": "create",
+        "first_operations": ["create_repo", "set_default_branch", "apply_ruleset"],
+        "second_decision": "reuse",
+        "second_operations": [],
+        "create_calls_during_dry_runs": 0
+      },
+      "observed": {
+        "first_decision": "create",
+        "first_operations": ["create_repo", "set_default_branch", "apply_ruleset"],
+        "apply_create_calls": 1,
+        "second_decision": "reuse",
+        "second_operations": [],
+        "create_calls_during_dry_runs": 0
+      }
+    },
+    "failure_and_refusal_states": [
+      {
+        "failure_id": "unapproved_create_apply",
+        "case_id": "missing_repo_creates",
+        "apply_approved": false,
+        "expected": {
+          "dry_run_decision": "create",
+          "apply_refused": true,
+          "error": "OwnerApprovalRequiredError",
+          "create_writes": 0
+        },
+        "observed": {
+          "dry_run_decision": "create",
+          "apply_refused": true,
+          "error": "OwnerApprovalRequiredError",
+          "create_writes": 0
+        }
+      },
+      {
+        "failure_id": "blocked_name_collision_apply",
+        "case_id": "name_collision_blocks",
+        "apply_approved": true,
+        "expected": {
+          "dry_run_decision": "block",
+          "reason": "name_collision",
+          "apply_refused": true,
+          "error": "OwnerApprovalRequiredError",
+          "create_writes": 0
+        },
+        "observed": {
+          "dry_run_decision": "block",
+          "reason": "name_collision",
+          "apply_refused": true,
+          "error": "OwnerApprovalRequiredError",
+          "create_writes": 0
+        }
+      },
+      {
+        "failure_id": "blocked_public_visibility_apply",
+        "case_id": "public_visibility_blocks",
+        "apply_approved": true,
+        "expected": {
+          "dry_run_decision": "block",
+          "reason": "public_visibility",
+          "apply_refused": true,
+          "error": "OwnerApprovalRequiredError",
+          "create_writes": 0
+        },
+        "observed": {
+          "dry_run_decision": "block",
+          "reason": "public_visibility",
+          "apply_refused": true,
+          "error": "OwnerApprovalRequiredError",
+          "create_writes": 0
+        }
+      },
+      {
+        "failure_id": "blocked_settings_mismatch_apply",
+        "case_id": "ruleset_mismatch_blocks",
+        "apply_approved": true,
+        "expected": {
+          "dry_run_decision": "block",
+          "reason": "settings_mismatch",
+          "apply_refused": true,
+          "error": "OwnerApprovalRequiredError",
+          "create_writes": 0
+        },
+        "observed": {
+          "dry_run_decision": "block",
+          "reason": "settings_mismatch",
+          "apply_refused": true,
+          "error": "OwnerApprovalRequiredError",
+          "create_writes": 0
+        }
+      }
+    ]
+  }
 }
