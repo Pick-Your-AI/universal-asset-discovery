@@ -1,0 +1,278 @@
+# UAD-E17-WP14-T01 (#1291) & UAD-E17-WP14-T01-ST01 (#1314)
+# Low-cardinality operations metrics registry contract.
+#
+# Architectural boundaries:
+# - PostgreSQL separates user_data, hardware_catalog, and software_catalog.
+# - Unit-specific records remain in user_data; operations metrics emit bounded
+#   aggregate labels only (never tenant_id, device_id, or physical serials).
+# - Source payload lineage is preserved inside user_data; unverified fields stay
+#   explicit (`capability_state: unverified`).
+# - Passive discovery is separated from compute participation (`compute_opt_in`).
+# - Missing or lost series are tracked separately from numerical zero.
+
+schema_version: "1.0.0"
+contract_id: "uad.e17.wp14.low_cardinality_operations_metrics"
+work_item: "UAD-E17-WP14-T01"
+issue_number: 1291
+parent_issue: 1270
+child_issue: 1314
+
+three_collections_policy:
+  independent_schemas:
+    - "user_data"
+    - "hardware_catalog"
+    - "software_catalog"
+  unit_records_collection: "user_data"
+  catalog_collections:
+    - "hardware_catalog"
+    - "software_catalog"
+  export_unit_identifiers_to_metrics: false
+  preserve_source_payload_lineage: true
+  keep_unverified_fields_explicit: true
+
+passive_discovery_policy:
+  passive_discovery_only: true
+  compute_opt_in_required: true
+  unconfirmed_opt_in_outcome: "denied"
+
+global_limits:
+  max_total_series: 512
+  max_labels_per_metric: 4
+  max_label_value_length: 64
+  allow_unknown_label_keys: false
+  allow_unknown_label_values: false
+  reject_identifying_values: true
+
+forbidden_label_keys:
+  - "tenant_id"
+  - "tenant"
+  - "org_id"
+  - "organization_id"
+  - "account_id"
+  - "device_id"
+  - "device_uuid"
+  - "device"
+  - "unit_id"
+  - "user_id"
+  - "subject_id"
+  - "receipt_id"
+  - "envelope_id"
+  - "source_record_id"
+  - "source_id"
+  - "observation_id"
+  - "serial"
+  - "serial_number"
+  - "unit_serial"
+  - "hostname"
+  - "mac_address"
+  - "ip_address"
+  - "email"
+  - "username"
+  - "raw_value"
+  - "normalized_value"
+  - "private_inventory"
+  - "error_message"
+
+forbidden_value_patterns:
+  uuid: "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+  email: "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+  ipv4: "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b"
+  hex_digest_32: "\\b(?:sha256:)?[0-9a-fA-F]{32,}\\b"
+  credential_assignment: "(?i)\\b(password|passwd|token|secret|api[_-]?key|authorization|bearer)\\b\\s*[:=]"
+
+label_allowlist:
+  stage:
+    - "receive"
+    - "validate_seal"
+    - "persist_raw"
+    - "queue_publish"
+    - "normalize"
+    - "project"
+    - "dead_letter"
+  outcome:
+    - "received"
+    - "accepted"
+    - "rejected"
+    - "denied"
+    - "stored"
+    - "duplicate"
+    - "conflict_preserved"
+    - "published"
+    - "normalized"
+    - "projected"
+    - "retried"
+    - "dead_lettered"
+    - "unavailable"
+  source_namespace:
+    - "boinc"
+    - "fah"
+    - "osquery"
+    - "fleet"
+    - "android"
+    - "apple_mdm"
+    - "snmp"
+    - "other"
+  capability_category:
+    - "passive_discovery"
+    - "compute_opt_in"
+    - "hardware_inventory"
+    - "software_inventory"
+    - "benchmark_telemetry"
+    - "network_inventory"
+    - "other"
+  capability_state:
+    - "supported"
+    - "partial"
+    - "unverified"
+    - "denied"
+    - "unavailable"
+    - "absent"
+    - "other"
+  queue_name:
+    - "ingest_raw"
+    - "normalize_envelope"
+    - "catalog_match"
+    - "projection"
+    - "dead_letter"
+    - "replay"
+  queue_state:
+    - "pending"
+    - "in_flight"
+    - "retry_backoff"
+    - "dead_lettered"
+  metric_family:
+    - "uad_ops_ingestion_outcomes_total"
+    - "uad_ops_source_capability_total"
+    - "uad_ops_queue_depth"
+    - "uad_ops_stage_latency_seconds"
+  missingness_state:
+    - "present"
+    - "observed_zero"
+    - "missing_never_seen"
+    - "lost_stale"
+    - "overflow_dropped"
+
+metrics:
+  - name: "uad_ops_ingestion_outcomes_total"
+    type: "counter"
+    unit: "events"
+    help: "Bounded count of ingestion pipeline outcomes by stage, outcome, and source namespace."
+    allowed_labels:
+      - "stage"
+      - "outcome"
+      - "source_namespace"
+    series_cap: 128
+    missingness_policy:
+      never_coerce_missing_to_zero: true
+      zero_semantics: "explicit_zero_sample"
+      missing_semantics: "absent_series_alert"
+      staleness_ttl_seconds: 300
+    expected_baseline_series:
+      - stage: "receive"
+        outcome: "accepted"
+        source_namespace: "boinc"
+      - stage: "project"
+        outcome: "projected"
+        source_namespace: "boinc"
+
+  - name: "uad_ops_source_capability_total"
+    type: "counter"
+    unit: "observations"
+    help: "Bounded count of source capability observations by source namespace, capability category, and verification/access state."
+    allowed_labels:
+      - "source_namespace"
+      - "capability_category"
+      - "capability_state"
+    series_cap: 64
+    missingness_policy:
+      never_coerce_missing_to_zero: true
+      zero_semantics: "explicit_zero_sample"
+      missing_semantics: "absent_series_alert"
+      staleness_ttl_seconds: 600
+    expected_baseline_series:
+      - source_namespace: "boinc"
+        capability_category: "passive_discovery"
+        capability_state: "supported"
+
+  - name: "uad_ops_queue_depth"
+    type: "gauge"
+    unit: "items"
+    help: "Current bounded queue depth by queue name and state; 0 means an actively observed empty queue, whereas missing means unreported or stale."
+    allowed_labels:
+      - "queue_name"
+      - "queue_state"
+    series_cap: 32
+    missingness_policy:
+      never_coerce_missing_to_zero: true
+      zero_semantics: "explicit_zero_sample"
+      missing_semantics: "absent_series_alert"
+      staleness_ttl_seconds: 120
+    expected_baseline_series:
+      - queue_name: "ingest_raw"
+        queue_state: "pending"
+      - queue_name: "dead_letter"
+        queue_state: "pending"
+
+  - name: "uad_ops_stage_latency_seconds"
+    type: "histogram"
+    unit: "seconds"
+    help: "Stage processing latency histogram in seconds by pipeline stage and source namespace."
+    allowed_labels:
+      - "stage"
+      - "source_namespace"
+    buckets:
+      - 0.05
+      - 0.1
+      - 0.25
+      - 0.5
+      - 1.0
+      - 5.0
+      - 30.0
+      - 120.0
+      - 600.0
+    series_cap: 64
+    missingness_policy:
+      never_coerce_missing_to_zero: true
+      zero_semantics: "explicit_zero_sample"
+      missing_semantics: "absent_series_alert"
+      staleness_ttl_seconds: 300
+    expected_baseline_series:
+      - stage: "receive"
+        source_namespace: "boinc"
+
+  - name: "uad_ops_series_presence_state"
+    type: "gauge"
+    unit: "state"
+    help: "Count of tracked operational metric series per family and missingness state (distinguishing observed_zero from missing_never_seen and lost_stale)."
+    allowed_labels:
+      - "metric_family"
+      - "missingness_state"
+    series_cap: 32
+    missingness_policy:
+      never_coerce_missing_to_zero: true
+      zero_semantics: "explicit_zero_sample"
+      missing_semantics: "absent_series_alert"
+      staleness_ttl_seconds: 300
+    expected_baseline_series: []
+
+alerts:
+  - name: "OperationsMetricSeriesMissingNeverSeen"
+    severity: "warning"
+    condition: "missingness_state == 'missing_never_seen'"
+    ignore_numerical_zero: true
+    description: "An expected operational metric series has never been observed; never treat missingness as zero."
+  - name: "OperationsMetricSeriesLostStale"
+    severity: "critical"
+    condition: "missingness_state == 'lost_stale'"
+    ignore_numerical_zero: true
+    description: "A previously active operational metric series stopped reporting beyond staleness_ttl_seconds."
+  - name: "OperationsMetricSeriesCapOverflow"
+    severity: "critical"
+    condition: "series_overflow > 0"
+    ignore_numerical_zero: true
+    description: "A metric family reached its series_cap and refused additional distinct label combinations."
+  - name: "OperationsMetricForbiddenLabelRejected"
+    severity: "critical"
+    condition: "forbidden_label_rejections > 0"
+    ignore_numerical_zero: true
+    description: "An unapproved or identifying label (such as tenant_id or device_id) was blocked fail-closed."
