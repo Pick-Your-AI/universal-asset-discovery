@@ -1,0 +1,114 @@
+# Throwaway, pinned, loopback-only nonprod development stack (UAD-E17-WP01-T01, #1278).
+# All host ports bind strictly to 127.0.0.1; nothing is reachable from other hosts.
+name: uad-e17-wp01-sandbox
+
+services:
+  postgres:
+    image: postgres:16.8-alpine
+    restart: "no"
+    environment:
+      POSTGRES_USER: uad_dev_sandbox
+      POSTGRES_PASSWORD: uad-dev-throwaway-sandbox
+      POSTGRES_DB: uad_dev_sandbox
+    ports:
+      - "127.0.0.1:54339:5432"
+    volumes:
+      - uad_e17_wp01_pgdata:/var/lib/postgresql/data
+      # Applied automatically on first boot of an empty sandbox volume.
+      - ../../database/migrations:/docker-entrypoint-initdb.d:ro
+    networks:
+      - uad_e17_wp01_loopback
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uad_dev_sandbox -d uad_dev_sandbox"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    image: python:3.12.9-alpine
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      UAD_ENV: nonprod-sandbox
+      UAD_PASSIVE_ONLY: "true"
+      UAD_COMPUTE_OPT_IN_REQUIRED: "true"
+      UAD_POSTGRES_HOST: postgres
+      UAD_POSTGRES_PORT: "5432"
+      UAD_POSTGRES_DB: uad_dev_sandbox
+      UAD_POSTGRES_USER: uad_dev_sandbox
+      UAD_POSTGRES_PASSWORD: uad-dev-throwaway-sandbox
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - ./:/workspace/sandbox:ro
+      - uad_e17_wp01_sandbox_state:/var/lib/uad-sandbox
+    networks:
+      - uad_e17_wp01_loopback
+    command:
+      - python3
+      - -B
+      - /workspace/sandbox/e17_wp01_boot_a_pinned_disposable_local_stack.py
+      - serve-api
+      - --bind-mode
+      - container-bridge
+      - --port
+      - "8080"
+      - --host-root
+      - /var/lib/uad-sandbox
+      - --sandbox
+      - uad-e17-wp01-sandbox
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dashboard:
+    image: python:3.12.9-alpine
+    restart: "no"
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      UAD_ENV: nonprod-sandbox
+      UAD_API_URL: http://api:8080
+    ports:
+      - "127.0.0.1:18081:8081"
+    volumes:
+      - ./:/workspace/sandbox:ro
+    networks:
+      - uad_e17_wp01_loopback
+    command:
+      - python3
+      - -B
+      - /workspace/sandbox/e17_wp01_boot_a_pinned_disposable_local_stack.py
+      - serve-dashboard
+      - --bind-mode
+      - container-bridge
+      - --port
+      - "8081"
+      - --api-url
+      - http://api:8080
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/healthz', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  uad_e17_wp01_loopback:
+    driver: bridge
+
+volumes:
+  uad_e17_wp01_pgdata:
+  uad_e17_wp01_sandbox_state:
