@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/hardware-catalog/storage-catalog/schema.v1.json",
+  "title": "UAD Storage Catalog Contract v1",
+  "description": "Product- and revision-level storage catalog contract for hardware_catalog. Distinguishes protocol/bus interface independently of form factor, preserves exact advertised decimal capacities without spreadsheet rounding, tracks firmware- and hardware-revision claims, keeps unproven specs and licensing states explicit, and rejects live health, unit serials, tenant/device identifiers, and unapproved source bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "collection", "product"],
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "collection": {"const": "hardware_catalog"},
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product_id",
+        "manufacturer_id",
+        "family_id",
+        "model_slug",
+        "effective_name",
+        "registered_at",
+        "interface",
+        "form_factor",
+        "media_type",
+        "capacity",
+        "hardware_revision",
+        "revision_status",
+        "part_references",
+        "spec_claims",
+        "revision_claims",
+        "license_state",
+        "evidence",
+        "published",
+        "curation"
+      ],
+      "properties": {
+        "product_id": {"type": "string", "format": "uuid"},
+        "manufacturer_id": {"type": "string", "minLength": 1},
+        "family_id": {"type": "string", "minLength": 1},
+        "model_slug": {"type": "string", "minLength": 1},
+        "effective_name": {"type": "string", "minLength": 1},
+        "registered_at": {"type": "string", "format": "date-time"},
+        "interface": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["protocol", "bus_interface", "interface_spec"],
+          "properties": {
+            "protocol": {
+              "enum": ["nvme", "sata", "sas", "scsi", "usb_uas", "unknown"]
+            },
+            "bus_interface": {
+              "enum": ["pcie", "sata", "sas", "usb", "unknown"]
+            },
+            "interface_spec": {
+              "type": ["string", "null"]
+            }
+          }
+        },
+        "form_factor": {
+          "enum": [
+            "m2_2230",
+            "m2_2242",
+            "m2_2260",
+            "m2_2280",
+            "m2_22110",
+            "2_5_inch",
+            "3_5_inch",
+            "u2",
+            "u3",
+            "edsff_e1_s",
+            "edsff_e1_l",
+            "edsff_e3_s",
+            "edsff_e3_l",
+            "aic_pcie",
+            "msata",
+            "external_enclosure",
+            "unknown"
+          ]
+        },
+        "media_type": {
+          "enum": [
+            "ssd_nand",
+            "hdd_magnetic",
+            "sshd_hybrid",
+            "optane_3dxpoint",
+            "unknown"
+          ]
+        },
+        "capacity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "advertised_value",
+            "advertised_unit",
+            "capacity_standard",
+            "advertised_bytes",
+            "exact_label"
+          ],
+          "properties": {
+            "advertised_value": {
+              "type": "string",
+              "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+            },
+            "advertised_unit": {
+              "enum": ["B", "KB", "MB", "GB", "TB", "PB", "KiB", "MiB", "GiB", "TiB", "PiB"]
+            },
+            "capacity_standard": {
+              "enum": ["si_decimal", "iec_binary"]
+            },
+            "advertised_bytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "exact_label": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "hardware_revision": {
+          "type": ["string", "null"]
+        },
+        "revision_status": {
+          "enum": ["verified", "unresolved"]
+        },
+        "part_references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["part_number", "source_id", "recorded_at"],
+            "properties": {
+              "part_number": {"type": "string", "minLength": 1},
+              "source_id": {"type": "string", "minLength": 1},
+              "recorded_at": {"type": "string", "format": "date-time"}
+            }
+          }
+        },
+        "spec_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field", "value", "unit", "verification_state"],
+            "properties": {
+              "field": {"type": "string", "minLength": 1},
+              "value": {},
+              "unit": {"type": ["string", "null"]},
+              "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+            }
+          }
+        },
+        "revision_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "claim_id",
+              "revision_scope",
+              "revision_id",
+              "claim_kind",
+              "field",
+              "value",
+              "unit",
+              "verification_state",
+              "license_state",
+              "source_id",
+              "recorded_at",
+              "valid_from",
+              "valid_until",
+              "uncertain",
+              "published_claim"
+            ],
+            "properties": {
+              "claim_id": {"type": "string", "minLength": 1},
+              "revision_scope": {
+                "enum": [
+                  "hardware_revision",
+                  "controller_revision",
+                  "nand_revision",
+                  "firmware_revision"
+                ]
+              },
+              "revision_id": {"type": "string", "minLength": 1},
+              "claim_kind": {
+                "enum": ["capability", "erratum", "spec_delta", "compatibility", "endurance_rating"]
+              },
+              "field": {"type": "string", "minLength": 1},
+              "value": {},
+              "unit": {"type": ["string", "null"]},
+              "verification_state": {"enum": ["verified", "unverified", "unknown"]},
+              "license_state": {
+                "enum": [
+                  "rights_cleared_cc0",
+                  "rights_cleared_mit",
+                  "rights_cleared_open_spec",
+                  "rights_cleared_synthetic",
+                  "unapproved_proprietary",
+                  "unknown_license",
+                  "restricted_scrape"
+                ]
+              },
+              "source_id": {"type": "string", "minLength": 1},
+              "recorded_at": {"type": "string", "format": "date-time"},
+              "valid_from": {"type": ["string", "null"]},
+              "valid_until": {"type": ["string", "null"]},
+              "uncertain": {"type": "boolean"},
+              "published_claim": {"type": "boolean"}
+            }
+          }
+        },
+        "license_state": {
+          "enum": [
+            "rights_cleared_cc0",
+            "rights_cleared_mit",
+            "rights_cleared_open_spec",
+            "rights_cleared_synthetic",
+            "unapproved_proprietary",
+            "unknown_license",
+            "restricted_scrape"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source_id", "source_type", "license_state", "recorded_at"],
+            "properties": {
+              "source_id": {"type": "string", "minLength": 1},
+              "source_type": {"type": "string", "minLength": 1},
+              "license_state": {
+                "enum": [
+                  "rights_cleared_cc0",
+                  "rights_cleared_mit",
+                  "rights_cleared_open_spec",
+                  "rights_cleared_synthetic",
+                  "unapproved_proprietary",
+                  "unknown_license",
+                  "restricted_scrape"
+                ]
+              },
+              "recorded_at": {"type": "string", "format": "date-time"}
+            }
+          }
+        },
+        "published": {"type": "boolean"},
+        "curation": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["curated_by", "curation_status", "curated_at"],
+          "properties": {
+            "curated_by": {"type": "string", "minLength": 1},
+            "curation_status": {"enum": ["curated", "disputed"]},
+            "curated_at": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    }
+  }
+}
