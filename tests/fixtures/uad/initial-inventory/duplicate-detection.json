@@ -63,6 +63,43 @@
         "schema_version": "1.0.0",
         "device_uuid": "ffffffff-0000-4000-8000-000000000006"
       }
+    },
+    {
+      "case_id": "dd-07-incomplete-provenance-refused",
+      "observations": [
+        {"tenant_id": "", "device_uuid": "77777777-0000-4000-8000-000000000007", "source_id": "boinc", "source_record_id": "boinc-rec-7-synthetic", "event_id": "ev-7", "observed_at": "2026-02-11T10:10:00Z", "ingested_at": "2026-02-11T10:10:01Z", "adapter_version": "1.0.0", "schema_version": "1.0.0", "payload": {"cpu_model": "Synthetic CPU"}}
+      ],
+      "expected": {"outcome": "refused", "error": "DuplicateDetectionError", "reason_substring": "tenant_id must be a non-empty string", "stored_count": 0}
+    },
+    {
+      "case_id": "dd-08-non-object-payload-refused",
+      "observations": [
+        {"tenant_id": "tenant-a", "device_uuid": "88888888-0000-4000-8000-000000000008", "source_id": "boinc", "source_record_id": "boinc-rec-8-synthetic", "event_id": "ev-8", "observed_at": "2026-02-11T10:20:00Z", "ingested_at": "2026-02-11T10:20:01Z", "adapter_version": "1.0.0", "schema_version": "1.0.0", "payload": "not-an-object"}
+      ],
+      "expected": {"outcome": "refused", "error": "DuplicateDetectionError", "reason_substring": "payload must be an object", "stored_count": 0}
+    },
+    {
+      "case_id": "dd-09-malformed-observation-refused",
+      "observations": [
+        "not-an-observation-synthetic"
+      ],
+      "expected": {"outcome": "refused", "error": "DuplicateDetectionError", "reason_substring": "must be an Observation", "stored_count": 0}
+    },
+    {
+      "case_id": "dd-10-retry-distinct-ingested-at",
+      "observations": [
+        {"tenant_id": "tenant-a", "device_uuid": "99999999-0000-4000-8000-000000000009", "source_id": "boinc", "source_record_id": "boinc-rec-10-synthetic", "event_id": "ev-10", "observed_at": "2026-02-11T10:30:00Z", "ingested_at": "2026-02-11T10:30:01Z", "adapter_version": "1.0.0", "schema_version": "1.0.0", "payload": {"cpu_model": "Synthetic CPU"}},
+        {"tenant_id": "tenant-a", "device_uuid": "99999999-0000-4000-8000-000000000009", "source_id": "boinc", "source_record_id": "boinc-rec-10-synthetic", "event_id": "ev-10", "observed_at": "2026-02-11T10:30:00Z", "ingested_at": "2026-02-11T10:35:00Z", "adapter_version": "1.0.0", "schema_version": "1.0.0", "payload": {"cpu_model": "Synthetic CPU"}}
+      ],
+      "expected": {"outcomes": ["new", "duplicate"], "unique_event_count": 1, "preserved_ingested_at": "2026-02-11T10:30:01Z"}
+    },
+    {
+      "case_id": "dd-11-tenant-isolation-same-event",
+      "observations": [
+        {"tenant_id": "tenant-a-synthetic", "device_uuid": "aaaaaaaa-1111-4000-8000-000000000011", "source_id": "boinc", "source_record_id": "boinc-rec-11-synthetic", "event_id": "ev-11", "observed_at": "2026-02-11T10:40:00Z", "ingested_at": "2026-02-11T10:40:01Z", "adapter_version": "1.0.0", "schema_version": "1.0.0", "payload": {"gpu_count": 1}},
+        {"tenant_id": "tenant-b-synthetic", "device_uuid": "aaaaaaaa-1111-4000-8000-000000000011", "source_id": "boinc", "source_record_id": "boinc-rec-11-synthetic", "event_id": "ev-11", "observed_at": "2026-02-11T10:40:00Z", "ingested_at": "2026-02-11T10:40:02Z", "adapter_version": "1.0.0", "schema_version": "1.0.0", "payload": {"gpu_count": 1}}
+      ],
+      "expected": {"outcomes": ["new", "new"], "stored_count": 2}
     }
   ]
 }
