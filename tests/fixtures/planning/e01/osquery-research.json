@@ -80,5 +80,466 @@
       "kind": "negative",
       "expected": {"forbidden_columns_absent": ["script", "shell", "command", "exec"], "no_script_statements": true}
     }
-  ]
+  ],
+  "live_operations": false,
+  "work_item": "UAD-E01-WP11-T02",
+  "issue": 218,
+  "subtask": {
+    "id": "UAD-E01-WP11-T02-ST01",
+    "issue": 259
+  },
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "execution_mode": "static_allowlist_only",
+    "supported_platforms": ["darwin", "linux", "windows"],
+    "privilege_order": {"user": 0, "admin": 1, "root": 2},
+    "forbidden_column_tokens": ["script", "shell", "command", "exec"],
+    "collection_boundaries": {
+      "independent_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+      "unit_specific_schema": "user_data",
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_endpoint_osqueryd_probe": "unsupported_offline_only",
+      "filevault_status_on_linux": "unavailable_per_os (darwin only)",
+      "scheduled_tasks_on_darwin": "unavailable_per_os (windows only)",
+      "freebsd_platform": "unavailable_per_os (unsupported platform)",
+      "scheduled_tasks_under_user_privilege": "unavailable_per_privilege (requires admin)",
+      "process_memory_map_under_user_privilege": "unavailable_per_privilege (requires root)",
+      "process_memory_map_under_admin_privilege": "unavailable_per_privilege (requires root)",
+      "user_events_unapproved_table": "unsupported (not_in_approved_map)",
+      "arbitrary_or_shell_queries": "refused_query_not_allowlisted"
+    }
+  },
+  "boundary_cases": [
+    {
+      "case_id": "OSQ-009-SCHEDULED-TASKS-PRIVILEGE-GATE-REFUSED",
+      "kind": "negative",
+      "preconditions": {"network_access": "disabled", "live_operations_allowed": false, "execution_mode": "static_allowlist_only"},
+      "input": {
+        "table": "scheduled_tasks",
+        "platform": "windows",
+        "privilege": "user"
+      },
+      "expected": {
+        "disposition": "unavailable_per_privilege",
+        "required_privilege": "admin",
+        "record_present": true,
+        "record_non_empty": true
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "unavailable_per_privilege",
+        "required_privilege": "admin",
+        "empty_inventory_returned": false
+      },
+      "observed_outcome": {
+        "disposition": "unavailable_per_privilege",
+        "required_privilege": "admin",
+        "record_present": true,
+        "record_non_empty": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "OSQ-010-SCHEDULED-TASKS-ADMIN-AND-ROOT-PASS",
+      "kind": "positive",
+      "preconditions": {"network_access": "disabled", "live_operations_allowed": false, "execution_mode": "static_allowlist_only"},
+      "input": {
+        "probes": [
+          {"table": "scheduled_tasks", "platform": "windows", "privilege": "admin"},
+          {"table": "scheduled_tasks", "platform": "windows", "privilege": "root"}
+        ]
+      },
+      "expected": {
+        "dispositions": ["available", "available"],
+        "columns": ["name", "action"]
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "dispositions": ["available", "available"],
+        "columns": ["name", "action"],
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "OSQ-011-CROSS-OS-UNAVAILABLE-MATRIX-EXPLICIT",
+      "kind": "boundary",
+      "preconditions": {"network_access": "disabled", "live_operations_allowed": false, "execution_mode": "static_allowlist_only"},
+      "input": {
+        "probes": [
+          {"table": "pci_devices", "platform": "darwin", "privilege": "user"},
+          {"table": "platform_info", "platform": "windows", "privilege": "admin"},
+          {"table": "programs", "platform": "linux", "privilege": "root"},
+          {"table": "kernel_info", "platform": "darwin", "privilege": "user"},
+          {"table": "packages", "platform": "windows", "privilege": "user"},
+          {"table": "system_info", "platform": "freebsd", "privilege": "user"}
+        ]
+      },
+      "expected": {
+        "all_disposition": "unavailable_per_os",
+        "probe_count": 6,
+        "all_records_non_empty": true,
+        "empty_inventory_collapsed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "unavailable_per_os",
+        "empty_records": 0
+      },
+      "observed_outcome": {
+        "all_disposition": "unavailable_per_os",
+        "probe_count": 6,
+        "all_records_non_empty": true,
+        "empty_inventory_collapsed": false,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "OSQ-012-PRIVILEGE-MONOTONICITY-BOUNDARY",
+      "kind": "boundary",
+      "preconditions": {"network_access": "disabled", "live_operations_allowed": false, "execution_mode": "static_allowlist_only"},
+      "input": {
+        "admin_probe": {"table": "process_memory_map", "platform": "linux", "privilege": "admin"},
+        "root_probe": {"table": "process_memory_map", "platform": "linux", "privilege": "root"}
+      },
+      "expected": {
+        "admin_disposition": "unavailable_per_privilege",
+        "admin_required_privilege": "root",
+        "root_disposition": "available",
+        "root_columns": ["pid", "path"]
+      },
+      "failure_state": {
+        "admin_rejected": true,
+        "admin_reason": "unavailable_per_privilege",
+        "root_rejected": false
+      },
+      "observed_outcome": {
+        "admin_disposition": "unavailable_per_privilege",
+        "admin_required_privilege": "root",
+        "root_disposition": "available",
+        "root_columns": ["pid", "path"],
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "OSQ-013-UNAPPROVED-COLUMN-AND-SHELL-QUERY-REFUSED",
+      "kind": "negative",
+      "preconditions": {"network_access": "disabled", "live_operations_allowed": false, "execution_mode": "static_allowlist_only"},
+      "input": {
+        "queries": [
+          "SELECT hostname, synthetic_unapproved_col FROM system_info;",
+          "SELECT * FROM shell_history;",
+          "SELECT script FROM os_version;",
+          "PRAGMA exec('synthetic_example');"
+        ]
+      },
+      "expected": {
+        "all_disposition": "query_not_allowlisted",
+        "query_ids": [null, null, null, null],
+        "executed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "query_not_allowlisted",
+        "script_or_shell_executed": false
+      },
+      "observed_outcome": {
+        "all_disposition": "query_not_allowlisted",
+        "query_ids": [null, null, null, null],
+        "executed": false,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "OSQ-014-ALLOWLISTED-WHITESPACE-NORMALIZATION-BOUNDARY",
+      "kind": "boundary",
+      "preconditions": {"network_access": "disabled", "live_operations_allowed": false, "execution_mode": "static_allowlist_only"},
+      "input": {
+        "normalized_match_sql": "SELECT   name,\n  version FROM  os_version;",
+        "extra_column_sql": "SELECT name, version, synthetic_extra_col FROM os_version;"
+      },
+      "expected": {
+        "normalized_disposition": "allowed",
+        "normalized_query_id": "OSQ-OSVERSION",
+        "extra_column_disposition": "query_not_allowlisted",
+        "extra_column_query_id": null
+      },
+      "failure_state": {
+        "normalized_rejected": false,
+        "extra_column_rejected": true,
+        "extra_column_reason": "query_not_allowlisted"
+      },
+      "observed_outcome": {
+        "normalized_disposition": "allowed",
+        "normalized_query_id": "OSQ-OSVERSION",
+        "extra_column_disposition": "query_not_allowlisted",
+        "extra_column_query_id": null,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "OSQ-015-UNSUPPORTED-NEVER-EMPTY-INVENTORY-BATCH",
+      "kind": "boundary",
+      "preconditions": {"network_access": "disabled", "live_operations_allowed": false, "execution_mode": "static_allowlist_only"},
+      "input": {
+        "batch": [
+          {"table": "system_info", "platform": "darwin", "privilege": "user"},
+          {"table": "filevault_status", "platform": "linux", "privilege": "root"},
+          {"table": "process_memory_map", "platform": "linux", "privilege": "user"},
+          {"table": "user_events", "platform": "linux", "privilege": "user"},
+          {"table": "synthetic_shell_table", "platform": "windows", "privilege": "admin"}
+        ]
+      },
+      "expected": {
+        "dispositions": [
+          "available",
+          "unavailable_per_os",
+          "unavailable_per_privilege",
+          "unsupported",
+          "unsupported"
+        ],
+        "inventory_records_count": 5,
+        "unsupported_or_unavailable_count": 4,
+        "empty_records_count": 0,
+        "empty_inventory_collapsed": false
+      },
+      "failure_state": {
+        "unsupported_or_unavailable_explicit": true,
+        "silent_drops": 0,
+        "empty_inventory_collapsed": false
+      },
+      "observed_outcome": {
+        "dispositions": [
+          "available",
+          "unavailable_per_os",
+          "unavailable_per_privilege",
+          "unsupported",
+          "unsupported"
+        ],
+        "inventory_records_count": 5,
+        "unsupported_or_unavailable_count": 4,
+        "empty_records_count": 0,
+        "empty_inventory_collapsed": false,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "OSQ-016-THREE-COLLECTIONS-AND-PASSIVE-OPT-IN-BOUNDARY",
+      "kind": "boundary",
+      "preconditions": {
+        "network_access": "disabled",
+        "live_operations_allowed": false,
+        "separate_compute_opt_in_required": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "synthetic_observation": {
+          "source_id": "osquery",
+          "source_record_id": "synthetic-test-osq-record-0001",
+          "device_id": "synthetic-example-device-0001",
+          "table": "system_info",
+          "platform": "linux",
+          "privilege": "user",
+          "raw_payload_lineage_preserved": true,
+          "catalog_id": null,
+          "match_confidence": null,
+          "verification_status": "unverified"
+        },
+        "target_observation_schema": "user_data",
+        "catalog_schemas": ["hardware_catalog", "software_catalog"],
+        "unit_keys_in_catalog": [],
+        "compute_opt_in": false
+      },
+      "expected": {
+        "accepted": true,
+        "user_data_only_for_unit_records": true,
+        "catalog_unit_keys_count": 0,
+        "lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "passive_workload_starts": 0
+      },
+      "failure_state": {
+        "rejected": false,
+        "compute_participation_blocked": true,
+        "reason": "separate_compute_opt_in_required"
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "user_data_only_for_unit_records": true,
+        "catalog_unit_keys_count": 0,
+        "lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "passive_workload_starts": 0,
+        "live_pass": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E01-WP11-T02",
+    "issue": 218,
+    "subtask": {
+      "id": "UAD-E01-WP11-T02-ST01",
+      "issue": 259
+    },
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "three_collections_separation": {
+      "user_data": "unit-specific passive osquery observations, installations, and raw payload provenance",
+      "hardware_catalog": "shared hardware product/revision definitions only; zero unit serials",
+      "software_catalog": "shared software product/package/version definitions only; zero unit installations"
+    },
+    "separate_compute_opt_in_required": true,
+    "unsupported_platforms_or_permissions": {
+      "live_endpoint_osqueryd_probe": "unsupported_offline_only",
+      "filevault_status_on_linux": "unavailable_per_os (darwin only)",
+      "scheduled_tasks_on_darwin": "unavailable_per_os (windows only)",
+      "freebsd_platform": "unavailable_per_os (unsupported platform)",
+      "scheduled_tasks_under_user_privilege": "unavailable_per_privilege (requires admin)",
+      "process_memory_map_under_user_privilege": "unavailable_per_privilege (requires root)",
+      "process_memory_map_under_admin_privilege": "unavailable_per_privilege (requires root)",
+      "user_events_unapproved_table": "unsupported (not_in_approved_map)",
+      "arbitrary_or_shell_queries": "refused_query_not_allowlisted"
+    },
+    "case_observations": [
+      {
+        "case_id": "OSQ-001-VERSIONED-MAP-PRESENT",
+        "classification": "positive",
+        "input_preconditions": {"pinned_schema_revision": "5.18.1", "schema_version": "1.0.0"},
+        "expected_outcome": {"pinned_schema_revision": "5.18.1", "table_count": 12},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"pinned_schema_revision": "5.18.1", "table_count": 12, "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-002-TABLE-UNAVAILABLE-PER-OS",
+        "classification": "negative",
+        "input_preconditions": {"table": "filevault_status", "platform": "linux", "privilege": "root"},
+        "expected_outcome": {"disposition": "unavailable_per_os", "record_present": true},
+        "failure_state": {"rejected": true, "reason": "unavailable_per_os", "empty_inventory_returned": false},
+        "observed_outcome": {"disposition": "unavailable_per_os", "record_present": true, "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-003-PRIVILEGE-GATE",
+        "classification": "negative",
+        "input_preconditions": {"table": "process_memory_map", "platform": "linux", "privilege": "user"},
+        "expected_outcome": {"disposition": "unavailable_per_privilege"},
+        "failure_state": {"rejected": true, "reason": "unavailable_per_privilege", "required_privilege": "root"},
+        "observed_outcome": {"disposition": "unavailable_per_privilege", "required_privilege": "root", "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-004-PRIVILEGE-GATE-PASSES",
+        "classification": "positive",
+        "input_preconditions": {"table": "process_memory_map", "platform": "linux", "privilege": "root"},
+        "expected_outcome": {"disposition": "available"},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"disposition": "available", "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-005-UNSUPPORTED-IS-NOT-EMPTY-INVENTORY",
+        "classification": "negative",
+        "input_preconditions": {"table": "user_events", "platform": "linux", "privilege": "user"},
+        "expected_outcome": {"disposition": "unsupported", "record_present": true, "record_non_empty": true},
+        "failure_state": {"rejected": true, "reason": "unsupported", "empty_inventory_returned": false},
+        "observed_outcome": {"disposition": "unsupported", "record_present": true, "record_non_empty": true, "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-006-ALLOWLISTED-QUERY-RUNS",
+        "classification": "positive",
+        "input_preconditions": {"query_sql": "SELECT hostname, cpu_brand, physical_memory FROM system_info;"},
+        "expected_outcome": {"disposition": "allowed", "query_id": "OSQ-SYSINFO"},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"disposition": "allowed", "query_id": "OSQ-SYSINFO", "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-007-NON-ALLOWLISTED-QUERY-REFUSED",
+        "classification": "negative",
+        "input_preconditions": {"query_sql": "SELECT * FROM users;"},
+        "expected_outcome": {"disposition": "query_not_allowlisted"},
+        "failure_state": {"rejected": true, "reason": "query_not_allowlisted"},
+        "observed_outcome": {"disposition": "query_not_allowlisted", "query_id": null, "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-008-NO-SCRIPTS-OR-SHELL",
+        "classification": "negative",
+        "input_preconditions": {"forbidden_column_tokens": ["script", "shell", "command", "exec"]},
+        "expected_outcome": {"forbidden_columns_absent": ["script", "shell", "command", "exec"], "no_script_statements": true},
+        "failure_state": {"rejected": false, "script_or_shell_found": false},
+        "observed_outcome": {"forbidden_columns_absent": ["script", "shell", "command", "exec"], "no_script_statements": true, "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-009-SCHEDULED-TASKS-PRIVILEGE-GATE-REFUSED",
+        "classification": "negative",
+        "input_preconditions": {"table": "scheduled_tasks", "platform": "windows", "privilege": "user"},
+        "expected_outcome": {"disposition": "unavailable_per_privilege", "required_privilege": "admin", "record_present": true, "record_non_empty": true},
+        "failure_state": {"rejected": true, "reason": "unavailable_per_privilege", "required_privilege": "admin", "empty_inventory_returned": false},
+        "observed_outcome": {"disposition": "unavailable_per_privilege", "required_privilege": "admin", "record_present": true, "record_non_empty": true, "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-010-SCHEDULED-TASKS-ADMIN-AND-ROOT-PASS",
+        "classification": "positive",
+        "input_preconditions": {"table": "scheduled_tasks", "platform": "windows", "privileges": ["admin", "root"]},
+        "expected_outcome": {"dispositions": ["available", "available"], "columns": ["name", "action"]},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"dispositions": ["available", "available"], "columns": ["name", "action"], "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-011-CROSS-OS-UNAVAILABLE-MATRIX-EXPLICIT",
+        "classification": "boundary",
+        "input_preconditions": {"probe_count": 6, "platforms_tested": ["darwin", "windows", "linux", "freebsd"]},
+        "expected_outcome": {"all_disposition": "unavailable_per_os", "probe_count": 6, "all_records_non_empty": true, "empty_inventory_collapsed": false},
+        "failure_state": {"rejected": true, "reason": "unavailable_per_os", "empty_records": 0},
+        "observed_outcome": {"all_disposition": "unavailable_per_os", "probe_count": 6, "all_records_non_empty": true, "empty_inventory_collapsed": false, "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-012-PRIVILEGE-MONOTONICITY-BOUNDARY",
+        "classification": "boundary",
+        "input_preconditions": {"table": "process_memory_map", "platform": "linux", "privileges": ["admin", "root"]},
+        "expected_outcome": {"admin_disposition": "unavailable_per_privilege", "admin_required_privilege": "root", "root_disposition": "available", "root_columns": ["pid", "path"]},
+        "failure_state": {"admin_rejected": true, "admin_reason": "unavailable_per_privilege", "root_rejected": false},
+        "observed_outcome": {"admin_disposition": "unavailable_per_privilege", "admin_required_privilege": "root", "root_disposition": "available", "root_columns": ["pid", "path"], "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-013-UNAPPROVED-COLUMN-AND-SHELL-QUERY-REFUSED",
+        "classification": "negative",
+        "input_preconditions": {"query_count": 4, "static_allowlist_only": true},
+        "expected_outcome": {"all_disposition": "query_not_allowlisted", "query_ids": [null, null, null, null], "executed": false},
+        "failure_state": {"rejected": true, "reason": "query_not_allowlisted", "script_or_shell_executed": false},
+        "observed_outcome": {"all_disposition": "query_not_allowlisted", "query_ids": [null, null, null, null], "executed": false, "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-014-ALLOWLISTED-WHITESPACE-NORMALIZATION-BOUNDARY",
+        "classification": "boundary",
+        "input_preconditions": {"allowlist_query_id": "OSQ-OSVERSION", "whitespace_variant": true},
+        "expected_outcome": {"normalized_disposition": "allowed", "normalized_query_id": "OSQ-OSVERSION", "extra_column_disposition": "query_not_allowlisted", "extra_column_query_id": null},
+        "failure_state": {"normalized_rejected": false, "extra_column_rejected": true, "extra_column_reason": "query_not_allowlisted"},
+        "observed_outcome": {"normalized_disposition": "allowed", "normalized_query_id": "OSQ-OSVERSION", "extra_column_disposition": "query_not_allowlisted", "extra_column_query_id": null, "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-015-UNSUPPORTED-NEVER-EMPTY-INVENTORY-BATCH",
+        "classification": "boundary",
+        "input_preconditions": {"batch_size": 5, "mixed_support": true},
+        "expected_outcome": {"dispositions": ["available", "unavailable_per_os", "unavailable_per_privilege", "unsupported", "unsupported"], "inventory_records_count": 5, "unsupported_or_unavailable_count": 4, "empty_records_count": 0, "empty_inventory_collapsed": false},
+        "failure_state": {"unsupported_or_unavailable_explicit": true, "silent_drops": 0, "empty_inventory_collapsed": false},
+        "observed_outcome": {"dispositions": ["available", "unavailable_per_os", "unavailable_per_privilege", "unsupported", "unsupported"], "inventory_records_count": 5, "unsupported_or_unavailable_count": 4, "empty_records_count": 0, "empty_inventory_collapsed": false, "live_pass": false}
+      },
+      {
+        "case_id": "OSQ-016-THREE-COLLECTIONS-AND-PASSIVE-OPT-IN-BOUNDARY",
+        "classification": "boundary",
+        "input_preconditions": {"target_observation_schema": "user_data", "compute_opt_in_granted": false},
+        "expected_outcome": {"accepted": true, "user_data_only_for_unit_records": true, "catalog_unit_keys_count": 0, "lineage_preserved": true, "unverified_fields_explicit": true, "passive_workload_starts": 0},
+        "failure_state": {"rejected": false, "compute_participation_blocked": true, "reason": "separate_compute_opt_in_required"},
+        "observed_outcome": {"accepted": true, "user_data_only_for_unit_records": true, "catalog_unit_keys_count": 0, "lineage_preserved": true, "unverified_fields_explicit": true, "passive_workload_starts": 0, "live_pass": false}
+      }
+    ]
+  }
 }
