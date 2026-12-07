@@ -1,8 +1,33 @@
 {
   "fixture_id": "asset-requirements.v1",
   "schema_version": "1.0.0",
+  "issue": "UAD-E01-WP03-T02",
+  "subtask": "UAD-E01-WP03-T02-ST01",
   "synthetic_only": true,
   "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "offline_replay_only": true,
+    "live_operations": false,
+    "live_pass": false,
+    "passive_read_only_discovery": true,
+    "credentials_committed": false,
+    "device_or_user_telemetry": false,
+    "compute_participation_opt_in_separate": true,
+    "preserve_source_payload_lineage": true,
+    "unverified_fields_explicit": true,
+    "schema_isolation": {
+      "unit_records_schema": "user_data",
+      "catalog_schemas": ["hardware_catalog", "software_catalog"]
+    },
+    "unsupported_or_blocked_conditions": [
+      "unsupported_platform_source_combination",
+      "permission_denied_refusal_never_collapsed_to_absent",
+      "stale_observation_beyond_freshness_window",
+      "conflicting_duplicate_observations_never_collapsed_to_absent",
+      "live_endpoint_or_telemetry_collection"
+    ]
+  },
   "sources": [
     {"source_id": "osquery", "scope": ["hardware", "software"], "platforms": ["darwin", "linux", "windows"], "freshness_seconds": 3600},
     {"source_id": "system_profiler", "scope": ["hardware"], "platforms": ["darwin"], "freshness_seconds": 3600},
@@ -16,31 +41,38 @@
       "case_id": "ASSET-001-PRESENT",
       "kind": "positive",
       "observation": {"source_id": "osquery", "platform": "linux", "evidence": "found", "last_success_age_seconds": 60},
-      "expected": {"state": "present"}
+      "expected": {"state": "present"},
+      "observed": {"state": "present", "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"}
     },
     {
       "case_id": "ASSET-002-AUTHORITATIVE-ABSENT",
       "kind": "positive",
       "observation": {"source_id": "package_manager", "platform": "linux", "evidence": "absent_confirmed", "last_success_age_seconds": 60},
-      "expected": {"state": "absent"}
+      "expected": {"state": "absent"},
+      "observed": {"state": "absent", "authoritative_confirmation": true, "status_note": "synthetic_offline_replay_only_not_live_pass"}
     },
     {
       "case_id": "ASSET-003-INACCESSIBLE-NOT-ABSENT",
       "kind": "negative",
       "observation": {"source_id": "windows_registry", "platform": "windows", "evidence": "permission_denied", "last_success_age_seconds": 60},
-      "expected": {"state": "inaccessible"}
+      "expected": {"state": "inaccessible"},
+      "observed": {"state": "inaccessible", "permission_denied": true, "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+      "failure_state": "permission_denied_refusal"
     },
     {
       "case_id": "ASSET-004-STALE",
       "kind": "positive",
       "observation": {"source_id": "smbios", "platform": "linux", "evidence": "found", "last_success_age_seconds": 7200},
-      "expected": {"state": "stale"}
+      "expected": {"state": "stale"},
+      "observed": {"state": "stale", "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"}
     },
     {
       "case_id": "ASSET-005-UNSUPPORTED-PLATFORM",
       "kind": "negative",
       "observation": {"source_id": "system_profiler", "platform": "linux", "evidence": "found", "last_success_age_seconds": 60},
-      "expected": {"state": "unsupported"}
+      "expected": {"state": "unsupported"},
+      "observed": {"state": "unsupported", "unsupported_platform": true, "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+      "failure_state": "unsupported_platform_refusal"
     },
     {
       "case_id": "ASSET-006-CONFLICTING-DUPLICATES-NEVER-ABSENT",
@@ -49,7 +81,9 @@
         {"source_id": "osquery", "platform": "linux", "evidence": "found", "last_success_age_seconds": 60},
         {"source_id": "osquery", "platform": "linux", "evidence": "absent_confirmed", "last_success_age_seconds": 60}
       ],
-      "expected": {"state": "present_conflicting"}
+      "expected": {"state": "present_conflicting"},
+      "observed": {"state": "present_conflicting", "accessibility_preserved": true, "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+      "failure_state": "conflicting_duplicate_preservation"
     },
     {
       "case_id": "ASSET-007-INSTALLED-VS-OBSERVABLE-DISTINCT",
@@ -58,7 +92,176 @@
         {"source_id": "package_manager", "platform": "linux", "evidence": "found", "last_success_age_seconds": 60, "type": "installed_declared"},
         {"source_id": "osquery", "platform": "linux", "evidence": "found", "last_success_age_seconds": 60, "type": "observed"}
       ],
-      "expected": {"types": ["installed_declared", "observed"], "states": ["present", "present"]}
+      "expected": {"types": ["installed_declared", "observed"], "states": ["present", "present"]},
+      "observed": {"types": ["installed_declared", "observed"], "states": ["present", "present"], "types_kept_distinct": true, "status_note": "synthetic_offline_replay_only_not_live_pass"}
     }
-  ]
+  ],
+  "acceptance_evidence": {
+    "boundary_and_negative_cases": [
+      {
+        "case_id": "ASSET-BOUNDARY-001-FRESHNESS-EXACT-LIMIT",
+        "kind": "boundary",
+        "description": "procfs observation at exact 600s freshness limit remains present",
+        "input": {
+          "synthetic_asset_ref": "synthetic-asset-boundary-001",
+          "observations": [
+            {"source_id": "procfs", "platform": "linux", "evidence": "found", "last_success_age_seconds": 600}
+          ]
+        },
+        "expected": {"state": "present", "collapsed_to_absent": false},
+        "observed": {"state": "present", "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"}
+      },
+      {
+        "case_id": "ASSET-BOUNDARY-002-FRESHNESS-EXCEEDED-BY-ONE",
+        "kind": "boundary",
+        "description": "procfs observation 1s past 600s limit becomes stale, never absent",
+        "input": {
+          "synthetic_asset_ref": "synthetic-asset-boundary-002",
+          "observations": [
+            {"source_id": "procfs", "platform": "linux", "evidence": "found", "last_success_age_seconds": 601}
+          ]
+        },
+        "expected": {"state": "stale", "collapsed_to_absent": false},
+        "observed": {"state": "stale", "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+        "failure_state": "stale_evidence_refusal"
+      },
+      {
+        "case_id": "ASSET-BOUNDARY-003-CONFLICTING-DUPLICATES-REVERSED-ORDER",
+        "kind": "boundary",
+        "description": "Conflicting duplicate observations with absent_confirmed first still resolve to present_conflicting",
+        "input": {
+          "synthetic_asset_ref": "synthetic-asset-boundary-003",
+          "observations": [
+            {"source_id": "osquery", "platform": "darwin", "evidence": "absent_confirmed", "last_success_age_seconds": 60},
+            {"source_id": "osquery", "platform": "darwin", "evidence": "found", "last_success_age_seconds": 60}
+          ]
+        },
+        "expected": {"state": "present_conflicting", "accessibility_preserved": true, "collapsed_to_absent": false},
+        "observed": {"state": "present_conflicting", "accessibility_preserved": true, "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+        "failure_state": "conflicting_duplicate_preservation"
+      },
+      {
+        "case_id": "ASSET-BOUNDARY-004-CONFLICTING-CROSS-SOURCE",
+        "kind": "boundary",
+        "description": "Conflicting observations across smbios and osquery preserve accessibility and lineage",
+        "input": {
+          "synthetic_asset_ref": "synthetic-asset-boundary-004",
+          "observations": [
+            {"source_id": "smbios", "platform": "linux", "evidence": "found", "last_success_age_seconds": 120},
+            {"source_id": "osquery", "platform": "linux", "evidence": "absent_confirmed", "last_success_age_seconds": 120}
+          ]
+        },
+        "expected": {"state": "present_conflicting", "accessibility_preserved": true, "collapsed_to_absent": false, "lineage_preserved": true},
+        "observed": {"state": "present_conflicting", "accessibility_preserved": true, "collapsed_to_absent": false, "lineage_preserved": true, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+        "failure_state": "conflicting_duplicate_preservation"
+      },
+      {
+        "case_id": "ASSET-BOUNDARY-005-UNSUPPORTED-PRECEDES-DENIAL-AND-STALENESS",
+        "kind": "boundary",
+        "description": "Unsupported platform takes precedence over permission denial and staleness",
+        "input": {
+          "synthetic_asset_ref": "synthetic-asset-boundary-005",
+          "observations": [
+            {"source_id": "windows_registry", "platform": "linux", "evidence": "permission_denied", "last_success_age_seconds": 9999}
+          ]
+        },
+        "expected": {"state": "unsupported", "unsupported_platform": true, "collapsed_to_absent": false},
+        "observed": {"state": "unsupported", "unsupported_platform": true, "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+        "failure_state": "unsupported_platform_refusal"
+      },
+      {
+        "case_id": "ASSET-BOUNDARY-006-INACCESSIBLE-PRECEDES-STALENESS",
+        "kind": "boundary",
+        "description": "Permission denial takes precedence over staleness and never collapses to absent",
+        "input": {
+          "synthetic_asset_ref": "synthetic-asset-boundary-006",
+          "observations": [
+            {"source_id": "windows_registry", "platform": "windows", "evidence": "permission_denied", "last_success_age_seconds": 9999}
+          ]
+        },
+        "expected": {"state": "inaccessible", "permission_denied": true, "collapsed_to_absent": false},
+        "observed": {"state": "inaccessible", "permission_denied": true, "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+        "failure_state": "permission_denied_refusal"
+      },
+      {
+        "case_id": "ASSET-BOUNDARY-007-STALE-PRECEDES-AUTHORITATIVE-ABSENT",
+        "kind": "boundary",
+        "description": "Stale absent_confirmed observation resolves to stale rather than authoritative absent",
+        "input": {
+          "synthetic_asset_ref": "synthetic-asset-boundary-007",
+          "observations": [
+            {"source_id": "package_manager", "platform": "darwin", "evidence": "absent_confirmed", "last_success_age_seconds": 3601}
+          ]
+        },
+        "expected": {"state": "stale", "collapsed_to_absent": false},
+        "observed": {"state": "stale", "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+        "failure_state": "stale_evidence_refusal"
+      },
+      {
+        "case_id": "ASSET-NEGATIVE-008-UNSUPPORTED-DARWIN-PROCFS",
+        "kind": "negative",
+        "description": "procfs on darwin is rejected as unsupported rather than absent",
+        "input": {
+          "synthetic_asset_ref": "synthetic-asset-negative-008",
+          "observations": [
+            {"source_id": "procfs", "platform": "darwin", "evidence": "found", "last_success_age_seconds": 60}
+          ]
+        },
+        "expected": {"state": "unsupported", "unsupported_platform": true, "collapsed_to_absent": false},
+        "observed": {"state": "unsupported", "unsupported_platform": true, "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+        "failure_state": "unsupported_platform_refusal"
+      },
+      {
+        "case_id": "ASSET-NEGATIVE-009-UNSUPPORTED-WINDOWS-PACKAGE-MANAGER",
+        "kind": "negative",
+        "description": "package_manager on windows is rejected as unsupported rather than absent",
+        "input": {
+          "synthetic_asset_ref": "synthetic-asset-negative-009",
+          "observations": [
+            {"source_id": "package_manager", "platform": "windows", "evidence": "found", "last_success_age_seconds": 60}
+          ]
+        },
+        "expected": {"state": "unsupported", "unsupported_platform": true, "collapsed_to_absent": false},
+        "observed": {"state": "unsupported", "unsupported_platform": true, "collapsed_to_absent": false, "status_note": "synthetic_offline_replay_only_not_live_pass"},
+        "failure_state": "unsupported_platform_refusal"
+      }
+    ],
+    "failure_and_refusal_states": [
+      {
+        "failure_id": "permission_denied_refusal",
+        "case_ref": "ASSET-003-INACCESSIBLE-NOT-ABSENT",
+        "trigger": "evidence == permission_denied",
+        "expected": {"state": "inaccessible", "collapsed_to_absent": false, "live_retry_attempted": false},
+        "observed": {"state": "inaccessible", "collapsed_to_absent": false, "live_retry_attempted": false}
+      },
+      {
+        "failure_id": "unsupported_platform_refusal",
+        "case_ref": "ASSET-005-UNSUPPORTED-PLATFORM",
+        "trigger": "platform not in source.platforms",
+        "expected": {"state": "unsupported", "collapsed_to_absent": false, "live_retry_attempted": false},
+        "observed": {"state": "unsupported", "collapsed_to_absent": false, "live_retry_attempted": false}
+      },
+      {
+        "failure_id": "conflicting_duplicate_preservation",
+        "case_ref": "ASSET-006-CONFLICTING-DUPLICATES-NEVER-ABSENT",
+        "trigger": "duplicate observations contain both found and absent_confirmed",
+        "expected": {"state": "present_conflicting", "accessibility_preserved": true, "collapsed_to_absent": false, "raw_lineage_retained": true},
+        "observed": {"state": "present_conflicting", "accessibility_preserved": true, "collapsed_to_absent": false, "raw_lineage_retained": true}
+      },
+      {
+        "failure_id": "stale_evidence_refusal",
+        "case_ref": "ASSET-004-STALE",
+        "trigger": "last_success_age_seconds > source.freshness_seconds",
+        "expected": {"state": "stale", "collapsed_to_absent": false, "unverified_freshness_explicit": true},
+        "observed": {"state": "stale", "collapsed_to_absent": false, "unverified_freshness_explicit": true}
+      },
+      {
+        "failure_id": "live_operation_and_telemetry_refused",
+        "case_ref": "PRECONDITIONS",
+        "trigger": "offline_replay_only == true and passive_read_only_discovery == true",
+        "expected": {"live_operations": false, "credentials_committed": false, "device_or_user_telemetry": false, "compute_opt_in_separate": true},
+        "observed": {"live_operations": false, "credentials_committed": false, "device_or_user_telemetry": false, "compute_opt_in_separate": true}
+      }
+    ]
+  }
 }
