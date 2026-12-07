@@ -1,0 +1,452 @@
+{
+  "contract": "uad.e14.raw.observations",
+  "contract_version": "1.0.0",
+  "issue": 1063,
+  "work_item": "UAD-E14-WP12-T01-ST01",
+  "parent_work_item": "UAD-E14-WP12-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP12-T01-ST01 verifying digest/AAD/ciphertext tamper detection, revoked grant/key/cross-tenant/redacted reads, oversized envelope rejection before parsing, intake allowlist/binding rejections, and SQL/rollback contract mutations.",
+  "controls": [
+    {
+      "control_id": "NC-RAW-OBS-001-DIGEST-SHA256-TAMPER",
+      "category": "digest_tamper",
+      "kind": "tamper_read",
+      "synthetic": true,
+      "description": "Mutating envelope.payload_sha256 after sealing triggers IntegrityError on read and leaves read_log empty.",
+      "mutation": {
+        "target": "envelope",
+        "field": "payload_sha256",
+        "tampered_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error": "IntegrityError",
+        "read_log_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-002-CIPHERTEXT-BIT-FLIP",
+      "category": "digest_tamper",
+      "kind": "tamper_read",
+      "synthetic": true,
+      "description": "Flipping byte 0 of stored ciphertext fails MAC tag verification with IntegrityError and leaves read_log empty.",
+      "mutation": {
+        "target": "ciphertext",
+        "op": "xor_byte",
+        "index": 0,
+        "mask": 1
+      },
+      "expect": {
+        "ok": false,
+        "error": "IntegrityError",
+        "read_log_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-003-NONCE-TAMPER",
+      "category": "digest_tamper",
+      "kind": "tamper_read",
+      "synthetic": true,
+      "description": "Flipping a byte in envelope.nonce invalidates the authenticated tag with IntegrityError and leaves read_log empty.",
+      "mutation": {
+        "target": "envelope",
+        "field": "nonce",
+        "op": "flip_first_byte"
+      },
+      "expect": {
+        "ok": false,
+        "error": "IntegrityError",
+        "read_log_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-004-AAD-OBSERVED-AT-TAMPER",
+      "category": "digest_tamper",
+      "kind": "tamper_read",
+      "synthetic": true,
+      "description": "Altering binding.observed_at after sealing breaks AAD binding with IntegrityError and leaves read_log empty.",
+      "mutation": {
+        "target": "binding",
+        "field": "observed_at",
+        "value": "2025-01-01T00:00:00Z"
+      },
+      "expect": {
+        "ok": false,
+        "error": "IntegrityError",
+        "read_log_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-005-AAD-COLLECTOR-VERSION-TAMPER",
+      "category": "digest_tamper",
+      "kind": "tamper_read",
+      "synthetic": true,
+      "description": "Altering binding.collector_version after sealing breaks AAD binding with IntegrityError and leaves read_log empty.",
+      "mutation": {
+        "target": "binding",
+        "field": "collector_version",
+        "value": "fixture-tampered-99"
+      },
+      "expect": {
+        "ok": false,
+        "error": "IntegrityError",
+        "read_log_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-006-PAYLOAD-SIZE-TAMPER",
+      "category": "digest_tamper",
+      "kind": "tamper_read",
+      "synthetic": true,
+      "description": "Incrementing envelope.payload_size after sealing triggers IntegrityError and leaves read_log empty.",
+      "mutation": {
+        "target": "envelope",
+        "field": "payload_size",
+        "delta": 1
+      },
+      "expect": {
+        "ok": false,
+        "error": "IntegrityError",
+        "read_log_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-007-TRUNCATED-CIPHERTEXT",
+      "category": "digest_tamper",
+      "kind": "tamper_read",
+      "synthetic": true,
+      "description": "Truncating stored ciphertext below the 32-byte MAC tag length fails with IntegrityError.",
+      "mutation": {
+        "target": "ciphertext",
+        "op": "truncate",
+        "length": 16
+      },
+      "expect": {
+        "ok": false,
+        "error": "IntegrityError",
+        "read_log_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-008-REVOKED-GRANT-READ",
+      "category": "revoked_read",
+      "kind": "access_control",
+      "synthetic": true,
+      "description": "A grant that succeeded before revocation is denied with AccessDenied immediately after revoke_grant().",
+      "action": "revoke_grant",
+      "grant": "grant_a",
+      "read_before_revoke": true,
+      "expect": {
+        "ok": false,
+        "error": "AccessDenied",
+        "read_log_count": 1
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-009-REVOKED-KEY-READ",
+      "category": "revoked_read",
+      "kind": "access_control",
+      "synthetic": true,
+      "description": "Revoking the cipher key prevents reading previously sealed envelopes (KeyRevoked).",
+      "action": "revoke_key_read",
+      "key_id": "synthetic-test-key-k1",
+      "grant": "grant_a",
+      "expect": {
+        "ok": false,
+        "error": "KeyRevoked",
+        "is_access_denied_subclass": true,
+        "read_log_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-010-REVOKED-KEY-SEAL",
+      "category": "revoked_read",
+      "kind": "access_control",
+      "synthetic": true,
+      "description": "Revoking the cipher key prevents sealing new envelopes (KeyRevoked) and leaves envelopes empty.",
+      "action": "revoke_key_seal",
+      "key_id": "synthetic-test-key-k1",
+      "expect": {
+        "ok": false,
+        "error": "KeyRevoked",
+        "envelope_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-011-CROSS-TENANT-GRANT-READ",
+      "category": "revoked_read",
+      "kind": "access_control",
+      "synthetic": true,
+      "description": "A grant bound to tenant_b cannot read an envelope sealed for tenant_a (AccessDenied).",
+      "action": "cross_tenant_read",
+      "grant": "grant_b",
+      "expect": {
+        "ok": false,
+        "error": "AccessDenied",
+        "read_log_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-012-REDACTED-ENVELOPE-READ",
+      "category": "revoked_read",
+      "kind": "access_control",
+      "synthetic": true,
+      "description": "Reading an envelope after redaction raises Redacted.",
+      "action": "read_after_redact",
+      "grant": "grant_a",
+      "redaction_reason": "synthetic subject deletion",
+      "expect": {
+        "ok": false,
+        "error": "Redacted",
+        "read_log_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-013-OVERSIZED-NON-JSON-REJECTED-BEFORE-PARSING",
+      "category": "oversized_envelope",
+      "kind": "append_rejection",
+      "synthetic": true,
+      "description": "A 65-byte non-UTF-8 payload against max_payload_bytes=64 fails with PayloadTooLarge before JSON parsing.",
+      "max_payload_bytes": 64,
+      "payload_base64": "//////////////////////////////////////////////////////////////////////////////////////8=",
+      "payload_size": 65,
+      "content_type": "application/json",
+      "expect": {
+        "ok": false,
+        "error": "PayloadTooLarge",
+        "envelope_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-014-OVERSIZED-DEFAULT-MAX-EXCEEDED",
+      "category": "oversized_envelope",
+      "kind": "append_rejection",
+      "synthetic": true,
+      "description": "A payload of MAX_PAYLOAD_BYTES + 1 (1,048,577 bytes) is rejected by the default store with PayloadTooLarge.",
+      "max_payload_bytes": 1048576,
+      "repeat_byte_hex": "20",
+      "payload_size": 1048577,
+      "content_type": "application/json",
+      "expect": {
+        "ok": false,
+        "error": "PayloadTooLarge",
+        "envelope_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-015-EMPTY-PAYLOAD-REJECTED",
+      "category": "oversized_envelope",
+      "kind": "append_rejection",
+      "synthetic": true,
+      "description": "A 0-byte payload is rejected with IntakeRejected (matching SQL payload_size BETWEEN 1 AND 1048576).",
+      "max_payload_bytes": 1048576,
+      "payload_base64": "",
+      "payload_size": 0,
+      "content_type": "application/json",
+      "expect": {
+        "ok": false,
+        "error": "IntakeRejected",
+        "message_contains": "empty payload",
+        "envelope_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-016-UNKNOWN-SOURCE-NO-ALLOWLIST",
+      "category": "intake_rejection",
+      "kind": "append_rejection",
+      "synthetic": true,
+      "description": "A source_id without a registered intake allowlist is rejected with IntakeRejected.",
+      "binding_override": {
+        "source_id": "00000000-0000-4000-8000-1063000000ff"
+      },
+      "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}",
+      "content_type": "application/json",
+      "expect": {
+        "ok": false,
+        "error": "IntakeRejected",
+        "message_contains": "no intake allowlist",
+        "envelope_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-017-DISALLOWED-KEY-NEVER-STRIPPED",
+      "category": "intake_rejection",
+      "kind": "append_rejection",
+      "synthetic": true,
+      "description": "Top-level JSON keys outside the source allowlist (such as serial_number) are rejected rather than stripped.",
+      "payload_text": "{\"label\":\"Example CPU A\",\"serial_number\":\"SYNTHETIC-0001\"}",
+      "content_type": "application/json",
+      "expect": {
+        "ok": false,
+        "error": "IntakeRejected",
+        "message_contains": "serial_number",
+        "envelope_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-018-NON-OBJECT-JSON-REJECTED",
+      "category": "intake_rejection",
+      "kind": "append_rejection",
+      "synthetic": true,
+      "description": "A JSON array payload is rejected because raw observation payloads must be JSON objects.",
+      "payload_text": "[\"synthetic\",\"not\",\"an\",\"object\"]",
+      "content_type": "application/json",
+      "expect": {
+        "ok": false,
+        "error": "IntakeRejected",
+        "message_contains": "JSON object",
+        "envelope_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-019-UNSUPPORTED-CONTENT-TYPE",
+      "category": "intake_rejection",
+      "kind": "append_rejection",
+      "synthetic": true,
+      "description": "Non-JSON content_type is rejected with IntakeRejected.",
+      "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}",
+      "content_type": "text/plain",
+      "expect": {
+        "ok": false,
+        "error": "IntakeRejected",
+        "message_contains": "content type",
+        "envelope_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-020-CONFLICTING-SOURCE-RECORD-REJECTED",
+      "category": "intake_rejection",
+      "kind": "conflict_append",
+      "synthetic": true,
+      "description": "A different payload for an already-sealed (tenant_id, source_id, source_record_id) is rejected rather than overwritten.",
+      "conflict_payload_base64": "eyJsYWJlbCI6IkV4YW1wbGUgQ1BVIEIgc3ludGhldGljIn0=",
+      "expect": {
+        "ok": false,
+        "error": "IntakeRejected",
+        "message_contains": "different content",
+        "envelope_count": 1
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-021-NAIVE-TIMESTAMP-REJECTED",
+      "category": "intake_rejection",
+      "kind": "append_rejection",
+      "synthetic": true,
+      "description": "A naive (timezone-unaware) observed_at timestamp is rejected with IntakeRejected.",
+      "binding_override": {
+        "observed_at": "2026-01-01T00:00:00"
+      },
+      "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}",
+      "content_type": "application/json",
+      "expect": {
+        "ok": false,
+        "error": "IntakeRejected",
+        "message_contains": "timezone-aware",
+        "envelope_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-022-INVALID-TENANT-UUID-OR-EMPTY-VERSION",
+      "category": "intake_rejection",
+      "kind": "append_rejection",
+      "synthetic": true,
+      "description": "A non-UUID tenant_id is rejected with IntakeRejected.",
+      "binding_override": {
+        "tenant_id": "not-a-valid-uuid"
+      },
+      "payload_text": "{\"label\":\"Example CPU A\",\"logical_cpus\":8}",
+      "content_type": "application/json",
+      "expect": {
+        "ok": false,
+        "error": "IntakeRejected",
+        "message_contains": "lowercase UUID",
+        "envelope_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-023-EMPTY-REDACTION-REASON-REJECTED",
+      "category": "intake_rejection",
+      "kind": "redact_rejection",
+      "synthetic": true,
+      "description": "Calling redact() with an empty reason raises ValueError and keeps the envelope unredacted.",
+      "redaction_reason": "",
+      "expect": {
+        "ok": false,
+        "error": "ValueError",
+        "message_contains": "redaction reason"
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-024-SQL-MISSING-FORCE-RLS",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing FORCE ROW LEVEL SECURITY from raw_observations.sql violates the RLS contract.",
+      "target": "forward",
+      "old_snippet": "ALTER TABLE user_data.raw_observations FORCE ROW LEVEL SECURITY;",
+      "new_snippet": "-- removed force rls",
+      "expect": {
+        "ok": false,
+        "invariant": "force_rls"
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-025-SQL-MISSING-APPEND-ONLY-TRIGGER",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Dropping BEFORE UPDATE OR DELETE trigger from raw_observations.sql breaks append-only protection.",
+      "target": "forward",
+      "old_snippet": "BEFORE UPDATE OR DELETE ON user_data.raw_observations",
+      "new_snippet": "BEFORE DELETE ON user_data.raw_observations",
+      "expect": {
+        "ok": false,
+        "invariant": "append_only_trigger"
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-026-SQL-PAYLOAD-BOUND-DRIFT",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Changing SQL payload_size upper bound without updating MAX_PAYLOAD_BYTES breaks bound parity.",
+      "target": "forward",
+      "old_snippet": "payload_size integer NOT NULL CHECK (payload_size BETWEEN 1 AND 1048576)",
+      "new_snippet": "payload_size integer NOT NULL CHECK (payload_size BETWEEN 1 AND 2097152)",
+      "expect": {
+        "ok": false,
+        "invariant": "payload_bound_parity"
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-027-SQL-PLAINTEXT-COLUMN-ADDED",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Adding a plaintext raw_value jsonb column violates the ciphertext-only storage contract.",
+      "target": "forward",
+      "old_snippet": "    object_uri text NULL,",
+      "new_snippet": "    object_uri text NULL,\n    raw_value jsonb NULL,",
+      "expect": {
+        "ok": false,
+        "invariant": "no_plaintext_columns"
+      }
+    },
+    {
+      "control_id": "NC-RAW-OBS-028-ROLLBACK-MISSING-ROLE-DROP",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing uad_raw_reader from raw_observations_rollback.sql breaks forward/rollback role symmetry.",
+      "target": "rollback",
+      "old_snippet": "'uad_raw_writer', 'uad_raw_reader', 'uad_raw_redactor'",
+      "new_snippet": "'uad_raw_writer', 'uad_raw_redactor'",
+      "expect": {
+        "ok": false,
+        "invariant": "rollback_roles"
+      }
+    }
+  ]
+}
