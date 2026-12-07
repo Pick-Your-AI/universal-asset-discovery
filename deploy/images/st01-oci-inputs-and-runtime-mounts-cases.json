@@ -1,0 +1,537 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E17-WP05-T01-ST01",
+  "issue_number": 1305,
+  "parent_work_item": "UAD-E17-WP05-T01",
+  "parent_issue_number": 1282,
+  "deliverable_dir": "deploy/images",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "collections_boundary": {
+    "user_data_isolated": true,
+    "hardware_catalog_isolated": true,
+    "software_catalog_isolated": true,
+    "passive_discovery_only": true,
+    "compute_opt_in_granted": false
+  },
+  "recorded_base_digests": {
+    "api": [
+      {
+        "stage": "builder",
+        "base_ref": "python:3.12.9-slim-bookworm",
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+        "stage": "runtime",
+        "base_ref": "gcr.io/distroless/python3-debian12:nonroot",
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    ],
+    "dashboard": [
+      {
+        "stage": "builder",
+        "base_ref": "python:3.12.9-slim-bookworm",
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+        "stage": "runtime",
+        "base_ref": "gcr.io/distroless/python3-debian12:nonroot",
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    ]
+  },
+  "declared_writable_mounts": {
+    "api": ["/run/uad-api", "/tmp"],
+    "dashboard": ["/run/uad-dashboard", "/tmp"]
+  },
+  "positive_scenarios": [
+    {
+      "case_id": "st01_pos_api_candidate_archive_and_runtime_mounts",
+      "component": "api",
+      "expected_user": "65532:65532",
+      "expected_ports": ["8080/tcp"],
+      "expected_writable_mounts": ["/run/uad-api", "/tmp"],
+      "expected_readonly_rootfs": true,
+      "expected_probe_routes": ["liveness", "readiness", "metadata"],
+      "description": "Disposable api OCI candidate records builder/runtime SHA-256 digests, passes filesystem allowlist, runs non-root with read-only rootfs, and restricts writes to declared tmpfs mounts."
+    },
+    {
+      "case_id": "st01_pos_dashboard_candidate_archive_and_runtime_mounts",
+      "component": "dashboard",
+      "expected_user": "65532:65532",
+      "expected_ports": ["8081/tcp"],
+      "expected_writable_mounts": ["/run/uad-dashboard", "/tmp"],
+      "expected_readonly_rootfs": true,
+      "expected_probe_routes": ["liveness", "readiness", "metadata"],
+      "description": "Disposable dashboard OCI candidate records builder/runtime SHA-256 digests, passes filesystem allowlist, runs non-root with read-only rootfs, and restricts writes to declared tmpfs mounts."
+    }
+  ],
+  "injection_negative_controls": [
+    {
+      "case_id": "st01_neg_inject_unexpected_file_api_root",
+      "component": "api",
+      "category": "allowlist",
+      "inject_files": {
+        "app/unexpected-synthetic-file.txt": "unexpected synthetic payload for offline test\n"
+      },
+      "expected_error_code": "path_not_in_allowlist",
+      "description": "Injected plain text file under /app is absent from filesystem allowlist and aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_unexpected_non_py_under_api",
+      "component": "api",
+      "category": "allowlist",
+      "inject_files": {
+        "app/services/api/unexpected-synthetic-config.yaml": "synthetic: true\n"
+      },
+      "expected_error_code": "path_not_in_allowlist",
+      "description": "Injected non-Python file under allowed prefix app/services/api/ is rejected by allowlist."
+    },
+    {
+      "case_id": "st01_neg_inject_unexpected_dir_under_dashboard",
+      "component": "dashboard",
+      "category": "allowlist",
+      "inject_files": {
+        "opt/synthetic-extra/marker.txt": "synthetic marker\n"
+      },
+      "expected_error_code": "path_not_in_allowlist",
+      "description": "Injected file and unlisted directory under opt/ are rejected by dashboard allowlist."
+    },
+    {
+      "case_id": "st01_neg_inject_unexpected_fixture_json_api",
+      "component": "api",
+      "category": "unexpected_fixture",
+      "inject_files": {
+        "app/services/api/synthetic_fixtures.json": "{\"synthetic\": true, \"example\": \"placeholder\"}\n"
+      },
+      "expected_error_code": "unexpected_fixture_data",
+      "description": "Unexpected *fixtures*.json inside candidate api image aborts candidate verification."
+    },
+    {
+      "case_id": "st01_neg_inject_dot_fixture_json_dashboard",
+      "component": "dashboard",
+      "category": "unexpected_fixture",
+      "inject_files": {
+        "app/apps/dashboard/sample.fixture.json": "{\"synthetic\": true, \"example\": \"placeholder\"}\n"
+      },
+      "expected_error_code": "unexpected_fixture_data",
+      "description": "Unexpected *.fixture.json inside candidate dashboard image aborts candidate verification."
+    },
+    {
+      "case_id": "st01_neg_inject_test_file_in_tests_dir",
+      "component": "dashboard",
+      "category": "unexpected_fixture",
+      "inject_files": {
+        "app/tests/test_synthetic_injection.py": "def test_synthetic_injection():\n    assert True\n"
+      },
+      "expected_error_code": "unexpected_fixture_data",
+      "description": "Injected tests/ directory and test_*.py module abort candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_test_py_in_api",
+      "component": "api",
+      "category": "unexpected_fixture",
+      "inject_files": {
+        "app/services/api/test_synthetic_candidate.py": "def test_candidate():\n    assert True\n"
+      },
+      "expected_error_code": "unexpected_fixture_data",
+      "description": "Injected test_*.py module inside app/services/api/ aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_apt_cache",
+      "component": "api",
+      "category": "dependency_cache",
+      "inject_files": {
+        "var/lib/apt/lists/synthetic-debian-packages": "Package: synthetic-example\n"
+      },
+      "expected_error_code": "package_index_cache_detected",
+      "description": "APT package index cache aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_apk_cache",
+      "component": "dashboard",
+      "category": "dependency_cache",
+      "inject_files": {
+        "var/cache/apk/APKINDEX.synthetic.tar.gz": "synthetic-apk-index\n"
+      },
+      "expected_error_code": "package_index_cache_detected",
+      "description": "APK package index cache aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_pip_wheel_cache",
+      "component": "dashboard",
+      "category": "dependency_cache",
+      "inject_files": {
+        "root/.cache/pip/wheels/synthetic-0.1.0-py3-none-any.whl": "PK-synthetic-wheel"
+      },
+      "expected_error_code": "package_index_cache_detected",
+      "description": "Root pip wheel cache aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_tmp_pip_cache",
+      "component": "api",
+      "category": "dependency_cache",
+      "inject_files": {
+        "tmp/pip-unpack-synthetic/pkg.whl": "PK-synthetic-tmp-wheel"
+      },
+      "expected_error_code": "package_index_cache_detected",
+      "description": "Temporary pip unpack cache under tmp/ aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_pycache_pyc",
+      "component": "api",
+      "category": "dependency_cache",
+      "inject_files": {
+        "app/services/api/__pycache__/synthetic.cpython-312.pyc": "synthetic-pyc-bytes"
+      },
+      "expected_error_code": "package_index_cache_detected",
+      "description": "Python bytecode cache (__pycache__/*.pyc) aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_pytest_cache",
+      "component": "dashboard",
+      "category": "dependency_cache",
+      "inject_files": {
+        "app/.pytest_cache/README.md": "synthetic pytest cache placeholder\n"
+      },
+      "expected_error_code": "package_index_cache_detected",
+      "description": "Pytest cache directory aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_node_modules",
+      "component": "dashboard",
+      "category": "dependency_cache",
+      "inject_files": {
+        "app/apps/dashboard/node_modules/synthetic/index.js": "// synthetic example\n"
+      },
+      "expected_error_code": "package_index_cache_detected",
+      "description": "Packaged node_modules dependency directory aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_privileged_collector",
+      "component": "api",
+      "category": "privileged_inventory",
+      "inject_files": {
+        "app/collectors/boinc/synthetic_collector.py": "# synthetic collector placeholder\n"
+      },
+      "expected_error_code": "privileged_source_inventory_detected",
+      "description": "Privileged collector source inside api image aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_privileged_database",
+      "component": "api",
+      "category": "privileged_inventory",
+      "inject_files": {
+        "database/synthetic_admin_seed.sql": "-- synthetic placeholder\n"
+      },
+      "expected_error_code": "privileged_source_inventory_detected",
+      "description": "Database admin scripts inside api image abort candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_cross_plane_dashboard_in_api",
+      "component": "api",
+      "category": "privileged_inventory",
+      "inject_files": {
+        "app/apps/dashboard/synthetic_leak.py": "# cross-plane synthetic leak\n"
+      },
+      "expected_error_code": "privileged_source_inventory_detected",
+      "description": "Dashboard source files packaged into api image abort candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_cross_plane_api_in_dashboard",
+      "component": "dashboard",
+      "category": "privileged_inventory",
+      "inject_files": {
+        "app/services/api/synthetic_leak.py": "# cross-plane synthetic leak\n"
+      },
+      "expected_error_code": "privileged_source_inventory_detected",
+      "description": "API source files packaged into dashboard image abort candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_dotenv_file",
+      "component": "api",
+      "category": "credentials",
+      "inject_files": {
+        "app/.env": "UAD_SYNTHETIC_SECRET=placeholder-example-value\n"
+      },
+      "expected_error_code": "credential_file_detected",
+      "description": "Packaged .env file aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_pem_key_file",
+      "component": "dashboard",
+      "category": "credentials",
+      "inject_files": {
+        "etc/synthetic-test.pem": "synthetic-placeholder-pem-content-for-offline-test\n"
+      },
+      "expected_error_code": "credential_file_detected",
+      "description": "Packaged .pem certificate or key file aborts candidate checks."
+    },
+    {
+      "case_id": "st01_neg_inject_credential_in_py",
+      "component": "dashboard",
+      "category": "credentials",
+      "inject_files": {
+        "app/apps/dashboard/synthetic_cred.py": "API_KEY = \"synthetic-placeholder-key-12345\"\n"
+      },
+      "expected_error_code": "packaged_credential_detected",
+      "description": "Credential-like literal inside dashboard Python module aborts candidate checks."
+    }
+  ],
+  "oci_config_and_digest_negative_controls": [
+    {
+      "case_id": "st01_neg_missing_base_digests",
+      "component": "api",
+      "override_config": {
+        "base_digests": []
+      },
+      "expected_error_code": "base_digest_mismatch",
+      "description": "Missing recorded base_digests aborts OCI candidate inspection."
+    },
+    {
+      "case_id": "st01_neg_wrong_runtime_digest",
+      "component": "dashboard",
+      "override_config": {
+        "base_digests": [
+          {
+            "stage": "builder",
+            "base_ref": "python:3.12.9-slim-bookworm",
+            "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          },
+          {
+            "stage": "runtime",
+            "base_ref": "gcr.io/distroless/python3-debian12:nonroot",
+            "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        ]
+      },
+      "expected_error_code": "base_digest_mismatch",
+      "description": "Mismatched runtime base digest aborts OCI candidate inspection."
+    },
+    {
+      "case_id": "st01_neg_wrong_base_ref",
+      "component": "api",
+      "override_config": {
+        "base_digests": [
+          {
+            "stage": "builder",
+            "base_ref": "python:3.12.0-slim-bookworm",
+            "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          },
+          {
+            "stage": "runtime",
+            "base_ref": "gcr.io/distroless/python3-debian12:nonroot",
+            "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ]
+      },
+      "expected_error_code": "base_digest_mismatch",
+      "description": "Mismatched builder base_ref aborts OCI candidate inspection."
+    },
+    {
+      "case_id": "st01_neg_undeclared_writable_mount_api",
+      "component": "api",
+      "override_config": {
+        "config": {
+          "Mounts": [
+            {"Destination": "/tmp", "Type": "tmpfs", "ReadOnly": false, "Options": ["noexec", "nosuid", "nodev"]},
+            {"Destination": "/run/uad-api", "Type": "tmpfs", "ReadOnly": false, "Options": ["noexec", "nosuid", "nodev"]},
+            {"Destination": "/var/lib/uad-scratch", "Type": "tmpfs", "ReadOnly": false, "Options": ["noexec", "nosuid", "nodev"]}
+          ]
+        }
+      },
+      "expected_error_code": "undeclared_writable_mount",
+      "description": "Undeclared writable mount /var/lib/uad-scratch in api OCI config is rejected."
+    },
+    {
+      "case_id": "st01_neg_undeclared_writable_mount_dashboard",
+      "component": "dashboard",
+      "override_config": {
+        "config": {
+          "Mounts": [
+            {"Destination": "/tmp", "Type": "tmpfs", "ReadOnly": false, "Options": ["noexec", "nosuid", "nodev"]},
+            {"Destination": "/run/uad-dashboard", "Type": "tmpfs", "ReadOnly": false, "Options": ["noexec", "nosuid", "nodev"]},
+            {"Destination": "/app/cache", "Type": "tmpfs", "ReadOnly": false, "Options": ["noexec", "nosuid", "nodev"]}
+          ]
+        }
+      },
+      "expected_error_code": "undeclared_writable_mount",
+      "description": "Undeclared writable mount /app/cache in dashboard OCI config is rejected."
+    },
+    {
+      "case_id": "st01_neg_missing_declared_scratch_mount",
+      "component": "api",
+      "override_config": {
+        "config": {
+          "Mounts": [
+            {"Destination": "/tmp", "Type": "tmpfs", "ReadOnly": false, "Options": ["noexec", "nosuid", "nodev"]}
+          ]
+        }
+      },
+      "expected_error_code": "missing_scratch_mount",
+      "description": "Omitting declared /run/uad-api writable mount is rejected."
+    },
+    {
+      "case_id": "st01_neg_declared_mount_forced_readonly",
+      "component": "dashboard",
+      "override_config": {
+        "config": {
+          "Mounts": [
+            {"Destination": "/tmp", "Type": "tmpfs", "ReadOnly": false, "Options": ["noexec", "nosuid", "nodev"]},
+            {"Destination": "/run/uad-dashboard", "Type": "tmpfs", "ReadOnly": true, "Options": ["noexec", "nosuid", "nodev"]}
+          ]
+        }
+      },
+      "expected_error_code": "missing_scratch_mount",
+      "description": "Marking declared /run/uad-dashboard scratch mount ReadOnly=true fails declared writable mounts check."
+    },
+    {
+      "case_id": "st01_neg_writable_rootfs_enabled",
+      "component": "api",
+      "override_config": {
+        "config": {
+          "ReadonlyRootfs": false
+        }
+      },
+      "expected_error_code": "writable_rootfs_forbidden",
+      "description": "Setting ReadonlyRootfs=false is rejected fail-closed."
+    },
+    {
+      "case_id": "st01_neg_root_uid_config",
+      "component": "dashboard",
+      "override_config": {
+        "config": {
+          "User": "0:0"
+        }
+      },
+      "expected_error_code": "root_user_forbidden",
+      "description": "Setting OCI User to 0:0 is rejected fail-closed."
+    },
+    {
+      "case_id": "st01_neg_undocumented_port",
+      "component": "api",
+      "override_config": {
+        "config": {
+          "ExposedPorts": {
+            "8080/tcp": {},
+            "5432/tcp": {}
+          }
+        }
+      },
+      "expected_error_code": "undocumented_port_exposed",
+      "description": "Exposing undocumented port 5432/tcp is rejected fail-closed."
+    }
+  ],
+  "containerfile_negative_controls": [
+    {
+      "case_id": "st01_neg_cf_floating_latest_tag",
+      "component": "dashboard",
+      "find": "gcr.io/distroless/python3-debian12:nonroot@sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "replace": "gcr.io/distroless/python3-debian12:latest",
+      "expected_error_code": "floating_tag"
+    },
+    {
+      "case_id": "st01_neg_cf_unpinned_builder",
+      "component": "api",
+      "find": "python:3.12.9-slim-bookworm@sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "replace": "python:3.12.9-slim-bookworm",
+      "expected_error_code": "unpinned_base"
+    },
+    {
+      "case_id": "st01_neg_cf_base_digest_mismatch",
+      "component": "dashboard",
+      "find": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "replace": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+      "expected_error_code": "base_digest_mismatch"
+    },
+    {
+      "case_id": "st01_neg_cf_undeclared_scratch_mount",
+      "component": "dashboard",
+      "find": "\"/run/uad-dashboard\"",
+      "replace": "\"/var/tmp/undeclared\"",
+      "expected_error_code": "undeclared_writable_mount"
+    },
+    {
+      "case_id": "st01_neg_cf_missing_readonly_rootfs",
+      "component": "dashboard",
+      "find": "\"--readonly-rootfs\", ",
+      "replace": "",
+      "expected_error_code": "writable_rootfs_forbidden"
+    }
+  ],
+  "runtime_mount_negative_controls": [
+    {
+      "case_id": "st01_neg_rt_undeclared_mount_api",
+      "component": "api",
+      "uid": 65532,
+      "readonly_rootfs": true,
+      "mount_mode": "extra_undeclared",
+      "extra_mount": "/app/writable-data",
+      "expected_error_code": "undeclared_writable_mount"
+    },
+    {
+      "case_id": "st01_neg_rt_cross_component_mount",
+      "component": "api",
+      "uid": 65532,
+      "readonly_rootfs": true,
+      "mount_mode": "cross_component",
+      "expected_error_code": "undeclared_writable_mount"
+    },
+    {
+      "case_id": "st01_neg_rt_missing_run_mount",
+      "component": "dashboard",
+      "uid": 65532,
+      "readonly_rootfs": true,
+      "mount_mode": "missing_run_mount",
+      "expected_error_code": "missing_scratch_mount"
+    },
+    {
+      "case_id": "st01_neg_rt_relative_mount_target",
+      "component": "api",
+      "uid": 65532,
+      "readonly_rootfs": true,
+      "mount_mode": "relative_target",
+      "expected_error_code": "invalid_scratch_mount"
+    },
+    {
+      "case_id": "st01_neg_rt_writable_rootfs_flag",
+      "component": "dashboard",
+      "uid": 65532,
+      "readonly_rootfs": false,
+      "mount_mode": "declared",
+      "expected_error_code": "writable_rootfs_forbidden"
+    },
+    {
+      "case_id": "st01_neg_rt_root_uid",
+      "component": "api",
+      "uid": 0,
+      "readonly_rootfs": true,
+      "mount_mode": "declared",
+      "expected_error_code": "root_user_forbidden"
+    },
+    {
+      "case_id": "st01_neg_rt_missing_host_mount_dir",
+      "component": "api",
+      "uid": 65532,
+      "readonly_rootfs": true,
+      "mount_mode": "missing_host_dir",
+      "expected_error_code": "missing_scratch_mount_dir"
+    },
+    {
+      "case_id": "st01_neg_rt_unwritable_host_mount_dir",
+      "component": "dashboard",
+      "uid": 65532,
+      "readonly_rootfs": true,
+      "mount_mode": "unwritable_host_dir",
+      "expected_error_code": "scratch_mount_not_writable"
+    },
+    {
+      "case_id": "st01_neg_rt_writable_root_dir",
+      "component": "api",
+      "uid": 65532,
+      "readonly_rootfs": true,
+      "mount_mode": "writable_root_dir",
+      "expected_error_code": "rootfs_unexpectedly_writable"
+    }
+  ]
+}

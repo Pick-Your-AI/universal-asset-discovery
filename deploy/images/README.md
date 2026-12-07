@@ -31,3 +31,15 @@ Run all offline image checks (Containerfile inspection, disposable OCI archive b
 python3 -B deploy/images/e17_wp05_package_isolated_api_and_dashboard_images.py verify-all
 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp05_package_isolated_api_and_dashboard_images.py
 ```
+
+## 4. ST01 OCI Inputs and Runtime Mounts (`#1305`)
+
+Synthetic ST01 verification scenarios and negative controls are cataloged in `deploy/images/st01-oci-inputs-and-runtime-mounts-cases.json` and exercised offline by `tests/contracts/test_e17_wp05_st01_oci_inputs_and_runtime_mounts.py`:
+
+- **Base digest recording:** Both `api` and `dashboard` Containerfiles and candidate OCI `config.json` files record SHA-256-pinned `builder` and `runtime` digests matching `deploy/images/image-manifest.json`.
+- **Filesystem inventory allowlist:** Candidate archives are compared against `filesystem_allowlist`; unexpected synthetic files, `*fixtures*.json`, `*.fixture.json`, `test_*.py`, OS/Python/Node dependency caches, privileged source paths, and credentials abort verification.
+- **Declared writable mounts only:** Runtime startup and OCI archive inspection enforce `readOnlyRootFilesystem: true`, reject undeclared or missing scratch mounts, and verify writes succeed in declared tmpfs mounts while failing on unwritable root paths.
+
+```sh
+PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp05_st01_oci_inputs_and_runtime_mounts.py tests/contracts/test_e17_wp05_package_isolated_api_and_dashboard_images.py
+```
