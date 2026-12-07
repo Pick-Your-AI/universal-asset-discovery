@@ -1,0 +1,932 @@
+{
+  "work_item": "UAD-E11-WP29-T01",
+  "parent_work_item": "UAD-E11-WP29",
+  "issue": 852,
+  "parent_issue": 832,
+  "synthetic": true,
+  "contains_real_pii_or_serials": false,
+  "passive_discovery_only": true,
+  "compute_opt_in_granted": false,
+  "cases": [
+    {
+      "case_id": "cloud-aws-readonly-positive",
+      "description": "Positive AWS least-privilege read-only inventory with IMDSv2, STS caller identity, region scope, correlated x86_64 + arm64 instances, and explicit IAM GetAccountSummary denial",
+      "tags": ["positive", "aws", "least-privilege", "imds-v2"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000001",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000001",
+      "observed_at": "2026-12-07T18:00:00Z",
+      "ingested_at": "2026-12-07T18:00:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "arn:aws:sts::111122223333:assumed-role/uad-readonly-inventory-role/synthetic-session",
+        "role_name": "uad-readonly-inventory-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["ReadOnlyInventoryScoped"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "aws_imds",
+          "target": "imds_v2",
+          "reply": {
+            "status": "ok",
+            "data": {
+              "metadata_version": "imds_v2_session_token",
+              "instance_id": "i-0synthetic00000001",
+              "instance_type": "m6i.large",
+              "architecture": "x86_64",
+              "region": "us-east-1",
+              "availability_zone": "us-east-1a",
+              "account_id": "111122223333",
+              "image_id": "ami-0syntheticlinux01",
+              "os_family": "linux",
+              "os_name": "Amazon Linux",
+              "os_version": "2023",
+              "virtualization_type": "hvm",
+              "hypervisor": "nitro",
+              "private_ip": "192.0.2.10",
+              "mac_address": "02:00:00:00:00:01",
+              "hostname": "synthetic-aws-node-01.internal",
+              "iam_role_credentials": "redacted-placeholder-suppressed"
+            }
+          }
+        },
+        {
+          "provider": "aws_sts",
+          "target": "GetCallerIdentity",
+          "reply": {
+            "status": "ok",
+            "data": {
+              "account_id": "111122223333",
+              "arn": "arn:aws:sts::111122223333:assumed-role/uad-readonly-inventory-role/synthetic-session",
+              "principal_type": "assumed_role",
+              "assumed_role_name": "uad-readonly-inventory-role",
+              "role_session_name": "synthetic-session",
+              "user_id": "AROAEXAMPLE00000001:synthetic-session"
+            }
+          }
+        },
+        {
+          "provider": "aws_ec2",
+          "target": "DescribeRegions",
+          "reply": {
+            "status": "ok",
+            "data": {
+              "regions": [
+                {"region_name": "us-east-1", "opt_in_status": "opt-in-not-required"},
+                {"region_name": "ap-east-1", "opt_in_status": "not-opted-in"}
+              ]
+            }
+          }
+        },
+        {
+          "provider": "aws_ec2",
+          "target": "DescribeInstances",
+          "reply": {
+            "status": "ok",
+            "data": {},
+            "instances": [
+              {
+                "instance_id": "i-0synthetic00000001",
+                "account_id": "111122223333",
+                "region": "us-east-1",
+                "availability_zone": "us-east-1a",
+                "instance_type": "m6i.large",
+                "architecture": "x86_64",
+                "hypervisor": "nitro",
+                "virtualization_type": "hvm",
+                "image_id": "ami-0syntheticlinux01",
+                "os_family": "linux",
+                "os_name": "Amazon Linux",
+                "os_version": "2023",
+                "state": "running",
+                "private_ip": "192.0.2.10",
+                "vpc_id": "vpc-0synthetic0001",
+                "subnet_id": "subnet-0synthetic0001"
+              },
+              {
+                "instance_id": "i-0synthetic00000002",
+                "account_id": "111122223333",
+                "region": "us-east-1",
+                "availability_zone": "us-east-1b",
+                "instance_type": "c7g.medium",
+                "architecture": "arm64",
+                "hypervisor": "nitro",
+                "virtualization_type": "hvm",
+                "image_id": "ami-0syntheticarm02",
+                "os_family": "linux",
+                "os_name": "Ubuntu",
+                "os_version": "24.04",
+                "state": "running",
+                "private_ip": "192.0.2.11",
+                "vpc_id": "vpc-0synthetic0001",
+                "subnet_id": "subnet-0synthetic0002"
+              }
+            ]
+          }
+        },
+        {
+          "provider": "aws_iam",
+          "target": "GetAccountSummary",
+          "reply": {
+            "status": "error",
+            "kind": "permission",
+            "http_status": 403,
+            "error_code": "AccessDenied",
+            "message": "Synthetic role lacks iam:GetAccountSummary"
+          }
+        }
+      ],
+      "expected": {
+        "status": "partial",
+        "counts_as_pass": true,
+        "quality_state": "partial",
+        "correlated_instance_count": 2,
+        "denied_providers": ["aws_iam:GetAccountSummary"],
+        "unavailable_providers": []
+      }
+    },
+    {
+      "case_id": "cloud-gcp-readonly-positive",
+      "description": "Positive GCP compute.viewer inventory with metadata_v1, Instances_AggregatedList, and ServiceAccounts_List observed without denials",
+      "tags": ["positive", "gcp", "least-privilege"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000002",
+      "tenant_id": "tenant-synthetic-cloud-02",
+      "observation_id": "a1129000-0000-4000-8000-000000000002",
+      "observed_at": "2026-12-07T18:01:00Z",
+      "ingested_at": "2026-12-07T18:01:05Z",
+      "provider_profile": "gcp",
+      "account_scope": {
+        "account_id": "synthetic-project-001",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-central1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "serviceAccount:uad-viewer-synthetic@synthetic-project-001.iam.gserviceaccount.com",
+        "role_name": "roles/compute.viewer",
+        "account_id": "synthetic-project-001",
+        "read_only_scoped": true,
+        "attached_policies": ["roles/compute.viewer"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "gcp_metadata",
+          "target": "metadata_v1",
+          "reply": {
+            "status": "ok",
+            "data": {
+              "metadata_version": "metadata_flavor_google_header",
+              "instance_id": "gcp-synthetic-inst-01",
+              "machine_type": "n2-standard-2",
+              "architecture": "x86_64",
+              "region": "us-central1",
+              "zone": "us-central1-a",
+              "project_id": "synthetic-project-001",
+              "image_id": "debian-12-bookworm-synthetic",
+              "os_family": "linux",
+              "os_name": "Debian",
+              "os_version": "12",
+              "private_ip": "192.0.2.20",
+              "hostname": "synthetic-gcp-01.c.synthetic-project-001.internal"
+            }
+          }
+        },
+        {
+          "provider": "gcp_compute",
+          "target": "Instances_AggregatedList",
+          "reply": {
+            "status": "ok",
+            "instances": [
+              {
+                "instance_id": "gcp-synthetic-inst-01",
+                "project_id": "synthetic-project-001",
+                "region": "us-central1",
+                "zone": "us-central1-a",
+                "machine_type": "n2-standard-2",
+                "architecture": "x86_64",
+                "hypervisor": "kvm",
+                "virtualization_type": "kvm",
+                "image_id": "debian-12-bookworm-synthetic",
+                "os_family": "linux",
+                "os_name": "Debian",
+                "os_version": "12",
+                "state": "RUNNING",
+                "private_ip": "192.0.2.20"
+              },
+              {
+                "instance_id": "gcp-synthetic-inst-02",
+                "project_id": "synthetic-project-001",
+                "region": "us-central1",
+                "zone": "us-central1-b",
+                "machine_type": "t2a-standard-2",
+                "architecture": "arm64",
+                "hypervisor": "kvm",
+                "virtualization_type": "kvm",
+                "image_id": "ubuntu-2404-arm64-synthetic",
+                "os_family": "linux",
+                "os_name": "Ubuntu",
+                "os_version": "24.04",
+                "state": "RUNNING",
+                "private_ip": "192.0.2.21"
+              }
+            ]
+          }
+        },
+        {
+          "provider": "gcp_iam",
+          "target": "ServiceAccounts_List",
+          "reply": {
+            "status": "ok",
+            "data": {
+              "service_accounts_count": 2,
+              "read_only_scoped": true
+            }
+          }
+        }
+      ],
+      "expected": {
+        "status": "complete",
+        "counts_as_pass": true,
+        "quality_state": "observed",
+        "correlated_instance_count": 2,
+        "denied_providers": [],
+        "unavailable_providers": []
+      }
+    },
+    {
+      "case_id": "cloud-azure-empty-region-observed",
+      "description": "Azure Reader subscription with empty VM list (observed_empty), unavailable IMDS outside VM, and denied RoleAssignments_List",
+      "tags": ["azure", "observed-empty", "denied", "unavailable"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000003",
+      "tenant_id": "tenant-synthetic-cloud-03",
+      "observation_id": "a1129000-0000-4000-8000-000000000003",
+      "observed_at": "2026-12-07T18:02:00Z",
+      "ingested_at": "2026-12-07T18:02:05Z",
+      "provider_profile": "azure",
+      "account_scope": {
+        "account_id": "00000000-0000-4000-8000-000000000852",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["eastus"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "sp-synthetic-reader-001",
+        "role_name": "Reader",
+        "account_id": "00000000-0000-4000-8000-000000000852",
+        "read_only_scoped": true,
+        "attached_policies": ["Reader"],
+        "session_duration_seconds": 1800,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "azure_imds",
+          "target": "instance_metadata_v2021",
+          "reply": {
+            "status": "error",
+            "kind": "not_found",
+            "http_status": 404,
+            "error_code": "MetadataUnavailable",
+            "message": "Collector running outside Azure VM"
+          }
+        },
+        {
+          "provider": "azure_arm_compute",
+          "target": "VirtualMachines_List",
+          "reply": {
+            "status": "ok",
+            "instances": []
+          }
+        },
+        {
+          "provider": "azure_arm_auth",
+          "target": "RoleAssignments_List",
+          "reply": {
+            "status": "error",
+            "kind": "permission",
+            "http_status": 403,
+            "error_code": "AuthorizationFailed",
+            "message": "RoleAssignments read denied"
+          }
+        }
+      ],
+      "expected": {
+        "status": "partial",
+        "counts_as_pass": true,
+        "quality_state": "partial",
+        "correlated_instance_count": 0,
+        "denied_providers": ["azure_arm_auth:RoleAssignments_List"],
+        "unavailable_providers": ["azure_imds:instance_metadata_v2021"]
+      }
+    },
+    {
+      "case_id": "cloud-aws-partial-missing-fields",
+      "description": "Missing IMDSv2 fields (architecture=null, os_version=null) stay explicit null without coercion",
+      "tags": ["missing", "partial", "aws"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000004",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000004",
+      "observed_at": "2026-12-07T18:03:00Z",
+      "ingested_at": "2026-12-07T18:03:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "arn:aws:sts::111122223333:assumed-role/uad-readonly-inventory-role/synthetic-session",
+        "role_name": "uad-readonly-inventory-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["ReadOnlyInventoryScoped"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "aws_imds",
+          "target": "imds_v2",
+          "reply": {
+            "status": "ok",
+            "data": {
+              "metadata_version": "imds_v2_session_token",
+              "instance_id": "i-0synthetic00000004",
+              "instance_type": "m6i.large",
+              "architecture": null,
+              "region": "us-east-1",
+              "availability_zone": "us-east-1a",
+              "account_id": "111122223333",
+              "os_family": "linux",
+              "os_name": "Amazon Linux",
+              "os_version": null
+            }
+          }
+        }
+      ],
+      "expected": {
+        "status": "partial",
+        "counts_as_pass": true,
+        "quality_state": "partial",
+        "correlated_instance_count": 1,
+        "denied_providers": [],
+        "unavailable_providers": []
+      }
+    },
+    {
+      "case_id": "cloud-aws-all-providers-denied-unavailable",
+      "description": "All AWS metadata and API providers denied or unavailable yields status=unknown without escalation",
+      "tags": ["denied", "unavailable", "aws"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000005",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000005",
+      "observed_at": "2026-12-07T18:04:00Z",
+      "ingested_at": "2026-12-07T18:04:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "arn:aws:sts::111122223333:assumed-role/uad-readonly-inventory-role/synthetic-session",
+        "role_name": "uad-readonly-inventory-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["ReadOnlyInventoryScoped"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "aws_imds",
+          "target": "imds_v2",
+          "reply": {
+            "status": "error",
+            "kind": "unavailable",
+            "http_status": 503,
+            "error_code": "ServiceUnavailable"
+          }
+        },
+        {
+          "provider": "aws_sts",
+          "target": "GetCallerIdentity",
+          "reply": {
+            "status": "error",
+            "kind": "permission",
+            "http_status": 403,
+            "error_code": "AccessDenied"
+          }
+        },
+        {
+          "provider": "aws_ec2",
+          "target": "DescribeInstances",
+          "reply": {
+            "status": "error",
+            "kind": "permission",
+            "http_status": 403,
+            "error_code": "UnauthorizedOperation"
+          }
+        },
+        {
+          "provider": "aws_iam",
+          "target": "GetAccountSummary",
+          "reply": {
+            "status": "error",
+            "kind": "permission",
+            "http_status": 403,
+            "error_code": "AccessDenied"
+          }
+        }
+      ],
+      "expected": {
+        "status": "unknown",
+        "counts_as_pass": false,
+        "quality_state": "unknown",
+        "correlated_instance_count": 0,
+        "denied_providers": [
+          "aws_sts:GetCallerIdentity",
+          "aws_ec2:DescribeInstances",
+          "aws_iam:GetAccountSummary"
+        ],
+        "unavailable_providers": ["aws_imds:imds_v2"]
+      }
+    },
+    {
+      "case_id": "cloud-aws-account-scope-conflict",
+      "description": "Cross-account response (999988887777 vs declared 111122223333) triggers conflicting status and blocks catalogs",
+      "tags": ["conflicting", "account-scope", "aws"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000006",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000006",
+      "observed_at": "2026-12-07T18:05:00Z",
+      "ingested_at": "2026-12-07T18:05:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "arn:aws:sts::111122223333:assumed-role/uad-readonly-inventory-role/synthetic-session",
+        "role_name": "uad-readonly-inventory-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["ReadOnlyInventoryScoped"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "aws_sts",
+          "target": "GetCallerIdentity",
+          "reply": {
+            "status": "ok",
+            "data": {
+              "account_id": "999988887777",
+              "arn": "arn:aws:sts::999988887777:assumed-role/foreign-role/session",
+              "principal_type": "assumed_role"
+            }
+          }
+        },
+        {
+          "provider": "aws_ec2",
+          "target": "DescribeInstances",
+          "reply": {
+            "status": "ok",
+            "instances": [
+              {
+                "instance_id": "i-0syntheticforeign06",
+                "account_id": "999988887777",
+                "region": "us-east-1",
+                "availability_zone": "us-east-1a",
+                "instance_type": "m6i.large",
+                "architecture": "x86_64",
+                "os_family": "linux",
+                "os_name": "Amazon Linux",
+                "os_version": "2023"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "status": "conflicting",
+        "counts_as_pass": false,
+        "quality_state": "conflicting",
+        "correlated_instance_count": 1,
+        "denied_providers": [],
+        "unavailable_providers": []
+      }
+    },
+    {
+      "case_id": "cloud-aws-region-zone-conflict",
+      "description": "Out-of-scope region (eu-west-1) and zone-vs-region mismatch (us-west-2a under us-east-1) trigger conflicting status",
+      "tags": ["conflicting", "region-scope", "aws"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000007",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000007",
+      "observed_at": "2026-12-07T18:06:00Z",
+      "ingested_at": "2026-12-07T18:06:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "arn:aws:sts::111122223333:assumed-role/uad-readonly-inventory-role/synthetic-session",
+        "role_name": "uad-readonly-inventory-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["ReadOnlyInventoryScoped"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "aws_ec2",
+          "target": "DescribeInstances",
+          "reply": {
+            "status": "ok",
+            "instances": [
+              {
+                "instance_id": "i-0synthetic00000007a",
+                "account_id": "111122223333",
+                "region": "eu-west-1",
+                "availability_zone": "eu-west-1a",
+                "instance_type": "m6i.large",
+                "architecture": "x86_64",
+                "os_family": "linux",
+                "os_name": "Amazon Linux",
+                "os_version": "2023"
+              },
+              {
+                "instance_id": "i-0synthetic00000007b",
+                "account_id": "111122223333",
+                "region": "us-east-1",
+                "availability_zone": "us-west-2a",
+                "instance_type": "m6i.large",
+                "architecture": "x86_64",
+                "os_family": "linux",
+                "os_name": "Amazon Linux",
+                "os_version": "2023"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "status": "conflicting",
+        "counts_as_pass": false,
+        "quality_state": "conflicting",
+        "correlated_instance_count": 2,
+        "denied_providers": [],
+        "unavailable_providers": []
+      }
+    },
+    {
+      "case_id": "cloud-aws-assumed-role-denied",
+      "description": "Assumed role denied and STS GetCallerIdentity 403 stays unknown without role chaining or escalation",
+      "tags": ["denied", "assumed-role", "aws"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000008",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000008",
+      "observed_at": "2026-12-07T18:07:00Z",
+      "ingested_at": "2026-12-07T18:07:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "denied",
+        "principal_arn_or_id": "arn:aws:iam::111122223333:role/uad-readonly-inventory-role",
+        "role_name": "uad-readonly-inventory-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["ReadOnlyInventoryScoped"],
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "aws_sts",
+          "target": "GetCallerIdentity",
+          "reply": {
+            "status": "error",
+            "kind": "permission",
+            "http_status": 403,
+            "error_code": "AccessDenied"
+          }
+        }
+      ],
+      "expected": {
+        "status": "unknown",
+        "counts_as_pass": false,
+        "quality_state": "unknown",
+        "correlated_instance_count": 0,
+        "denied_providers": ["aws_sts:GetCallerIdentity"],
+        "unavailable_providers": []
+      }
+    },
+    {
+      "case_id": "cloud-aws-overprivileged-assumed-role-rejected",
+      "description": "Over-privileged AdministratorAccess assumed role fails closed as rejected",
+      "tags": ["rejected", "least-privilege", "assumed-role", "aws"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000009",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000009",
+      "observed_at": "2026-12-07T18:08:00Z",
+      "ingested_at": "2026-12-07T18:08:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "arn:aws:sts::111122223333:assumed-role/admin-role/session",
+        "role_name": "admin-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["AdministratorAccess"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [],
+      "expected": {
+        "status": "rejected",
+        "counts_as_pass": false,
+        "quality_state": "rejected",
+        "correlated_instance_count": 0,
+        "denied_providers": [],
+        "unavailable_providers": []
+      }
+    },
+    {
+      "case_id": "cloud-aws-malformed-provider-reply",
+      "description": "Non-list instances payload from DescribeInstances yields malformed status",
+      "tags": ["malformed", "aws"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000010",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000010",
+      "observed_at": "2026-12-07T18:09:00Z",
+      "ingested_at": "2026-12-07T18:09:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "arn:aws:sts::111122223333:assumed-role/uad-readonly-inventory-role/synthetic-session",
+        "role_name": "uad-readonly-inventory-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["ReadOnlyInventoryScoped"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "aws_ec2",
+          "target": "DescribeInstances",
+          "reply": {
+            "status": "ok",
+            "instances": "not-a-list"
+          }
+        }
+      ],
+      "expected": {
+        "status": "malformed",
+        "counts_as_pass": false,
+        "quality_state": "unknown",
+        "correlated_instance_count": 0,
+        "denied_providers": [],
+        "unavailable_providers": []
+      }
+    },
+    {
+      "case_id": "cloud-unsupported-imdsv1-and-provider",
+      "description": "Unauthenticated IMDSv1 and forbidden imds_credential_extract fail closed as unsupported",
+      "tags": ["unsupported", "imds-v1"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000011",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000011",
+      "observed_at": "2026-12-07T18:10:00Z",
+      "ingested_at": "2026-12-07T18:10:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "arn:aws:sts::111122223333:assumed-role/uad-readonly-inventory-role/synthetic-session",
+        "role_name": "uad-readonly-inventory-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["ReadOnlyInventoryScoped"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "aws_imds_v1",
+          "target": "imds_v1",
+          "reply": {
+            "status": "ok",
+            "data": {
+              "instance_id": "i-0synthetic00000011"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "status": "unsupported",
+        "counts_as_pass": false,
+        "quality_state": "unknown",
+        "correlated_instance_count": 0,
+        "denied_providers": [],
+        "unavailable_providers": []
+      }
+    },
+    {
+      "case_id": "cloud-rejected-passive-violation",
+      "description": "Mutating/provisioning verb (run_instances) fails closed as rejected",
+      "tags": ["rejected", "passive-boundary"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000012",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000012",
+      "observed_at": "2026-12-07T18:11:00Z",
+      "ingested_at": "2026-12-07T18:11:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "arn:aws:sts::111122223333:assumed-role/uad-readonly-inventory-role/synthetic-session",
+        "role_name": "uad-readonly-inventory-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["ReadOnlyInventoryScoped"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "aws_ec2",
+          "target": "DescribeInstances",
+          "reply": {
+            "status": "ok",
+            "run_instances": true,
+            "instances": []
+          }
+        }
+      ],
+      "expected": {
+        "status": "rejected",
+        "counts_as_pass": false,
+        "quality_state": "rejected",
+        "correlated_instance_count": 0,
+        "denied_providers": [],
+        "unavailable_providers": []
+      }
+    },
+    {
+      "case_id": "cloud-rejected-secret-present",
+      "description": "Secret-bearing field fails closed as rejected and never echoes placeholder value",
+      "tags": ["rejected", "secret-hygiene"],
+      "schema_version": "1.0.0",
+      "source_id": "e1129000-0000-4000-8000-000000000852",
+      "device_id": "d1129000-0000-4000-8000-000000000013",
+      "tenant_id": "tenant-synthetic-cloud-01",
+      "observation_id": "a1129000-0000-4000-8000-000000000013",
+      "observed_at": "2026-12-07T18:12:00Z",
+      "ingested_at": "2026-12-07T18:12:05Z",
+      "provider_profile": "aws",
+      "account_scope": {
+        "account_id": "111122223333",
+        "scope_mode": "single_account"
+      },
+      "region_scope": {
+        "allowed_regions": ["us-east-1"],
+        "multi_region_authorized": false
+      },
+      "assumed_role": {
+        "status": "active",
+        "principal_arn_or_id": "arn:aws:sts::111122223333:assumed-role/uad-readonly-inventory-role/synthetic-session",
+        "role_name": "uad-readonly-inventory-role",
+        "account_id": "111122223333",
+        "read_only_scoped": true,
+        "attached_policies": ["ReadOnlyInventoryScoped"],
+        "session_duration_seconds": 900,
+        "elevation_requested": false
+      },
+      "providers": [
+        {
+          "provider": "aws_sts",
+          "target": "GetCallerIdentity",
+          "reply": {
+            "status": "ok",
+            "data": {
+              "account_id": "111122223333",
+              "session_token": "synthetic-placeholder-test-cloud-secret-val"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "status": "rejected",
+        "counts_as_pass": false,
+        "quality_state": "rejected",
+        "correlated_instance_count": 0,
+        "denied_providers": [],
+        "unavailable_providers": []
+      }
+    }
+  ]
+}
