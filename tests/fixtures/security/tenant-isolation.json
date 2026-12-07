@@ -53,5 +53,225 @@
     {"case_id": "cache_unpartitioned_user_data_key_rejected", "kind": "negative", "boundary": "cache", "role": "tenant_a", "target": "search:unpartitioned", "expected": {"decision": "denied", "reason": "tenant_scope_missing"}},
     {"case_id": "dashboard_catalog_search_tenant_free", "kind": "positive", "boundary": "dashboard", "role": "any", "target": "catalog:all", "expected": {"decision": "allowed", "reason": "ok", "catalog_rows": 2}},
     {"case_id": "dashboard_user_data_search_tenant_scoped", "kind": "positive", "boundary": "dashboard", "role": "tenant_a", "target": "search:node", "expected": {"decision": "allowed", "reason": "ok", "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}}
-  ]
+  ],
+  "database_access": {
+    "work_item": "UAD-E16-WP05-T01-ST01",
+    "issue": 1191,
+    "parent_work_item": "UAD-E16-WP05-T01",
+    "parent_issue": 1159,
+    "synthetic_only": true,
+    "contains_real_pii_or_serials": false,
+    "trusted_context": {
+      "guc_name": "uad.tenant_id",
+      "trusted_source": "verified_principal",
+      "forbidden_sources": [
+        "client_header",
+        "path_parameter",
+        "query_parameter",
+        "request_body",
+        "job_spec_tenant_id"
+      ],
+      "transaction_binding": "SELECT set_config('uad.tenant_id', '<tenant_uuid>', true)",
+      "pool_reset": "DISCARD ALL",
+      "missing_context_values": [null, ""],
+      "mismatch_error_code": "UAD_AUTH_TENANT_MISMATCH"
+    },
+    "sql_policy_expectations": {
+      "user_data_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations"
+      ],
+      "rls_clauses": [
+        "ENABLE ROW LEVEL SECURITY",
+        "FORCE ROW LEVEL SECURITY"
+      ],
+      "using_expression": "tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid",
+      "with_check_expression": "tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid",
+      "non_owner_app_roles": [
+        "uad_tenant_reader",
+        "uad_ingest_writer",
+        "uad_raw_envelope_reader"
+      ],
+      "owner_bypass_role": "uad_migrator",
+      "catalog_schemas_tenant_free": [
+        "hardware_catalog",
+        "software_catalog"
+      ]
+    },
+    "app_role_read_cases": [
+      {
+        "case_id": "app_role_read_tenant_a_all_rows",
+        "kind": "positive",
+        "app_role": "uad_tenant_reader",
+        "context_role": "tenant_a",
+        "setting": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "query": {"table": "user_data.observations"},
+        "expected": {"decision": "allowed", "reason": "ok", "same_tenant_rows": 2, "other_tenant_rows": 0, "total_visible_rows": 2}
+      },
+      {
+        "case_id": "app_role_read_tenant_b_all_rows",
+        "kind": "positive",
+        "app_role": "uad_tenant_reader",
+        "context_role": "tenant_b",
+        "setting": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "query": {"table": "user_data.observations"},
+        "expected": {"decision": "allowed", "reason": "ok", "same_tenant_rows": 2, "other_tenant_rows": 0, "total_visible_rows": 2}
+      },
+      {
+        "case_id": "app_role_read_shared_keys_tenant_a",
+        "kind": "positive",
+        "app_role": "uad_tenant_reader",
+        "context_role": "tenant_a",
+        "setting": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "query": {"table": "user_data.observations", "object_id": "obj-1", "node_name": "synthetic-node-01", "source_record_id": "src-0001"},
+        "expected": {"decision": "allowed", "reason": "ok", "same_tenant_rows": 1, "other_tenant_rows": 0, "total_visible_rows": 1}
+      },
+      {
+        "case_id": "app_role_read_shared_keys_tenant_b",
+        "kind": "positive",
+        "app_role": "uad_tenant_reader",
+        "context_role": "tenant_b",
+        "setting": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "query": {"table": "user_data.observations", "object_id": "obj-1", "node_name": "synthetic-node-01", "source_record_id": "src-0001"},
+        "expected": {"decision": "allowed", "reason": "ok", "same_tenant_rows": 1, "other_tenant_rows": 0, "total_visible_rows": 1}
+      },
+      {
+        "case_id": "app_role_read_missing_context_null",
+        "kind": "negative",
+        "app_role": "uad_tenant_reader",
+        "context_role": "no_scope",
+        "setting": null,
+        "query": {"table": "user_data.observations"},
+        "expected": {"decision": "denied", "reason": "tenant_scope_missing", "same_tenant_rows": 0, "other_tenant_rows": 0, "total_visible_rows": 0}
+      },
+      {
+        "case_id": "app_role_read_missing_context_empty_string",
+        "kind": "negative",
+        "app_role": "uad_tenant_reader",
+        "context_role": "no_scope",
+        "setting": "",
+        "query": {"table": "user_data.observations"},
+        "expected": {"decision": "denied", "reason": "tenant_scope_missing", "same_tenant_rows": 0, "other_tenant_rows": 0, "total_visible_rows": 0}
+      },
+      {
+        "case_id": "app_role_read_malformed_context_rejected",
+        "kind": "negative",
+        "app_role": "uad_tenant_reader",
+        "context_role": "malformed",
+        "setting": "synthetic-not-a-uuid",
+        "query": {"table": "user_data.observations"},
+        "expected": {"decision": "denied", "reason": "invalid_tenant_scope", "same_tenant_rows": 0, "other_tenant_rows": 0, "total_visible_rows": 0}
+      },
+      {
+        "case_id": "app_role_read_client_override_rejected",
+        "kind": "negative",
+        "app_role": "uad_tenant_reader",
+        "context_role": "tenant_a",
+        "setting": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "client_override": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "query": {"table": "user_data.observations", "object_id": "obj-1"},
+        "expected": {"decision": "denied", "reason": "tenant_override_rejected", "code": "UAD_AUTH_TENANT_MISMATCH", "same_tenant_rows": 0, "other_tenant_rows": 0, "total_visible_rows": 0}
+      },
+      {
+        "case_id": "app_role_read_catalog_tenant_free_without_scope",
+        "kind": "positive",
+        "app_role": "uad_tenant_reader",
+        "context_role": "no_scope",
+        "setting": null,
+        "query": {"table": "hardware_catalog.hardware_products"},
+        "expected": {"decision": "allowed", "reason": "ok", "same_tenant_rows": 0, "other_tenant_rows": 0, "total_visible_rows": 2}
+      }
+    ],
+    "mutation_and_context_negative_controls": [
+      {
+        "case_id": "missing_context_insert_rejected",
+        "app_role": "uad_ingest_writer",
+        "operation": "INSERT",
+        "context_role": "no_scope",
+        "setting": null,
+        "target_tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "expected": {"decision": "denied", "reason": "tenant_scope_missing", "mutated_rows": 0}
+      },
+      {
+        "case_id": "empty_context_insert_rejected",
+        "app_role": "uad_ingest_writer",
+        "operation": "INSERT",
+        "context_role": "no_scope",
+        "setting": "",
+        "target_tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "expected": {"decision": "denied", "reason": "tenant_scope_missing", "mutated_rows": 0}
+      },
+      {
+        "case_id": "missing_context_update_rejected",
+        "app_role": "uad_tenant_reader",
+        "operation": "UPDATE",
+        "context_role": "no_scope",
+        "setting": null,
+        "target_tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "expected": {"decision": "denied", "reason": "tenant_scope_missing", "mutated_rows": 0}
+      },
+      {
+        "case_id": "missing_context_delete_rejected",
+        "app_role": "uad_tenant_reader",
+        "operation": "DELETE",
+        "context_role": "no_scope",
+        "setting": null,
+        "target_tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "expected": {"decision": "denied", "reason": "tenant_scope_missing", "mutated_rows": 0}
+      },
+      {
+        "case_id": "cross_tenant_insert_rejected",
+        "app_role": "uad_ingest_writer",
+        "operation": "INSERT",
+        "context_role": "tenant_a",
+        "setting": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "target_tenant": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "expected": {"decision": "denied", "reason": "tenant_override_rejected", "code": "UAD_AUTH_TENANT_MISMATCH", "mutated_rows": 0}
+      },
+      {
+        "case_id": "cross_tenant_update_rejected",
+        "app_role": "uad_tenant_reader",
+        "operation": "UPDATE",
+        "context_role": "tenant_a",
+        "setting": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "target_tenant": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "expected": {"decision": "denied", "reason": "tenant_override_rejected", "code": "UAD_AUTH_TENANT_MISMATCH", "mutated_rows": 0}
+      },
+      {
+        "case_id": "cross_tenant_delete_rejected",
+        "app_role": "uad_tenant_reader",
+        "operation": "DELETE",
+        "context_role": "tenant_a",
+        "setting": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "target_tenant": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "expected": {"decision": "denied", "reason": "tenant_override_rejected", "code": "UAD_AUTH_TENANT_MISMATCH", "mutated_rows": 0}
+      },
+      {
+        "case_id": "post_commit_transaction_context_cleared",
+        "app_role": "uad_tenant_reader",
+        "operation": "TRANSACTION_AFTER_COMMIT",
+        "context_role": "tenant_a",
+        "setting": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "expected": {"decision": "denied", "reason": "tenant_scope_missing", "mutated_rows": 0}
+      },
+      {
+        "case_id": "post_rollback_transaction_context_cleared",
+        "app_role": "uad_tenant_reader",
+        "operation": "TRANSACTION_AFTER_ROLLBACK",
+        "context_role": "tenant_a",
+        "setting": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "expected": {"decision": "denied", "reason": "tenant_scope_missing", "mutated_rows": 0}
+      },
+      {
+        "case_id": "pooled_connection_reuse_without_reset_rejected",
+        "app_role": "uad_tenant_reader",
+        "operation": "POOL_LEASE_WITHOUT_RELEASE",
+        "context_role": "tenant_a",
+        "next_context_role": "tenant_b",
+        "expected": {"decision": "denied", "reason": "pooled_context_leak", "mutated_rows": 0}
+      }
+    ]
+  }
 }
