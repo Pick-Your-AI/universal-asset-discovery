@@ -1,5 +1,53 @@
 {
   "contract_version": "1.0.0",
+  "fixture_id": "adr-process.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E00-WP11-T02",
+  "issue": 171,
+  "subtask": {
+    "id": "UAD-E00-WP11-T02-ST01",
+    "issue": 203
+  },
+  "parent_issue": 54,
+  "parent_contract": "docs/planning/e00/adr-process.md",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_live_operations": false,
+  "contains_credentials": false,
+  "passive_discovery_only": true,
+  "compute_opt_in_default": false,
+  "collection_isolation": {
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "governance_only": true
+  },
+  "description": "Synthetic ADR process acceptance fixture for UAD-E00-WP11-T02 (#171) and UAD-E00-WP11-T02-ST01 (#203): validates ADR template fields, ordered index, status transition rubric, separate unresolved licensing and privilege ADRs, lint rejection of missing alternatives, broken supersedes chains, supersedes cycles, invalid statuses, and explicit non-live unsupported platform/permission boundaries. Synthetic data only; zero credentials, zero device/user telemetry, zero network.",
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "validator_mode": "read_only",
+    "supported_statuses": [
+      "proposed",
+      "accepted",
+      "superseded",
+      "rejected"
+    ],
+    "unsupported_operations": [
+      "live_github_write",
+      "live_branch_mutation",
+      "live_merge",
+      "data_plane_mutation"
+    ],
+    "unsupported_platforms": [
+      "windows_unverified_offline_runner"
+    ],
+    "required_permissions": [
+      "read:repo_docs"
+    ]
+  },
   "adrs": [
     {
       "adr_id": "ADR-0001",
@@ -37,5 +85,1359 @@
       "supersedes": [],
       "evidence_links": ["https://github.com/Pick-Your-AI/universal-asset-discovery/blob/main/docs/adrs/0003-open-decisions.md"]
     }
-  ]
+  ],
+  "cases": [
+    {
+      "case_id": "ADR-01-POS-BASELINE-THREE-ADRS-VALID",
+      "kind": "positive",
+      "description": "Baseline three ADRs from top-level adrs pass lint with zero errors and form an ordered ADR-NNNN index.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs_source": "top_level_adrs",
+        "adrs": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "lint_errors": [],
+        "ordered_index": [
+          "ADR-0001",
+          "ADR-0002",
+          "ADR-0003"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "none"
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "disposition": "accepted",
+        "lint_errors": [],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Offline synthetic lint passed on the 3 baseline ADRs with read-only enforcement."
+      }
+    },
+    {
+      "case_id": "ADR-02-POS-VALID-SUPERSESSION-CHAIN",
+      "kind": "positive",
+      "description": "Synthetic ADR-0102 validly supersedes ADR-0101 while ADR-0101 points forward via superseded_by.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-0101",
+            "title": "Synthetic initial telemetry buffer option",
+            "status": "superseded",
+            "decision_date": "2026-01-10",
+            "alternatives": [
+              "bounded ring buffer",
+              "unbounded spool"
+            ],
+            "criteria": [
+              "memory ceiling",
+              "auditability"
+            ],
+            "owners": [
+              "synthetic_architect_example"
+            ],
+            "review_state": "approved",
+            "supersedes": [],
+            "superseded_by": "ADR-0102",
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/0101"
+            ]
+          },
+          {
+            "adr_id": "ADR-0102",
+            "title": "Synthetic append-only bounded buffer decision",
+            "status": "accepted",
+            "decision_date": "2026-02-01",
+            "alternatives": [
+              "keep ring buffer",
+              "append-only bounded envelope"
+            ],
+            "criteria": [
+              "lineage preservation",
+              "size cap"
+            ],
+            "owners": [
+              "synthetic_architect_example"
+            ],
+            "review_state": "approved",
+            "supersedes": [
+              "ADR-0101"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/0102"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "lint_errors": [],
+        "ordered_index": [
+          "ADR-0101",
+          "ADR-0102"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "none"
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "disposition": "accepted",
+        "lint_errors": [],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Valid non-cyclic supersession chain passed offline lint."
+      }
+    },
+    {
+      "case_id": "ADR-03-POS-SEPARATE-LICENSING-AND-PRIVILEGE-ADRS",
+      "kind": "positive",
+      "description": "Unresolved licensing and privilege questions are recorded as separate ADRs and both pass lint.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-0103",
+            "title": "Synthetic unresolved outbound licensing scope",
+            "status": "proposed",
+            "decision_date": null,
+            "decision_domain": "licensing",
+            "alternatives": [
+              "mit-only dependencies",
+              "permissive notice bundle"
+            ],
+            "criteria": [
+              "redistribution compliance",
+              "attribution clarity"
+            ],
+            "owners": [
+              "synthetic_tpm_example"
+            ],
+            "review_state": "in_review",
+            "supersedes": [],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/0103-licensing"
+            ]
+          },
+          {
+            "adr_id": "ADR-0104",
+            "title": "Synthetic unresolved collector privilege boundary",
+            "status": "proposed",
+            "decision_date": null,
+            "decision_domain": "privileges",
+            "alternatives": [
+              "unprivileged user mode",
+              "scoped read-only helper"
+            ],
+            "criteria": [
+              "least privilege",
+              "no implicit compute opt-in"
+            ],
+            "owners": [
+              "synthetic_security_example"
+            ],
+            "review_state": "in_review",
+            "supersedes": [],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/0104-privileges"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "lint_errors": [],
+        "separate_decisions_valid": true,
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "none"
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "disposition": "accepted",
+        "lint_errors": [],
+        "separate_decisions_valid": true,
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Licensing and privilege decisions remain isolated in distinct ADR records."
+      }
+    },
+    {
+      "case_id": "ADR-04-POS-STATUS-TRANSITIONS-RUBRIC",
+      "kind": "positive",
+      "description": "Rubric-compliant transitions (proposed->accepted, accepted->superseded, accepted->rejected) are accepted when required evidence is present.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "transitions": [
+          {
+            "from_status": "proposed",
+            "to_status": "accepted",
+            "decision_date": "2026-02-05",
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/evidence-accept"
+            ],
+            "superseded_by_supersedes_recorded": false
+          },
+          {
+            "from_status": "accepted",
+            "to_status": "superseded",
+            "decision_date": "2026-02-05",
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/evidence-supersede"
+            ],
+            "superseded_by_supersedes_recorded": true
+          },
+          {
+            "from_status": "accepted",
+            "to_status": "rejected",
+            "decision_date": "2026-02-06",
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/evidence-reject"
+            ],
+            "superseded_by_supersedes_recorded": false
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "transition_results": [
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "none"
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "disposition": "accepted",
+        "transition_results": [
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "All three documented rubric transitions succeeded with synthetic evidence."
+      }
+    },
+    {
+      "case_id": "ADR-05-NEG-MISSING-ALTERNATIVES-EMPTY-LIST",
+      "kind": "negative",
+      "description": "Lint rejects a synthetic ADR whose alternatives list is empty.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-9001",
+            "title": "Synthetic ADR missing alternatives list",
+            "status": "proposed",
+            "decision_date": null,
+            "alternatives": [],
+            "criteria": [
+              "isolation"
+            ],
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "review_state": "in_review",
+            "supersedes": [],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/9001"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9001: missing_alternatives"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "missing_alternatives"
+      },
+      "observed": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9001: missing_alternatives"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Lint rejected empty alternatives as expected."
+      }
+    },
+    {
+      "case_id": "ADR-06-NEG-MISSING-ALTERNATIVES-KEY-OMITTED",
+      "kind": "negative",
+      "description": "Lint rejects a synthetic ADR where the alternatives field is omitted altogether.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-9002",
+            "title": "Synthetic ADR omitting alternatives key",
+            "status": "accepted",
+            "decision_date": "2026-02-10",
+            "criteria": [
+              "lineage"
+            ],
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "review_state": "approved",
+            "supersedes": [],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/9002"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9002: missing_alternatives"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "missing_alternatives"
+      },
+      "observed": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9002: missing_alternatives"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Lint rejected omitted alternatives key as expected."
+      }
+    },
+    {
+      "case_id": "ADR-07-NEG-BROKEN-SUPERSEDES-CHAIN",
+      "kind": "negative",
+      "description": "Lint rejects a synthetic ADR whose supersedes list references a non-existent ADR id.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-9003",
+            "title": "Synthetic ADR referencing missing superseded target",
+            "status": "accepted",
+            "decision_date": "2026-02-11",
+            "alternatives": [
+              "option-a",
+              "option-b"
+            ],
+            "criteria": [
+              "auditability"
+            ],
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "review_state": "approved",
+            "supersedes": [
+              "ADR-9999"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/9003"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9003: broken_supersedes_chain:ADR-9999"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "broken_supersedes_chain"
+      },
+      "observed": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9003: broken_supersedes_chain:ADR-9999"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Lint rejected dangling supersedes target ADR-9999."
+      }
+    },
+    {
+      "case_id": "ADR-08-NEG-SUPERSEDES-CYCLE",
+      "kind": "negative",
+      "description": "Lint rejects two synthetic ADRs that mutually supersede each other.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-9004",
+            "title": "Synthetic ADR cycle node A",
+            "status": "superseded",
+            "decision_date": "2026-02-12",
+            "alternatives": [
+              "option-a",
+              "option-b"
+            ],
+            "criteria": [
+              "consistency"
+            ],
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "review_state": "approved",
+            "supersedes": [
+              "ADR-9005"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/9004"
+            ]
+          },
+          {
+            "adr_id": "ADR-9005",
+            "title": "Synthetic ADR cycle node B",
+            "status": "superseded",
+            "decision_date": "2026-02-12",
+            "alternatives": [
+              "option-a",
+              "option-b"
+            ],
+            "criteria": [
+              "consistency"
+            ],
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "review_state": "approved",
+            "supersedes": [
+              "ADR-9004"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/9005"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "supersedes_cycle:ADR-9004<->ADR-9005",
+          "supersedes_cycle:ADR-9005<->ADR-9004"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "supersedes_cycle"
+      },
+      "observed": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "supersedes_cycle:ADR-9004<->ADR-9005",
+          "supersedes_cycle:ADR-9005<->ADR-9004"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Lint rejected mutual supersedes cycle between ADR-9004 and ADR-9005."
+      }
+    },
+    {
+      "case_id": "ADR-09-NEG-INVALID-STATUS",
+      "kind": "negative",
+      "description": "Lint rejects a synthetic ADR carrying a status outside proposed/accepted/superseded/rejected.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-9006",
+            "title": "Synthetic ADR with invalid status",
+            "status": "archived",
+            "decision_date": "2026-02-13",
+            "alternatives": [
+              "option-a",
+              "option-b"
+            ],
+            "criteria": [
+              "lifecycle"
+            ],
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "review_state": "approved",
+            "supersedes": [],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/9006"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9006: invalid_status"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "invalid_status"
+      },
+      "observed": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9006: invalid_status"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Lint rejected unknown ADR status archived."
+      }
+    },
+    {
+      "case_id": "ADR-10-NEG-COMBINED-LINT-FAILURES",
+      "kind": "negative",
+      "description": "Lint deterministically reports all violations when missing alternatives, broken supersedes chain, and invalid status appear together.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-9007",
+            "title": "Synthetic ADR with combined lint violations",
+            "status": "deprecated",
+            "decision_date": null,
+            "alternatives": [],
+            "criteria": [
+              "safety"
+            ],
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "review_state": "in_review",
+            "supersedes": [
+              "ADR-9998"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/9007"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9007: broken_supersedes_chain:ADR-9998",
+          "ADR-9007: invalid_status",
+          "ADR-9007: missing_alternatives"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "multiple_lint_errors"
+      },
+      "observed": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9007: broken_supersedes_chain:ADR-9998",
+          "ADR-9007: invalid_status",
+          "ADR-9007: missing_alternatives"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Lint surfaced all three independent defects in sorted deterministic order."
+      }
+    },
+    {
+      "case_id": "ADR-11-NEG-DISALLOWED-STATUS-TRANSITIONS",
+      "kind": "negative",
+      "description": "Transitions outside the status transition rubric or lacking required decision_date, owners, evidence_links, or newer supersedes link are refused.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "transitions": [
+          {
+            "from_status": "rejected",
+            "to_status": "accepted",
+            "decision_date": "2026-02-14",
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/evidence-1"
+            ],
+            "superseded_by_supersedes_recorded": false
+          },
+          {
+            "from_status": "superseded",
+            "to_status": "accepted",
+            "decision_date": "2026-02-14",
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/evidence-2"
+            ],
+            "superseded_by_supersedes_recorded": false
+          },
+          {
+            "from_status": "proposed",
+            "to_status": "accepted",
+            "decision_date": null,
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/evidence-3"
+            ],
+            "superseded_by_supersedes_recorded": false
+          },
+          {
+            "from_status": "accepted",
+            "to_status": "superseded",
+            "decision_date": "2026-02-14",
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/evidence-4"
+            ],
+            "superseded_by_supersedes_recorded": false
+          },
+          {
+            "from_status": "accepted",
+            "to_status": "rejected",
+            "decision_date": "2026-02-14",
+            "owners": [],
+            "evidence_links": [],
+            "superseded_by_supersedes_recorded": false
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "transition_results": [
+          "refused:transition_outside_rubric",
+          "refused:transition_outside_rubric",
+          "refused:missing_acceptance_requirements",
+          "refused:missing_superseding_adr_reference",
+          "refused:missing_rejection_requirements"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "disallowed_status_transition"
+      },
+      "observed": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "transition_results": [
+          "refused:transition_outside_rubric",
+          "refused:transition_outside_rubric",
+          "refused:missing_acceptance_requirements",
+          "refused:missing_superseding_adr_reference",
+          "refused:missing_rejection_requirements"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "All invalid or under-evidenced status transitions refused per Section 5 rubric."
+      }
+    },
+    {
+      "case_id": "ADR-12-NEG-COMBINED-LICENSING-AND-PRIVILEGES-REFUSED",
+      "kind": "negative",
+      "description": "Folding unresolved licensing and privilege questions into one ADR violates Section 1 separation rules and is refused.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-9008",
+            "title": "Synthetic combined licensing and privilege decision",
+            "status": "proposed",
+            "decision_date": null,
+            "decision_domains": [
+              "licensing",
+              "privileges"
+            ],
+            "alternatives": [
+              "bundle licensing with root privileges",
+              "separate later"
+            ],
+            "criteria": [
+              "convenience"
+            ],
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "review_state": "in_review",
+            "supersedes": [],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/9008"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [],
+        "separation_error": "combined_licensing_and_privileges_refused",
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "combined_licensing_and_privileges_refused"
+      },
+      "observed": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [],
+        "separation_error": "combined_licensing_and_privileges_refused",
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Structural ADR lint passed, but decision-separation policy refused combined licensing+privileges ADR."
+      }
+    },
+    {
+      "case_id": "ADR-13-BND-PROPOSED-NULL-DECISION-DATE-VALID",
+      "kind": "boundary",
+      "description": "Proposed ADR with decision_date set to null and review_state in_review is accepted by lint.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-9009",
+            "title": "Synthetic proposed ADR with null decision date",
+            "status": "proposed",
+            "decision_date": null,
+            "alternatives": [
+              "defer runtime choice",
+              "select python 3.12 floor"
+            ],
+            "criteria": [
+              "compatibility"
+            ],
+            "owners": [
+              "synthetic_tpm_example"
+            ],
+            "review_state": "in_review",
+            "supersedes": [],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/9009"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "lint_errors": [],
+        "null_decision_date_allowed_while_proposed": true,
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "none"
+      },
+      "observed": {
+        "status": "synthetic_offline_pass",
+        "disposition": "accepted",
+        "lint_errors": [],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Null decision_date boundary verified for proposed ADR."
+      }
+    },
+    {
+      "case_id": "ADR-14-BND-SELF-SUPERSEDES-CYCLE",
+      "kind": "boundary",
+      "description": "Single ADR referencing itself in supersedes triggers self-cycle rejection.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled"
+      },
+      "input": {
+        "adrs": [
+          {
+            "adr_id": "ADR-9010",
+            "title": "Synthetic self-superseding ADR",
+            "status": "superseded",
+            "decision_date": "2026-02-15",
+            "alternatives": [
+              "option-a",
+              "option-b"
+            ],
+            "criteria": [
+              "integrity"
+            ],
+            "owners": [
+              "synthetic_owner_example"
+            ],
+            "review_state": "approved",
+            "supersedes": [
+              "ADR-9010"
+            ],
+            "evidence_links": [
+              "https://example.invalid/uad/synthetic-adrs/9010"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "supersedes_cycle:ADR-9010<->ADR-9010"
+        ],
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "supersedes_cycle"
+      },
+      "observed": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "supersedes_cycle:ADR-9010<->ADR-9010"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0,
+        "note": "Self-supersession boundary rejected as supersedes_cycle."
+      }
+    },
+    {
+      "case_id": "ADR-15-BND-UNSUPPORTED-PLATFORM-AND-MISSING-PERMISSIONS-NOT-LIVE-PASS",
+      "kind": "boundary",
+      "description": "Records unsupported platform and missing branch-write permission boundaries explicitly without claiming a live pass.",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "network_access": "disabled",
+        "unsupported_platforms": [
+          "windows_unverified_offline_runner"
+        ],
+        "missing_permissions": [
+          "write:repo_protected_branch"
+        ],
+        "compute_opt_in": false,
+        "passive_discovery_only": true
+      },
+      "input": {
+        "adrs_source": "top_level_adrs",
+        "adrs": []
+      },
+      "expected": {
+        "disposition": "accepted",
+        "lint_errors": [],
+        "live_pass_claimed": false,
+        "unsupported_platforms_status": "not_run",
+        "missing_permissions_status": "blocked_without_permission"
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0,
+        "reason": "unsupported_platform_and_missing_permission_boundary"
+      },
+      "observed": {
+        "status": "not_live_pass",
+        "disposition": "accepted",
+        "lint_errors": [],
+        "live_pass_claimed": false,
+        "unsupported_platforms_status": "not_run",
+        "missing_permissions_status": "blocked_without_permission",
+        "read_only_enforced": true,
+        "live_operations_executed": 0,
+        "note": "Offline lint ran read-only; unsupported platform skipped and protected-branch write blocked without permission."
+      }
+    }
+  ],
+  "observed_outcomes": {
+    "ADR-01-POS-BASELINE-THREE-ADRS-VALID": {
+      "input_summary": "3 baseline ADRs (ADR-0001..ADR-0003)",
+      "expected": {
+        "disposition": "accepted",
+        "lint_errors": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_pass",
+        "disposition": "accepted",
+        "lint_errors": [],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-02-POS-VALID-SUPERSESSION-CHAIN": {
+      "input_summary": "ADR-0102 supersedes ADR-0101",
+      "expected": {
+        "disposition": "accepted",
+        "lint_errors": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_pass",
+        "disposition": "accepted",
+        "lint_errors": [],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-03-POS-SEPARATE-LICENSING-AND-PRIVILEGE-ADRS": {
+      "input_summary": "Distinct ADR-0103 (licensing) and ADR-0104 (privileges)",
+      "expected": {
+        "disposition": "accepted",
+        "lint_errors": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_pass",
+        "disposition": "accepted",
+        "lint_errors": [],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-04-POS-STATUS-TRANSITIONS-RUBRIC": {
+      "input_summary": "3 rubric-compliant transitions",
+      "expected": {
+        "disposition": "accepted",
+        "transition_results": [
+          "accepted",
+          "accepted",
+          "accepted"
+        ]
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_pass",
+        "disposition": "accepted",
+        "transition_results": [
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-05-NEG-MISSING-ALTERNATIVES-EMPTY-LIST": {
+      "input_summary": "ADR-9001 with alternatives=[]",
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9001: missing_alternatives"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9001: missing_alternatives"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-06-NEG-MISSING-ALTERNATIVES-KEY-OMITTED": {
+      "input_summary": "ADR-9002 omitting alternatives key",
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9002: missing_alternatives"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9002: missing_alternatives"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-07-NEG-BROKEN-SUPERSEDES-CHAIN": {
+      "input_summary": "ADR-9003 supersedes missing ADR-9999",
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9003: broken_supersedes_chain:ADR-9999"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9003: broken_supersedes_chain:ADR-9999"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-08-NEG-SUPERSEDES-CYCLE": {
+      "input_summary": "ADR-9004 and ADR-9005 mutually supersede each other",
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "supersedes_cycle:ADR-9004<->ADR-9005",
+          "supersedes_cycle:ADR-9005<->ADR-9004"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "supersedes_cycle:ADR-9004<->ADR-9005",
+          "supersedes_cycle:ADR-9005<->ADR-9004"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-09-NEG-INVALID-STATUS": {
+      "input_summary": "ADR-9006 with invalid status archived",
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9006: invalid_status"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9006: invalid_status"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-10-NEG-COMBINED-LINT-FAILURES": {
+      "input_summary": "ADR-9007 combining missing_alternatives, broken_supersedes_chain, invalid_status",
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9007: broken_supersedes_chain:ADR-9998",
+          "ADR-9007: invalid_status",
+          "ADR-9007: missing_alternatives"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "ADR-9007: broken_supersedes_chain:ADR-9998",
+          "ADR-9007: invalid_status",
+          "ADR-9007: missing_alternatives"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-11-NEG-DISALLOWED-STATUS-TRANSITIONS": {
+      "input_summary": "5 invalid or under-evidenced status transitions",
+      "expected": {
+        "disposition": "refused",
+        "transition_results": [
+          "refused:transition_outside_rubric",
+          "refused:transition_outside_rubric",
+          "refused:missing_acceptance_requirements",
+          "refused:missing_superseding_adr_reference",
+          "refused:missing_rejection_requirements"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "transition_results": [
+          "refused:transition_outside_rubric",
+          "refused:transition_outside_rubric",
+          "refused:missing_acceptance_requirements",
+          "refused:missing_superseding_adr_reference",
+          "refused:missing_rejection_requirements"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-12-NEG-COMBINED-LICENSING-AND-PRIVILEGES-REFUSED": {
+      "input_summary": "ADR-9008 folding licensing and privileges into one ADR",
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [],
+        "separation_error": "combined_licensing_and_privileges_refused"
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [],
+        "separation_error": "combined_licensing_and_privileges_refused",
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-13-BND-PROPOSED-NULL-DECISION-DATE-VALID": {
+      "input_summary": "ADR-9009 proposed with decision_date=null",
+      "expected": {
+        "disposition": "accepted",
+        "lint_errors": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_pass",
+        "disposition": "accepted",
+        "lint_errors": [],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-14-BND-SELF-SUPERSEDES-CYCLE": {
+      "input_summary": "ADR-9010 supersedes itself",
+      "expected": {
+        "disposition": "refused",
+        "lint_errors": [
+          "supersedes_cycle:ADR-9010<->ADR-9010"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "synthetic_offline_refusal",
+        "disposition": "refused",
+        "lint_errors": [
+          "supersedes_cycle:ADR-9010<->ADR-9010"
+        ],
+        "read_only_enforced": true,
+        "live_pass_claimed": false,
+        "live_operations_executed": 0
+      }
+    },
+    "ADR-15-BND-UNSUPPORTED-PLATFORM-AND-MISSING-PERMISSIONS-NOT-LIVE-PASS": {
+      "input_summary": "Baseline ADRs with unsupported platform and missing branch-write permission",
+      "expected": {
+        "disposition": "accepted",
+        "lint_errors": [],
+        "live_pass_claimed": false,
+        "unsupported_platforms_status": "not_run",
+        "missing_permissions_status": "blocked_without_permission"
+      },
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "live_operations_executed": 0
+      },
+      "observed_outcome": {
+        "status": "not_live_pass",
+        "disposition": "accepted",
+        "lint_errors": [],
+        "live_pass_claimed": false,
+        "unsupported_platforms_status": "not_run",
+        "missing_permissions_status": "blocked_without_permission",
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      }
+    }
+  }
 }
