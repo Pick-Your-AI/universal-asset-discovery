@@ -314,6 +314,501 @@
         {"disposition": "accepted", "state": "active"},
         {"disposition": "refused", "reason": "invalid_deletion_reason"}
       ]
+    },
+    {
+      "name": "LC-022-DELETE-TENANT-TRACES-PRESERVES-HELD-AND-EXPORTS-SCOPED-RECEIPT",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-a-free-1", "collection": "user_data", "tenant_id": "tenant-syn-a", "payload": "synthetic observation a deletable"}},
+        {"operation": "activate", "record_id": "ud-obs-a-free-1"},
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-a-held-1", "collection": "user_data", "tenant_id": "tenant-syn-a", "payload": "synthetic observation a held"}},
+        {"operation": "activate", "record_id": "ud-obs-a-held-1"},
+        {"operation": "place_hold", "record_id": "ud-obs-a-held-1", "hold_id": "hold-syn-a-1", "placed_by": "legal"},
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-b-keep-1", "collection": "user_data", "tenant_id": "tenant-syn-b", "payload": "synthetic observation b"}},
+        {"operation": "activate", "record_id": "ud-obs-b-keep-1"},
+        {"operation": "ingest_record", "record": {"record_id": "hw-prod-syn-2", "collection": "hardware_catalog", "payload": "synthetic hardware product 2"}},
+        {"operation": "activate", "record_id": "hw-prod-syn-2"},
+        {"operation": "ingest_record", "record": {"record_id": "sw-rel-syn-2", "collection": "software_catalog", "payload": "synthetic software release 2"}},
+        {"operation": "activate", "record_id": "sw-rel-syn-2"},
+        {"operation": "delete_tenant_traces", "tenant_id": "tenant-syn-a", "deleted_at": "2026-02-04T00:00:00Z"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "accepted", "receipt": {"tenant_id": "tenant-syn-a", "record_ids": ["ud-obs-a-free-1"]}}
+      ],
+      "final_states": {
+        "ud-obs-a-free-1": "tombstoned",
+        "ud-obs-a-held-1": "active",
+        "ud-obs-b-keep-1": "active",
+        "hw-prod-syn-2": "active",
+        "sw-rel-syn-2": "active"
+      },
+      "final_catalogs_untouched": ["hw-prod-syn-2", "sw-rel-syn-2"]
+    },
+    {
+      "name": "LC-023-RELEASE-HOLD-WITHOUT-HOLD-REFUSED",
+      "ops": [
+        {"operation": "ingest_record", "record": {"record_id": "ud-obs-nh-1", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic no-hold observation"}},
+        {"operation": "activate", "record_id": "ud-obs-nh-1"},
+        {"operation": "release_hold", "record_id": "ud-obs-nh-1"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "state": "ingest"},
+        {"disposition": "accepted", "state": "active"},
+        {"disposition": "refused", "reason": "hold_not_present"}
+      ]
+    },
+    {
+      "name": "LC-024-INVALID-RECORD-SHAPE-AND-MISSING-ID-REFUSED",
+      "ops": [
+        {"operation": "ingest_record", "record": "synthetic-non-dict-record"},
+        {"operation": "ingest_record", "record": {"record_id": "   ", "collection": "user_data", "tenant_id": "tenant-syn-1", "payload": "synthetic blank id"}}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "invalid_record_shape"},
+        {"disposition": "refused", "reason": "missing_record_id"}
+      ]
+    },
+    {
+      "name": "LC-025-DELETE-TENANT-TRACES-MISSING-TENANT-REFUSED",
+      "ops": [
+        {"operation": "delete_tenant_traces", "tenant_id": ""}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "missing_tenant"}
+      ]
+    },
+    {
+      "name": "LC-026-UNKNOWN-OPERATION-REFUSED",
+      "ops": [
+        {"operation": "unsupported_live_export", "tenant_id": "tenant-syn-1"}
+      ],
+      "expects": [
+        {"disposition": "refused", "reason": "unknown_operation"}
+      ]
+    }
+  ],
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E02-WP18-T02",
+  "issue": 289,
+  "parent": {
+    "id": "UAD-E02-WP18",
+    "issue": 93
+  },
+  "subtask": {
+    "id": "UAD-E02-WP18-T02-ST01",
+    "issue": 326
+  },
+  "synthetic": true,
+  "contains_credentials_or_telemetry": false,
+  "live_operations": false,
+  "description": "Synthetic acceptance evidence for UAD-E02-WP18-T02 (#289) and UAD-E02-WP18-T02-ST01 (#326): preserves all 21 T01 lifecycle replay cases and adds explicit preconditions, expected outputs, failure states, observed outcomes (live_pass=false), three-collections isolation, source payload lineage, explicit unverified fields, separate compute opt-in gating, and tenant-scoped deletion with held-record preservation and scoped receipts.",
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "offline_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "supported_platforms": ["linux", "darwin", "windows"],
+    "collection_boundaries": {
+      "independent_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+      "unit_specific_schema": "user_data",
+      "catalog_schemas": ["hardware_catalog", "software_catalog"],
+      "collection_owners": {
+        "user_data": "uad_user_data_owner",
+        "hardware_catalog": "uad_hardware_catalog_owner",
+        "software_catalog": "uad_software_catalog_owner"
+      },
+      "user_data_class_owners": {
+        "raw_data": "tenant_data_owner",
+        "projected_history": "tenant_data_owner",
+        "audit_logs": "platform_operator",
+        "platform_backups": "platform_operator"
+      },
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "passive_discovery_separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false,
+      "numeric_ttl_targets_set": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_database_or_backup_operations": "unsupported_offline_only",
+      "unsupported_platform_example": "plan9",
+      "unsealed_record_activation": "refused_unsealed_record",
+      "deletion_under_legal_hold": "refused_legal_hold_precedence",
+      "hold_after_tombstone_or_reconciled": "refused_hold_after_deletion_refused",
+      "reconcile_without_tombstone_receipt": "refused_missing_deletion_receipt",
+      "reconcile_with_record_still_in_restored_dataset": "refused_deletion_receipt_mismatch",
+      "restore_drill_held_record_missing": "refused_legal_hold_violation",
+      "restore_drill_tombstoned_record_present": "refused_deletion_drill_violation",
+      "user_data_without_tenant": "refused_missing_tenant",
+      "unknown_collection_ingest": "refused_unknown_collection",
+      "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in"
+    }
+  },
+  "canonical_lineage_samples": [
+    {
+      "sample_id": "synthetic-lifecycle-lineage-user-data",
+      "target_schema": "user_data",
+      "collection_owner": "uad_user_data_owner",
+      "retention_class": "raw_data",
+      "retention_class_owner": "tenant_data_owner",
+      "tenant_id": "tenant-syn-a",
+      "device_id": "device-uuid-syn-001",
+      "source_id": "synthetic-source-collector",
+      "source_record_id": "synthetic-rec-001",
+      "observed_at": "2026-02-01T00:00:00Z",
+      "ingested_at": "2026-02-01T00:00:05Z",
+      "collector_version": "1.0.0-synthetic",
+      "schema_version": "1.0.0",
+      "raw_value": {
+        "synthetic_label": "example-unit-observation",
+        "firmware_revision_hint": "unverified-placeholder-rev"
+      },
+      "normalized_value": {
+        "device_class": "workstation"
+      },
+      "unverified_fields": ["firmware_revision_hint"],
+      "catalog_id": "hw-prod-syn-1",
+      "match_confidence": 0.9,
+      "passive_discovery": true,
+      "compute_opt_in_granted": false
+    },
+    {
+      "sample_id": "synthetic-lifecycle-lineage-hardware-catalog",
+      "target_schema": "hardware_catalog",
+      "collection_owner": "uad_hardware_catalog_owner",
+      "source_id": "synthetic-catalog-curator",
+      "source_record_id": "synthetic-hw-rec-001",
+      "observed_at": "2026-02-01T00:00:00Z",
+      "ingested_at": "2026-02-01T00:00:05Z",
+      "collector_version": "1.0.0-synthetic",
+      "schema_version": "1.0.0",
+      "raw_value": {
+        "synthetic_product_name": "Example Synthetic Accelerator",
+        "stepping_hint": "unverified-placeholder-stepping"
+      },
+      "normalized_value": {
+        "product_id": "hw-prod-syn-1",
+        "category": "accelerator"
+      },
+      "unverified_fields": ["stepping_hint"],
+      "catalog_id": "hw-prod-syn-1",
+      "match_confidence": 1.0,
+      "contains_tenant_or_unit_identifiers": false
+    },
+    {
+      "sample_id": "synthetic-lifecycle-lineage-software-catalog",
+      "target_schema": "software_catalog",
+      "collection_owner": "uad_software_catalog_owner",
+      "source_id": "synthetic-catalog-curator",
+      "source_record_id": "synthetic-sw-rec-001",
+      "observed_at": "2026-02-01T00:00:00Z",
+      "ingested_at": "2026-02-01T00:00:05Z",
+      "collector_version": "1.0.0-synthetic",
+      "schema_version": "1.0.0",
+      "raw_value": {
+        "synthetic_package_name": "example-synthetic-runtime",
+        "eol_notice_hint": "unverified-placeholder-eol"
+      },
+      "normalized_value": {
+        "release_id": "sw-rel-syn-1",
+        "version": "1.0.0-example"
+      },
+      "unverified_fields": ["eol_notice_hint"],
+      "catalog_id": "sw-rel-syn-1",
+      "match_confidence": 1.0,
+      "contains_tenant_or_unit_identifiers": false
+    }
+  ],
+  "acceptance_cases": [
+    {
+      "case_id": "E02-WP18-LC-001-SEALED-INGEST-TO-ACTIVE",
+      "kind": "positive",
+      "case_ref": "LC-001-SEALED-INGEST-THEN-ACTIVE",
+      "description": "Ingesting a synthetic user_data record seals its SHA-256 digest and auth tag and allows activation to active.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "collection_owner": "uad_user_data_owner"
+      },
+      "input": {
+        "record_id": "ud-obs-syn-1",
+        "collection": "user_data",
+        "tenant_id": "tenant-syn-1"
+      },
+      "expected": {
+        "final_state": "active",
+        "seal_verified": true,
+        "digest_prefix": "sha256:"
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "final_state": "active",
+        "seal_verified": true
+      }
+    },
+    {
+      "case_id": "E02-WP18-LC-002-UNSEALED-ACTIVATION-REFUSED",
+      "kind": "negative",
+      "case_ref": null,
+      "description": "An unsealed ingest record (seal_verified=false) or missing record is refused before entering active state.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "seal_verified": false
+      },
+      "input": {
+        "missing_record_id": "ud-obs-syn-missing",
+        "unsealed_record_id": "ud-obs-syn-unsealed"
+      },
+      "expected": {
+        "missing_disposition": "refused",
+        "missing_reason": "unknown_record",
+        "unsealed_disposition": "refused",
+        "unsealed_reason": "unsealed_record",
+        "unsealed_state_unchanged": "ingest"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "unsealed_record"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "missing_reason": "unknown_record",
+        "unsealed_reason": "unsealed_record",
+        "unsealed_state_unchanged": "ingest"
+      }
+    },
+    {
+      "case_id": "E02-WP18-LC-003-ARCHIVE-AND-RESTORE-ROUNDTRIP",
+      "kind": "positive",
+      "case_ref": "LC-003-ACTIVE-ARCHIVED-RESTORE",
+      "description": "Active record archives cleanly and restores to active, while ingest cannot skip directly to archived.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false
+      },
+      "input": {
+        "roundtrip_record_id": "ud-obs-syn-2",
+        "skip_record_id": "ud-obs-syn-3"
+      },
+      "expected": {
+        "roundtrip_states": ["ingest", "active", "archived", "active"],
+        "skip_refused_reason": "invalid_state_transition"
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "roundtrip_states": ["ingest", "active", "archived", "active"],
+        "skip_refused_reason": "invalid_state_transition"
+      }
+    },
+    {
+      "case_id": "E02-WP18-LC-004-HOLD-PRECEDENCE-AND-RELEASE-BOUNDARY",
+      "kind": "boundary",
+      "case_ref": "LC-007-HELD-SUPPRESSES-DELETION",
+      "description": "Legal hold overlay suppresses deletion with legal_hold_precedence; releasing the hold permits erasure; placing a hold after tombstone is refused.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false
+      },
+      "input": {
+        "held_record_id": "ud-obs-syn-6",
+        "released_record_id": "ud-obs-syn-7",
+        "post_tombstone_record_id": "ud-obs-syn-11"
+      },
+      "expected": {
+        "held_delete_reason": "legal_hold_precedence",
+        "released_final_state": "tombstoned",
+        "post_tombstone_hold_reason": "hold_after_deletion_refused"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "legal_hold_precedence"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "held_delete_reason": "legal_hold_precedence",
+        "released_final_state": "tombstoned",
+        "post_tombstone_hold_reason": "hold_after_deletion_refused"
+      }
+    },
+    {
+      "case_id": "E02-WP18-LC-005-TENANT-DELETION-KEEPS-UNRELATED-AND-EXPORTS-RECEIPT",
+      "kind": "positive",
+      "case_ref": "LC-014-DELETE-ONE-TENANT-TRACES-KEEP-CATALOGS",
+      "description": "Deleting one tenant's traces tombstones only that tenant's non-held user_data records, preserves other tenants and hardware/software catalog products, and exports a scoped receipt.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "independent_schemas": ["user_data", "hardware_catalog", "software_catalog"]
+      },
+      "input": {
+        "target_tenant_id": "tenant-syn-a",
+        "preserved_tenant_id": "tenant-syn-b",
+        "catalog_records": ["hw-prod-syn-1", "sw-rel-syn-1"],
+        "deleted_at": "2026-02-03T00:00:00Z"
+      },
+      "expected": {
+        "receipt_scope": "tenant",
+        "receipt_tenant_id": "tenant-syn-a",
+        "receipt_record_ids": ["ud-dev-a-1", "ud-obs-a-1"],
+        "final_states": {
+          "ud-dev-a-1": "tombstoned",
+          "ud-obs-a-1": "tombstoned",
+          "ud-obs-b-1": "active",
+          "hw-prod-syn-1": "active",
+          "sw-rel-syn-1": "active"
+        },
+        "catalogs_untouched": ["hw-prod-syn-1", "sw-rel-syn-1"]
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "receipt_scope": "tenant",
+        "receipt_tenant_id": "tenant-syn-a",
+        "receipt_record_ids": ["ud-dev-a-1", "ud-obs-a-1"],
+        "catalogs_untouched": ["hw-prod-syn-1", "sw-rel-syn-1"]
+      }
+    },
+    {
+      "case_id": "E02-WP18-LC-006-TENANT-DELETION-WITH-HELD-RECORD",
+      "kind": "boundary",
+      "case_ref": "LC-022-DELETE-TENANT-TRACES-PRESERVES-HELD-AND-EXPORTS-SCOPED-RECEIPT",
+      "description": "Tenant-scoped deletion tombstones non-held tenant A traces, keeps tenant A's held trace active and excluded from the deletion receipt, and leaves tenant B and both catalogs active.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false
+      },
+      "input": {
+        "target_tenant_id": "tenant-syn-a",
+        "held_record_id": "ud-obs-a-held-1",
+        "deletable_record_id": "ud-obs-a-free-1",
+        "preserved_tenant_record_id": "ud-obs-b-keep-1",
+        "catalog_records": ["hw-prod-syn-2", "sw-rel-syn-2"]
+      },
+      "expected": {
+        "receipt_tenant_id": "tenant-syn-a",
+        "receipt_record_ids": ["ud-obs-a-free-1"],
+        "final_states": {
+          "ud-obs-a-free-1": "tombstoned",
+          "ud-obs-a-held-1": "active",
+          "ud-obs-b-keep-1": "active",
+          "hw-prod-syn-2": "active",
+          "sw-rel-syn-2": "active"
+        }
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "receipt_tenant_id": "tenant-syn-a",
+        "receipt_record_ids": ["ud-obs-a-free-1"]
+      }
+    },
+    {
+      "case_id": "E02-WP18-LC-007-RECONCILIATION-AND-RESTORE-DRILL-GATE",
+      "kind": "boundary",
+      "case_ref": "LC-015-RESTORE-DRILL-PASS",
+      "description": "gate_m6_restore_deletion_drill passes only when held records survive and tombstoned records are absent; reconciled is terminal.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "gate": "gate_m6_restore_deletion_drill"
+      },
+      "input": {
+        "pass_case": "LC-015-RESTORE-DRILL-PASS",
+        "missing_held_case": "LC-016-RESTORE-DRILL-HELD-RECORD-MISSING",
+        "present_tombstone_case": "LC-017-RESTORE-DRILL-TOMBSTONE-PRESENT",
+        "terminal_case": "LC-013-RECONCILED-IS-TERMINAL"
+      },
+      "expected": {
+        "drill_pass_status": "PASS",
+        "missing_held_reason": "legal_hold_violation",
+        "present_tombstone_reason": "deletion_drill_violation",
+        "reconciled_terminal_reason": "invalid_state_transition"
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "drill_pass_status": "PASS",
+        "missing_held_reason": "legal_hold_violation",
+        "present_tombstone_reason": "deletion_drill_violation",
+        "reconciled_terminal_reason": "invalid_state_transition"
+      }
+    },
+    {
+      "case_id": "E02-WP18-LC-008-NEGATIVE-GUARDS-AND-UNSUPPORTED-BOUNDARY",
+      "kind": "negative",
+      "case_ref": "LC-019-UNKNOWN-COLLECTION-REFUSED",
+      "description": "Rejects unknown collections, tenantless user_data, duplicate ids, invalid deletion reasons, unknown operations, and unsupported platform/permission compute participation without opt-in.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "unsupported_platform": "plan9",
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "unknown_collection": "telemetry",
+        "missing_tenant_collection": "user_data",
+        "invalid_deletion_reason": "because",
+        "unsupported_operation": "unsupported_live_export"
+      },
+      "expected": {
+        "unknown_collection_reason": "unknown_collection",
+        "missing_tenant_reason": "missing_tenant",
+        "invalid_deletion_reason": "invalid_deletion_reason",
+        "unknown_operation_reason": "unknown_operation",
+        "unsupported_platform_live_pass": false,
+        "compute_participation_allowed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "unknown_collection"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "unknown_collection_reason": "unknown_collection",
+        "missing_tenant_reason": "missing_tenant",
+        "invalid_deletion_reason": "invalid_deletion_reason",
+        "unknown_operation_reason": "unknown_operation",
+        "compute_participation_allowed": false
+      }
     }
   ]
 }
