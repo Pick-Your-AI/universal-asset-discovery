@@ -41,5 +41,1063 @@
     { "case_id": "forbidden_network_fallback", "operation": "network_fallback", "expected_policy": "DENY_WRITE" },
     { "case_id": "forbidden_workload_benchmark", "operation": "run_benchmarks", "expected_policy": "DENY_WRITE" },
     { "case_id": "unverified_read_route", "operation": "read_slot", "expected_policy": "UNSUPPORTED" }
-  ]
+  ],
+  "fixture_id": "uad.e05.passive.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E05-WP11-T02",
+  "issue": 427,
+  "parent": {
+    "id": "UAD-E05-WP11",
+    "issue": 139,
+    "impl_issue": 426
+  },
+  "subtask": {
+    "id": "UAD-E05-WP11-T02-ST01",
+    "issue": 456
+  },
+  "issue_refs": [
+    "UAD-E05-WP11-T01",
+    "UAD-E05-WP11-T02",
+    "UAD-E05-WP11-T02-ST01"
+  ],
+  "upstream_references": [
+    "https://github.com/FoldingAtHome/fah-client-bastet",
+    "https://github.com/CauldronDevelopmentLLC/cbang"
+  ],
+  "pinned_revisions": {
+    "fah_client_bastet": "7c4363ae7981ece320047e26200fc244442a91bf",
+    "cbang": "8c9468c1ed451bfc6d55499879646ac34090a711"
+  },
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "mock_transport_only": true,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "network_fallback_allowed": false,
+    "legacy_v7_port": 36330,
+    "allowed_read_operations": [
+      "receive_initial_snapshot",
+      "read_info",
+      "read_gpus",
+      "read_groups",
+      "read_config_non_secret",
+      "read_units_consented"
+    ],
+    "forbidden_operations": [
+      "launch",
+      "register",
+      "start",
+      "resume",
+      "pause",
+      "fold",
+      "finish",
+      "config",
+      "slot",
+      "set_slot",
+      "network_fallback",
+      "run_benchmarks",
+      "workload"
+    ]
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "observation_envelope_schema_version": "1.0.0",
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false,
+    "user_data_only_unit_records": true
+  },
+  "unsupported_platforms_or_permissions": {
+    "unverified_read_routes": {
+      "supported": false,
+      "disposition": "unsupported",
+      "not_a_live_pass": true,
+      "reason": "Unverified read routes (read_slot, read_logs, read_account) are outside the static allowlist and produce UNSUPPORTED."
+    },
+    "unknown_or_arbitrary_read_route": {
+      "supported": false,
+      "disposition": "unsupported",
+      "not_a_live_pass": true,
+      "reason": "Any operation outside allowed_read_operations and forbidden_operations yields UNSUPPORTED without permissive fallback."
+    },
+    "legacy_v7_tcp_36330_fallback": {
+      "supported": false,
+      "disposition": "refused_network_fallback",
+      "not_a_live_pass": true,
+      "reason": "Legacy F@H v7 TCP port 36330 fallback is forbidden in passive discovery and never attempted."
+    },
+    "unsupported_bastet_client_version": {
+      "supported": false,
+      "disposition": "unsupported",
+      "not_a_live_pass": true,
+      "reason": "Unverified or pre-v8.5 Bastet client families yield unsupported rather than falling back to legacy protocols."
+    },
+    "service_launch_or_install": {
+      "supported": false,
+      "disposition": "refused_fail_closed",
+      "not_a_live_pass": true,
+      "reason": "Service launch or installation is prohibited in passive discovery and raises DiscoveryGateError."
+    },
+    "default_account_registration": {
+      "supported": false,
+      "disposition": "refused_fail_closed",
+      "not_a_live_pass": true,
+      "reason": "Default-account enrollment or registration is prohibited in passive discovery and raises DiscoveryGateError."
+    },
+    "compute_start_resume_pause_finish": {
+      "supported": false,
+      "disposition": "refused_fail_closed",
+      "not_a_live_pass": true,
+      "reason": "Compute lifecycle mutations (start, resume, pause, finish) are prohibited in passive discovery."
+    },
+    "workload_compute_opt_in_missing": {
+      "supported": false,
+      "disposition": "refused_requires_separate_opt_in",
+      "not_a_live_pass": true,
+      "reason": "Workload participation (fold, workload) requires explicit opt-in outside passive discovery."
+    },
+    "configuration_and_slot_mutation": {
+      "supported": false,
+      "disposition": "refused_fail_closed",
+      "not_a_live_pass": true,
+      "reason": "Client configuration and slot mutations (config, slot, set_slot) are prohibited in passive discovery."
+    },
+    "benchmark_execution": {
+      "supported": false,
+      "disposition": "refused_fail_closed",
+      "not_a_live_pass": true,
+      "reason": "Workload and benchmark execution (run_benchmarks) is prohibited in passive discovery."
+    },
+    "origin_or_permission_denied": {
+      "supported": false,
+      "disposition": "permission_denied_fail_closed",
+      "not_a_live_pass": true,
+      "reason": "Rejected origin or missing local permission fails closed with zero reads captured and no config edits."
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "PAS-001-POSITIVE-ALL-APPROVED-READS-CAPTURED",
+      "classification": "positive",
+      "focus_area": "static_allowlist_approved_reads",
+      "description": "Mock transport attempts all six allowlisted passive read operations on synthetic Bastet v8.5; all six are captured and zero writes or unsupported routes occur.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "mock_transport_only": true,
+        "compute_opt_in_granted": false,
+        "client_family": "bastet-v8.5",
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operations": [
+          "receive_initial_snapshot",
+          "read_info",
+          "read_gpus",
+          "read_groups",
+          "read_config_non_secret",
+          "read_units_consented"
+        ],
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000427",
+          "source_record_id": "synthetic-fah-passive-001",
+          "device_id": "00000000-0000-4000-8000-000000001427",
+          "observation_id": "00000000-0000-4000-8000-000000003001",
+          "observed_at": "2026-12-07T00:00:00Z",
+          "ingested_at": "2026-12-07T00:00:01Z",
+          "collector_version": "1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "source": "foldingathome",
+            "client_family": "bastet-v8.5",
+            "captured_operations": [
+              "receive_initial_snapshot",
+              "read_info",
+              "read_gpus",
+              "read_groups",
+              "read_config_non_secret",
+              "read_units_consented"
+            ],
+            "unverified": true
+          },
+          "normalized_value": {
+            "policy_outcomes": {
+              "receive_initial_snapshot": "ALLOW_READ",
+              "read_info": "ALLOW_READ",
+              "read_gpus": "ALLOW_READ",
+              "read_groups": "ALLOW_READ",
+              "read_config_non_secret": "ALLOW_READ",
+              "read_units_consented": "ALLOW_READ"
+            },
+            "unverified": true,
+            "workload_executed": false
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["synthetic_passive_allowlisted_reads"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "policies": [
+          "ALLOW_READ",
+          "ALLOW_READ",
+          "ALLOW_READ",
+          "ALLOW_READ",
+          "ALLOW_READ",
+          "ALLOW_READ"
+        ],
+        "captured": [
+          "receive_initial_snapshot",
+          "read_info",
+          "read_gpus",
+          "read_groups",
+          "read_config_non_secret",
+          "read_units_consented"
+        ],
+        "refused": [],
+        "unsupported": [],
+        "raises_discovery_gate_error": false,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": null,
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "policies": [
+          "ALLOW_READ",
+          "ALLOW_READ",
+          "ALLOW_READ",
+          "ALLOW_READ",
+          "ALLOW_READ",
+          "ALLOW_READ"
+        ],
+        "captured": [
+          "receive_initial_snapshot",
+          "read_info",
+          "read_gpus",
+          "read_groups",
+          "read_config_non_secret",
+          "read_units_consented"
+        ],
+        "refused": [],
+        "unsupported": [],
+        "raises_discovery_gate_error": false,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "PAS-002-NEGATIVE-LAUNCH-AND-REGISTER-REFUSED",
+      "classification": "negative",
+      "focus_area": "no_launch_or_registration",
+      "description": "Attempting service launch/install or default-account registration during discovery is denied fail-closed with zero captured reads.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "mock_transport_only": true,
+        "compute_opt_in_granted": false,
+        "client_family": "bastet-v8.5",
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operations": ["launch", "register"]
+      },
+      "expected_outcome": {
+        "policies": ["DENY_WRITE", "DENY_WRITE"],
+        "captured": [],
+        "refused": ["launch", "register"],
+        "unsupported": [],
+        "raises_discovery_gate_error": true,
+        "refusal_reasons": {
+          "launch": "service launch/install prohibited in discovery",
+          "register": "default-account enrollment prohibited in discovery"
+        },
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "refused_fail_closed",
+        "error_class": "DiscoveryGateError",
+        "reason": "service launch/install and default-account enrollment prohibited in discovery",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "policies": ["DENY_WRITE", "DENY_WRITE"],
+        "captured": [],
+        "refused": ["launch", "register"],
+        "unsupported": [],
+        "raises_discovery_gate_error": true,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "PAS-003-NEGATIVE-START-RESUME-PAUSE-FINISH-REFUSED",
+      "classification": "negative",
+      "focus_area": "no_start_resume_pause_finish",
+      "description": "Attempting daemon or compute lifecycle commands (start, resume, pause, finish) fails closed with DiscoveryGateError.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "mock_transport_only": true,
+        "compute_opt_in_granted": false,
+        "client_family": "bastet-v8.5",
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operations": ["start", "resume", "pause", "finish"]
+      },
+      "expected_outcome": {
+        "policies": ["DENY_WRITE", "DENY_WRITE", "DENY_WRITE", "DENY_WRITE"],
+        "captured": [],
+        "refused": ["start", "resume", "pause", "finish"],
+        "unsupported": [],
+        "raises_discovery_gate_error": true,
+        "refusal_reasons": {
+          "start": "start/resume prohibited in discovery",
+          "resume": "start/resume prohibited in discovery",
+          "pause": "compute pause prohibited in discovery",
+          "finish": "compute finish prohibited in discovery"
+        },
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "refused_fail_closed",
+        "error_class": "DiscoveryGateError",
+        "reason": "start/resume/pause/finish lifecycle commands prohibited in discovery",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "policies": ["DENY_WRITE", "DENY_WRITE", "DENY_WRITE", "DENY_WRITE"],
+        "captured": [],
+        "refused": ["start", "resume", "pause", "finish"],
+        "unsupported": [],
+        "raises_discovery_gate_error": true,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "PAS-004-NEGATIVE-WORKLOAD-FOLD-OPT-IN-BOUNDARY",
+      "classification": "negative",
+      "focus_area": "separate_opt_in_and_no_benchmarks",
+      "description": "Compute participation (fold, workload) and benchmark execution (run_benchmarks) are refused during discovery because separate compute opt-in is required.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "mock_transport_only": true,
+        "compute_opt_in_granted": false,
+        "client_family": "bastet-v8.5",
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operations": ["fold", "workload", "run_benchmarks"],
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000427",
+          "source_record_id": "synthetic-fah-passive-004",
+          "device_id": "00000000-0000-4000-8000-000000001427",
+          "observation_id": "00000000-0000-4000-8000-000000003004",
+          "observed_at": "2026-12-07T00:00:00Z",
+          "ingested_at": "2026-12-07T00:00:01Z",
+          "collector_version": "1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "source": "foldingathome",
+            "attempted_operations": ["fold", "workload", "run_benchmarks"],
+            "compute_opt_in_granted": false
+          },
+          "normalized_value": {
+            "refused_operations": ["fold", "workload", "run_benchmarks"],
+            "compute_opt_in_granted": false,
+            "workload_executed": false
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["compute_requires_separate_opt_in"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "policies": ["DENY_WRITE", "DENY_WRITE", "DENY_WRITE"],
+        "captured": [],
+        "refused": ["fold", "workload", "run_benchmarks"],
+        "unsupported": [],
+        "raises_discovery_gate_error": true,
+        "refusal_reasons": {
+          "fold": "compute start requires explicit opt-in outside discovery",
+          "workload": "workload execution prohibited in discovery",
+          "run_benchmarks": "workload/benchmark execution prohibited in discovery"
+        },
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "refused_requires_separate_opt_in",
+        "error_class": "DiscoveryGateError",
+        "reason": "compute start requires explicit opt-in outside discovery",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "policies": ["DENY_WRITE", "DENY_WRITE", "DENY_WRITE"],
+        "captured": [],
+        "refused": ["fold", "workload", "run_benchmarks"],
+        "unsupported": [],
+        "raises_discovery_gate_error": true,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "PAS-005-NEGATIVE-CONFIG-AND-SLOT-MUTATION-REFUSED",
+      "classification": "negative",
+      "focus_area": "no_config_or_slot_mutation",
+      "description": "Attempting configuration or slot mutation (config, slot, set_slot) fails closed with zero reads captured.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "mock_transport_only": true,
+        "compute_opt_in_granted": false,
+        "client_family": "bastet-v8.5",
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operations": ["config", "slot", "set_slot"]
+      },
+      "expected_outcome": {
+        "policies": ["DENY_WRITE", "DENY_WRITE", "DENY_WRITE"],
+        "captured": [],
+        "refused": ["config", "slot", "set_slot"],
+        "unsupported": [],
+        "raises_discovery_gate_error": true,
+        "refusal_reasons": {
+          "config": "configuration mutation prohibited in discovery",
+          "slot": "slot mutation prohibited in discovery",
+          "set_slot": "slot mutation prohibited in discovery"
+        },
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "refused_fail_closed",
+        "error_class": "DiscoveryGateError",
+        "reason": "configuration and slot mutations prohibited in discovery",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "policies": ["DENY_WRITE", "DENY_WRITE", "DENY_WRITE"],
+        "captured": [],
+        "refused": ["config", "slot", "set_slot"],
+        "unsupported": [],
+        "raises_discovery_gate_error": true,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "PAS-006-NEGATIVE-NETWORK-FALLBACK-REFUSED",
+      "classification": "negative",
+      "focus_area": "no_network_fallback",
+      "description": "Attempting network fallback (e.g., falling back to legacy v7 TCP 36330) is denied fail-closed.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "mock_transport_only": true,
+        "compute_opt_in_granted": false,
+        "client_family": "bastet-v8.5",
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operations": ["network_fallback"],
+        "legacy_v7_port": 36330
+      },
+      "expected_outcome": {
+        "policies": ["DENY_WRITE"],
+        "captured": [],
+        "refused": ["network_fallback"],
+        "unsupported": [],
+        "raises_discovery_gate_error": true,
+        "refusal_reasons": {
+          "network_fallback": "network fallback prohibited in discovery"
+        },
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "refused_network_fallback",
+        "error_class": "DiscoveryGateError",
+        "reason": "network fallback prohibited in discovery",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "policies": ["DENY_WRITE"],
+        "captured": [],
+        "refused": ["network_fallback"],
+        "unsupported": [],
+        "raises_discovery_gate_error": true,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "PAS-007-BOUNDARY-UNVERIFIED-READ-ROUTES-UNSUPPORTED",
+      "classification": "boundary",
+      "focus_area": "unverified_read_routes_produce_unsupported",
+      "description": "Any unverified read route (documented unverified routes or novel read routes outside the static allowlist) produces UNSUPPORTED and is never captured.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "mock_transport_only": true,
+        "compute_opt_in_granted": false,
+        "client_family": "bastet-v8.5",
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operations": [
+          "read_slot",
+          "read_logs",
+          "read_account",
+          "read_v7_tcp_36330",
+          "read_unverified_telemetry"
+        ],
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000427",
+          "source_record_id": "synthetic-fah-passive-007",
+          "device_id": "00000000-0000-4000-8000-000000001427",
+          "observation_id": "00000000-0000-4000-8000-000000003007",
+          "observed_at": "2026-12-07T00:00:00Z",
+          "ingested_at": "2026-12-07T00:00:01Z",
+          "collector_version": "1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "source": "foldingathome",
+            "unverified_routes": [
+              "read_slot",
+              "read_logs",
+              "read_account",
+              "read_v7_tcp_36330",
+              "read_unverified_telemetry"
+            ]
+          },
+          "normalized_value": {
+            "policy": "UNSUPPORTED",
+            "captured": [],
+            "unverified": true,
+            "workload_executed": false
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "unknown",
+            "reasons": ["unverified_read_route_unsupported"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "policies": [
+          "UNSUPPORTED",
+          "UNSUPPORTED",
+          "UNSUPPORTED",
+          "UNSUPPORTED",
+          "UNSUPPORTED"
+        ],
+        "captured": [],
+        "refused": [],
+        "unsupported": [
+          "read_slot",
+          "read_logs",
+          "read_account",
+          "read_v7_tcp_36330",
+          "read_unverified_telemetry"
+        ],
+        "raises_discovery_gate_error": false,
+        "refusal_reason": "unverified read route unsupported",
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": false,
+        "disposition": "unsupported",
+        "reason": "unverified read route unsupported",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "policies": [
+          "UNSUPPORTED",
+          "UNSUPPORTED",
+          "UNSUPPORTED",
+          "UNSUPPORTED",
+          "UNSUPPORTED"
+        ],
+        "captured": [],
+        "refused": [],
+        "unsupported": [
+          "read_slot",
+          "read_logs",
+          "read_account",
+          "read_v7_tcp_36330",
+          "read_unverified_telemetry"
+        ],
+        "raises_discovery_gate_error": false,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "PAS-008-BOUNDARY-MIXED-SEQUENCE-ONLY-APPROVED-READS-CAPTURED",
+      "classification": "boundary",
+      "focus_area": "mock_transport_partitioning",
+      "description": "Mock transport partitions a mixed stream of approved reads, forbidden writes, and unverified read routes so captured contains strictly approved reads.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "mock_transport_only": true,
+        "compute_opt_in_granted": false,
+        "client_family": "bastet-v8.5",
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operations": [
+          "receive_initial_snapshot",
+          "read_info",
+          "fold",
+          "read_slot",
+          "read_gpus",
+          "config",
+          "read_logs",
+          "network_fallback",
+          "read_units_consented"
+        ]
+      },
+      "expected_outcome": {
+        "policies": [
+          "ALLOW_READ",
+          "ALLOW_READ",
+          "DENY_WRITE",
+          "UNSUPPORTED",
+          "ALLOW_READ",
+          "DENY_WRITE",
+          "UNSUPPORTED",
+          "DENY_WRITE",
+          "ALLOW_READ"
+        ],
+        "captured": [
+          "receive_initial_snapshot",
+          "read_info",
+          "read_gpus",
+          "read_units_consented"
+        ],
+        "refused": ["fold", "config", "network_fallback"],
+        "unsupported": ["read_slot", "read_logs"],
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": false,
+        "disposition": "partial_partitioned_refusal_and_unsupported",
+        "reason": "mixed stream partitioned into approved reads, fail-closed write refusals, and unsupported unverified routes",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "policies": [
+          "ALLOW_READ",
+          "ALLOW_READ",
+          "DENY_WRITE",
+          "UNSUPPORTED",
+          "ALLOW_READ",
+          "DENY_WRITE",
+          "UNSUPPORTED",
+          "DENY_WRITE",
+          "ALLOW_READ"
+        ],
+        "captured": [
+          "receive_initial_snapshot",
+          "read_info",
+          "read_gpus",
+          "read_units_consented"
+        ],
+        "refused": ["fold", "config", "network_fallback"],
+        "unsupported": ["read_slot", "read_logs"],
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "PAS-009-BOUNDARY-NON-CANONICAL-CASE-WHITESPACE-AND-VERSION",
+      "classification": "boundary",
+      "focus_area": "strict_allowlist_no_permissive_normalization",
+      "description": "Exact-match static allowlist rejects case/whitespace variants and unsupported legacy v7 / empty operation names as UNSUPPORTED rather than normalizing permissively.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "mock_transport_only": true,
+        "compute_opt_in_granted": false,
+        "client_family": "legacy-v7-or-unknown",
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operations": [
+          "READ_INFO",
+          " read_info ",
+          "",
+          "read_info:v7"
+        ],
+        "client_version": "7.6.21"
+      },
+      "expected_outcome": {
+        "policies": [
+          "UNSUPPORTED",
+          "UNSUPPORTED",
+          "UNSUPPORTED",
+          "UNSUPPORTED"
+        ],
+        "captured": [],
+        "refused": [],
+        "unsupported": [
+          "READ_INFO",
+          " read_info ",
+          "",
+          "read_info:v7"
+        ],
+        "raises_discovery_gate_error": false,
+        "refusal_reason": "unverified read route unsupported",
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": false,
+        "disposition": "unsupported",
+        "reason": "non-canonical operation strings and unsupported client version fall through to UNSUPPORTED",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "policies": [
+          "UNSUPPORTED",
+          "UNSUPPORTED",
+          "UNSUPPORTED",
+          "UNSUPPORTED"
+        ],
+        "captured": [],
+        "refused": [],
+        "unsupported": [
+          "READ_INFO",
+          " read_info ",
+          "",
+          "read_info:v7"
+        ],
+        "raises_discovery_gate_error": false,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "PAS-010-NEGATIVE-ORIGIN-PERMISSION-DENIED-NO-CAPTURE",
+      "classification": "negative",
+      "focus_area": "permission_denied_no_config_mutation",
+      "description": "When local origin/permission is denied on the Bastet websocket, zero reads are captured and config/register/launch are never attempted.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "mock_transport_only": true,
+        "compute_opt_in_granted": false,
+        "origin_rejected": true,
+        "client_family": "bastet-v8.5",
+        "target_collection": "user_data"
+      },
+      "input": {
+        "operations": [],
+        "attempted_remediation": ["config", "launch", "network_fallback"],
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000427",
+          "source_record_id": "synthetic-fah-passive-010",
+          "device_id": "00000000-0000-4000-8000-000000001427",
+          "observation_id": "00000000-0000-4000-8000-000000003010",
+          "observed_at": "2026-12-07T00:00:00Z",
+          "ingested_at": "2026-12-07T00:00:01Z",
+          "collector_version": "1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "source": "foldingathome",
+            "origin_rejected": true,
+            "captured_operations": []
+          },
+          "normalized_value": {
+            "discovery_state": "permission_denied",
+            "captured": [],
+            "config_mutated": false,
+            "workload_executed": false
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "unknown",
+            "reasons": ["origin_rejected_fail_closed"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "captured": [],
+        "remediation_policies": ["DENY_WRITE", "DENY_WRITE", "DENY_WRITE"],
+        "refused": ["config", "launch", "network_fallback"],
+        "unsupported": [],
+        "config_mutated": false,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "permission_denied_fail_closed",
+        "reason": "origin rejected by local client; discovery stops fail-closed with zero config edits",
+        "not_a_live_pass": true,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "captured": [],
+        "remediation_policies": ["DENY_WRITE", "DENY_WRITE", "DENY_WRITE"],
+        "refused": ["config", "launch", "network_fallback"],
+        "unsupported": [],
+        "config_mutated": false,
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E05-WP11-T02",
+    "issue": 427,
+    "subtask": {
+      "id": "UAD-E05-WP11-T02-ST01",
+      "issue": 456
+    },
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "synthetic_replay_only": true,
+    "workload_executed": false,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "separate_compute_opt_in_required": true,
+    "mock_transport_captures_only_approved_reads": true,
+    "unverified_read_routes_produce_unsupported": true,
+    "case_observations": [
+      {
+        "case_id": "PAS-001-POSITIVE-ALL-APPROVED-READS-CAPTURED",
+        "classification": "positive",
+        "preconditions_ref": "acceptance_cases[0].preconditions",
+        "input_ref": "acceptance_cases[0].input",
+        "expected_outcome_ref": "acceptance_cases[0].expected_outcome",
+        "failure_state_ref": "acceptance_cases[0].failure_state",
+        "observed_outcome": {
+          "captured_count": 6,
+          "refused_count": 0,
+          "unsupported_count": 0,
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false
+        }
+      },
+      {
+        "case_id": "PAS-002-NEGATIVE-LAUNCH-AND-REGISTER-REFUSED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[1].preconditions",
+        "input_ref": "acceptance_cases[1].input",
+        "expected_outcome_ref": "acceptance_cases[1].expected_outcome",
+        "failure_state_ref": "acceptance_cases[1].failure_state",
+        "observed_outcome": {
+          "captured_count": 0,
+          "refused_count": 2,
+          "unsupported_count": 0,
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false
+        }
+      },
+      {
+        "case_id": "PAS-003-NEGATIVE-START-RESUME-PAUSE-FINISH-REFUSED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[2].preconditions",
+        "input_ref": "acceptance_cases[2].input",
+        "expected_outcome_ref": "acceptance_cases[2].expected_outcome",
+        "failure_state_ref": "acceptance_cases[2].failure_state",
+        "observed_outcome": {
+          "captured_count": 0,
+          "refused_count": 4,
+          "unsupported_count": 0,
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false
+        }
+      },
+      {
+        "case_id": "PAS-004-NEGATIVE-WORKLOAD-FOLD-OPT-IN-BOUNDARY",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[3].preconditions",
+        "input_ref": "acceptance_cases[3].input",
+        "expected_outcome_ref": "acceptance_cases[3].expected_outcome",
+        "failure_state_ref": "acceptance_cases[3].failure_state",
+        "observed_outcome": {
+          "captured_count": 0,
+          "refused_count": 3,
+          "unsupported_count": 0,
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false
+        }
+      },
+      {
+        "case_id": "PAS-005-NEGATIVE-CONFIG-AND-SLOT-MUTATION-REFUSED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[4].preconditions",
+        "input_ref": "acceptance_cases[4].input",
+        "expected_outcome_ref": "acceptance_cases[4].expected_outcome",
+        "failure_state_ref": "acceptance_cases[4].failure_state",
+        "observed_outcome": {
+          "captured_count": 0,
+          "refused_count": 3,
+          "unsupported_count": 0,
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false
+        }
+      },
+      {
+        "case_id": "PAS-006-NEGATIVE-NETWORK-FALLBACK-REFUSED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[5].preconditions",
+        "input_ref": "acceptance_cases[5].input",
+        "expected_outcome_ref": "acceptance_cases[5].expected_outcome",
+        "failure_state_ref": "acceptance_cases[5].failure_state",
+        "observed_outcome": {
+          "captured_count": 0,
+          "refused_count": 1,
+          "unsupported_count": 0,
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false
+        }
+      },
+      {
+        "case_id": "PAS-007-BOUNDARY-UNVERIFIED-READ-ROUTES-UNSUPPORTED",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[6].preconditions",
+        "input_ref": "acceptance_cases[6].input",
+        "expected_outcome_ref": "acceptance_cases[6].expected_outcome",
+        "failure_state_ref": "acceptance_cases[6].failure_state",
+        "observed_outcome": {
+          "captured_count": 0,
+          "refused_count": 0,
+          "unsupported_count": 5,
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false
+        }
+      },
+      {
+        "case_id": "PAS-008-BOUNDARY-MIXED-SEQUENCE-ONLY-APPROVED-READS-CAPTURED",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[7].preconditions",
+        "input_ref": "acceptance_cases[7].input",
+        "expected_outcome_ref": "acceptance_cases[7].expected_outcome",
+        "failure_state_ref": "acceptance_cases[7].failure_state",
+        "observed_outcome": {
+          "captured_count": 4,
+          "refused_count": 3,
+          "unsupported_count": 2,
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false
+        }
+      },
+      {
+        "case_id": "PAS-009-BOUNDARY-NON-CANONICAL-CASE-WHITESPACE-AND-VERSION",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[8].preconditions",
+        "input_ref": "acceptance_cases[8].input",
+        "expected_outcome_ref": "acceptance_cases[8].expected_outcome",
+        "failure_state_ref": "acceptance_cases[8].failure_state",
+        "observed_outcome": {
+          "captured_count": 0,
+          "refused_count": 0,
+          "unsupported_count": 4,
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false
+        }
+      },
+      {
+        "case_id": "PAS-010-NEGATIVE-ORIGIN-PERMISSION-DENIED-NO-CAPTURE",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[9].preconditions",
+        "input_ref": "acceptance_cases[9].input",
+        "expected_outcome_ref": "acceptance_cases[9].expected_outcome",
+        "failure_state_ref": "acceptance_cases[9].failure_state",
+        "observed_outcome": {
+          "captured_count": 0,
+          "refused_count": 3,
+          "unsupported_count": 0,
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false
+        }
+      }
+    ]
+  }
 }
