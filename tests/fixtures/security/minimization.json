@@ -974,6 +974,64 @@
           {"field": "p_fpops", "reason": "unknown_field_not_allowlisted"}
         ]
       }
+    },
+    {
+      "case_id": "fah_boundary_missing_required_field_fails_closed",
+      "kind": "boundary",
+      "adapter": "foldingathome",
+      "envelope_context": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observation_id": "11111111-1111-4111-8111-111111111107",
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "source_record_id": "synthetic-fah-snapshot-004",
+        "observed_at": "2026-06-01T12:25:00Z",
+        "ingested_at": "2026-06-01T12:25:02Z",
+        "collector_version": "1.0.0",
+        "schema_version": "1.0.0"
+      },
+      "input_entries": [
+        {"field": "info.version", "value": "8.5.1"}
+      ],
+      "expected": {
+        "decision": "rejected",
+        "destination": "rejected",
+        "approved_fields": [],
+        "rejected_fields": [
+          {"field": "info.cpus", "reason": "missing_required_field"}
+        ]
+      }
+    },
+    {
+      "case_id": "boinc_boundary_cross_adapter_field_rejected_as_unknown",
+      "kind": "boundary",
+      "adapter": "boinc",
+      "envelope_context": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observation_id": "11111111-1111-4111-8111-111111111108",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-boinc-host-004",
+        "observed_at": "2026-06-01T12:30:00Z",
+        "ingested_at": "2026-06-01T12:30:02Z",
+        "collector_version": "1.0.0",
+        "schema_version": "1.0.0"
+      },
+      "input_entries": [
+        {"field": "os_name", "value": "ExampleOS"},
+        {"field": "p_vendor", "value": "ExampleVendor"},
+        {"field": "p_model", "value": "Example CPU A"},
+        {"field": "p_ncpus", "value": 8},
+        {"field": "info.version", "value": "8.5.1"}
+      ],
+      "expected": {
+        "decision": "accepted_minimized",
+        "destination": "user_data",
+        "approved_fields": ["os_name", "p_vendor", "p_model", "p_ncpus"],
+        "rejected_fields": [
+          {"field": "info.version", "reason": "unknown_field_not_allowlisted"}
+        ]
+      }
     }
   ],
   "duplicate_name_differing_source_cases": [
@@ -1130,5 +1188,412 @@
         {"field": "unclassified_install_path", "reason": "unknown_field_not_allowlisted"}
       ]
     }
-  ]
+  ],
+  "source_field_classification": {
+    "issue_ref": "UAD-E16-WP06-T01-ST01",
+    "adapters": {
+      "boinc": {
+        "required_fields": [
+          "os_name",
+          "p_vendor",
+          "p_model",
+          "p_ncpus"
+        ],
+        "optional_fields": [
+          "os_version",
+          "p_features",
+          "p_fpops",
+          "p_iops",
+          "p_calculated",
+          "m_nbytes",
+          "d_total",
+          "coprocs"
+        ],
+        "prohibited_fields": [
+          "username",
+          "user_name",
+          "account_id",
+          "email",
+          "unit_serial",
+          "serial_number",
+          "host_cpid",
+          "cpid",
+          "auth_token",
+          "hostname",
+          "domain_name",
+          "ip_addr",
+          "mac_address"
+        ],
+        "lineage_envelope_fields": [
+          "tenant_id",
+          "device_id",
+          "observation_id",
+          "source_id",
+          "source_record_id",
+          "observed_at",
+          "ingested_at",
+          "collector_version",
+          "schema_version",
+          "raw_digest",
+          "normalized_value"
+        ]
+      },
+      "foldingathome": {
+        "required_fields": [
+          "info.version",
+          "info.cpus"
+        ],
+        "optional_fields": [
+          "info.gpus",
+          "info.os",
+          "info.arch",
+          "connected",
+          "paused",
+          "units_summary"
+        ],
+        "prohibited_fields": [
+          "username",
+          "user_name",
+          "donor",
+          "donor_name",
+          "account_id",
+          "email",
+          "unit_serial",
+          "serial_number",
+          "cpid",
+          "passkey",
+          "auth_token",
+          "hostname",
+          "mac_address"
+        ],
+        "lineage_envelope_fields": [
+          "tenant_id",
+          "device_id",
+          "observation_id",
+          "source_id",
+          "source_record_id",
+          "observed_at",
+          "ingested_at",
+          "collector_version",
+          "schema_version",
+          "raw_digest",
+          "normalized_value"
+        ]
+      }
+    },
+    "duplicate_name_same_adapter_cases": [
+      {
+        "case_id": "dup_name_two_boinc_sources_preserve_distinct_lineage",
+        "adapter": "boinc",
+        "shared_product_label": "Example CPU A",
+        "label_field": "p_model",
+        "records": [
+          {
+            "envelope_context": {
+              "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "observation_id": "22222222-2222-4222-8222-222222222301",
+              "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+              "source_record_id": "synthetic-boinc-dup-src-001",
+              "observed_at": "2026-06-01T14:00:00Z",
+              "ingested_at": "2026-06-01T14:00:01Z",
+              "collector_version": "1.0.0",
+              "schema_version": "1.0.0"
+            },
+            "input_entries": [
+              {"field": "os_name", "value": "ExampleOS"},
+              {"field": "p_vendor", "value": "ExampleVendor"},
+              {"field": "p_model", "value": "Example CPU A"},
+              {"field": "p_ncpus", "value": 8},
+              {"field": "host_cpid", "value": "synthetic-cpid-dup-boinc-1"}
+            ]
+          },
+          {
+            "envelope_context": {
+              "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "observation_id": "22222222-2222-4222-8222-222222222302",
+              "source_id": "e729b019-b02b-4f2a-bfb0-7424486b9b64",
+              "source_record_id": "synthetic-boinc-dup-src-002",
+              "observed_at": "2026-06-01T14:00:00Z",
+              "ingested_at": "2026-06-01T14:00:02Z",
+              "collector_version": "1.0.1",
+              "schema_version": "1.0.0"
+            },
+            "input_entries": [
+              {"field": "os_name", "value": "ExampleOS"},
+              {"field": "p_vendor", "value": "ExampleVendor"},
+              {"field": "p_model", "value": "Example CPU A"},
+              {"field": "p_ncpus", "value": 16},
+              {"field": "ip_addr", "value": "192.0.2.99"}
+            ]
+          }
+        ]
+      },
+      {
+        "case_id": "dup_name_two_fah_sources_preserve_distinct_lineage",
+        "adapter": "foldingathome",
+        "shared_product_label": "Example GPU X",
+        "label_field": "info.gpus",
+        "records": [
+          {
+            "envelope_context": {
+              "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "observation_id": "22222222-2222-4222-8222-222222222303",
+              "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+              "source_record_id": "synthetic-fah-dup-src-001",
+              "observed_at": "2026-06-01T14:05:00Z",
+              "ingested_at": "2026-06-01T14:05:01Z",
+              "collector_version": "1.0.0",
+              "schema_version": "1.0.0"
+            },
+            "input_entries": [
+              {"field": "info.version", "value": "8.5.1"},
+              {"field": "info.cpus", "value": 8},
+              {"field": "info.gpus", "value": [{"vendor": "ExampleGPUVendor", "description": "Example GPU X", "memory": 8192}]},
+              {"field": "donor", "value": "synthetic-donor-dup-1"}
+            ]
+          },
+          {
+            "envelope_context": {
+              "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+              "observation_id": "22222222-2222-4222-8222-222222222304",
+              "source_id": "f83a0421-31e1-4bef-9946-6be0b4e24b8f",
+              "source_record_id": "synthetic-fah-dup-src-002",
+              "observed_at": "2026-06-01T14:05:00Z",
+              "ingested_at": "2026-06-01T14:05:02Z",
+              "collector_version": "1.0.1",
+              "schema_version": "1.0.0"
+            },
+            "input_entries": [
+              {"field": "info.version", "value": "8.5.2"},
+              {"field": "info.cpus", "value": 8},
+              {"field": "info.gpus", "value": [{"vendor": "ExampleGPUVendor", "description": "Example GPU X", "memory": 16384}]},
+              {"field": "passkey", "value": "synthetic-passkey-dup-placeholder"}
+            ]
+          }
+        ]
+      }
+    ],
+    "negative_controls": [
+      {
+        "case_id": "st01_neg_fah_missing_info_version",
+        "adapter": "foldingathome",
+        "envelope_context": {
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "observation_id": "33333333-3333-4333-8333-333333333101",
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "synthetic-fah-neg-001",
+          "observed_at": "2026-06-01T15:00:00Z",
+          "ingested_at": "2026-06-01T15:00:01Z",
+          "collector_version": "1.0.0",
+          "schema_version": "1.0.0"
+        },
+        "input_entries": [
+          {"field": "info.cpus", "value": 8}
+        ],
+        "expected": {
+          "decision": "rejected",
+          "destination": "rejected",
+          "approved_fields": [],
+          "rejected_fields": [
+            {"field": "info.version", "reason": "missing_required_field"}
+          ]
+        }
+      },
+      {
+        "case_id": "st01_neg_boinc_missing_multiple_required_fields",
+        "adapter": "boinc",
+        "envelope_context": {
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "observation_id": "33333333-3333-4333-8333-333333333102",
+          "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-boinc-neg-001",
+          "observed_at": "2026-06-01T15:01:00Z",
+          "ingested_at": "2026-06-01T15:01:01Z",
+          "collector_version": "1.0.0",
+          "schema_version": "1.0.0"
+        },
+        "input_entries": [
+          {"field": "os_name", "value": "ExampleOS"}
+        ],
+        "expected": {
+          "decision": "rejected",
+          "destination": "rejected",
+          "approved_fields": [],
+          "rejected_fields": [
+            {"field": "p_vendor", "reason": "missing_required_field"},
+            {"field": "p_model", "reason": "missing_required_field"},
+            {"field": "p_ncpus", "reason": "missing_required_field"}
+          ]
+        }
+      },
+      {
+        "case_id": "st01_neg_invalid_source_id_uuid",
+        "adapter": "boinc",
+        "envelope_context": {
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "observation_id": "33333333-3333-4333-8333-333333333103",
+          "source_id": "synthetic-not-a-uuid",
+          "source_record_id": "synthetic-boinc-neg-002",
+          "observed_at": "2026-06-01T15:02:00Z",
+          "ingested_at": "2026-06-01T15:02:01Z",
+          "collector_version": "1.0.0",
+          "schema_version": "1.0.0"
+        },
+        "input_entries": [
+          {"field": "os_name", "value": "ExampleOS"},
+          {"field": "p_vendor", "value": "ExampleVendor"},
+          {"field": "p_model", "value": "Example CPU A"},
+          {"field": "p_ncpus", "value": 8}
+        ],
+        "expected": {
+          "decision": "rejected",
+          "destination": "rejected",
+          "approved_fields": [],
+          "rejected_fields": [
+            {"field": "source_id", "reason": "invalid_uuid"}
+          ]
+        }
+      },
+      {
+        "case_id": "st01_neg_missing_source_record_id_context",
+        "adapter": "foldingathome",
+        "envelope_context": {
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "observation_id": "33333333-3333-4333-8333-333333333104",
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "",
+          "observed_at": "2026-06-01T15:03:00Z",
+          "ingested_at": "2026-06-01T15:03:01Z",
+          "collector_version": "1.0.0",
+          "schema_version": "1.0.0"
+        },
+        "input_entries": [
+          {"field": "info.version", "value": "8.5.1"},
+          {"field": "info.cpus", "value": 8}
+        ],
+        "expected": {
+          "decision": "rejected",
+          "destination": "rejected",
+          "approved_fields": [],
+          "rejected_fields": [
+            {"field": "source_record_id", "reason": "missing_required_context"}
+          ]
+        }
+      },
+      {
+        "case_id": "st01_neg_boinc_all_prohibited_fields_stripped",
+        "adapter": "boinc",
+        "envelope_context": {
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "observation_id": "33333333-3333-4333-8333-333333333105",
+          "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-boinc-neg-003",
+          "observed_at": "2026-06-01T15:04:00Z",
+          "ingested_at": "2026-06-01T15:04:01Z",
+          "collector_version": "1.0.0",
+          "schema_version": "1.0.0"
+        },
+        "input_entries": [
+          {"field": "os_name", "value": "ExampleOS"},
+          {"field": "p_vendor", "value": "ExampleVendor"},
+          {"field": "p_model", "value": "Example CPU A"},
+          {"field": "p_ncpus", "value": 8},
+          {"field": "username", "value": "synthetic-user-01"},
+          {"field": "user_name", "value": "synthetic-user-02"},
+          {"field": "account_id", "value": "synthetic-account-01"},
+          {"field": "email", "value": "synthetic-user@example.invalid"},
+          {"field": "unit_serial", "value": "synthetic-unit-serial-01"},
+          {"field": "serial_number", "value": "synthetic-serial-01"},
+          {"field": "host_cpid", "value": "synthetic-host-cpid-01"},
+          {"field": "cpid", "value": "synthetic-cpid-01"},
+          {"field": "auth_token", "value": "synthetic-auth-token-placeholder"},
+          {"field": "hostname", "value": "synthetic-host.example.invalid"},
+          {"field": "domain_name", "value": "synthetic.example.invalid"},
+          {"field": "ip_addr", "value": "192.0.2.55"},
+          {"field": "mac_address", "value": "02:00:00:00:00:01"}
+        ],
+        "expected": {
+          "decision": "accepted_minimized",
+          "destination": "user_data",
+          "approved_fields": ["os_name", "p_vendor", "p_model", "p_ncpus"],
+          "rejected_fields": [
+            {"field": "username", "reason": "prohibited_pii_identifier"},
+            {"field": "user_name", "reason": "prohibited_pii_identifier"},
+            {"field": "account_id", "reason": "prohibited_pii_identifier"},
+            {"field": "email", "reason": "prohibited_pii_identifier"},
+            {"field": "unit_serial", "reason": "prohibited_unit_serial"},
+            {"field": "serial_number", "reason": "prohibited_unit_serial"},
+            {"field": "host_cpid", "reason": "prohibited_credential_or_tracking_id"},
+            {"field": "cpid", "reason": "prohibited_credential_or_tracking_id"},
+            {"field": "auth_token", "reason": "prohibited_credential_or_tracking_id"},
+            {"field": "hostname", "reason": "prohibited_host_network_detail"},
+            {"field": "domain_name", "reason": "prohibited_host_network_detail"},
+            {"field": "ip_addr", "reason": "prohibited_host_network_detail"},
+            {"field": "mac_address", "reason": "prohibited_host_network_detail"}
+          ]
+        }
+      },
+      {
+        "case_id": "st01_neg_fah_all_prohibited_fields_stripped",
+        "adapter": "foldingathome",
+        "envelope_context": {
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "observation_id": "33333333-3333-4333-8333-333333333106",
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "synthetic-fah-neg-002",
+          "observed_at": "2026-06-01T15:05:00Z",
+          "ingested_at": "2026-06-01T15:05:01Z",
+          "collector_version": "1.0.0",
+          "schema_version": "1.0.0"
+        },
+        "input_entries": [
+          {"field": "info.version", "value": "8.5.1"},
+          {"field": "info.cpus", "value": 8},
+          {"field": "username", "value": "synthetic-fah-user-01"},
+          {"field": "user_name", "value": "synthetic-fah-user-02"},
+          {"field": "donor", "value": "synthetic-donor-01"},
+          {"field": "donor_name", "value": "synthetic-donor-name-01"},
+          {"field": "account_id", "value": "synthetic-fah-account-01"},
+          {"field": "email", "value": "synthetic-fah@example.invalid"},
+          {"field": "unit_serial", "value": "synthetic-fah-unit-serial-01"},
+          {"field": "serial_number", "value": "synthetic-fah-serial-01"},
+          {"field": "cpid", "value": "synthetic-fah-cpid-01"},
+          {"field": "passkey", "value": "synthetic-fah-passkey-placeholder"},
+          {"field": "auth_token", "value": "synthetic-fah-token-placeholder"},
+          {"field": "hostname", "value": "synthetic-fah-host.example.invalid"},
+          {"field": "mac_address", "value": "02:00:00:00:00:02"}
+        ],
+        "expected": {
+          "decision": "accepted_minimized",
+          "destination": "user_data",
+          "approved_fields": ["info.version", "info.cpus"],
+          "rejected_fields": [
+            {"field": "username", "reason": "prohibited_pii_identifier"},
+            {"field": "user_name", "reason": "prohibited_pii_identifier"},
+            {"field": "donor", "reason": "prohibited_pii_identifier"},
+            {"field": "donor_name", "reason": "prohibited_pii_identifier"},
+            {"field": "account_id", "reason": "prohibited_pii_identifier"},
+            {"field": "email", "reason": "prohibited_pii_identifier"},
+            {"field": "unit_serial", "reason": "prohibited_unit_serial"},
+            {"field": "serial_number", "reason": "prohibited_unit_serial"},
+            {"field": "cpid", "reason": "prohibited_credential_or_tracking_id"},
+            {"field": "passkey", "reason": "prohibited_credential_or_tracking_id"},
+            {"field": "auth_token", "reason": "prohibited_credential_or_tracking_id"},
+            {"field": "hostname", "reason": "prohibited_host_network_detail"},
+            {"field": "mac_address", "reason": "prohibited_host_network_detail"}
+          ]
+        }
+      }
+    ]
+  }
 }
