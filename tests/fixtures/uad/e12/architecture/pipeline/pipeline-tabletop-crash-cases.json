@@ -1,0 +1,234 @@
+{
+  "contract": "uad.e12.architecture.pipeline",
+  "contract_doc": "docs/architecture/contracts/e12-01-architecture-pipeline.md",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP01-T01-ST01",
+  "issue": 871,
+  "parent_issue": 853,
+  "synthetic": true,
+  "note": "SYNTHETIC TEST FIXTURE ONLY: tabletop crash scenarios before and after raw persist, queue publish, and normalize. Contains zero real credentials, PII, or live telemetry.",
+  "context": {
+    "tenant_id": "00000000-0000-4000-8000-000000000e12",
+    "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "credential_id": "synthetic-cred-active-01",
+    "sources": [
+      {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "namespace": "boinc",
+        "allowlist": ["label", "logical_cpus"],
+        "passive": true
+      },
+      {
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "namespace": "fah",
+        "allowlist": ["label", "threads"],
+        "passive": true
+      }
+    ],
+    "baseline_envelope": {
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-boinc-cpu-crash-case",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "ingested_at": "2026-01-01T00:00:01Z",
+      "schema_version": "1.0.0",
+      "collector_version": "synthetic-fixture-1.0",
+      "raw_value": {
+        "label": "Example Synthetic CPU A",
+        "logical_cpus": 8
+      },
+      "normalized_value": {
+        "kind": "cpu",
+        "product_display": "Example Synthetic CPU A",
+        "logical_processors": 8
+      },
+      "catalog_id": null,
+      "match_confidence": null,
+      "quality": {
+        "state": "partial",
+        "reasons": ["physical_core_count_unknown"]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "tabletop-crash-before-raw-persist",
+      "synthetic": true,
+      "fault_point": "before_raw_persist",
+      "phase_with_fault": "submit",
+      "description": "Process dies after validate_seal and before atomic persist_raw transaction.",
+      "at_crash_expect": {
+        "exception": "SimulatedCrash",
+        "raw_count": 0,
+        "outbox_states": [],
+        "queue_published_count": 0,
+        "queue_pending_count": 0,
+        "queue_inflight_count": 0,
+        "observations_count": 0,
+        "projections_count": 0
+      },
+      "recovery": {
+        "retry_submit": true,
+        "run_until_idle": true
+      },
+      "after_recovery_expect": {
+        "retry_receipt_status": "stored",
+        "raw_count": 1,
+        "outbox_states": ["published"],
+        "queue_published_count": 1,
+        "queue_pending_count": 0,
+        "queue_inflight_count": 0,
+        "observations_count": 1,
+        "projection_count": 1,
+        "projection_observation_count": 1,
+        "projection_state": "consistent",
+        "preserved_tenant_id": "00000000-0000-4000-8000-000000000e12",
+        "preserved_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "preserved_source_namespace": "boinc"
+      }
+    },
+    {
+      "name": "tabletop-crash-after-raw-persist",
+      "synthetic": true,
+      "fault_point": "after_raw_persist",
+      "phase_with_fault": "submit",
+      "description": "Atomic persist_raw transaction commits envelope, idempotency key, and pending outbox row, then process dies before returning receipt.",
+      "at_crash_expect": {
+        "exception": "SimulatedCrash",
+        "raw_count": 1,
+        "outbox_states": ["pending"],
+        "queue_published_count": 0,
+        "queue_pending_count": 0,
+        "queue_inflight_count": 0,
+        "observations_count": 0,
+        "projections_count": 0
+      },
+      "recovery": {
+        "retry_submit": true,
+        "run_until_idle": true
+      },
+      "after_recovery_expect": {
+        "retry_receipt_status": "duplicate",
+        "retry_preserves_envelope_id": true,
+        "raw_count": 1,
+        "outbox_states": ["published"],
+        "queue_published_count": 1,
+        "queue_pending_count": 0,
+        "queue_inflight_count": 0,
+        "observations_count": 1,
+        "projection_count": 1,
+        "projection_observation_count": 1,
+        "projection_state": "consistent",
+        "preserved_tenant_id": "00000000-0000-4000-8000-000000000e12",
+        "preserved_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "preserved_source_namespace": "boinc"
+      }
+    },
+    {
+      "name": "tabletop-crash-before-queue-publish",
+      "synthetic": true,
+      "fault_point": "before_queue_publish",
+      "phase_with_fault": "relay",
+      "description": "Outbox has pending row; relay process dies immediately before publishing queue message.",
+      "at_crash_expect": {
+        "exception": "SimulatedCrash",
+        "raw_count": 1,
+        "outbox_states": ["pending"],
+        "queue_published_count": 0,
+        "queue_pending_count": 0,
+        "queue_inflight_count": 0,
+        "observations_count": 0,
+        "projections_count": 0
+      },
+      "recovery": {
+        "retry_submit": false,
+        "run_until_idle": true
+      },
+      "after_recovery_expect": {
+        "raw_count": 1,
+        "outbox_states": ["published"],
+        "queue_published_count": 1,
+        "queue_pending_count": 0,
+        "queue_inflight_count": 0,
+        "observations_count": 1,
+        "projection_count": 1,
+        "projection_observation_count": 1,
+        "projection_state": "consistent",
+        "preserved_tenant_id": "00000000-0000-4000-8000-000000000e12",
+        "preserved_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "preserved_source_namespace": "boinc"
+      }
+    },
+    {
+      "name": "tabletop-crash-after-queue-publish",
+      "synthetic": true,
+      "fault_point": "after_queue_publish",
+      "phase_with_fault": "relay",
+      "description": "Relay publishes queue message then dies before marking outbox row published; restart republishes and idempotent normalize/project absorb duplicate.",
+      "at_crash_expect": {
+        "exception": "SimulatedCrash",
+        "raw_count": 1,
+        "outbox_states": ["pending"],
+        "queue_published_count": 1,
+        "queue_pending_count": 1,
+        "queue_inflight_count": 0,
+        "observations_count": 0,
+        "projections_count": 0
+      },
+      "recovery": {
+        "retry_submit": false,
+        "run_until_idle": true
+      },
+      "after_recovery_expect": {
+        "raw_count": 1,
+        "outbox_states": ["published"],
+        "queue_published_count": 2,
+        "queue_pending_count": 0,
+        "queue_inflight_count": 0,
+        "observations_count": 1,
+        "projection_count": 1,
+        "projection_observation_count": 1,
+        "projection_state": "consistent",
+        "preserved_tenant_id": "00000000-0000-4000-8000-000000000e12",
+        "preserved_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "preserved_source_namespace": "boinc"
+      }
+    },
+    {
+      "name": "tabletop-crash-after-normalize",
+      "synthetic": true,
+      "fault_point": "after_normalize",
+      "phase_with_fault": "consume_one",
+      "description": "Worker writes normalized observation then dies before projecting and acknowledging message; restart redelivers inflight message and skips duplicate normalize.",
+      "at_crash_expect": {
+        "exception": "SimulatedCrash",
+        "raw_count": 1,
+        "outbox_states": ["published"],
+        "queue_published_count": 1,
+        "queue_pending_count": 0,
+        "queue_inflight_count": 1,
+        "observations_count": 1,
+        "projections_count": 0
+      },
+      "recovery": {
+        "retry_submit": false,
+        "run_until_idle": true
+      },
+      "after_recovery_expect": {
+        "raw_count": 1,
+        "outbox_states": ["published"],
+        "queue_published_count": 1,
+        "queue_pending_count": 0,
+        "queue_inflight_count": 0,
+        "observations_count": 1,
+        "projection_count": 1,
+        "projection_observation_count": 1,
+        "projection_state": "consistent",
+        "preserved_tenant_id": "00000000-0000-4000-8000-000000000e12",
+        "preserved_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "preserved_source_namespace": "boinc"
+      }
+    }
+  ]
+}
