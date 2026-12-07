@@ -91,8 +91,53 @@ Three synthetic demo entries demonstrate verbatim single-origin attribution, a m
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp19_bind_upstream_attribution_to_exact_source.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp19_st01_create_attribution_records.py
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check 8443e67e375dee81a87983988b9f44c2b9a4bc8d...HEAD
 python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b100-1221 8443e67e375dee81a87983988b9a4bc8d
 ```
+
+## 5. Attribution Record Creation & Negative Control Matrix (`UAD-E16-WP19-T01-ST01`)
+
+- **Sub-issue:** [#1251](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1251)
+- **ST01 fixture block:** `st01_attribution_record_cases` in [`tests/fixtures/security/attribution.json`](../../tests/fixtures/security/attribution.json)
+- **ST01 contract test suite:** [`tests/contracts/test_e16_wp19_st01_create_attribution_records.py`](../../tests/contracts/test_e16_wp19_st01_create_attribution_records.py)
+
+Every ST01 positive case and negative control in `st01_attribution_record_cases` binds synthetic `software_catalog` attribution records to immutable upstream source revisions, retained copyright notices, pinned license text references, documented `changed_files` for derivatives, explicit `unverified_fields`, and `passive_metadata_only` execution:
+
+<!-- BEGIN st01-attribution-records-matrix -->
+| Case ID | Kind | Valid Record | Evidence Valid | Expected Status | Expected Reason |
+| --- | --- | --- | --- | --- | --- |
+| `st01_pos_single_origin_verbatim_commit_sha` | `positive` | `true` | `true` | `verified` | `none` |
+| `st01_pos_single_origin_modified_derivative` | `positive` | `true` | `true` | `verified` | `none` |
+| `st01_pos_multi_origin_derivative` | `positive` | `true` | `true` | `verified` | `none` |
+| `st01_pos_sha256_pinned_single_origin_verbatim` | `positive` | `true` | `true` | `verified` | `none` |
+| `st01_pos_explicit_unverified_fields_pending_review` | `positive` | `true` | `false` | `unverified` | `none` |
+| `st01_neg_mutable_branch_revision` | `negative_control` | `false` | `false` | `verified` | `non_immutable_source_revision` |
+| `st01_neg_semver_tag_revision` | `negative_control` | `false` | `false` | `verified` | `non_immutable_source_revision` |
+| `st01_neg_missing_component_name` | `negative_control` | `false` | `false` | `verified` | `missing_required_field` |
+| `st01_neg_missing_authorship` | `negative_control` | `false` | `false` | `verified` | `missing_required_field` |
+| `st01_neg_missing_upstream_source_digest` | `negative_control` | `false` | `false` | `verified` | `missing_required_field` |
+| `st01_neg_missing_origin_copyright` | `negative_control` | `false` | `false` | `verified` | `missing_copyright_retention` |
+| `st01_neg_missing_changed_file_copyright` | `negative_control` | `false` | `false` | `verified` | `missing_copyright_retention` |
+| `st01_neg_missing_license_text_ref` | `negative_control` | `false` | `false` | `verified` | `missing_license_text_reference` |
+| `st01_neg_missing_license_spdx` | `negative_control` | `false` | `false` | `verified` | `missing_license_text_reference` |
+| `st01_neg_multi_origin_single_entry` | `negative_control` | `false` | `false` | `verified` | `incomplete_multi_origin_lineage` |
+| `st01_neg_multi_origin_missing_primary_role` | `negative_control` | `false` | `false` | `verified` | `incomplete_multi_origin_lineage` |
+| `st01_neg_multi_origin_duplicate_origin_id` | `negative_control` | `false` | `false` | `verified` | `incomplete_multi_origin_lineage` |
+| `st01_neg_verbatim_with_changed_files` | `negative_control` | `false` | `false` | `verified` | `verbatim_modification_mismatch` |
+| `st01_neg_verbatim_digest_diverges_from_upstream` | `negative_control` | `false` | `false` | `verified` | `verbatim_modification_mismatch` |
+| `st01_neg_derivative_missing_changed_files` | `negative_control` | `false` | `false` | `verified` | `missing_modification_details` |
+| `st01_neg_derivative_missing_diff_digest` | `negative_control` | `false` | `false` | `verified` | `missing_modification_details` |
+| `st01_neg_verified_with_unverified_fields` | `negative_control` | `false` | `false` | `verified` | `unverified_fields_claim_conflict` |
+| `st01_neg_verified_without_approved_review` | `negative_control` | `false` | `false` | `verified` | `unverified_fields_claim_conflict` |
+| `st01_neg_wrong_collection_user_data` | `negative_control` | `false` | `false` | `verified` | `collection_boundary_violation` |
+| `st01_neg_wrong_collection_hardware_catalog` | `negative_control` | `false` | `false` | `verified` | `collection_boundary_violation` |
+| `st01_neg_forbidden_user_data_key_tenant_id` | `negative_control` | `false` | `false` | `verified` | `collection_boundary_violation` |
+| `st01_neg_forbidden_secret_key_api_key` | `negative_control` | `false` | `false` | `verified` | `collection_boundary_violation` |
+| `st01_neg_compute_opt_in_execution_mode` | `negative_control` | `false` | `false` | `verified` | `compute_opt_in_required` |
+| `st01_neg_path_traversal_copied_path` | `negative_control` | `false` | `false` | `verified` | `invalid_copied_path` |
+| `st01_neg_absolute_copied_path` | `negative_control` | `false` | `false` | `verified` | `invalid_copied_path` |
+| `st01_neg_duplicate_copied_path` | `negative_control` | `false` | `false` | `invalidated_pending_review` | `invalid_copied_path` |
+<!-- END st01-attribution-records-matrix -->
