@@ -178,5 +178,267 @@
       "source_namespace": "osquery",
       "exception_message": "failed for device_uuid=00000000-0000-4000-8000-000000000299 tenant_id=SYNTHETIC-FORBIDDEN-TENANT-ID-TEST-003 email=synthetic-user@example.invalid host=192.0.2.44 api_key=synthetic-test-key-placeholder-redact payload=SYNTHETIC-FORBIDDEN-RAW-PAYLOAD-TEST-001\nTRACEBACK LINE 2"
     }
+  ],
+  "st01_lineage_separation_cases": [
+    {
+      "case_id": "st01-osquery-unverified-unit-lineage",
+      "description": "Passive osquery unit observation stores device facts in user_data and emits only audit_ref to shared ops sink.",
+      "expected_record_class": "passive_observation",
+      "expected_persisted_schema": "user_data",
+      "expected_collection_boundary": "user_data_ref_only",
+      "expected_unverified_fields": ["cpu.stepping", "bios.ec_revision"],
+      "event": {
+        "source_id": "00000000-0000-4000-8000-000000001101",
+        "source_record_id": "synthetic-st01-osquery-001",
+        "device_id": "00000000-0000-4000-8000-000000001201",
+        "tenant_id": "00000000-0000-4000-8000-000000001301",
+        "source_namespace": "osquery",
+        "observed_at": "2026-12-07T01:00:00Z",
+        "consent_state": "passive_granted",
+        "requested_action": "passive_discovery",
+        "catalog_id": null,
+        "match_confidence": null,
+        "unverified_fields": ["cpu.stepping", "bios.ec_revision"],
+        "raw_value": {
+          "marker": "SYNTHETIC-FORBIDDEN-RAW-PAYLOAD-TEST-001",
+          "device_marker": "SYNTHETIC-FORBIDDEN-DEVICE-UUID-TEST-002",
+          "tenant_marker": "SYNTHETIC-FORBIDDEN-TENANT-ID-TEST-003",
+          "unit_serial": "synthetic-serial-example-st01-001",
+          "hostname": "synthetic-host-placeholder-001.example.invalid",
+          "cpu_brand": "Example Synthetic Processor 1000"
+        }
+      }
+    },
+    {
+      "case_id": "st01-fah-matched-catalog-preserves-raw-lineage",
+      "description": "Passive fah observation with hardware catalog match still keeps unit-specific lineage in user_data only.",
+      "expected_record_class": "passive_observation",
+      "expected_persisted_schema": "user_data",
+      "expected_collection_boundary": "user_data_ref_only",
+      "expected_unverified_fields": ["gpu.vbios_version"],
+      "event": {
+        "source_id": "00000000-0000-4000-8000-000000001102",
+        "source_record_id": "synthetic-st01-fah-002",
+        "device_id": "00000000-0000-4000-8000-000000001202",
+        "tenant_id": "00000000-0000-4000-8000-000000001302",
+        "source_namespace": "fah",
+        "observed_at": "2026-12-07T01:05:00Z",
+        "consent_state": "passive_granted",
+        "requested_action": "passive_discovery",
+        "catalog_id": "hwcat-gpu-example-0001",
+        "match_confidence": 0.92,
+        "unverified_fields": ["gpu.vbios_version"],
+        "raw_value": {
+          "marker": "SYNTHETIC-FORBIDDEN-RAW-PAYLOAD-TEST-001",
+          "secret_marker": "SYNTHETIC-FORBIDDEN-SECRET-PLACEHOLDER-004",
+          "unit_serial": "synthetic-serial-example-st01-002",
+          "pci_vendor_device": "example-0x10de:0x0000"
+        }
+      }
+    },
+    {
+      "case_id": "st01-fleet-software-inventory-passive-only",
+      "description": "Passive fleet software inventory keeps unit installation facts in user_data and blocks implicit compute.",
+      "expected_record_class": "passive_observation",
+      "expected_persisted_schema": "user_data",
+      "expected_collection_boundary": "user_data_ref_only",
+      "expected_unverified_fields": ["package.build_tag"],
+      "event": {
+        "source_id": "00000000-0000-4000-8000-000000001103",
+        "source_record_id": "synthetic-st01-fleet-003",
+        "device_id": "00000000-0000-4000-8000-000000001203",
+        "tenant_id": "00000000-0000-4000-8000-000000001303",
+        "source_namespace": "fleet",
+        "observed_at": "2026-12-07T01:10:00Z",
+        "consent_state": "passive_granted",
+        "requested_action": "passive_discovery",
+        "catalog_id": "swcat-pkg-example-0007",
+        "match_confidence": 0.85,
+        "unverified_fields": ["package.build_tag"],
+        "raw_value": {
+          "marker": "SYNTHETIC-FORBIDDEN-RAW-PAYLOAD-TEST-001",
+          "device_uuid": "00000000-0000-4000-8000-000000001203",
+          "installed_package": "example-agent-pkg",
+          "version": "0.0.1-synthetic"
+        }
+      }
+    }
+  ],
+  "st01_sink_resilience_cases": [
+    {
+      "case_id": "st01-missing-logger-safe-noop",
+      "sink_mode": "missing_logger",
+      "expected_status": "completed_passive_only",
+      "expected_persisted_schema": "user_data",
+      "expected_log_status": "logger_missing_safe_noop",
+      "expected_emitted": false,
+      "expected_fallback_recorded": false,
+      "expected_sink_status": null,
+      "event": {
+        "source_id": "00000000-0000-4000-8000-000000001401",
+        "source_record_id": "synthetic-st01-resilience-001",
+        "device_id": "00000000-0000-4000-8000-000000001501",
+        "tenant_id": "00000000-0000-4000-8000-000000001601",
+        "source_namespace": "osquery",
+        "observed_at": "2026-12-07T01:15:00Z",
+        "consent_state": "passive_granted",
+        "requested_action": "passive_discovery",
+        "catalog_id": null,
+        "match_confidence": null,
+        "unverified_fields": ["board.revision"],
+        "raw_value": {
+          "marker": "SYNTHETIC-FORBIDDEN-RAW-PAYLOAD-TEST-001",
+          "unit_serial": "synthetic-serial-resilience-001"
+        }
+      }
+    },
+    {
+      "case_id": "st01-disabled-sink-safe-fallback",
+      "sink_mode": "disabled_sink",
+      "expected_status": "completed_passive_only",
+      "expected_persisted_schema": "user_data",
+      "expected_log_status": "fallback_disabled",
+      "expected_emitted": false,
+      "expected_fallback_recorded": true,
+      "expected_sink_status": "disabled",
+      "event": {
+        "source_id": "00000000-0000-4000-8000-000000001402",
+        "source_record_id": "synthetic-st01-resilience-002",
+        "device_id": "00000000-0000-4000-8000-000000001502",
+        "tenant_id": "00000000-0000-4000-8000-000000001602",
+        "source_namespace": "boinc",
+        "observed_at": "2026-12-07T01:20:00Z",
+        "consent_state": "passive_granted",
+        "requested_action": "passive_discovery",
+        "catalog_id": null,
+        "match_confidence": null,
+        "unverified_fields": ["cpu.microcode"],
+        "raw_value": {
+          "marker": "SYNTHETIC-FORBIDDEN-DEVICE-UUID-TEST-002",
+          "secret": "SYNTHETIC-FORBIDDEN-SECRET-PLACEHOLDER-004"
+        }
+      }
+    },
+    {
+      "case_id": "st01-failing-sink-safe-fallback",
+      "sink_mode": "failing_sink",
+      "expected_status": "completed_passive_only",
+      "expected_persisted_schema": "user_data",
+      "expected_log_status": "fallback_unavailable",
+      "expected_emitted": false,
+      "expected_fallback_recorded": true,
+      "expected_sink_status": "unavailable",
+      "event": {
+        "source_id": "00000000-0000-4000-8000-000000001403",
+        "source_record_id": "synthetic-st01-resilience-003",
+        "device_id": "00000000-0000-4000-8000-000000001503",
+        "tenant_id": "00000000-0000-4000-8000-000000001603",
+        "source_namespace": "fah",
+        "observed_at": "2026-12-07T01:25:00Z",
+        "consent_state": "passive_granted",
+        "requested_action": "passive_discovery",
+        "catalog_id": null,
+        "match_confidence": null,
+        "unverified_fields": ["gpu.stepping"],
+        "raw_value": {
+          "marker": "SYNTHETIC-FORBIDDEN-TENANT-ID-TEST-003",
+          "unit_serial": "synthetic-serial-resilience-003"
+        }
+      }
+    },
+    {
+      "case_id": "st01-logger-with-none-sink-safe-fallback",
+      "sink_mode": "logger_none_sink",
+      "expected_status": "completed_passive_only",
+      "expected_persisted_schema": "user_data",
+      "expected_log_status": "fallback_fallback_safe",
+      "expected_emitted": false,
+      "expected_fallback_recorded": true,
+      "expected_sink_status": "fallback_safe",
+      "event": {
+        "source_id": "00000000-0000-4000-8000-000000001404",
+        "source_record_id": "synthetic-st01-resilience-004",
+        "device_id": "00000000-0000-4000-8000-000000001504",
+        "tenant_id": "00000000-0000-4000-8000-000000001604",
+        "source_namespace": "fleet",
+        "observed_at": "2026-12-07T01:30:00Z",
+        "consent_state": "passive_granted",
+        "requested_action": "passive_discovery",
+        "catalog_id": null,
+        "match_confidence": null,
+        "unverified_fields": ["os.patch_level"],
+        "raw_value": {
+          "marker": "SYNTHETIC-FORBIDDEN-RAW-PAYLOAD-TEST-001",
+          "unit_serial": "synthetic-serial-resilience-004"
+        }
+      }
+    }
+  ],
+  "st01_negative_controls": [
+    {
+      "case_id": "nc-audit-ref-wrong-collection-boundary-ops-shared",
+      "mutation": {
+        "bounded_context.collection_boundary": "ops_shared"
+      },
+      "expected_issue_substring": "user_data_ref_only"
+    },
+    {
+      "case_id": "nc-audit-ref-wrong-collection-boundary-hardware-catalog",
+      "mutation": {
+        "bounded_context.collection_boundary": "hardware_catalog_read"
+      },
+      "expected_issue_substring": "user_data_ref_only"
+    },
+    {
+      "case_id": "nc-audit-ref-non-user-data-scheme",
+      "mutation": {
+        "audit_ref": "auditref://hardware_catalog/passive_observation/fedcba9876543210fedcba98"
+      },
+      "expected_issue_substring": "auditref://user_data"
+    },
+    {
+      "case_id": "nc-audit-ref-path-traversal",
+      "mutation": {
+        "audit_ref": "auditref://user_data/../software_catalog/fedcba9876543210fedcba98"
+      },
+      "expected_issue_substring": "auditref://user_data"
+    },
+    {
+      "case_id": "nc-audit-ref-exposes-raw-uuid",
+      "mutation": {
+        "audit_ref": "auditref://user_data/passive_observation/00000000-0000-4000-8000-000000000201"
+      },
+      "expected_issue_substring": "auditref://user_data"
+    },
+    {
+      "case_id": "nc-passive-discovery-only-false",
+      "mutation": {
+        "bounded_context.passive_discovery_only": false
+      },
+      "expected_issue_substring": "passive_discovery_only"
+    },
+    {
+      "case_id": "nc-raw-payload-field-injected",
+      "mutation": {
+        "raw_value": {
+          "unit_serial": "synthetic-serial-placeholder-leak"
+        }
+      },
+      "expected_issue_substring": "unexpected top-level fields"
+    },
+    {
+      "case_id": "nc-device-uuid-leaked-in-message",
+      "mutation": {
+        "message": "device 00000000-0000-4000-8000-000000001299 leaked into shared log"
+      },
+      "expected_issue_substring": "raw_uuid"
+    },
+    {
+      "case_id": "nc-synthetic-marker-leaked-in-message",
+      "mutation": {
+        "message": "shared log leaked SYNTHETIC-FORBIDDEN-RAW-PAYLOAD-TEST-001"
+      },
+      "expected_issue_substring": "synthetic forbidden marker leaked"
+    }
   ]
 }
