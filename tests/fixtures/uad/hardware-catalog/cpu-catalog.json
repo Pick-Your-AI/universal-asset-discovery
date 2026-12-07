@@ -1,0 +1,668 @@
+{
+  "fixture_id": "uad.cpu-catalog.v1",
+  "schema_version": "1.0.0",
+  "collection": "hardware_catalog",
+  "canonical_class_id": "hw.class.compute.cpu",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "cases": [
+    {
+      "case_id": "CPU-001-HYBRID-CPU-PE-CORES",
+      "description": "Register a synthetic hybrid CPU with distinct performance and efficiency clusters, preserved SI units, unresolved stepping, and scoped feature claims.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_cpu",
+        "manufacturer_id": "mfr-synth-cpu",
+        "family_id": "family-synth-arrow",
+        "model_slug": "synth-core-9-285h",
+        "effective_name": "Synth Core 9 285H",
+        "model_id": "00000000-0000-4000-8000-000000000586",
+        "registered_at": "2026-02-10T00:00:00Z",
+        "architecture": {
+          "isa": "x86_64",
+          "microarchitecture": "Arrow-Synth",
+          "bit_width": 64,
+          "endianness": "little",
+          "verification_state": "verified"
+        },
+        "stepping": null,
+        "topology": {
+          "topology_type": "hybrid",
+          "total_cores": {"value": 24, "unit": "count", "verification_state": "verified"},
+          "total_threads": {"value": 32, "unit": "count", "verification_state": "verified"},
+          "smt_supported": true,
+          "core_clusters": [
+            {
+              "cluster_id": "p-cluster-0",
+              "core_type": "performance",
+              "core_count": 8,
+              "threads_per_core": 2,
+              "smt_capable": true,
+              "base_frequency": {
+                "value": 3200000000,
+                "unit": "Hz",
+                "verification_state": "verified",
+                "conditions": ["nominal_base_clock"]
+              },
+              "max_frequency": {
+                "value": 5400000000,
+                "unit": "Hz",
+                "verification_state": "verified",
+                "conditions": ["single_core_turbo_thermal_headroom"]
+              },
+              "cache_l2": {
+                "value": 2097152,
+                "unit": "byte",
+                "scope": "per_core",
+                "verification_state": "verified"
+              },
+              "supported_features": ["isa.avx2", "isa.avx512_synth", "topology.smt"],
+              "unsupported_features": [],
+              "conditions": ["p_core_high_performance_domain"]
+            },
+            {
+              "cluster_id": "e-cluster-0",
+              "core_type": "efficiency",
+              "core_count": 16,
+              "threads_per_core": 1,
+              "smt_capable": false,
+              "base_frequency": {
+                "value": 2400000000,
+                "unit": "Hz",
+                "verification_state": "verified",
+                "conditions": ["nominal_base_clock"]
+              },
+              "max_frequency": {
+                "value": 4200000000,
+                "unit": "Hz",
+                "verification_state": "unverified",
+                "conditions": ["all_core_efficiency_boost"]
+              },
+              "cache_l2": {
+                "value": 4194304,
+                "unit": "byte",
+                "scope": "per_cluster",
+                "verification_state": "verified"
+              },
+              "supported_features": ["isa.avx2"],
+              "unsupported_features": ["isa.avx512_synth", "topology.smt"],
+              "conditions": ["e_core_shared_l2_per_4_cores"]
+            }
+          ],
+          "cache_l3": {
+            "value": 37748736,
+            "unit": "byte",
+            "scope": "shared_package",
+            "verification_state": "verified"
+          }
+        },
+        "feature_claims": [
+          {
+            "feature_id": "isa.avx2",
+            "supported": true,
+            "scope": "package",
+            "conditions": [],
+            "verification_state": "verified",
+            "source_id": "synthetic:vendor-isa-manual"
+          },
+          {
+            "feature_id": "isa.avx512_synth",
+            "supported": true,
+            "scope": "core_type",
+            "target_core_types": ["performance"],
+            "conditions": ["active_only_on_performance_cores"],
+            "verification_state": "verified",
+            "source_id": "synthetic:vendor-isa-manual"
+          },
+          {
+            "feature_id": "topology.smt",
+            "supported": true,
+            "scope": "core_type",
+            "target_core_types": ["performance"],
+            "conditions": ["smt_2_threads_per_p_core"],
+            "verification_state": "verified",
+            "source_id": "synthetic:vendor-datasheet"
+          }
+        ],
+        "power_definitions": [
+          {
+            "definition_type": "base_tdp",
+            "value": 45,
+            "unit": "W",
+            "conditions": ["pl1_sustained_nominal"],
+            "verification_state": "verified",
+            "source_id": "synthetic:vendor-datasheet"
+          },
+          {
+            "definition_type": "max_turbo_power",
+            "value": 115,
+            "unit": "W",
+            "conditions": ["pl2_short_burst_28s"],
+            "verification_state": "unverified",
+            "source_id": "synthetic:preliminary-brief"
+          }
+        ],
+        "evidence": [
+          {
+            "source_id": "synthetic:vendor-datasheet",
+            "source_type": "publisher_document",
+            "recorded_at": "2026-02-10T00:00:00Z"
+          }
+        ],
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true,
+          "rights_basis": "synthetic test fixture data",
+          "source_bytes_published": false
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "cpu_id_present": true,
+        "topology_type": "hybrid",
+        "is_hybrid": true,
+        "cluster_core_types": ["performance", "efficiency"],
+        "total_cores": 24,
+        "total_threads": 32,
+        "stepping_status": "unresolved",
+        "power_units": ["W", "W"],
+        "published": false
+      }
+    },
+    {
+      "case_id": "CPU-002-MIXED-TOPOLOGY-FLATTEN-FEATURE-REFUSED",
+      "description": "Mixed topology cannot be flattened into an unsupported package-wide feature claim across P and E cores.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "add_feature_claim",
+        "cpu_id_case": "CPU-001-HYBRID-CPU-PE-CORES",
+        "feature_claim": {
+          "feature_id": "isa.avx512_synth",
+          "supported": true,
+          "scope": "package",
+          "conditions": [],
+          "verification_state": "unverified",
+          "source_id": "synthetic:flattened-summary"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "mixed_topology_flatten_refused"
+      }
+    },
+    {
+      "case_id": "CPU-003-MIXED-TOPOLOGY-FLATTEN-SMT-REFUSED",
+      "description": "Mixed topology cannot claim package-wide SMT support when efficiency cores are non-SMT.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "add_feature_claim",
+        "cpu_id_case": "CPU-001-HYBRID-CPU-PE-CORES",
+        "feature_claim": {
+          "feature_id": "topology.smt",
+          "supported": true,
+          "scope": "package",
+          "conditions": [],
+          "verification_state": "unverified",
+          "source_id": "synthetic:flattened-summary"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "mixed_topology_flatten_refused"
+      }
+    },
+    {
+      "case_id": "CPU-004-MIXED-TOPOLOGY-COLLAPSE-HOMOGENEOUS-REFUSED",
+      "description": "Declaring a mixed P/E cluster layout as homogeneous is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_cpu",
+        "manufacturer_id": "mfr-synth-cpu",
+        "family_id": "family-synth-arrow",
+        "model_slug": "synth-core-collapse",
+        "effective_name": "Synth Core Collapse",
+        "registered_at": "2026-02-11T00:00:00Z",
+        "architecture": {"isa": "x86_64", "microarchitecture": "Arrow-Synth"},
+        "topology": {
+          "topology_type": "homogeneous",
+          "core_clusters": [
+            {"cluster_id": "p0", "core_type": "performance", "core_count": 4, "threads_per_core": 2, "smt_capable": true},
+            {"cluster_id": "e0", "core_type": "efficiency", "core_count": 4, "threads_per_core": 1, "smt_capable": false}
+          ]
+        },
+        "evidence": [{"source_id": "synthetic:bad-collapse", "source_type": "publisher_document", "recorded_at": "2026-02-11T00:00:00Z"}],
+        "licensing": {"license_state": "rights_cleared_synthetic", "rights_cleared": true, "rights_basis": "synthetic test data"}
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "mixed_topology_flatten_refused"
+      }
+    },
+    {
+      "case_id": "CPU-005-POWER-VARIANT-PRESERVED",
+      "description": "Adding a configurable TDP down variant preserves unit W and conditions alongside existing power definitions.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "add_power_definition",
+        "cpu_id_case": "CPU-001-HYBRID-CPU-PE-CORES",
+        "power_definition": {
+          "definition_type": "configurable_tdp_down",
+          "value": 35,
+          "unit": "W",
+          "conditions": ["cTDP_down_thin_chassis"],
+          "verification_state": "verified",
+          "source_id": "synthetic:vendor-datasheet"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "power_definitions_count": 3,
+        "power_units": ["W", "W", "W"]
+      }
+    },
+    {
+      "case_id": "CPU-006-BAD-POWER-UNIT-REFUSED",
+      "description": "Power definitions without exact SI unit W are refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "add_power_definition",
+        "cpu_id_case": "CPU-001-HYBRID-CPU-PE-CORES",
+        "power_definition": {
+          "definition_type": "base_tdp",
+          "value": 45,
+          "unit": "watts_approx",
+          "conditions": [],
+          "verification_state": "unverified",
+          "source_id": "synthetic:vendor-datasheet"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_unit"
+      }
+    },
+    {
+      "case_id": "CPU-007-PUBLISH-HYBRID-PRESERVES-UNVERIFIED",
+      "description": "Curated publication of rights-cleared hybrid CPU preserves unverified max_turbo_power and units.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_cpu",
+        "cpu_id_case": "CPU-001-HYBRID-CPU-PE-CORES",
+        "curated_by": "synthetic:curator-team",
+        "curation_status": "curated",
+        "curated_at": "2026-02-12T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "published": true,
+        "published_as_production": true,
+        "power_verification_states": ["verified", "unverified", "verified"]
+      }
+    },
+    {
+      "case_id": "CPU-008-SMT-DISABLED-OBSERVATION-REFUSED",
+      "description": "An SMT-disabled unit/runtime observation is not accepted as a canonical product specification.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_cpu",
+        "manufacturer_id": "mfr-synth-cpu",
+        "family_id": "family-synth-zen",
+        "model_slug": "synth-ryzen-7-observed",
+        "effective_name": "Synth Ryzen 7 Observed",
+        "registered_at": "2026-02-13T00:00:00Z",
+        "architecture": {"isa": "x86_64", "microarchitecture": "Zen-Synth"},
+        "topology": {
+          "topology_type": "homogeneous",
+          "smt_supported": false,
+          "core_clusters": [
+            {
+              "cluster_id": "ccd-0",
+              "core_type": "homogeneous",
+              "core_count": 8,
+              "threads_per_core": 1,
+              "smt_capable": false,
+              "conditions": ["smt_disabled_in_bios"]
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "source_id": "synthetic:host-probe-agent",
+            "source_type": "unit_observation",
+            "recorded_at": "2026-02-13T00:00:00Z"
+          }
+        ],
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true,
+          "rights_basis": "synthetic test fixture data"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "observation_not_accepted_as_product_spec"
+      }
+    },
+    {
+      "case_id": "CPU-009-SMT-DISABLED-BIOS-CLAIM-REFUSED",
+      "description": "Adding an SMT-disabled BIOS/runtime condition claim as a product feature spec is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "add_feature_claim",
+        "cpu_id_case": "CPU-001-HYBRID-CPU-PE-CORES",
+        "feature_claim": {
+          "feature_id": "topology.smt",
+          "supported": false,
+          "scope": "package",
+          "conditions": ["bios_smt_disabled"],
+          "verification_state": "unverified",
+          "source_id": "synthetic:firmware-scan"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "observation_not_accepted_as_product_spec"
+      }
+    },
+    {
+      "case_id": "CPU-010-PREPRODUCTION-STEPPING-ACCEPTED",
+      "description": "A preproduction stepping (engineering sample) registers with explicit preproduction stage and caveats.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_cpu",
+        "manufacturer_id": "mfr-synth-cpu",
+        "family_id": "family-synth-arrow",
+        "model_slug": "synth-core-9-285h",
+        "effective_name": "Synth Core 9 285H (A0-ES)",
+        "registered_at": "2026-02-14T00:00:00Z",
+        "architecture": {"isa": "x86_64", "microarchitecture": "Arrow-Synth", "verification_state": "unverified"},
+        "stepping": {
+          "label": "A0-ES",
+          "stage": "preproduction",
+          "cpuid_signature": "0x000A06B0",
+          "conditions": ["preproduction_silicon_errata_apply", "clocks_not_final"],
+          "verification_state": "unverified"
+        },
+        "topology": {
+          "topology_type": "hybrid",
+          "core_clusters": [
+            {"cluster_id": "p-es", "core_type": "performance", "core_count": 8, "threads_per_core": 2, "smt_capable": true},
+            {"cluster_id": "e-es", "core_type": "efficiency", "core_count": 16, "threads_per_core": 1, "smt_capable": false}
+          ]
+        },
+        "power_definitions": [
+          {
+            "definition_type": "package_power",
+            "value": 55,
+            "unit": "W",
+            "conditions": ["engineering_sample_power_target"],
+            "verification_state": "unverified",
+            "source_id": "synthetic:es-bringup-note"
+          }
+        ],
+        "evidence": [
+          {
+            "source_id": "synthetic:es-bringup-note",
+            "source_type": "engineering_sample_errata",
+            "recorded_at": "2026-02-14T00:00:00Z"
+          }
+        ],
+        "licensing": {
+          "license_state": "rights_cleared_synthetic",
+          "rights_cleared": true,
+          "rights_basis": "synthetic test fixture data"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "cpu_id_present": true,
+        "distinct_cpu_from_case": "CPU-001-HYBRID-CPU-PE-CORES",
+        "stepping_status": "evidenced",
+        "stepping_stage": "preproduction",
+        "published": false,
+        "published_as_production": false
+      }
+    },
+    {
+      "case_id": "CPU-011-PREPRODUCTION-PUBLISH-AS-PRODUCTION-REFUSED",
+      "description": "Preproduction stepping cannot be published as a production baseline spec.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_cpu",
+        "cpu_id_case": "CPU-010-PREPRODUCTION-STEPPING-ACCEPTED",
+        "curated_by": "synthetic:curator-team",
+        "curation_status": "curated",
+        "curated_at": "2026-02-15T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "preproduction_stepping_not_production"
+      }
+    },
+    {
+      "case_id": "CPU-012-PREPRODUCTION-PUBLISH-REFERENCE-ONLY",
+      "description": "Preproduction stepping may only be published under explicit preproduction_reference scope.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_cpu",
+        "cpu_id_case": "CPU-010-PREPRODUCTION-STEPPING-ACCEPTED",
+        "publication_scope": "preproduction_reference",
+        "curated_by": "synthetic:curator-team",
+        "curation_status": "curated",
+        "curated_at": "2026-02-15T00:00:00Z"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "published": true,
+        "published_as_production": false,
+        "stepping_stage": "preproduction"
+      }
+    },
+    {
+      "case_id": "CPU-013-UNAPPROVED-LICENSE-KEPT-EXPLICIT-DRAFT",
+      "description": "An unapproved/unknown license state remains explicit on an unpublished draft.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_cpu",
+        "manufacturer_id": "mfr-synth-cpu",
+        "family_id": "family-synth-arm",
+        "model_slug": "synth-arm-neoverse-v2",
+        "effective_name": "Synth ARM Neoverse V2",
+        "registered_at": "2026-02-16T00:00:00Z",
+        "architecture": {"isa": "aarch64", "microarchitecture": "Neoverse-Synth"},
+        "topology": {
+          "topology_type": "homogeneous",
+          "core_clusters": [
+            {"cluster_id": "arm-0", "core_type": "homogeneous", "core_count": 64, "threads_per_core": 1, "smt_capable": false}
+          ]
+        },
+        "evidence": [{"source_id": "synthetic:third-party-table", "source_type": "unverified_list", "recorded_at": "2026-02-16T00:00:00Z"}],
+        "licensing": {
+          "license_state": "unknown_license",
+          "rights_cleared": false,
+          "rights_basis": "license review pending"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "cpu_id_present": true,
+        "published": false,
+        "license_state": "unknown_license"
+      }
+    },
+    {
+      "case_id": "CPU-014-PUBLISH-UNAPPROVED-LICENSE-REFUSED",
+      "description": "Publishing a CPU with unknown or unapproved license state is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_cpu",
+        "cpu_id_case": "CPU-013-UNAPPROVED-LICENSE-KEPT-EXPLICIT-DRAFT",
+        "curated_by": "synthetic:curator-team",
+        "curation_status": "curated",
+        "curated_at": "2026-02-16T01:00:00Z"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unapproved_license_state"
+      }
+    },
+    {
+      "case_id": "CPU-015-UNAPPROVED-SOURCE-BYTES-REFUSED",
+      "description": "Payloads carrying raw_source_bytes or publish_source_bytes are refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_cpu",
+        "manufacturer_id": "mfr-synth-cpu",
+        "family_id": "family-synth-arm",
+        "model_slug": "synth-arm-raw-bytes",
+        "effective_name": "Synth ARM Raw Bytes",
+        "registered_at": "2026-02-17T00:00:00Z",
+        "architecture": {"isa": "aarch64"},
+        "topology": {"core_clusters": [{"cluster_id": "c0", "core_type": "homogeneous", "core_count": 8, "threads_per_core": 1, "smt_capable": false}]},
+        "evidence": [{"source_id": "synthetic:scrape", "source_type": "publisher_document", "recorded_at": "2026-02-17T00:00:00Z"}],
+        "licensing": {"license_state": "rights_cleared_synthetic", "rights_cleared": true, "rights_basis": "synthetic"},
+        "raw_source_bytes": "c3ludGhldGljLXJhdw=="
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unapproved_source_bytes_refused"
+      }
+    },
+    {
+      "case_id": "CPU-016-FORBIDDEN-UNIT-SERIAL-REFUSED",
+      "description": "Physical unit serials are refused from hardware_catalog.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_cpu",
+        "manufacturer_id": "mfr-synth-cpu",
+        "family_id": "family-synth-arm",
+        "model_slug": "synth-serial-probe",
+        "effective_name": "Synth Serial Probe",
+        "registered_at": "2026-02-18T00:00:00Z",
+        "unit_serial": "SYNTH-UNIT-SERIAL-0001",
+        "architecture": {"isa": "aarch64"},
+        "topology": {"core_clusters": [{"cluster_id": "c0", "core_type": "homogeneous", "core_count": 4, "threads_per_core": 1, "smt_capable": false}]},
+        "evidence": [{"source_id": "synthetic:catalog", "source_type": "publisher_document", "recorded_at": "2026-02-18T00:00:00Z"}],
+        "licensing": {"license_state": "rights_cleared_synthetic", "rights_cleared": true, "rights_basis": "synthetic"}
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["unit_serial"]
+      }
+    },
+    {
+      "case_id": "CPU-017-FORBIDDEN-NESTED-TENANT-DEVICE-REFUSED",
+      "description": "Tenant and device identifiers nested inside evidence are refused at any depth.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_cpu",
+        "manufacturer_id": "mfr-synth-cpu",
+        "family_id": "family-synth-arm",
+        "model_slug": "synth-nested-probe",
+        "effective_name": "Synth Nested Probe",
+        "registered_at": "2026-02-18T00:00:00Z",
+        "architecture": {"isa": "aarch64"},
+        "topology": {"core_clusters": [{"cluster_id": "c0", "core_type": "homogeneous", "core_count": 4, "threads_per_core": 1, "smt_capable": false}]},
+        "evidence": [
+          {
+            "source_id": "synthetic:catalog",
+            "source_type": "publisher_document",
+            "recorded_at": "2026-02-18T00:00:00Z",
+            "tenant_id": "11111111-1111-4111-8111-111111111111",
+            "device_uuid": "22222222-2222-4222-8222-222222222222"
+          }
+        ],
+        "licensing": {"license_state": "rights_cleared_synthetic", "rights_cleared": true, "rights_basis": "synthetic"}
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_unit_or_tenant_identifier",
+        "forbidden_fields": ["device_uuid", "tenant_id"]
+      }
+    },
+    {
+      "case_id": "CPU-018-FORBIDDEN-USER-DATA-TARGET-REFUSED",
+      "description": "Targeting user_data collection is refused.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "register_cpu"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "CPU-019-PUBLISH-WITHOUT-CURATION-REFUSED",
+      "description": "Publishing requires curator source, status, and timestamp.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_cpu",
+        "manufacturer_id": "mfr-synth-cpu",
+        "family_id": "family-synth-riscv",
+        "model_slug": "synth-rv64-prod",
+        "effective_name": "Synth RV64 Prod",
+        "registered_at": "2026-02-19T00:00:00Z",
+        "architecture": {"isa": "riscv64"},
+        "topology": {"core_clusters": [{"cluster_id": "rv0", "core_type": "homogeneous", "core_count": 4, "threads_per_core": 1, "smt_capable": false}]},
+        "evidence": [{"source_id": "synthetic:riscv-spec", "source_type": "publisher_document", "recorded_at": "2026-02-19T00:00:00Z"}],
+        "licensing": {"license_state": "rights_cleared_open_spec", "rights_cleared": true, "rights_basis": "open hardware spec"}
+      },
+      "follow_up_publish": {
+        "target_collection": "hardware_catalog",
+        "operation": "publish_cpu"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "cpu_id_present": true,
+        "follow_up_disposition": "refused",
+        "follow_up_reason": "curation_required"
+      }
+    },
+    {
+      "case_id": "CPU-020-UNKNOWN-SPEC-VALUE-MUST-BE-NULL",
+      "description": "An unknown verification_state with a non-null numeric value is refused.",
+      "input": {
+        "target_collection": "hardware_catalog",
+        "operation": "register_cpu",
+        "manufacturer_id": "mfr-synth-cpu",
+        "family_id": "family-synth-riscv",
+        "model_slug": "synth-rv64-bad-unknown",
+        "effective_name": "Synth RV64 Bad Unknown",
+        "registered_at": "2026-02-20T00:00:00Z",
+        "architecture": {"isa": "riscv64"},
+        "topology": {
+          "core_clusters": [
+            {
+              "cluster_id": "rv0",
+              "core_type": "homogeneous",
+              "core_count": 4,
+              "threads_per_core": 1,
+              "smt_capable": false,
+              "base_frequency": {
+                "value": 1800000000,
+                "unit": "Hz",
+                "verification_state": "unknown",
+                "conditions": []
+              }
+            }
+          ]
+        },
+        "evidence": [{"source_id": "synthetic:riscv-spec", "source_type": "publisher_document", "recorded_at": "2026-02-20T00:00:00Z"}],
+        "licensing": {"license_state": "rights_cleared_open_spec", "rights_cleared": true, "rights_basis": "open hardware spec"}
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_spec_claim"
+      }
+    }
+  ]
+}
