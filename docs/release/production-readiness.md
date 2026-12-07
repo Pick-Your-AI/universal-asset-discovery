@@ -6,6 +6,7 @@
 - **Role / Owner:** `RELEASE_MANAGER`
 - **Receipt fixture:** [tests/fixtures/release/e20-wp06/receipt.json](../../tests/fixtures/release/e20-wp06/receipt.json)
 - **Evaluator & contract tests:** [tests/contracts/e20_wp06_and_verify_release_decision_and_approval_matrix.py](../../tests/contracts/e20_wp06_and_verify_release_decision_and_approval_matrix.py) · [tests/contracts/test_e20_wp06_and_verify_release_decision_and_approval_matrix.py](../../tests/contracts/test_e20_wp06_and_verify_release_decision_and_approval_matrix.py)
+- **ST01 contract tests (`#1495`):** [tests/contracts/test_e20_wp06_st01_release_decision_and_approval_matrix.py](../../tests/contracts/test_e20_wp06_st01_release_decision_and_approval_matrix.py)
 
 > [!IMPORTANT]
 > This production readiness decision record and approval matrix uses **disposable synthetic evidence only** (`synthetic_only: true`, `contains_real_pii_or_serials: false`, `production_records_allowed: false`).
