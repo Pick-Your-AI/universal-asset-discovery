@@ -1,0 +1,389 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": [
+    "UAD-E16-WP08-T01",
+    "UAD-E16-WP08-T01-ST01",
+    "UAD-E16-WP08-T01-ST02"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "telemetry_controls": {
+    "default_state": "disabled",
+    "supported_states": ["disabled", "missing", "sampled", "enabled"],
+    "aggregation_intervals_seconds": [300, 3600],
+    "min_cohort_size": 10,
+    "max_series": 128,
+    "sample_rate": 0.5
+  },
+  "counters": [
+    {
+      "name": "uad_telemetry_collector_runs_total",
+      "purpose": "Aggregate collector execution health by component, platform family, and outcome",
+      "default_state": "disabled",
+      "absence_representation": "omitted_when_disabled_zero_when_enabled_no_events",
+      "aggregation_interval_seconds": 300,
+      "buckets": [],
+      "allowed_labels": [
+        "component",
+        "platform_family",
+        "outcome",
+        "window_interval",
+        "cohort_size_bucket"
+      ]
+    },
+    {
+      "name": "uad_telemetry_ingest_batches_total",
+      "purpose": "Aggregate ingestion batch acceptance and validation health without tenant or device IDs",
+      "default_state": "disabled",
+      "absence_representation": "omitted_when_disabled_zero_when_enabled_no_events",
+      "aggregation_interval_seconds": 300,
+      "buckets": [],
+      "allowed_labels": [
+        "component",
+        "outcome",
+        "window_interval",
+        "cohort_size_bucket"
+      ]
+    },
+    {
+      "name": "uad_telemetry_match_outcomes_total",
+      "purpose": "Aggregate catalog matching resolution counts without unit identifiers or raw evidence",
+      "default_state": "disabled",
+      "absence_representation": "omitted_when_disabled_zero_when_enabled_no_events",
+      "aggregation_interval_seconds": 3600,
+      "buckets": [],
+      "allowed_labels": [
+        "component",
+        "outcome",
+        "window_interval",
+        "cohort_size_bucket"
+      ]
+    },
+    {
+      "name": "uad_telemetry_stage_latency_bucket",
+      "purpose": "Fixed-bucket stage latency distribution for aggregate pipeline health",
+      "default_state": "disabled",
+      "absence_representation": "omitted_when_disabled_zero_bucket_counts_when_enabled",
+      "aggregation_interval_seconds": 300,
+      "buckets": [
+        "le_0.1s",
+        "le_0.5s",
+        "le_1s",
+        "le_5s",
+        "le_30s",
+        "le_120s",
+        "gt_120s"
+      ],
+      "allowed_labels": [
+        "component",
+        "latency_bucket",
+        "window_interval",
+        "cohort_size_bucket"
+      ]
+    },
+    {
+      "name": "uad_telemetry_export_suppressed_total",
+      "purpose": "Count of candidate events suppressed due to sparse cohort threshold or budget limits",
+      "default_state": "disabled",
+      "absence_representation": "omitted_when_disabled_zero_when_enabled_no_events",
+      "aggregation_interval_seconds": 3600,
+      "buckets": [],
+      "allowed_labels": [
+        "component",
+        "outcome",
+        "window_interval"
+      ]
+    }
+  ],
+  "label_vocabulary": {
+    "component": ["collector", "ingest", "matcher", "exporter"],
+    "platform_family": ["linux", "macos", "windows", "android", "other"],
+    "outcome": [
+      "success",
+      "partial",
+      "unknown",
+      "permission_denied",
+      "unavailable",
+      "rejected"
+    ],
+    "latency_bucket": [
+      "le_0.1s",
+      "le_0.5s",
+      "le_1s",
+      "le_5s",
+      "le_30s",
+      "le_120s",
+      "gt_120s"
+    ],
+    "window_interval": ["300s", "3600s"],
+    "cohort_size_bucket": ["10-49", "50-249", "250+"]
+  },
+  "forbidden_label_keys": [
+    "device_id",
+    "device_uuid",
+    "tenant_id",
+    "user_id",
+    "subject_id",
+    "serial_number",
+    "unit_serial",
+    "hostname",
+    "mac_address",
+    "ip_address",
+    "email",
+    "username",
+    "raw_value",
+    "source_record_id",
+    "observation_id",
+    "receipt_id",
+    "window_title",
+    "command_line",
+    "free_form_label"
+  ],
+  "pii_sentinels": [
+    {
+      "sentinel_id": "sentinel_uuid",
+      "value": "11111111-2222-4333-8444-555555555555",
+      "category": "uuid"
+    },
+    {
+      "sentinel_id": "sentinel_device_uuid",
+      "value": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "category": "device_uuid"
+    },
+    {
+      "sentinel_id": "sentinel_serial",
+      "value": "SYNTHETIC-SERIAL-99887766",
+      "category": "serial"
+    },
+    {
+      "sentinel_id": "sentinel_hostname",
+      "value": "synthetic-workstation-01.example.invalid",
+      "category": "hostname"
+    },
+    {
+      "sentinel_id": "sentinel_email",
+      "value": "synthetic-user@example.invalid",
+      "category": "email"
+    },
+    {
+      "sentinel_id": "sentinel_ip",
+      "value": "198.51.100.42",
+      "category": "ip_address"
+    },
+    {
+      "sentinel_id": "sentinel_raw_evidence",
+      "value": "synthetic-raw-smbios-evidence-blob",
+      "category": "raw_evidence"
+    },
+    {
+      "sentinel_id": "sentinel_command_title",
+      "value": "synthetic-window-title-command-line",
+      "category": "free_form_evidence"
+    }
+  ],
+  "control_cases": [
+    {
+      "case_id": "ctrl_disabled_no_emission_inventory_allowed",
+      "control_state": "disabled",
+      "expected_effective_state": "disabled",
+      "expected_emitted_count": 0,
+      "expected_absence_representation": "omitted_when_disabled_zero_when_enabled_no_events",
+      "expected_inventory_collection_allowed": true
+    },
+    {
+      "case_id": "ctrl_missing_fails_closed_inventory_allowed",
+      "control_state": "missing",
+      "expected_effective_state": "disabled",
+      "expected_emitted_count": 0,
+      "expected_absence_representation": "omitted_when_disabled_zero_when_enabled_no_events",
+      "expected_inventory_collection_allowed": true
+    },
+    {
+      "case_id": "ctrl_sampled_deterministic_subset_inventory_allowed",
+      "control_state": "sampled",
+      "expected_effective_state": "sampled",
+      "expected_emitted_count": 2,
+      "expected_inventory_collection_allowed": true
+    },
+    {
+      "case_id": "ctrl_enabled_emits_bounded_aggregates_inventory_allowed",
+      "control_state": "enabled",
+      "expected_effective_state": "enabled",
+      "expected_emitted_count": 4,
+      "expected_inventory_collection_allowed": true
+    }
+  ],
+  "label_and_payload_cases": [
+    {
+      "case_id": "tel_positive_collector_runs_valid",
+      "kind": "positive",
+      "counter": "uad_telemetry_collector_runs_total",
+      "cohort_size": 25,
+      "value": 25,
+      "labels": {
+        "component": "collector",
+        "platform_family": "linux",
+        "outcome": "success",
+        "window_interval": "300s",
+        "cohort_size_bucket": "10-49"
+      },
+      "expected": {"decision": "accepted", "reason": "ok"}
+    },
+    {
+      "case_id": "tel_positive_stage_latency_bucket_valid",
+      "kind": "positive",
+      "counter": "uad_telemetry_stage_latency_bucket",
+      "cohort_size": 120,
+      "value": 120,
+      "labels": {
+        "component": "ingest",
+        "latency_bucket": "le_0.5s",
+        "window_interval": "300s",
+        "cohort_size_bucket": "50-249"
+      },
+      "expected": {"decision": "accepted", "reason": "ok"}
+    },
+    {
+      "case_id": "tel_boundary_cohort_at_min_threshold_10_accepted",
+      "kind": "boundary",
+      "counter": "uad_telemetry_match_outcomes_total",
+      "cohort_size": 10,
+      "value": 10,
+      "labels": {
+        "component": "matcher",
+        "outcome": "success",
+        "window_interval": "3600s",
+        "cohort_size_bucket": "10-49"
+      },
+      "expected": {"decision": "accepted", "reason": "ok"}
+    },
+    {
+      "case_id": "tel_boundary_sparse_cohort_9_suppressed",
+      "kind": "boundary",
+      "counter": "uad_telemetry_match_outcomes_total",
+      "cohort_size": 9,
+      "value": 9,
+      "labels": {
+        "component": "matcher",
+        "outcome": "success",
+        "window_interval": "3600s",
+        "cohort_size_bucket": "10-49"
+      },
+      "expected": {"decision": "suppressed", "reason": "suppressed_sparse_cohort"}
+    },
+    {
+      "case_id": "tel_boundary_single_device_cohort_1_suppressed",
+      "kind": "boundary",
+      "counter": "uad_telemetry_collector_runs_total",
+      "cohort_size": 1,
+      "value": 1,
+      "labels": {
+        "component": "collector",
+        "platform_family": "macos",
+        "outcome": "success",
+        "window_interval": "300s",
+        "cohort_size_bucket": "10-49"
+      },
+      "expected": {"decision": "suppressed", "reason": "suppressed_sparse_cohort"}
+    },
+    {
+      "case_id": "tel_negative_forbidden_device_uuid_label_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_collector_runs_total",
+      "cohort_size": 25,
+      "value": 1,
+      "labels": {
+        "component": "collector",
+        "platform_family": "linux",
+        "outcome": "success",
+        "window_interval": "300s",
+        "cohort_size_bucket": "10-49",
+        "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+      },
+      "expected": {"decision": "rejected", "reason": "forbidden_identifying_label"}
+    },
+    {
+      "case_id": "tel_negative_unsupported_label_key_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_collector_runs_total",
+      "cohort_size": 25,
+      "value": 1,
+      "labels": {
+        "component": "collector",
+        "platform_family": "linux",
+        "outcome": "success",
+        "window_interval": "300s",
+        "cohort_size_bucket": "10-49",
+        "custom_tag": "arbitrary-free-form"
+      },
+      "expected": {"decision": "rejected", "reason": "unsupported_label_key"}
+    },
+    {
+      "case_id": "tel_negative_unsupported_label_value_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_collector_runs_total",
+      "cohort_size": 25,
+      "value": 1,
+      "labels": {
+        "component": "collector",
+        "platform_family": "synthetic-custom-os-freeform",
+        "outcome": "success",
+        "window_interval": "300s",
+        "cohort_size_bucket": "10-49"
+      },
+      "expected": {"decision": "rejected", "reason": "unsupported_label_value"}
+    },
+    {
+      "case_id": "tel_negative_pii_sentinel_in_extra_field_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_ingest_batches_total",
+      "cohort_size": 25,
+      "value": 1,
+      "labels": {
+        "component": "ingest",
+        "outcome": "success",
+        "window_interval": "300s",
+        "cohort_size_bucket": "10-49"
+      },
+      "extra_payload": {
+        "synthetic_note": "synthetic-user@example.invalid"
+      },
+      "expected": {"decision": "rejected", "reason": "pii_sentinel_or_extra_field_rejected"}
+    },
+    {
+      "case_id": "tel_negative_unknown_counter_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_unlisted_freeform_counter",
+      "cohort_size": 25,
+      "value": 1,
+      "labels": {
+        "component": "collector",
+        "platform_family": "linux",
+        "outcome": "success",
+        "window_interval": "300s",
+        "cohort_size_bucket": "10-49"
+      },
+      "expected": {"decision": "rejected", "reason": "unknown_counter"}
+    },
+    {
+      "case_id": "tel_negative_cohort_bucket_mismatch_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_collector_runs_total",
+      "cohort_size": 25,
+      "value": 25,
+      "labels": {
+        "component": "collector",
+        "platform_family": "linux",
+        "outcome": "success",
+        "window_interval": "300s",
+        "cohort_size_bucket": "250+"
+      },
+      "expected": {"decision": "rejected", "reason": "cohort_bucket_mismatch"}
+    }
+  ],
+  "cardinality_flood_spec": {
+    "invented_id_count": 1000,
+    "max_allowed_series": 128,
+    "invented_id_prefix": "synthetic-invented-unit-"
+  }
+}

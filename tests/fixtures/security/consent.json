@@ -1,0 +1,653 @@
+{
+  "schema_version": "1.0.0",
+  "issue_refs": [
+    "UAD-E16-WP07",
+    "UAD-E16-WP07-T01",
+    "UAD-E16-WP07-T01-ST01",
+    "UAD-E16-WP07-T01-ST02"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "no_adversarial_payloads": true,
+  "now": "2026-06-15T12:00:00Z",
+  "policy_version_current": "notice-2026-06",
+  "policy_version_previous": "notice-2026-05",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "devices": {
+    "device_a": {
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_name": "synthetic-workstation-01"
+    },
+    "device_b": {
+      "device_id": "d2222222-2222-4222-8222-222222222222",
+      "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "device_name": "synthetic-workstation-01"
+    },
+    "device_a_unconsented": {
+      "device_id": "d3333333-3333-4333-8333-333333333333",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_name": "synthetic-workstation-02"
+    },
+    "device_a_incomplete": {
+      "device_id": "d4444444-4444-4444-8444-444444444444",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_name": "synthetic-workstation-03"
+    },
+    "device_a_stale": {
+      "device_id": "d5555555-5555-4555-8555-555555555555",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_name": "synthetic-workstation-04"
+    },
+    "device_a_pending": {
+      "device_id": "d6666666-6666-4666-8666-666666666666",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_name": "synthetic-workstation-05"
+    },
+    "device_a_revoked": {
+      "device_id": "d7777777-7777-4777-8777-777777777777",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_name": "synthetic-workstation-06"
+    },
+    "device_a_invalid_limits": {
+      "device_id": "d8888888-8888-4888-8888-888888888888",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_name": "synthetic-workstation-07"
+    }
+  },
+  "actors": {
+    "actor_a": "synthetic-actor-alpha",
+    "actor_b": "synthetic-actor-beta",
+    "admin_a": "synthetic-admin-alpha"
+  },
+  "sources": {
+    "boinc": {
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "passive_operations": ["get_host_info", "get_state", "get_cc_status", "get_disk_usage"],
+      "execution_operations": ["project_attach", "run_benchmarks", "set_run_mode", "set_gpu_mode", "fetch_work"]
+    },
+    "foldingathome": {
+      "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+      "passive_operations": ["info", "status_snapshot"],
+      "execution_operations": ["fold_start", "fetch_work_unit", "set_power", "mutate_slot"]
+    }
+  },
+  "capabilities": {
+    "passive_discovery": {
+      "sources": ["boinc", "foldingathome"],
+      "categories": ["hardware", "software"],
+      "authorizes_work_execution": false,
+      "requires_explicit_opt_in": false,
+      "requires_resource_limits": false,
+      "default_state": "off"
+    },
+    "compute_participation": {
+      "sources": ["boinc", "foldingathome"],
+      "categories": ["compute"],
+      "authorizes_work_execution": true,
+      "requires_explicit_opt_in": true,
+      "requires_resource_limits": true,
+      "default_state": "off"
+    }
+  },
+  "state_transitions": [
+    {"from_state": "off", "event": "request_opt_in", "to_state": "pending", "execution_allowed": false},
+    {"from_state": "pending", "event": "confirm_opt_in", "to_state": "active", "execution_allowed": true},
+    {"from_state": "active", "event": "revoke_consent", "to_state": "revoked", "execution_allowed": false},
+    {"from_state": "pending", "event": "revoke_consent", "to_state": "revoked", "execution_allowed": false},
+    {"from_state": "active", "event": "ttl_elapsed", "to_state": "expired", "execution_allowed": false},
+    {"from_state": "active", "event": "policy_version_superseded", "to_state": "stale", "execution_allowed": false}
+  ],
+  "resource_limit_schema": {
+    "required_fields": [
+      "max_cpu_percent",
+      "max_gpu_percent",
+      "max_memory_mb",
+      "max_concurrent_tasks",
+      "allow_on_battery",
+      "max_duration_seconds"
+    ],
+    "bounds": {
+      "max_cpu_percent": {"min_exclusive": 0, "max_inclusive": 100},
+      "max_gpu_percent": {"min_inclusive": 0, "max_inclusive": 100},
+      "max_memory_mb": {"min_exclusive": 0},
+      "max_concurrent_tasks": {"min_inclusive": 1},
+      "max_duration_seconds": {"min_exclusive": 0},
+      "allow_on_battery": {"type": "bool"}
+    }
+  },
+  "stop_process": {
+    "trigger_states": ["revoked", "expired", "stale"],
+    "pending_queue_action": "cancel_before_dispatch",
+    "accepted_work_action": "graceful_drain_then_abort",
+    "stop_deadline_seconds": 30,
+    "fallback_action": "force_terminate_on_timeout",
+    "forbid_new_checkpoint_or_work_fetch": true,
+    "preserves_passive_discovery_if_consented": true,
+    "retains_user_data_audit_history": true
+  },
+  "user_data_storage_contract": {
+    "target_schema": "user_data",
+    "forbidden_schemas": ["hardware_catalog", "software_catalog"],
+    "tables": ["user_data.consent_events", "user_data.consent_dispatch_decisions"],
+    "append_only": true,
+    "tenant_rls_enforced": true,
+    "preserves_source_lineage": true,
+    "unverified_fields_explicit": true
+  },
+  "consent_records": [
+    {
+      "consent_id": "consent-a-passive-d1",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "device_name": "synthetic-workstation-01",
+      "actor": "synthetic-actor-alpha",
+      "capability": "passive_discovery",
+      "consent_version": 1,
+      "source_families": ["boinc", "foldingathome"],
+      "policy_version": "notice-2026-06",
+      "state": "active",
+      "effective_at": "2026-06-01T00:00:00Z",
+      "expires_at": null,
+      "revoked_at": null,
+      "revoked_by": null,
+      "resource_limits": null,
+      "storage_schema": "user_data"
+    },
+    {
+      "consent_id": "consent-a-compute-d1",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "device_name": "synthetic-workstation-01",
+      "actor": "synthetic-actor-alpha",
+      "capability": "compute_participation",
+      "consent_version": 2,
+      "source_families": ["boinc", "foldingathome"],
+      "policy_version": "notice-2026-06",
+      "state": "active",
+      "effective_at": "2026-06-02T00:00:00Z",
+      "expires_at": "2026-07-01T00:00:00Z",
+      "revoked_at": null,
+      "revoked_by": null,
+      "resource_limits": {
+        "max_cpu_percent": 25,
+        "max_gpu_percent": 20,
+        "max_memory_mb": 2048,
+        "max_concurrent_tasks": 1,
+        "allow_on_battery": false,
+        "max_duration_seconds": 3600
+      },
+      "storage_schema": "user_data"
+    },
+    {
+      "consent_id": "consent-b-passive-d2",
+      "schema_version": "1.0.0",
+      "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "device_id": "d2222222-2222-4222-8222-222222222222",
+      "device_name": "synthetic-workstation-01",
+      "actor": "synthetic-actor-beta",
+      "capability": "passive_discovery",
+      "consent_version": 1,
+      "source_families": ["boinc", "foldingathome"],
+      "policy_version": "notice-2026-06",
+      "state": "active",
+      "effective_at": "2026-06-01T00:00:00Z",
+      "expires_at": null,
+      "revoked_at": null,
+      "revoked_by": null,
+      "resource_limits": null,
+      "storage_schema": "user_data"
+    },
+    {
+      "consent_id": "consent-a-passive-d3",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d3333333-3333-4333-8333-333333333333",
+      "device_name": "synthetic-workstation-02",
+      "actor": "synthetic-actor-alpha",
+      "capability": "passive_discovery",
+      "consent_version": 1,
+      "source_families": ["boinc", "foldingathome"],
+      "policy_version": "notice-2026-06",
+      "state": "active",
+      "effective_at": "2026-06-01T00:00:00Z",
+      "expires_at": null,
+      "revoked_at": null,
+      "revoked_by": null,
+      "resource_limits": null,
+      "storage_schema": "user_data"
+    },
+    {
+      "consent_id": "consent-a-compute-incomplete-d4",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d4444444-4444-4444-8444-444444444444",
+      "device_name": "synthetic-workstation-03",
+      "actor": "synthetic-actor-alpha",
+      "capability": "compute_participation",
+      "consent_version": 1,
+      "source_families": ["boinc", "foldingathome"],
+      "policy_version": "notice-2026-06",
+      "state": "active",
+      "effective_at": "2026-06-01T00:00:00Z",
+      "expires_at": "2026-07-01T00:00:00Z",
+      "revoked_at": null,
+      "revoked_by": null,
+      "resource_limits": {
+        "max_cpu_percent": 20,
+        "max_gpu_percent": 0,
+        "max_memory_mb": null,
+        "max_concurrent_tasks": 1,
+        "allow_on_battery": false,
+        "max_duration_seconds": 1800
+      },
+      "storage_schema": "user_data"
+    },
+    {
+      "consent_id": "consent-a-compute-stale-d5",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d5555555-5555-4555-8555-555555555555",
+      "device_name": "synthetic-workstation-04",
+      "actor": "synthetic-actor-alpha",
+      "capability": "compute_participation",
+      "consent_version": 1,
+      "source_families": ["boinc", "foldingathome"],
+      "policy_version": "notice-2026-05",
+      "state": "active",
+      "effective_at": "2026-05-01T00:00:00Z",
+      "expires_at": "2026-06-10T00:00:00Z",
+      "revoked_at": null,
+      "revoked_by": null,
+      "resource_limits": {
+        "max_cpu_percent": 25,
+        "max_gpu_percent": 20,
+        "max_memory_mb": 2048,
+        "max_concurrent_tasks": 1,
+        "allow_on_battery": false,
+        "max_duration_seconds": 3600
+      },
+      "storage_schema": "user_data"
+    },
+    {
+      "consent_id": "consent-a-compute-pending-d6",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d6666666-6666-4666-8666-666666666666",
+      "device_name": "synthetic-workstation-05",
+      "actor": "synthetic-actor-alpha",
+      "capability": "compute_participation",
+      "consent_version": 1,
+      "source_families": ["boinc"],
+      "policy_version": "notice-2026-06",
+      "state": "pending",
+      "effective_at": "2026-06-15T00:00:00Z",
+      "expires_at": "2026-07-15T00:00:00Z",
+      "revoked_at": null,
+      "revoked_by": null,
+      "resource_limits": {
+        "max_cpu_percent": 25,
+        "max_gpu_percent": 0,
+        "max_memory_mb": 1024,
+        "max_concurrent_tasks": 1,
+        "allow_on_battery": false,
+        "max_duration_seconds": 1800
+      },
+      "storage_schema": "user_data"
+    },
+    {
+      "consent_id": "consent-a-compute-revoked-d7",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d7777777-7777-4777-8777-777777777777",
+      "device_name": "synthetic-workstation-06",
+      "actor": "synthetic-actor-alpha",
+      "capability": "compute_participation",
+      "consent_version": 1,
+      "source_families": ["foldingathome"],
+      "policy_version": "notice-2026-06",
+      "state": "revoked",
+      "effective_at": "2026-06-01T00:00:00Z",
+      "expires_at": "2026-07-01T00:00:00Z",
+      "revoked_at": "2026-06-14T12:00:00Z",
+      "revoked_by": "synthetic-actor-alpha",
+      "resource_limits": {
+        "max_cpu_percent": 25,
+        "max_gpu_percent": 20,
+        "max_memory_mb": 2048,
+        "max_concurrent_tasks": 1,
+        "allow_on_battery": false,
+        "max_duration_seconds": 3600
+      },
+      "storage_schema": "user_data"
+    },
+    {
+      "consent_id": "consent-a-compute-invalid-limits-d8",
+      "schema_version": "1.0.0",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d8888888-8888-4888-8888-888888888888",
+      "device_name": "synthetic-workstation-07",
+      "actor": "synthetic-actor-alpha",
+      "capability": "compute_participation",
+      "consent_version": 1,
+      "source_families": ["boinc"],
+      "policy_version": "notice-2026-06",
+      "state": "active",
+      "effective_at": "2026-06-01T00:00:00Z",
+      "expires_at": "2026-07-01T00:00:00Z",
+      "revoked_at": null,
+      "revoked_by": null,
+      "resource_limits": {
+        "max_cpu_percent": 150,
+        "max_gpu_percent": 0,
+        "max_memory_mb": 2048,
+        "max_concurrent_tasks": 1,
+        "allow_on_battery": false,
+        "max_duration_seconds": 3600
+      },
+      "storage_schema": "user_data"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "positive_passive_boinc_discovery_zero_execution",
+      "kind": "positive",
+      "flow": "passive_discovery",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "source_family": "boinc",
+      "operation": "get_host_info",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "expected_decision": "allowed",
+      "expected_reason": "consent_active",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "positive_passive_fah_discovery_zero_execution",
+      "kind": "positive",
+      "flow": "passive_discovery",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "source_family": "foldingathome",
+      "operation": "info",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "expected_decision": "allowed",
+      "expected_reason": "consent_active",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "positive_explicit_compute_opt_in_with_limits_dispatches",
+      "kind": "positive",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "source_family": "boinc",
+      "operation": "project_attach",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 20,
+        "gpu_percent": 10,
+        "memory_mb": 1024,
+        "duration_seconds": 600,
+        "on_battery": false
+      },
+      "expected_decision": "allowed",
+      "expected_reason": "explicit_opt_in_active",
+      "expected_execution_calls": 1
+    },
+    {
+      "case_id": "negative_discovery_opt_in_never_authorizes_boinc_execution",
+      "kind": "negative",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d3333333-3333-4333-8333-333333333333",
+      "source_family": "boinc",
+      "operation": "run_benchmarks",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 10,
+        "gpu_percent": 0,
+        "memory_mb": 512,
+        "duration_seconds": 60,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "no_inventory_grant_authorizes_work_execution",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "negative_discovery_opt_in_never_authorizes_fah_execution",
+      "kind": "negative",
+      "flow": "workload_dispatch",
+      "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "device_id": "d2222222-2222-4222-8222-222222222222",
+      "source_family": "foldingathome",
+      "operation": "fold_start",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 10,
+        "gpu_percent": 0,
+        "memory_mb": 512,
+        "duration_seconds": 60,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "no_inventory_grant_authorizes_work_execution",
+      "expected_execution_calls": 0,
+      "forbidden_evidence_ids": ["consent-a-compute-d1"]
+    },
+    {
+      "case_id": "negative_missing_consent_denied",
+      "kind": "negative",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d9999999-9999-4999-8999-999999999999",
+      "source_family": "boinc",
+      "operation": "fetch_work",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 10,
+        "gpu_percent": 0,
+        "memory_mb": 512,
+        "duration_seconds": 60,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "scope_mismatch",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "negative_pending_consent_denied",
+      "kind": "negative",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d6666666-6666-4666-8666-666666666666",
+      "source_family": "boinc",
+      "operation": "set_run_mode",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 10,
+        "gpu_percent": 0,
+        "memory_mb": 512,
+        "duration_seconds": 60,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "consent_pending_confirmation",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "negative_revoked_consent_denied",
+      "kind": "negative",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d7777777-7777-4777-8777-777777777777",
+      "source_family": "foldingathome",
+      "operation": "fold_start",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 10,
+        "gpu_percent": 0,
+        "memory_mb": 512,
+        "duration_seconds": 60,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "revoked_consent",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "boundary_revoked_at_exact_instant_denied",
+      "kind": "boundary",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d7777777-7777-4777-8777-777777777777",
+      "source_family": "foldingathome",
+      "operation": "fold_start",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-14T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 10,
+        "gpu_percent": 0,
+        "memory_mb": 512,
+        "duration_seconds": 60,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "revoked_consent",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "negative_stale_expired_consent_denied",
+      "kind": "negative",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d5555555-5555-4555-8555-555555555555",
+      "source_family": "boinc",
+      "operation": "fetch_work",
+      "policy_version": "notice-2026-05",
+      "at": "2026-06-15T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 10,
+        "gpu_percent": 0,
+        "memory_mb": 512,
+        "duration_seconds": 60,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "expired_consent",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "uncertainty_stale_revised_notice_requires_reconsent",
+      "kind": "uncertainty",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d5555555-5555-4555-8555-555555555555",
+      "source_family": "boinc",
+      "operation": "fetch_work",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-05T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 10,
+        "gpu_percent": 0,
+        "memory_mb": 512,
+        "duration_seconds": 60,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "revised_notice_requires_reconsent",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "negative_resource_incomplete_null_field_denied",
+      "kind": "negative",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d4444444-4444-4444-8444-444444444444",
+      "source_family": "boinc",
+      "operation": "fetch_work",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 10,
+        "gpu_percent": 0,
+        "memory_mb": 512,
+        "duration_seconds": 60,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "resource_limits_incomplete",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "negative_resource_invalid_bounds_denied",
+      "kind": "negative",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d8888888-8888-4888-8888-888888888888",
+      "source_family": "boinc",
+      "operation": "fetch_work",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 10,
+        "gpu_percent": 0,
+        "memory_mb": 512,
+        "duration_seconds": 60,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "invalid_resource_limits",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "negative_requested_resources_exceed_ceiling_denied",
+      "kind": "negative",
+      "flow": "workload_dispatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "source_family": "foldingathome",
+      "operation": "fold_start",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "requested_resources": {
+        "cpu_percent": 80,
+        "gpu_percent": 10,
+        "memory_mb": 1024,
+        "duration_seconds": 600,
+        "on_battery": false
+      },
+      "expected_decision": "denied",
+      "expected_reason": "resource_limit_exceeded",
+      "expected_execution_calls": 0
+    },
+    {
+      "case_id": "negative_passive_probe_mutating_op_rejected",
+      "kind": "negative",
+      "flow": "passive_discovery",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "d1111111-1111-4111-8111-111111111111",
+      "source_family": "boinc",
+      "operation": "project_attach",
+      "policy_version": "notice-2026-06",
+      "at": "2026-06-15T12:00:00Z",
+      "expected_decision": "denied",
+      "expected_reason": "unverified_operation_rejected",
+      "expected_execution_calls": 0
+    }
+  ]
+}
