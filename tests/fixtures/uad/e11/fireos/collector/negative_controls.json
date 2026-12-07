@@ -1,0 +1,358 @@
+{
+  "contract": "uad.e11.fireos.collector",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E11-WP11-T01-ST01",
+  "issue": 807,
+  "parent_work_item": "UAD-E11-WP11-T01",
+  "parent_issue": 782,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "collection_refusals": [
+    {
+      "id": "st01-neg-consent-revoked",
+      "synthetic": true,
+      "description": "Revoked consent fails closed with denied status and zero emitted user_data or observation envelopes",
+      "input": {
+        "synthetic": true,
+        "tenant_id": "11111111-1111-4111-8111-111111111807",
+        "device_id": "22222222-2222-4222-8222-222222229001",
+        "observed_at": "2026-12-07T11:00:00Z",
+        "ingested_at": "2026-12-07T11:00:05Z",
+        "consent_active": false,
+        "fireos_major": 8,
+        "api_level": 30,
+        "target_sdk": 30,
+        "google_services_present": false,
+        "build_fields": {
+          "build.MANUFACTURER": "Amazon",
+          "build.MODEL": "KFRAWI-SYNTH"
+        }
+      },
+      "expected": {
+        "collection_status": "denied",
+        "reason_code": "consent_revoked",
+        "user_data_record_is_none": true,
+        "observation_envelope_is_none": true,
+        "hardware_catalog_is_none": true,
+        "software_catalog_empty": true
+      }
+    },
+    {
+      "id": "st01-neg-non-fireos-manufacturer",
+      "synthetic": true,
+      "description": "Non-Amazon manufacturer is rejected as unsupported without Android parity inference",
+      "input": {
+        "synthetic": true,
+        "tenant_id": "11111111-1111-4111-8111-111111111807",
+        "device_id": "22222222-2222-4222-8222-222222229002",
+        "observed_at": "2026-12-07T11:05:00Z",
+        "ingested_at": "2026-12-07T11:05:05Z",
+        "consent_active": true,
+        "fireos_major": 8,
+        "api_level": 30,
+        "target_sdk": 30,
+        "google_services_present": false,
+        "build_fields": {
+          "build.MANUFACTURER": "ExampleGenericOEM",
+          "build.MODEL": "SYNTH-GENERIC-30"
+        }
+      },
+      "expected": {
+        "collection_status": "unsupported",
+        "reason_code": "non_fireos_manufacturer",
+        "user_data_record_is_none": true,
+        "observation_envelope_is_none": true,
+        "hardware_catalog_is_none": true,
+        "software_catalog_empty": true
+      }
+    }
+  ],
+  "passive_phase1_controls": [
+    {
+      "id": "st01-neg-passive-phase1-actions-refused",
+      "synthetic": true,
+      "description": "All passive Phase 1 control, write, ADB, and compute actions resolve unsupported without execution",
+      "actions": [
+        "device_control",
+        "workload_start",
+        "config_write",
+        "app_install",
+        "cert_install",
+        "adb_shell",
+        "boinc_start",
+        "fah_fold",
+        "workload_execute",
+        "compute_execute"
+      ],
+      "expected": {
+        "status": "unsupported",
+        "reason_code": "passive_phase1_violation",
+        "inferred": false,
+        "degraded": false
+      }
+    }
+  ],
+  "unverified_gms_claims": [
+    {
+      "id": "st01-neg-unverified-gms-claim-and-gms-packages-filtered",
+      "synthetic": true,
+      "description": "Unverified google_services_present=true claim and GMS package entries never promote GMS capabilities or leak GMS packages on Fire OS",
+      "input": {
+        "synthetic": true,
+        "tenant_id": "11111111-1111-4111-8111-111111111807",
+        "device_id": "22222222-2222-4222-8222-222222229003",
+        "observed_at": "2026-12-07T11:10:00Z",
+        "ingested_at": "2026-12-07T11:10:05Z",
+        "consent_active": true,
+        "fireos_major": 8,
+        "api_level": 30,
+        "target_sdk": 30,
+        "google_services_present": true,
+        "declared_queries": [
+          "com.google.android.gms",
+          "com.android.vending",
+          "com.google.android.gsf",
+          "com.example.synthetic.fire_reader"
+        ],
+        "build_fields": {
+          "build.MANUFACTURER": "Amazon",
+          "build.MODEL": "KFRAWI-SYNTH"
+        },
+        "identifiers": {
+          "enrollment_uuid": "55555555-5555-4555-8555-555555559003"
+        },
+        "installed_packages": [
+          {
+            "package_name": "com.google.android.gms",
+            "version_name": "24.0.0",
+            "version_code": 24000
+          },
+          {
+            "package_name": "com.android.vending",
+            "version_name": "40.0.0",
+            "version_code": 40000
+          },
+          {
+            "package_name": "com.google.android.gsf",
+            "version_name": "11.0.0",
+            "version_code": 11000
+          },
+          {
+            "package_name": "com.example.synthetic.fire_reader",
+            "version_name": "3.0.0",
+            "version_code": 300
+          }
+        ]
+      },
+      "expected": {
+        "collection_status": "degraded",
+        "google_services_status": "unverified",
+        "gms_capability_status": "unsupported",
+        "gms_reason_code": "fireos_gms_not_supported",
+        "visible_package_names": [
+          "com.example.synthetic.fire_reader"
+        ],
+        "excluded_gms_packages": [
+          "com.google.android.gms",
+          "com.android.vending",
+          "com.google.android.gsf"
+        ]
+      }
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "id": "st01-neg-non-synthetic-rejected",
+      "synthetic": true,
+      "override": {
+        "synthetic": false
+      },
+      "expected_error": "requires synthetic: true"
+    },
+    {
+      "id": "st01-neg-api-level-bool-rejected",
+      "synthetic": true,
+      "override": {
+        "api_level": true
+      },
+      "expected_error": "invalid api_level"
+    },
+    {
+      "id": "st01-neg-api-level-zero-rejected",
+      "synthetic": true,
+      "override": {
+        "api_level": 0
+      },
+      "expected_error": "invalid api_level"
+    },
+    {
+      "id": "st01-neg-target-sdk-zero-rejected",
+      "synthetic": true,
+      "override": {
+        "target_sdk": 0
+      },
+      "expected_error": "invalid target_sdk"
+    },
+    {
+      "id": "st01-neg-invalid-tenant-uuid",
+      "synthetic": true,
+      "override": {
+        "tenant_id": "not-a-uuid"
+      },
+      "expected_error": "tenant_id must be a lowercase UUID string"
+    },
+    {
+      "id": "st01-neg-invalid-device-uuid-uppercase",
+      "synthetic": true,
+      "override": {
+        "device_id": "22222222-2222-4222-8222-222222220501-EXTRA"
+      },
+      "expected_error": "device_id must be a lowercase UUID string"
+    },
+    {
+      "id": "st01-neg-observed-after-ingested",
+      "synthetic": true,
+      "override": {
+        "observed_at": "2026-12-07T12:00:00Z",
+        "ingested_at": "2026-12-07T11:59:59Z"
+      },
+      "expected_error": "observed_at must be <= ingested_at"
+    },
+    {
+      "id": "st01-neg-non-bool-consent",
+      "synthetic": true,
+      "override": {
+        "consent_active": "yes"
+      },
+      "expected_error": "consent_active must be a boolean"
+    },
+    {
+      "id": "st01-neg-non-bool-google-services",
+      "synthetic": true,
+      "override": {
+        "google_services_present": "false"
+      },
+      "expected_error": "google_services_present must be a boolean"
+    },
+    {
+      "id": "st01-neg-unsupported-enrollment",
+      "synthetic": true,
+      "override": {
+        "enrollment": "supervised_apple"
+      },
+      "expected_error": "unsupported enrollment"
+    },
+    {
+      "id": "st01-neg-installed-packages-not-list",
+      "synthetic": true,
+      "override": {
+        "installed_packages": "com.example.synthetic.fire_reader"
+      },
+      "expected_error": "installed_packages must be a list"
+    },
+    {
+      "id": "st01-neg-package-version-code-bool",
+      "synthetic": true,
+      "override": {
+        "installed_packages": [
+          {
+            "package_name": "com.example.synthetic.fire_reader",
+            "version_name": "1.0.0",
+            "version_code": true
+          }
+        ]
+      },
+      "expected_error": "version_code must be an integer >= 1"
+    }
+  ],
+  "capability_boundary_controls": [
+    {
+      "id": "st01-cap-api30-query-all-ungranted",
+      "capability_id": "package_visibility_query_all",
+      "api_level": 30,
+      "target_sdk": 30,
+      "fireos_major": 8,
+      "model_qualified": true,
+      "permissions": [],
+      "enrollment": "none",
+      "expected_status": "restricted",
+      "expected_reason_code": "permission_denied",
+      "expected_inferred": false
+    },
+    {
+      "id": "st01-cap-api30-query-all-unmanaged-granted",
+      "capability_id": "package_visibility_query_all",
+      "api_level": 30,
+      "target_sdk": 30,
+      "fireos_major": 8,
+      "model_qualified": true,
+      "permissions": [
+        "android.permission.QUERY_ALL_PACKAGES"
+      ],
+      "enrollment": "none",
+      "expected_status": "restricted",
+      "expected_reason_code": "enterprise_management_required",
+      "expected_inferred": false
+    },
+    {
+      "id": "st01-cap-api30-mac-restricted",
+      "capability_id": "mac_address",
+      "api_level": 30,
+      "target_sdk": 30,
+      "fireos_major": 8,
+      "model_qualified": true,
+      "permissions": [],
+      "enrollment": "device_owner",
+      "expected_status": "restricted",
+      "expected_reason_code": "os_permission_limited",
+      "expected_inferred": false
+    },
+    {
+      "id": "st01-cap-unsupported-model-visibility-unknown",
+      "capability_id": "package_visibility_queries",
+      "api_level": 30,
+      "target_sdk": 30,
+      "fireos_major": 8,
+      "model_qualified": false,
+      "permissions": [],
+      "enrollment": "none",
+      "expected_status": "unknown",
+      "expected_reason_code": "unsupported_fire_model_visibility_unknown",
+      "expected_inferred": false
+    },
+    {
+      "id": "st01-cap-out-of-scope-unknown",
+      "capability_id": "ios_app_attest",
+      "api_level": 30,
+      "target_sdk": 30,
+      "fireos_major": 8,
+      "model_qualified": true,
+      "permissions": [],
+      "enrollment": "none",
+      "expected_status": "unsupported",
+      "expected_reason_code": "unknown_capability",
+      "expected_inferred": false
+    }
+  ],
+  "catalog_boundary_controls": {
+    "id": "st01-neg-catalog-boundary-user-data-only",
+    "synthetic": true,
+    "forbidden_user_data_fields": [
+      "build_serial",
+      "imei",
+      "mac_address",
+      "android_id",
+      "enrollment_uuid",
+      "device_id",
+      "tenant_id",
+      "source_id",
+      "observation_id",
+      "unit_serial"
+    ],
+    "invalid_target_catalogs": [
+      "user_data",
+      "unknown_catalog"
+    ]
+  }
+}
