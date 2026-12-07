@@ -1,0 +1,967 @@
+{
+  "work_item": "UAD-E18-WP22-T01",
+  "issue": 1408,
+  "parent_work_item": "UAD-E18-WP22",
+  "parent_issue": 1386,
+  "subtask_context": "UAD-E18-WP22-T01-ST01",
+  "subtask_issue": 1429,
+  "schema_version": "1.0.0",
+  "synthetic_only": true,
+  "live_evidence": false,
+  "contains_real_pii_or_serials": false,
+  "passive_discovery_only": true,
+  "compute_opt_in_granted": false,
+  "allowed_execution_grades": [
+    "offline-synthetic",
+    "approved-isolated-runner"
+  ],
+  "pinned_contract_paths": [
+    "docs/adrs/0001-separate-collections.md",
+    "docs/adrs/0002-passive-source-contract.md",
+    "docs/architecture/three-collections.md",
+    "docs/architecture/contracts/e12-16-replay-history.md",
+    "packages/uad_identity/device_identity.py",
+    "packages/uad_deduplication/deduplication.py",
+    "packages/uad_provenance/source_provenance.py",
+    "services/ingest/validate/envelope/envelope_validator.py",
+    "services/ingest/normalize/canonical/canonical_normalizer.py",
+    "services/ingest/provenance/lineage/ingest_lineage.py",
+    "services/ingest/replay/history/replay_history.py",
+    "services/ingest/quality/rules/quality_rules.py",
+    "services/api/user-data/consent-management/consent_management.py",
+    "collectors/foldingathome/discovery-only-operation/discovery_gate.py"
+  ],
+  "regressions": [
+    {
+      "regression_id": "REG-E18-WP22-ID-001",
+      "category": "identity",
+      "title": "Duplicate source_id and local_id across distinct tenants stay isolated",
+      "tracked_issue": "#243, #253, #280, #1408",
+      "tracked_decision": "docs/adrs/0001-separate-collections.md",
+      "synthetic_only": true,
+      "live_evidence": false,
+      "seed": 220140801,
+      "fixed_input": {
+        "tenant_a": "aaaa0001-0000-4000-8000-000000000001",
+        "tenant_b": "bbbb0002-0000-4000-8000-000000000002",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "local_id": "synthetic-shared-host-local-01",
+        "source_record_id": "synthetic-dup-source-record-01",
+        "enrollment_a": "enroll-synthetic-alpha-01",
+        "enrollment_b": "enroll-synthetic-beta-01",
+        "observation_a": "10000000-0000-4000-8000-000000000101",
+        "observation_b": "20000000-0000-4000-8000-000000000202",
+        "at": "2026-06-15T12:00:00Z",
+        "uuids": [
+          "11111111-1111-4111-8111-111111111101",
+          "22222222-2222-4222-8222-222222222202"
+        ],
+        "payload": {
+          "p_ncpus": 8,
+          "p_vendor": "SyntheticCPU",
+          "p_model": "Example CPU E18-8"
+        }
+      },
+      "expected_output": {
+        "tokens_distinct": true,
+        "dedup_keys_distinct": true,
+        "resolved_a": "11111111-1111-4111-8111-111111111101",
+        "resolved_b": "22222222-2222-4222-8222-222222222202",
+        "dedup_outcomes": [
+          "accepted",
+          "accepted"
+        ],
+        "dedup_total_keys": 2,
+        "cross_tenant_provenance_blocked": true
+      }
+    },
+    {
+      "regression_id": "REG-E18-WP22-ID-002",
+      "category": "identity",
+      "title": "Reinstall creates new UUID with merge_candidate and retirement stops resolution",
+      "tracked_issue": "#243, #1408",
+      "tracked_decision": "docs/architecture/three-collections.md",
+      "synthetic_only": true,
+      "live_evidence": false,
+      "seed": 220140802,
+      "fixed_input": {
+        "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+        "foreign_tenant_id": "bbbb0002-0000-4000-8000-000000000002",
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "local_id": "synthetic-reinstall-host-01",
+        "at_enroll": "2026-06-15T10:00:00Z",
+        "at_reinstall": "2026-06-15T11:00:00Z",
+        "at_retire": "2026-06-15T12:00:00Z",
+        "uuids": [
+          "33333333-3333-4333-8333-333333333301",
+          "33333333-3333-4333-8333-333333333302"
+        ]
+      },
+      "expected_output": {
+        "first_device_id": "33333333-3333-4333-8333-333333333301",
+        "reinstalled_device_id": "33333333-3333-4333-8333-333333333302",
+        "distinct_uuids": true,
+        "merge_candidate_recorded": true,
+        "source_conflict_raised": true,
+        "resolved_after_retire": null,
+        "foreign_rotate_raises_unknown": true,
+        "event_kinds": [
+          "enrolled",
+          "source_bound",
+          "enrolled",
+          "merge_candidate",
+          "retired"
+        ]
+      }
+    },
+    {
+      "regression_id": "REG-E18-WP22-STALE-001",
+      "category": "stale_snapshots",
+      "title": "Stale snapshot classification, skew preservation, and missing observed_at refusal",
+      "tracked_issue": "#858, #910, #1348, #1352, #1408",
+      "tracked_decision": "docs/architecture/contracts/e12-06-provenance-lineage.md",
+      "synthetic_only": true,
+      "live_evidence": false,
+      "seed": 220140803,
+      "fixed_input": {
+        "reference_now_utc": "2026-06-15T12:00:00Z",
+        "max_age_seconds": 300,
+        "snapshots": [
+          {
+            "snapshot_id": "snap-fresh-boundary",
+            "observed_at": "2026-06-15T11:55:00Z",
+            "ingested_at": "2026-06-15T11:55:05Z"
+          },
+          {
+            "snapshot_id": "snap-stale-past-threshold",
+            "observed_at": "2026-06-15T11:54:59Z",
+            "ingested_at": "2026-06-15T11:59:50Z"
+          },
+          {
+            "snapshot_id": "snap-clock-skew-late",
+            "observed_at": "2026-06-15T12:00:30Z",
+            "ingested_at": "2026-06-15T11:59:55Z"
+          },
+          {
+            "snapshot_id": "snap-missing-observed-at",
+            "observed_at": null,
+            "ingested_at": "2026-06-15T11:59:59Z"
+          }
+        ],
+        "missing_observed_at_envelope": {
+          "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-missing-obs-01",
+          "device_id": "11111111-1111-4111-8111-111111111101",
+          "observation_id": "40000000-0000-4000-8000-000000000401",
+          "ingested_at": "2026-06-15T11:59:59Z",
+          "collector_version": "boinc-passive-synthetic-1.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "p_ncpus": 8
+          },
+          "normalized_value": [
+            {
+              "field_name": "cpu_logical_processors",
+              "value": 8,
+              "value_state": "observed"
+            }
+          ],
+          "catalog_id": null,
+          "match_confidence": null
+        },
+        "quality_observations": [
+          {
+            "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+            "source_record_id": "synthetic-valid-obs-02",
+            "device_id": "11111111-1111-4111-8111-111111111101",
+            "observation_id": "40000000-0000-4000-8000-000000000402",
+            "observed_at": "2026-06-15T11:55:00Z",
+            "ingested_at": "2026-06-15T11:55:05Z",
+            "collector_version": "boinc-passive-synthetic-1.0",
+            "schema_version": "1.0.0",
+            "raw_value": {
+              "p_ncpus": 8
+            },
+            "normalized_value": [
+              {
+                "field_name": "cpu_logical_processors",
+                "value": 8,
+                "value_state": "observed"
+              }
+            ],
+            "catalog_id": null,
+            "match_confidence": null
+          }
+        ]
+      },
+      "expected_output": {
+        "classifications": [
+          {
+            "snapshot_id": "snap-fresh-boundary",
+            "status": "fresh",
+            "stale": false
+          },
+          {
+            "snapshot_id": "snap-stale-past-threshold",
+            "status": "stale_snapshot",
+            "stale": true
+          },
+          {
+            "snapshot_id": "snap-clock-skew-late",
+            "status": "timestamp_skew",
+            "stale": false
+          },
+          {
+            "snapshot_id": "snap-missing-observed-at",
+            "status": "missing_observed_at",
+            "stale": true
+          }
+        ],
+        "missing_observed_at_code": "missing_observed_at",
+        "quality_missing_times": 1,
+        "quality_evidence_dropped": 0
+      }
+    },
+    {
+      "regression_id": "REG-E18-WP22-STALE-002",
+      "category": "stale_snapshots",
+      "title": "Daylight-transition spring-forward and fall-back timestamps with deterministic golden replay",
+      "tracked_issue": "#856, #857, #908, #1408",
+      "tracked_decision": "docs/architecture/contracts/e12-16-replay-history.md",
+      "synthetic_only": true,
+      "live_evidence": false,
+      "seed": 220140804,
+      "fixed_input": {
+        "dst_events": [
+          {
+            "label": "spring-forward-est-to-edt",
+            "local_offset_timestamp": "2026-03-08T01:59:59-05:00",
+            "envelope": {
+              "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+              "source_record_id": "synthetic-dst-spring-01",
+              "device_id": "11111111-1111-4111-8111-111111111101",
+              "observation_id": "50000000-0000-4000-8000-000000000501",
+              "observed_at": "2026-03-08T06:59:59Z",
+              "ingested_at": "2026-03-08T07:00:01Z",
+              "collector_version": "boinc-passive-synthetic-1.0",
+              "schema_version": "1.0.0",
+              "raw_value": {
+                "p_ncpus": 8,
+                "p_vendor": "SyntheticCPU"
+              },
+              "normalized_value": {
+                "field_name": "cpu_logical_processors",
+                "value": 8,
+                "value_state": "observed",
+                "specificity": "structured_attribute",
+                "permission_state": "granted",
+                "lineage_group": "boinc-native",
+                "derived_from_record_id": null,
+                "passive_only": true
+              },
+              "catalog_id": null,
+              "match_confidence": null
+            }
+          },
+          {
+            "label": "fall-back-first-0130-edt",
+            "local_offset_timestamp": "2026-11-01T01:30:00-04:00",
+            "envelope": {
+              "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+              "source_record_id": "synthetic-dst-fall-01",
+              "device_id": "11111111-1111-4111-8111-111111111101",
+              "observation_id": "50000000-0000-4000-8000-000000000502",
+              "observed_at": "2026-11-01T05:30:00Z",
+              "ingested_at": "2026-11-01T05:30:02Z",
+              "collector_version": "boinc-passive-synthetic-1.0",
+              "schema_version": "1.0.0",
+              "raw_value": {
+                "p_ncpus": 8,
+                "p_vendor": "SyntheticCPU"
+              },
+              "normalized_value": {
+                "field_name": "cpu_logical_processors",
+                "value": 8,
+                "value_state": "observed",
+                "specificity": "structured_attribute",
+                "permission_state": "granted",
+                "lineage_group": "boinc-native",
+                "derived_from_record_id": null,
+                "passive_only": true
+              },
+              "catalog_id": null,
+              "match_confidence": null
+            }
+          },
+          {
+            "label": "fall-back-second-0130-est",
+            "local_offset_timestamp": "2026-11-01T01:30:00-05:00",
+            "envelope": {
+              "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+              "source_record_id": "synthetic-dst-fall-02",
+              "device_id": "11111111-1111-4111-8111-111111111101",
+              "observation_id": "50000000-0000-4000-8000-000000000503",
+              "observed_at": "2026-11-01T06:30:00Z",
+              "ingested_at": "2026-11-01T06:30:02Z",
+              "collector_version": "boinc-passive-synthetic-1.0",
+              "schema_version": "1.0.0",
+              "raw_value": {
+                "p_ncpus": 16,
+                "p_vendor": "SyntheticCPU"
+              },
+              "normalized_value": {
+                "field_name": "cpu_logical_processors",
+                "value": 16,
+                "value_state": "observed",
+                "specificity": "structured_attribute",
+                "permission_state": "granted",
+                "lineage_group": "boinc-native",
+                "derived_from_record_id": null,
+                "passive_only": true
+              },
+              "catalog_id": null,
+              "match_confidence": null
+            }
+          }
+        ],
+        "non_utc_offset_envelope": {
+          "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-dst-non-utc-01",
+          "device_id": "11111111-1111-4111-8111-111111111101",
+          "observation_id": "50000000-0000-4000-8000-000000000504",
+          "observed_at": "2026-11-01T01:30:00-04:00",
+          "ingested_at": "2026-11-01T05:30:02Z",
+          "collector_version": "boinc-passive-synthetic-1.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "p_ncpus": 8
+          },
+          "normalized_value": {
+            "field_name": "cpu_logical_processors",
+            "value": 8,
+            "value_state": "observed",
+            "specificity": "structured_attribute",
+            "permission_state": "granted",
+            "lineage_group": "boinc-native",
+            "derived_from_record_id": null,
+            "passive_only": true
+          },
+          "catalog_id": null,
+          "match_confidence": null
+        },
+        "golden_replay": {
+          "spec": {
+            "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+            "window_start": "2026-11-01T05:00:00Z",
+            "window_end": "2026-11-01T07:00:00Z",
+            "normalizer_version": "1.0.0",
+            "schema_versions": [
+              "1.0.0"
+            ],
+            "projection_version": "replay-e18-wp22-dst-golden",
+            "batch_size": 2,
+            "approvals": [
+              "appr-synthetic-wp22-01"
+            ]
+          },
+          "items": [
+            {
+              "source_class": "raw",
+              "approval_id": null,
+              "envelope": {
+                "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+                "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+                "source_record_id": "synthetic-dst-fall-02",
+                "device_id": "11111111-1111-4111-8111-111111111101",
+                "observation_id": "50000000-0000-4000-8000-000000000503",
+                "observed_at": "2026-11-01T06:30:00Z",
+                "ingested_at": "2026-11-01T06:30:02Z",
+                "collector_version": "boinc-passive-synthetic-1.0",
+                "schema_version": "1.0.0",
+                "raw_value": {
+                  "p_ncpus": 16,
+                  "p_vendor": "SyntheticCPU"
+                },
+                "normalized_value": {
+                  "field_name": "cpu_logical_processors",
+                  "value": 16,
+                  "value_state": "observed",
+                  "specificity": "structured_attribute",
+                  "permission_state": "granted",
+                  "lineage_group": "boinc-native",
+                  "derived_from_record_id": null,
+                  "passive_only": true
+                },
+                "catalog_id": null,
+                "match_confidence": null
+              }
+            },
+            {
+              "source_class": "sanitized",
+              "approval_id": "appr-synthetic-wp22-01",
+              "envelope": {
+                "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+                "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+                "source_record_id": "synthetic-dst-fall-01",
+                "device_id": "11111111-1111-4111-8111-111111111101",
+                "observation_id": "50000000-0000-4000-8000-000000000502",
+                "observed_at": "2026-11-01T05:30:00Z",
+                "ingested_at": "2026-11-01T05:30:02Z",
+                "collector_version": "boinc-passive-synthetic-1.0",
+                "schema_version": "1.0.0",
+                "raw_value": {
+                  "p_ncpus": 8,
+                  "p_vendor": "SyntheticCPU"
+                },
+                "normalized_value": {
+                  "field_name": "cpu_logical_processors",
+                  "value": 8,
+                  "value_state": "observed",
+                  "specificity": "structured_attribute",
+                  "permission_state": "granted",
+                  "lineage_group": "boinc-native",
+                  "derived_from_record_id": null,
+                  "passive_only": true
+                },
+                "catalog_id": null,
+                "match_confidence": null
+              }
+            },
+            {
+              "source_class": "sanitized",
+              "approval_id": "unapproved-synthetic-id",
+              "envelope": {
+                "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+                "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+                "source_record_id": "synthetic-dst-fall-03-unapproved",
+                "device_id": "11111111-1111-4111-8111-111111111101",
+                "observation_id": "50000000-0000-4000-8000-000000000505",
+                "observed_at": "2026-11-01T06:45:00Z",
+                "ingested_at": "2026-11-01T06:45:02Z",
+                "collector_version": "boinc-passive-synthetic-1.0",
+                "schema_version": "1.0.0",
+                "raw_value": {
+                  "p_ncpus": 8
+                },
+                "normalized_value": {
+                  "field_name": "cpu_logical_processors",
+                  "value": 8,
+                  "value_state": "observed",
+                  "specificity": "structured_attribute",
+                  "permission_state": "granted",
+                  "lineage_group": "boinc-native",
+                  "derived_from_record_id": null,
+                  "passive_only": true
+                },
+                "catalog_id": null,
+                "match_confidence": null
+              }
+            }
+          ]
+        }
+      },
+      "expected_output": {
+        "dst_checks": [
+          {
+            "label": "spring-forward-est-to-edt",
+            "utc_instant": "2026-03-08T06:59:59Z",
+            "envelope_valid": true,
+            "envelope_error_codes": []
+          },
+          {
+            "label": "fall-back-first-0130-edt",
+            "utc_instant": "2026-11-01T05:30:00Z",
+            "envelope_valid": true,
+            "envelope_error_codes": []
+          },
+          {
+            "label": "fall-back-second-0130-est",
+            "utc_instant": "2026-11-01T06:30:00Z",
+            "envelope_valid": true,
+            "envelope_error_codes": []
+          }
+        ],
+        "dst_fallback_chronological": true,
+        "non_utc_rejected_codes": [
+          "invalid_timestamp"
+        ],
+        "replay_input_digest": "sha256:fe5bb1342e41ff4f0d1c1e449a455a018a5977f1049234b30383e79eb6c5ba09",
+        "replay_output_digest": "sha256:3634f50f8dc86bacb203bb5192df795aac719d239b51b8b4fdd7e7770afa7a23",
+        "order_invariant": true,
+        "replay_statuses": [
+          {
+            "key": "b418a908-a91a-4e19-aea9-6313375a8a53/synthetic-dst-fall-01",
+            "status": "projected"
+          },
+          {
+            "key": "b418a908-a91a-4e19-aea9-6313375a8a53/synthetic-dst-fall-02",
+            "status": "projected"
+          },
+          {
+            "key": "b418a908-a91a-4e19-aea9-6313375a8a53/synthetic-dst-fall-03-unapproved",
+            "status": "sanitized_not_approved"
+          }
+        ],
+        "projected_row_count": 2,
+        "catalog_leaks": 0
+      }
+    },
+    {
+      "regression_id": "REG-E18-WP22-PASSIVE-001",
+      "category": "passive_sources",
+      "title": "Passive discovery gate refuses workload/control operations and replay blocks control keys",
+      "tracked_issue": "#426, #856, #908, #1348, #1408",
+      "tracked_decision": "docs/adrs/0002-passive-source-contract.md",
+      "synthetic_only": true,
+      "live_evidence": false,
+      "seed": 220140805,
+      "fixed_input": {
+        "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+        "window_start": "2026-06-15T00:00:00Z",
+        "window_end": "2026-06-16T00:00:00Z",
+        "operations": [
+          "receive_initial_snapshot",
+          "read_info",
+          "fold",
+          "run_benchmarks",
+          "unverified_custom_probe"
+        ],
+        "forbidden_operation": "fold",
+        "control_key_envelope": {
+          "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-passive-control-01",
+          "device_id": "11111111-1111-4111-8111-111111111101",
+          "observation_id": "60000000-0000-4000-8000-000000000601",
+          "observed_at": "2026-06-15T08:00:00Z",
+          "ingested_at": "2026-06-15T08:00:02Z",
+          "collector_version": "boinc-passive-synthetic-1.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "p_ncpus": 8,
+            "run_benchmarks": true
+          },
+          "normalized_value": {
+            "field_name": "cpu_logical_processors",
+            "value": 8,
+            "value_state": "observed",
+            "specificity": "structured_attribute",
+            "permission_state": "granted",
+            "lineage_group": "boinc-native",
+            "derived_from_record_id": null,
+            "passive_only": true
+          },
+          "catalog_id": null,
+          "match_confidence": null
+        },
+        "passive_false_envelope": {
+          "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+          "source_record_id": "synthetic-passive-false-02",
+          "device_id": "11111111-1111-4111-8111-111111111101",
+          "observation_id": "60000000-0000-4000-8000-000000000602",
+          "observed_at": "2026-06-15T08:00:00Z",
+          "ingested_at": "2026-06-15T08:00:02Z",
+          "collector_version": "fah-passive-synthetic-1.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "cpus": 8
+          },
+          "normalized_value": {
+            "field_name": "cpu_logical_processors",
+            "value": 8,
+            "value_state": "observed",
+            "specificity": "structured_attribute",
+            "permission_state": "granted",
+            "lineage_group": "fah-native",
+            "derived_from_record_id": null,
+            "passive_only": false
+          },
+          "catalog_id": null,
+          "match_confidence": null
+        }
+      },
+      "expected_output": {
+        "gate_decisions": [
+          {
+            "operation": "receive_initial_snapshot",
+            "policy": "ALLOW_READ"
+          },
+          {
+            "operation": "read_info",
+            "policy": "ALLOW_READ"
+          },
+          {
+            "operation": "fold",
+            "policy": "DENY_WRITE"
+          },
+          {
+            "operation": "run_benchmarks",
+            "policy": "DENY_WRITE"
+          },
+          {
+            "operation": "unverified_custom_probe",
+            "policy": "UNSUPPORTED"
+          }
+        ],
+        "forbidden_raises": true,
+        "control_key_error_codes": [
+          "passive_phase1_violation"
+        ],
+        "passive_false_error_codes": [
+          "passive_phase1_violation"
+        ],
+        "replay_status": "passive_only",
+        "replay_projected_rows": 0
+      }
+    },
+    {
+      "regression_id": "REG-E18-WP22-PASSIVE-002",
+      "category": "passive_sources",
+      "title": "Unknown/restricted fields remain null and locale strings stay unverified",
+      "tracked_issue": "#856, #857, #1408",
+      "tracked_decision": "docs/architecture/contracts/e12-05-normalize-canonical.md",
+      "synthetic_only": true,
+      "live_evidence": false,
+      "seed": 220140806,
+      "fixed_input": {
+        "unknown_non_null_envelope": {
+          "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-unknown-non-null-01",
+          "device_id": "11111111-1111-4111-8111-111111111101",
+          "observation_id": "70000000-0000-4000-8000-000000000701",
+          "observed_at": "2026-06-15T09:00:00Z",
+          "ingested_at": "2026-06-15T09:00:02Z",
+          "collector_version": "boinc-passive-synthetic-1.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "p_ncpus": 0
+          },
+          "normalized_value": {
+            "field_name": "cpu_logical_processors",
+            "value": 0,
+            "value_state": "unknown",
+            "specificity": "heuristic_label",
+            "permission_state": "restricted",
+            "lineage_group": "boinc-native",
+            "derived_from_record_id": null,
+            "passive_only": true
+          },
+          "catalog_id": null,
+          "match_confidence": null
+        },
+        "valid_unknown_envelope": {
+          "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-unknown-valid-02",
+          "device_id": "11111111-1111-4111-8111-111111111101",
+          "observation_id": "70000000-0000-4000-8000-000000000702",
+          "observed_at": "2026-06-15T09:01:00Z",
+          "ingested_at": "2026-06-15T09:01:02Z",
+          "collector_version": "boinc-passive-synthetic-1.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "error": "permission_denied_synthetic"
+          },
+          "normalized_value": {
+            "field_name": "cpu_logical_processors",
+            "value": null,
+            "value_state": "unknown",
+            "specificity": "heuristic_label",
+            "permission_state": "restricted",
+            "lineage_group": "boinc-native",
+            "derived_from_record_id": null,
+            "passive_only": true
+          },
+          "catalog_id": null,
+          "match_confidence": null
+        },
+        "locale_numeric_envelope": {
+          "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+          "source_record_id": "synthetic-locale-03",
+          "device_id": "11111111-1111-4111-8111-111111111101",
+          "observation_id": "70000000-0000-4000-8000-000000000703",
+          "observed_at": "2026-06-15T09:02:00Z",
+          "ingested_at": "2026-06-15T09:02:02Z",
+          "collector_version": "boinc-passive-synthetic-1.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "p_fpops": 1000
+          },
+          "normalized_value": {
+            "field_name": "cpu_clock_mhz",
+            "value": "3,600",
+            "value_state": "observed",
+            "specificity": "heuristic_label",
+            "permission_state": "granted",
+            "lineage_group": "boinc-native",
+            "derived_from_record_id": null,
+            "passive_only": true
+          },
+          "catalog_id": null,
+          "match_confidence": null
+        }
+      },
+      "expected_output": {
+        "unknown_non_null_codes": [
+          "explicit_unknown_requires_null"
+        ],
+        "valid_unknown_verification": "unknown",
+        "valid_unknown_value": null,
+        "locale_verification": "unverified",
+        "locale_unverified_reason": "locale_separator_unparsed",
+        "locale_numeric_interpretation": null
+      }
+    },
+    {
+      "regression_id": "REG-E18-WP22-CONSENT-001",
+      "category": "consent_changes",
+      "title": "Consent withdrawal boundary, DST transition, passive-vs-compute isolation, and notice revision",
+      "tracked_issue": "#518, #1362, #1408",
+      "tracked_decision": "docs/adrs/0002-passive-source-contract.md",
+      "synthetic_only": true,
+      "live_evidence": false,
+      "seed": 220140807,
+      "fixed_input": {
+        "grants": [
+          {
+            "grant_id": "grant-wp22-passive-01",
+            "schema_version": "1.0.0",
+            "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+            "actor": "synthetic-actor-alpha",
+            "purpose": "passive_discovery",
+            "category": "hardware",
+            "policy_version": "notice-2026-06",
+            "effective_at": "2026-11-01T01:00:00-04:00",
+            "device_id": "11111111-1111-4111-8111-111111111101"
+          },
+          {
+            "grant_id": "grant-wp22-foreign-compute",
+            "schema_version": "1.0.0",
+            "tenant_id": "bbbb0002-0000-4000-8000-000000000002",
+            "actor": "synthetic-actor-beta",
+            "purpose": "compute_participation",
+            "category": "compute",
+            "policy_version": "notice-2026-06",
+            "effective_at": "2026-11-01T00:00:00Z",
+            "device_id": "22222222-2222-4222-8222-222222222202"
+          }
+        ],
+        "steps": [
+          {
+            "step_id": "before-effective",
+            "request": {
+              "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+              "purpose": "passive_discovery",
+              "category": "hardware",
+              "policy_version": "notice-2026-06",
+              "at": "2026-11-01T04:59:59Z",
+              "device_id": "11111111-1111-4111-8111-111111111101"
+            }
+          },
+          {
+            "step_id": "active-at-effective",
+            "request": {
+              "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+              "purpose": "passive_discovery",
+              "category": "hardware",
+              "policy_version": "notice-2026-06",
+              "at": "2026-11-01T05:00:00Z",
+              "device_id": "11111111-1111-4111-8111-111111111101"
+            }
+          },
+          {
+            "step_id": "passive-never-authorizes-compute",
+            "request": {
+              "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+              "purpose": "compute_participation",
+              "category": "compute",
+              "policy_version": "notice-2026-06",
+              "at": "2026-11-01T05:10:00Z",
+              "device_id": "11111111-1111-4111-8111-111111111101"
+            }
+          },
+          {
+            "step_id": "withdraw-at-dst-edt",
+            "action": "withdraw",
+            "grant_id": "grant-wp22-passive-01",
+            "at": "2026-11-01T01:30:00-04:00"
+          },
+          {
+            "step_id": "denied-at-dst-withdrawal-boundary",
+            "request": {
+              "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+              "purpose": "passive_discovery",
+              "category": "hardware",
+              "policy_version": "notice-2026-06",
+              "at": "2026-11-01T05:30:00Z",
+              "device_id": "11111111-1111-4111-8111-111111111101"
+            }
+          },
+          {
+            "step_id": "denied-across-dst-est-0130",
+            "request": {
+              "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+              "purpose": "passive_discovery",
+              "category": "hardware",
+              "policy_version": "notice-2026-06",
+              "at": "2026-11-01T01:30:00-05:00",
+              "device_id": "11111111-1111-4111-8111-111111111101"
+            }
+          },
+          {
+            "step_id": "reconsent-new-grant",
+            "action": "grant",
+            "grant": {
+              "grant_id": "grant-wp22-passive-02",
+              "schema_version": "1.0.0",
+              "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+              "actor": "synthetic-actor-alpha",
+              "purpose": "passive_discovery",
+              "category": "hardware",
+              "policy_version": "notice-2026-06",
+              "effective_at": "2026-11-01T07:00:00Z",
+              "device_id": "11111111-1111-4111-8111-111111111101"
+            }
+          },
+          {
+            "step_id": "revised-notice-fails-closed",
+            "request": {
+              "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+              "purpose": "passive_discovery",
+              "category": "hardware",
+              "policy_version": "notice-2026-07",
+              "at": "2026-11-01T08:00:00Z",
+              "device_id": "11111111-1111-4111-8111-111111111101"
+            }
+          },
+          {
+            "step_id": "explicit-compute-opt-in-grant",
+            "action": "grant",
+            "grant": {
+              "grant_id": "grant-wp22-compute-01",
+              "schema_version": "1.0.0",
+              "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+              "actor": "synthetic-actor-alpha",
+              "purpose": "compute_participation",
+              "category": "compute",
+              "policy_version": "notice-2026-07",
+              "effective_at": "2026-11-01T08:30:00Z",
+              "device_id": "11111111-1111-4111-8111-111111111101"
+            }
+          },
+          {
+            "step_id": "compute-allowed-after-explicit-opt-in",
+            "request": {
+              "tenant_id": "aaaa0001-0000-4000-8000-000000000001",
+              "purpose": "compute_participation",
+              "category": "compute",
+              "policy_version": "notice-2026-07",
+              "at": "2026-11-01T08:30:00Z",
+              "device_id": "11111111-1111-4111-8111-111111111101"
+            }
+          }
+        ]
+      },
+      "expected_output": {
+        "steps": [
+          {
+            "step_id": "before-effective",
+            "decision": "denied",
+            "reason": "consent_not_yet_effective",
+            "matching_grant_ids": [
+              "grant-wp22-passive-01"
+            ]
+          },
+          {
+            "step_id": "active-at-effective",
+            "decision": "allowed",
+            "reason": "consent_active",
+            "matching_grant_ids": [
+              "grant-wp22-passive-01"
+            ]
+          },
+          {
+            "step_id": "passive-never-authorizes-compute",
+            "decision": "denied",
+            "reason": "no_inventory_grant_authorizes_work_execution",
+            "matching_grant_ids": [
+              "grant-wp22-passive-01"
+            ]
+          },
+          {
+            "step_id": "withdraw-at-dst-edt",
+            "action": "withdraw",
+            "retained_withdrawn_at": "2026-11-01T01:30:00-04:00"
+          },
+          {
+            "step_id": "denied-at-dst-withdrawal-boundary",
+            "decision": "denied",
+            "reason": "withdrawn_consent",
+            "matching_grant_ids": [
+              "grant-wp22-passive-01"
+            ]
+          },
+          {
+            "step_id": "denied-across-dst-est-0130",
+            "decision": "denied",
+            "reason": "withdrawn_consent",
+            "matching_grant_ids": [
+              "grant-wp22-passive-01"
+            ]
+          },
+          {
+            "step_id": "reconsent-new-grant",
+            "action": "grant"
+          },
+          {
+            "step_id": "revised-notice-fails-closed",
+            "decision": "denied",
+            "reason": "revised_notice_requires_reconsent",
+            "matching_grant_ids": [
+              "grant-wp22-passive-01",
+              "grant-wp22-passive-02"
+            ]
+          },
+          {
+            "step_id": "explicit-compute-opt-in-grant",
+            "action": "grant"
+          },
+          {
+            "step_id": "compute-allowed-after-explicit-opt-in",
+            "decision": "allowed",
+            "reason": "explicit_opt_in_active",
+            "matching_grant_ids": [
+              "grant-wp22-compute-01"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "unsupported_inputs": [
+    {
+      "input_id": "unsup-live-device-serial-probe",
+      "description": "Live user device serial collection attempt rejected without execution",
+      "expected_reason": "unsupported_execution_grade_or_live_evidence",
+      "unverified_fields": [
+        "execution_grade_attestation",
+        "live_device_consent"
+      ]
+    },
+    {
+      "input_id": "unsup-naive-dst-wallclock",
+      "description": "Timestamp without explicit UTC or timezone offset across DST fold",
+      "expected_reason": "naive_timestamp_unsupported",
+      "unverified_fields": [
+        "timestamp_timezone_offset"
+      ]
+    },
+    {
+      "input_id": "unsup-unlinked-regression",
+      "description": "Regression entry missing tracked issue or decision reference",
+      "expected_reason": "missing_tracked_link",
+      "unverified_fields": [
+        "tracked_issue",
+        "tracked_decision"
+      ]
+    }
+  ]
+}
