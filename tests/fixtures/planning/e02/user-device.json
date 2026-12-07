@@ -101,5 +101,540 @@
         {"op": "visible", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "member": "6c2b8e45-f019-4a73-9d6e-b5a40c3f7e18", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "at": "2026-01-07T00:00:00+00:00", "expect": []}
       ]
     }
+  ],
+  "fixture_id": "planning.e02.user-device.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E02-WP07-T02",
+  "issue": 246,
+  "parent": {
+    "id": "UAD-E02-WP07",
+    "issue": 82
+  },
+  "subtask": {
+    "id": "UAD-E02-WP07-T02-ST01",
+    "issue": 273
+  },
+  "description": "Synthetic acceptance evidence for UAD-E02-WP07-T02 (#246) and UAD-E02-WP07-T02-ST01 (#273): exercises scoped owner and authorized-observer relationships, effective dates, revoke isolation (preserving other members' authorized data and raw observations), cross-tenant and re-enrolled previous-tenant isolation, architectural three-collections boundaries, source payload lineage, explicit unverified fields, and separate compute opt-in gating. Zero live operations, zero credentials, zero real device or user telemetry.",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "live_operations": false,
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "offline_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "supported_platforms": ["linux", "darwin", "windows"],
+    "collection_boundaries": {
+      "independent_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+      "unit_specific_schema": "user_data",
+      "catalog_schemas": ["hardware_catalog", "software_catalog"],
+      "user_data_tables": ["tenant_members", "devices", "observations", "device_access_events"],
+      "forbidden_catalog_unit_keys": [
+        "unit_serial",
+        "device_id",
+        "device_uuid",
+        "tenant_id",
+        "member_id",
+        "relationship_id"
+      ],
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "passive_discovery_separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_database_or_api_operations": "unsupported_offline_only",
+      "unsupported_platform_example": "plan9",
+      "cross_tenant_device_access": "refused_UnknownDevice",
+      "cross_tenant_grant_or_revoke": "refused_UnknownDevice",
+      "observer_granting_earlier_history": "refused_NotAllowed",
+      "observer_history_before_owner_history_from": "refused_NotAllowed",
+      "concurrent_second_owner_grant": "refused_OwnerExists",
+      "grant_to_non_member_or_expired_member": "refused_NotAMember",
+      "double_revoke_same_relationship": "refused_RelationshipError",
+      "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in"
+    }
+  },
+  "canonical_lineage_samples": [
+    {
+      "sample_id": "synthetic-lineage-tenant-a-obs-1",
+      "target_schema": "user_data",
+      "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+      "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+      "observation_id": "4521c405-f4f2-4337-860e-8249ea94fd89",
+      "source_id": "synthetic-source-enrollment-collector",
+      "source_record_id": "synthetic-record-001",
+      "observed_at": "2026-01-02T00:00:00+00:00",
+      "ingested_at": "2026-01-02T00:00:05+00:00",
+      "collector_version": "1.0.0-synthetic",
+      "schema_version": "1.0.0",
+      "raw_value": {
+        "synthetic_label": "example-host-profile",
+        "board_revision_hint": "rev-unknown-placeholder"
+      },
+      "normalized_value": {
+        "device_class": "workstation"
+      },
+      "unverified_fields": ["board_revision_hint"],
+      "catalog_id": null,
+      "match_confidence": null,
+      "passive_discovery": true,
+      "compute_opt_in_granted": false
+    },
+    {
+      "sample_id": "synthetic-lineage-tenant-b-reenrolled-obs-1",
+      "target_schema": "user_data",
+      "tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+      "device_id": "0d6a2f84-b937-4e15-8c40-a7f3e21b9c65",
+      "observation_id": "4c1d1ae8-bf3d-40cf-9931-356014af16ea",
+      "source_id": "synthetic-source-reenroll-collector",
+      "source_record_id": "synthetic-record-002",
+      "observed_at": "2026-01-06T00:00:00+00:00",
+      "ingested_at": "2026-01-06T00:00:05+00:00",
+      "collector_version": "1.0.0-synthetic",
+      "schema_version": "1.0.0",
+      "raw_value": {
+        "synthetic_label": "example-reenrolled-workstation",
+        "firmware_tag": "unverified-placeholder-tag"
+      },
+      "normalized_value": {
+        "device_class": "workstation"
+      },
+      "unverified_fields": ["firmware_tag"],
+      "catalog_id": null,
+      "match_confidence": null,
+      "passive_discovery": true,
+      "compute_opt_in_granted": false
+    }
+  ],
+  "acceptance_cases": [
+    {
+      "case_id": "UDR-001-OWNER-AND-OBSERVER-HISTORY-WINDOWS",
+      "kind": "positive",
+      "scenario_ref": "owner-and-observer-history-windows",
+      "description": "Owner sees all device observations in their window; observer granted later sees only from grant time onward; ungranted member sees none.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"
+      },
+      "input": {
+        "owner_member_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169",
+        "observer_member_id": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453",
+        "ungranted_member_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52",
+        "owner_granted_at": "2026-01-01T00:00:00+00:00",
+        "observer_granted_at": "2026-01-03T00:00:00+00:00",
+        "query_at": "2026-01-07T00:00:00+00:00"
+      },
+      "expected": {
+        "owner_visible": [
+          "4521c405-f4f2-4337-860e-8249ea94fd89",
+          "6abccc89-2561-4f03-b693-c3d289698f76",
+          "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"
+        ],
+        "observer_visible": [
+          "6abccc89-2561-4f03-b693-c3d289698f76",
+          "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"
+        ],
+        "ungranted_visible": [],
+        "observations_mutated": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "error_type": null,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "scenario_failures": [],
+        "owner_visible": [
+          "4521c405-f4f2-4337-860e-8249ea94fd89",
+          "6abccc89-2561-4f03-b693-c3d289698f76",
+          "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"
+        ],
+        "observer_visible": [
+          "6abccc89-2561-4f03-b693-c3d289698f76",
+          "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"
+        ],
+        "ungranted_visible": [],
+        "observations_mutated": false
+      }
+    },
+    {
+      "case_id": "UDR-002-OWNER-GRANTS-EARLIER-HISTORY-AND-NON-OWNER-REFUSED",
+      "kind": "boundary",
+      "scenario_ref": "owner-may-grant-earlier-history",
+      "description": "Current owner may backdate observer history_from within the owner's window; an authorized observer cannot grant earlier history.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "unsupported_permission": "observer_granting_earlier_history"
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "owner_actor": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169",
+        "observer_actor": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453",
+        "requested_history_from": "2026-01-01T00:00:00+00:00",
+        "query_at": "2026-01-07T00:00:00+00:00"
+      },
+      "expected": {
+        "owner_grant_observer_visible": [
+          "4521c405-f4f2-4337-860e-8249ea94fd89",
+          "6abccc89-2561-4f03-b693-c3d289698f76",
+          "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"
+        ],
+        "non_owner_earlier_history_rejected": true,
+        "observations_mutated": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_type": "NotAllowed",
+        "reason": "only the current owner may grant earlier history"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "scenario_failures": [],
+        "owner_grant_observer_visible": [
+          "4521c405-f4f2-4337-860e-8249ea94fd89",
+          "6abccc89-2561-4f03-b693-c3d289698f76",
+          "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"
+        ],
+        "non_owner_earlier_history_error": "NotAllowed",
+        "observations_mutated": false
+      }
+    },
+    {
+      "case_id": "UDR-003-REVOKE-PRESERVES-OTHER-MEMBERS-AND-DATA",
+      "kind": "positive",
+      "scenario_ref": "revoke-keeps-other-members-and-data",
+      "description": "Revoking one observer ends only their visibility, appends a revoked audit event, and leaves the owner, other observer, and all observations untouched.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"
+      },
+      "input": {
+        "owner_member_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169",
+        "revoked_observer_id": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453",
+        "retained_observer_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52",
+        "revoked_relationship_id": "rel-obs-m2",
+        "revoked_at": "2026-01-05T00:00:00+00:00",
+        "query_at": "2026-01-07T00:00:00+00:00"
+      },
+      "expected": {
+        "revoked_observer_visible": [],
+        "retained_observer_visible": [
+          "6abccc89-2561-4f03-b693-c3d289698f76",
+          "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"
+        ],
+        "owner_visible": [
+          "4521c405-f4f2-4337-860e-8249ea94fd89",
+          "6abccc89-2561-4f03-b693-c3d289698f76",
+          "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"
+        ],
+        "audit_actions": [
+          ["1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "granted"],
+          ["c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "granted"],
+          ["3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "granted"],
+          ["c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "revoked"]
+        ],
+        "observations_mutated": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "error_type": null,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "scenario_failures": [],
+        "revoked_observer_visible": [],
+        "retained_observer_visible": [
+          "6abccc89-2561-4f03-b693-c3d289698f76",
+          "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"
+        ],
+        "owner_visible": [
+          "4521c405-f4f2-4337-860e-8249ea94fd89",
+          "6abccc89-2561-4f03-b693-c3d289698f76",
+          "5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"
+        ],
+        "audit_actions": [
+          ["1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "granted"],
+          ["c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "granted"],
+          ["3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "granted"],
+          ["c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "revoked"]
+        ],
+        "observations_mutated": false
+      }
+    },
+    {
+      "case_id": "UDR-004-OWNERSHIP-TRANSFER-PRESERVES-HISTORY",
+      "kind": "boundary",
+      "scenario_ref": "ownership-transfer-preserves-history",
+      "description": "Transferring ownership revokes the old owner and starts the new owner at transfer time without exposing pre-transfer observations.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data"
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "previous_owner_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169",
+        "new_owner_id": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453",
+        "transfer_at": "2026-01-05T00:00:00+00:00",
+        "query_at": "2026-01-07T00:00:00+00:00"
+      },
+      "expected": {
+        "previous_owner_visible": [],
+        "new_owner_visible": ["5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"],
+        "history_members": [
+          ["1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "owner", true],
+          ["c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "owner", false]
+        ],
+        "observations_mutated": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "error_type": null,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "scenario_failures": [],
+        "previous_owner_visible": [],
+        "new_owner_visible": ["5ba220b4-1c49-4cc9-a81a-e2940a0cbb1b"],
+        "history_members": [
+          ["1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169", "owner", true],
+          ["c48d2e71-05fa-4b3c-9e86-2d17a9f0b453", "owner", false]
+        ],
+        "observations_mutated": false
+      }
+    },
+    {
+      "case_id": "UDR-005-CROSS-TENANT-ISOLATION-REFUSES-FOREIGN-DEVICE",
+      "kind": "negative",
+      "scenario_ref": "cross-tenant-isolation",
+      "description": "A member belonging to both Tenant A and Tenant B cannot view, grant, or revoke Tenant A's device or relationship from Tenant B; Tenant B audit never includes Tenant A events.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "unsupported_permission": "cross_tenant_device_access"
+      },
+      "input": {
+        "shared_member_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169",
+        "tenant_a": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "tenant_b": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+        "device_a": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "device_b": "9b07e4d6-2a81-4f35-86c0-e3d1f5a2c978",
+        "foreign_relationship_id": "rel-owner-m1"
+      },
+      "expected": {
+        "tenant_b_own_device_visible": ["0ff65684-8a0f-45bd-ab89-9d42a939e16a"],
+        "cross_tenant_visible_rejected": true,
+        "cross_tenant_grant_rejected": true,
+        "cross_tenant_revoke_rejected": true,
+        "tenant_b_audit_only_has_tenant_b": true
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_type": "UnknownDevice",
+        "reason": "device or relationship belongs to a different tenant"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "scenario_failures": [],
+        "tenant_b_own_device_visible": ["0ff65684-8a0f-45bd-ab89-9d42a939e16a"],
+        "cross_tenant_visible_error": "UnknownDevice",
+        "cross_tenant_grant_error": "UnknownDevice",
+        "cross_tenant_revoke_error": "UnknownDevice"
+      }
+    },
+    {
+      "case_id": "UDR-006-REENROLLED-DEVICE-HIDES-PREVIOUS-TENANT",
+      "kind": "negative",
+      "scenario_ref": "previous-tenant-not-exposed",
+      "description": "Re-enrolling a physical machine in Tenant B under a new device_id exposes only Tenant B observations and refuses queries against the previous tenant's device_id.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "unsupported_permission": "previous_tenant_observation_access"
+      },
+      "input": {
+        "tenant_a": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "tenant_b": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+        "previous_device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "reenrolled_device_id": "0d6a2f84-b937-4e15-8c40-a7f3e21b9c65",
+        "member_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169",
+        "query_at": "2026-01-07T00:00:00+00:00"
+      },
+      "expected": {
+        "reenrolled_device_visible": ["4c1d1ae8-bf3d-40cf-9931-356014af16ea"],
+        "previous_tenant_device_rejected": true
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_type": "UnknownDevice",
+        "reason": "previous tenant device is not exposed to Tenant B"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "scenario_failures": [],
+        "reenrolled_device_visible": ["4c1d1ae8-bf3d-40cf-9931-356014af16ea"],
+        "previous_tenant_device_error": "UnknownDevice"
+      }
+    },
+    {
+      "case_id": "UDR-007-GUARDS-SECOND-OWNER-NONMEMBER-AND-EXPIRY",
+      "kind": "boundary",
+      "scenario_ref": "guards",
+      "description": "Rejects a second concurrent active owner (OwnerExists) and a non-member grant (NotAMember); member with effective_to loses visibility at expiry.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "unsupported_permission": "second_owner_or_non_member_grant"
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "outsider_id": "0a7d3e6f-c925-4b18-9e4a-7f2b1d8c05e3",
+        "expiring_member_id": "6c2b8e45-f019-4a73-9d6e-b5a40c3f7e18",
+        "effective_to": "2026-01-05T00:00:00+00:00",
+        "before_expiry_at": "2026-01-04T00:00:00+00:00",
+        "after_expiry_at": "2026-01-07T00:00:00+00:00"
+      },
+      "expected": {
+        "second_owner_error": "OwnerExists",
+        "outsider_grant_error": "NotAMember",
+        "before_expiry_visible": [
+          "4521c405-f4f2-4337-860e-8249ea94fd89",
+          "6abccc89-2561-4f03-b693-c3d289698f76"
+        ],
+        "after_expiry_visible": []
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_types": ["OwnerExists", "NotAMember"],
+        "reason": "only one active owner allowed; only active tenant members may be granted access"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "scenario_failures": [],
+        "second_owner_error": "OwnerExists",
+        "outsider_grant_error": "NotAMember",
+        "before_expiry_visible": [
+          "4521c405-f4f2-4337-860e-8249ea94fd89",
+          "6abccc89-2561-4f03-b693-c3d289698f76"
+        ],
+        "after_expiry_visible": []
+      }
+    },
+    {
+      "case_id": "UDR-008-PERMISSION-REVOKE-AND-PLATFORM-REFUSALS",
+      "kind": "negative",
+      "scenario_ref": null,
+      "description": "Validates boundary refusals not covered by the 7 base scenarios: granting to an expired member at effective_to, observer history_from earlier than owner's history_from, double revoke, half-open visibility at exact revoked_at, and unsupported platform/live operations.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "supported_platforms": ["linux", "darwin", "windows"],
+        "unsupported_platform": "plan9"
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "owner_member_id": "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169",
+        "observer_member_id": "c48d2e71-05fa-4b3c-9e86-2d17a9f0b453",
+        "expired_member_id": "6c2b8e45-f019-4a73-9d6e-b5a40c3f7e18",
+        "owner_granted_at": "2026-01-03T00:00:00+00:00",
+        "observer_too_early_history_from": "2026-01-01T00:00:00+00:00",
+        "exact_revoked_and_expiry_at": "2026-01-05T00:00:00+00:00",
+        "unsupported_platform": "plan9"
+      },
+      "expected": {
+        "grant_expired_member_error": "NotAMember",
+        "observer_before_owner_history_error": "NotAllowed",
+        "double_revoke_error": "RelationshipError",
+        "exact_revoked_at_visible": [],
+        "unsupported_platform_disposition": "refused_unsupported_platform"
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_types": ["NotAMember", "NotAllowed", "RelationshipError"],
+        "reason": "boundary permissions, double revocation, and unsupported platform or live operations are refused"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "grant_expired_member_error": "NotAMember",
+        "observer_before_owner_history_error": "NotAllowed",
+        "double_revoke_error": "RelationshipError",
+        "exact_revoked_at_visible": [],
+        "unsupported_platform_disposition": "refused_unsupported_platform"
+      }
+    },
+    {
+      "case_id": "UDR-009-THREE-COLLECTIONS-LINEAGE-AND-COMPUTE-OPT-IN",
+      "kind": "boundary",
+      "scenario_ref": null,
+      "description": "Enforces PostgreSQL three-collection separation (unit records in user_data only, no unit keys in hardware_catalog or software_catalog), source payload lineage with explicit unverified fields, and passive discovery compute opt-in gate.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "independent_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+        "unit_specific_schema": "user_data",
+        "separate_compute_opt_in_required": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "attempted_catalog_unit_keys": ["device_id", "tenant_id", "member_id", "relationship_id"],
+        "passive_discovery": true,
+        "compute_opt_in_granted": false,
+        "sample_ids": [
+          "synthetic-lineage-tenant-a-obs-1",
+          "synthetic-lineage-tenant-b-reenrolled-obs-1"
+        ]
+      },
+      "expected": {
+        "unit_records_isolated_in_user_data": true,
+        "catalog_unit_keys_rejected": true,
+        "raw_and_normalized_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_participation_allowed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "compute participation requires separate opt-in and unit keys are forbidden in catalog schemas"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "unit_records_isolated_in_user_data": true,
+        "catalog_unit_keys_rejected": true,
+        "raw_and_normalized_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_participation_allowed": false
+      }
+    }
   ]
 }
