@@ -1,0 +1,348 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E17-WP01-T01-ST01",
+  "parent_work_item": "UAD-E17-WP01-T01",
+  "issue": 1301,
+  "parent_issue": 1278,
+  "non_production": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "readme_path": "dev/boot-a-pinned-disposable-local-stack/README.md",
+  "source_fixtures": [
+    "boinc_synthetic_observations.json",
+    "fah_synthetic_observations.json"
+  ],
+  "expected_readme_markers": [
+    "NON-PRODUCTION",
+    "non-production",
+    "#1301",
+    "#1278",
+    "user_data",
+    "hardware_catalog",
+    "software_catalog",
+    "passive_only: true",
+    "compute_opt_in: false",
+    "unverified: true"
+  ],
+  "expected_source_profiles": [
+    {
+      "filename": "boinc_synthetic_observations.json",
+      "source": "boinc",
+      "source_record_id": "synthetic-boinc-host-observation-001",
+      "lineage_group": "boinc-native",
+      "synthetic_marker": "synthetic-example-boinc-host-001",
+      "expected_observation_count": 1
+    },
+    {
+      "filename": "fah_synthetic_observations.json",
+      "source": "foldingathome",
+      "source_record_id": "synthetic-fah-bastet-observation-001",
+      "lineage_group": "fah-bastet",
+      "synthetic_marker": "synthetic-example-fah-bastet-001",
+      "expected_observation_count": 1
+    }
+  ],
+  "positive_bootstrap_cases": [
+    {
+      "case_id": "double_load_identical_ids_and_digests",
+      "sandbox_name": "st01-double-load-sandbox",
+      "loads": 2,
+      "expected_records_loaded": 2,
+      "expected_source_counts": {
+        "boinc": 1,
+        "foldingathome": 1
+      },
+      "expected_workload_invocations": 0,
+      "expected_schemas": [
+        "user_data",
+        "hardware_catalog",
+        "software_catalog"
+      ]
+    },
+    {
+      "case_id": "independent_single_source_replay",
+      "sandbox_name": "st01-independent-source-sandbox",
+      "expected_shared_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "expected_shared_tenant_id": "00000000-0000-4000-8000-000000000101",
+      "expected_workload_invocations": 0
+    },
+    {
+      "case_id": "three_collection_catalog_isolation",
+      "sandbox_name": "st01-catalog-isolation-sandbox",
+      "hardware_product": {
+        "product_id": "11111111-1111-4111-8111-111111111111",
+        "manufacturer": "ExampleHardwareCorp",
+        "model_name": "Example CPU A",
+        "specs": {
+          "architecture": "x86_64",
+          "synthetic_example": true
+        }
+      },
+      "software_release": {
+        "release_id": "22222222-2222-4222-8222-222222222222",
+        "publisher": "ExampleSoftwareOrg",
+        "product_name": "Example Passive Collector",
+        "version": "1.0.0-example",
+        "metadata": {
+          "license": "MIT",
+          "synthetic_example": true
+        }
+      }
+    },
+    {
+      "case_id": "compute_opt_in_separate_gate",
+      "opt_in_denied_expected_spy_count": 0,
+      "opt_in_granted_action": "synthetic_example_opt_in_run",
+      "opt_in_granted_expected_spy_count": 1
+    }
+  ],
+  "negative_controls": [
+    {
+      "case_id": "missing_non_production_flag",
+      "category": "fixture_bundle",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "bundle_override": {
+        "non_production": false
+      },
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "non_production=true",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "empty_observations_bundle",
+      "category": "fixture_bundle",
+      "base_fixture": "fah_synthetic_observations.json",
+      "bundle_override": {
+        "observations": []
+      },
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "zero observations",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "raw_workload_started_key",
+      "category": "raw_workload_key",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "forbidden_key": "workload_started",
+      "expected_error": "PassiveDiscoveryViolationError",
+      "expected_message_fragment": "workload_started",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "raw_benchmark_key",
+      "category": "raw_workload_key",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "forbidden_key": "benchmark",
+      "expected_error": "PassiveDiscoveryViolationError",
+      "expected_message_fragment": "benchmark",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "raw_control_key",
+      "category": "raw_workload_key",
+      "base_fixture": "fah_synthetic_observations.json",
+      "forbidden_key": "control",
+      "expected_error": "PassiveDiscoveryViolationError",
+      "expected_message_fragment": "control",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "raw_start_compute_key",
+      "category": "raw_workload_key",
+      "base_fixture": "fah_synthetic_observations.json",
+      "forbidden_key": "start_compute",
+      "expected_error": "PassiveDiscoveryViolationError",
+      "expected_message_fragment": "start_compute",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "raw_project_attach_key",
+      "category": "raw_workload_key",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "forbidden_key": "project_attach",
+      "expected_error": "PassiveDiscoveryViolationError",
+      "expected_message_fragment": "project_attach",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "raw_fold_slot_start_key",
+      "category": "raw_workload_key",
+      "base_fixture": "fah_synthetic_observations.json",
+      "forbidden_key": "fold_slot_start",
+      "expected_error": "PassiveDiscoveryViolationError",
+      "expected_message_fragment": "fold_slot_start",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "normalized_nested_workload_key",
+      "category": "normalized_workload_key",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "forbidden_key": "start_compute",
+      "expected_error": "PassiveDiscoveryViolationError",
+      "expected_message_fragment": "start_compute",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "passive_only_disabled",
+      "category": "normalized_flag",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "normalized_override": {
+        "passive_only": false
+      },
+      "expected_error": "PassiveDiscoveryViolationError",
+      "expected_message_fragment": "passive_only",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "compute_opt_in_enabled_in_passive_fixture",
+      "category": "normalized_flag",
+      "base_fixture": "fah_synthetic_observations.json",
+      "normalized_override": {
+        "compute_opt_in": true
+      },
+      "expected_error": "PassiveDiscoveryViolationError",
+      "expected_message_fragment": "compute_opt_in",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "unverified_flag_cleared",
+      "category": "normalized_flag",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "normalized_override": {
+        "unverified": false
+      },
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "unverified",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "premature_catalog_id_assigned",
+      "category": "observation_field",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "observation_override": {
+        "catalog_id": "33333333-3333-4333-8333-333333333333"
+      },
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "catalog_id",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "premature_match_confidence_assigned",
+      "category": "observation_field",
+      "base_fixture": "fah_synthetic_observations.json",
+      "observation_override": {
+        "match_confidence": 0.95
+      },
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "match_confidence",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "observed_after_ingested",
+      "category": "observation_field",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "observation_override": {
+        "observed_at": "2026-01-02T03:00:10Z"
+      },
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "observed_at",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "invalid_envelope_uuid",
+      "category": "observation_field",
+      "base_fixture": "fah_synthetic_observations.json",
+      "observation_override": {
+        "envelope_id": "synthetic-bad-uuid"
+      },
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "envelope_id",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "missing_raw_value_lineage",
+      "category": "missing_observation_field",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "remove_field": "raw_value",
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "raw_value",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "idempotency_conflict_mutated_raw_payload",
+      "category": "idempotency_conflict",
+      "base_fixture": "boinc_synthetic_observations.json",
+      "mutation": {
+        "raw_value_field": "p_ncpus",
+        "value": 32
+      },
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "idempotency conflict",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "idempotency_conflict_mutated_envelope_id",
+      "category": "idempotency_conflict",
+      "base_fixture": "fah_synthetic_observations.json",
+      "mutation": {
+        "observation_field": "envelope_id",
+        "value": "e1700002-0000-4000-8000-000000000999"
+      },
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "idempotency conflict",
+      "expected_spy_count": 0
+    },
+    {
+      "case_id": "unit_serial_in_hardware_catalog",
+      "category": "catalog_separation",
+      "schema_name": "hardware_catalog",
+      "forbidden_key": "serial_number",
+      "expected_error": "SchemaSeparationError",
+      "expected_message_fragment": "serial_number"
+    },
+    {
+      "case_id": "unit_device_id_in_software_catalog",
+      "category": "catalog_separation",
+      "schema_name": "software_catalog",
+      "forbidden_key": "device_id",
+      "expected_error": "SchemaSeparationError",
+      "expected_message_fragment": "device_id"
+    },
+    {
+      "case_id": "raw_payload_in_hardware_catalog",
+      "category": "catalog_separation",
+      "schema_name": "hardware_catalog",
+      "forbidden_key": "raw_payload",
+      "expected_error": "SchemaSeparationError",
+      "expected_message_fragment": "raw_payload"
+    },
+    {
+      "case_id": "catalog_insert_targeting_user_data",
+      "category": "catalog_schema_target",
+      "schema_name": "user_data",
+      "expected_error": "SchemaSeparationError",
+      "expected_message_fragment": "user_data"
+    },
+    {
+      "case_id": "non_loopback_host_rejected",
+      "category": "loopback_host",
+      "host": "192.0.2.10",
+      "expected_error": "LoopbackPolicyError",
+      "expected_message_fragment": "non-loopback"
+    },
+    {
+      "case_id": "non_loopback_url_rejected",
+      "category": "loopback_url",
+      "url": "http://example.invalid:18080/api/v1/sandbox/summary",
+      "expected_error": "LoopbackPolicyError",
+      "expected_message_fragment": "non-loopback"
+    },
+    {
+      "case_id": "sandbox_path_traversal_rejected",
+      "category": "sandbox_name",
+      "sandbox_name": "../escape-sandbox",
+      "expected_error": "SandboxError",
+      "expected_message_fragment": "invalid sandbox name"
+    }
+  ]
+}
