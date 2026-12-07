@@ -85,5 +85,790 @@
         "partial": false
       }
     }
+  ],
+  "fixture_id": "uad.e04.cpu_capability.v1",
+  "work_item": "UAD-E04-WP07-T02",
+  "issue": 361,
+  "parent": {
+    "id": "UAD-E04-WP07",
+    "issue": 119,
+    "spec_issue": 360
+  },
+  "subtask": {
+    "id": "UAD-E04-WP07-T02-ST01",
+    "issue": 394
+  },
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "network_access": "disabled",
+    "benchmark_execution_triggered": false,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "privacy_gated_fields_excluded": true
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "observation_envelope_schema_version": "1.0.0",
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_boinc_client_or_cpu_benchmark_execution": {
+      "disposition": "unsupported_offline_synthetic_only_not_a_live_pass",
+      "not_a_live_pass": true,
+      "reason": "Offline acceptance evidence never runs a live BOINC client or triggers p_fpops/p_iops benchmarks."
+    },
+    "compute_participation_without_opt_in": {
+      "disposition": "refused_requires_separate_opt_in",
+      "not_a_live_pass": true,
+      "reason": "Passive discovery requires a separate explicit opt-in before compute participation or benchmark execution."
+    },
+    "missing_host_info_element": {
+      "disposition": "rejected_value_error",
+      "not_a_live_pass": true,
+      "reason": "GUI RPC replies lacking <host_info> raise ValueError without fabricating capability records."
+    },
+    "malformed_or_truncated_xml_reply": {
+      "disposition": "rejected_parse_error",
+      "not_a_live_pass": true,
+      "reason": "Malformed XML replies raise xml.etree.ElementTree.ParseError cleanly without fabricating capability records."
+    },
+    "unknown_cpu_feature_flags": {
+      "disposition": "preserved_unknown_not_unsupported",
+      "not_a_live_pass": true,
+      "reason": "Flags outside FEATURE_NORMALIZATION remain known=false, normalized=null, partial=true and are never marked unsupported."
+    },
+    "contradictory_cpu_feature_hierarchy": {
+      "disposition": "flagged_contradictory_partial_never_trusted",
+      "not_a_live_pass": true,
+      "reason": "Flags missing prerequisites (avx2 without avx, avx512f without avx2) set contradictory=true and partial=true and never imply a hardware tier."
+    },
+    "privacy_gated_host_identifiers": {
+      "disposition": "excluded_from_hardware_catalog",
+      "not_a_live_pass": true,
+      "reason": "host_cpid, domain_name, ip_addr, device_id, serial_number, tenant_id, and uuid never enter capability claims or hardware_catalog."
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "CPU-CAP-001-KNOWN-FLAGS-AND-BENCHMARKS",
+      "classification": "positive",
+      "description": "Known x86 SIMD flags plus passive FLOPS/IOPS benchmark scores with explicit units, sample context, and v1 user_data envelope.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><p_features>sse2 avx avx2 aes fma</p_features><p_fpops>5200000000.0</p_fpops><p_iops>2500000000.0</p_iops><p_calculated>1735689600.0</p_calculated></host_info>",
+        "target_collection": "user_data",
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000361",
+          "source_record_id": "synthetic-boinc-host-info-001",
+          "device_id": "11111111-1111-4000-8000-000000000361",
+          "observation_id": "22222222-2222-4000-8000-000000000361",
+          "observed_at": "2025-01-01T00:00:00Z",
+          "ingested_at": "2025-01-01T00:00:01Z",
+          "collector_version": "boinc-cpu-capability-1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "p_features": "sse2 avx avx2 aes fma",
+            "p_fpops": 5200000000.0,
+            "p_iops": 2500000000.0,
+            "p_calculated": "1735689600.0"
+          },
+          "normalized_value": {
+            "features": [
+              {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+              {"flag": "avx", "normalized": "AVX", "known": true, "contradictory": false},
+              {"flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": false},
+              {"flag": "aes", "normalized": "AES-NI", "known": true, "contradictory": false},
+              {"flag": "fma", "normalized": "FMA3", "known": true, "contradictory": false}
+            ],
+            "benchmarks": [
+              {"value": 5200000000.0, "unit": "flops", "calculated_at": "1735689600.0", "unverified": true},
+              {"value": 2500000000.0, "unit": "iops", "calculated_at": "1735689600.0", "unverified": true}
+            ],
+            "partial": false,
+            "workload_executed": false
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["synthetic_known_cpu_features_and_unverified_benchmarks"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "avx", "normalized": "AVX", "known": true, "contradictory": false},
+          {"flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": false},
+          {"flag": "aes", "normalized": "AES-NI", "known": true, "contradictory": false},
+          {"flag": "fma", "normalized": "FMA3", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [
+          {"value": 5200000000.0, "unit": "flops", "calculated_at": "1735689600.0", "unverified": true},
+          {"value": 2500000000.0, "unit": "iops", "calculated_at": "1735689600.0", "unverified": true}
+        ],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "avx", "normalized": "AVX", "known": true, "contradictory": false},
+          {"flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": false},
+          {"flag": "aes", "normalized": "AES-NI", "known": true, "contradictory": false},
+          {"flag": "fma", "normalized": "FMA3", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [
+          {"value": 5200000000.0, "unit": "flops", "calculated_at": "1735689600.0", "unverified": true},
+          {"value": 2500000000.0, "unit": "iops", "calculated_at": "1735689600.0", "unverified": true}
+        ],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-002-ARM-NEON-AND-CRYPTO-FULL-ENVELOPE",
+      "classification": "positive",
+      "description": "Full ETX-delimited <boinc_gui_rpc_reply> envelope containing known ARM NEON/crypto flags.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<boinc_gui_rpc_reply>\n<host_info><p_vendor>ARM</p_vendor><p_features>fp asimd crc32 sha1 sha2</p_features></host_info>\n</boinc_gui_rpc_reply>\u0003"
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [
+          {"flag": "fp", "normalized": "Floating-point", "known": true, "contradictory": false},
+          {"flag": "asimd", "normalized": "NEON (Advanced SIMD)", "known": true, "contradictory": false},
+          {"flag": "crc32", "normalized": "CRC32", "known": true, "contradictory": false},
+          {"flag": "sha1", "normalized": "SHA1", "known": true, "contradictory": false},
+          {"flag": "sha2", "normalized": "SHA2", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [
+          {"flag": "fp", "normalized": "Floating-point", "known": true, "contradictory": false},
+          {"flag": "asimd", "normalized": "NEON (Advanced SIMD)", "known": true, "contradictory": false},
+          {"flag": "crc32", "normalized": "CRC32", "known": true, "contradictory": false},
+          {"flag": "sha1", "normalized": "SHA1", "known": true, "contradictory": false},
+          {"flag": "sha2", "normalized": "SHA2", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-003-FULL-X86-NORMALIZATION-CHAIN",
+      "classification": "positive",
+      "description": "All 13 x86 normalization table flags with full avx -> avx2 -> avx512f prerequisite chain satisfied.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><p_features>mmx sse sse2 sse3 ssse3 sse4_1 sse4_2 avx avx2 fma avx512f aes pclmulqdq</p_features></host_info>"
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [
+          {"flag": "mmx", "normalized": "MMX", "known": true, "contradictory": false},
+          {"flag": "sse", "normalized": "SSE", "known": true, "contradictory": false},
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "sse3", "normalized": "SSE3", "known": true, "contradictory": false},
+          {"flag": "ssse3", "normalized": "SSSE3", "known": true, "contradictory": false},
+          {"flag": "sse4_1", "normalized": "SSE4.1", "known": true, "contradictory": false},
+          {"flag": "sse4_2", "normalized": "SSE4.2", "known": true, "contradictory": false},
+          {"flag": "avx", "normalized": "AVX", "known": true, "contradictory": false},
+          {"flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": false},
+          {"flag": "fma", "normalized": "FMA3", "known": true, "contradictory": false},
+          {"flag": "avx512f", "normalized": "AVX-512 Foundation", "known": true, "contradictory": false},
+          {"flag": "aes", "normalized": "AES-NI", "known": true, "contradictory": false},
+          {"flag": "pclmulqdq", "normalized": "PCLMULQDQ", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [
+          {"flag": "mmx", "normalized": "MMX", "known": true, "contradictory": false},
+          {"flag": "sse", "normalized": "SSE", "known": true, "contradictory": false},
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "sse3", "normalized": "SSE3", "known": true, "contradictory": false},
+          {"flag": "ssse3", "normalized": "SSSE3", "known": true, "contradictory": false},
+          {"flag": "sse4_1", "normalized": "SSE4.1", "known": true, "contradictory": false},
+          {"flag": "sse4_2", "normalized": "SSE4.2", "known": true, "contradictory": false},
+          {"flag": "avx", "normalized": "AVX", "known": true, "contradictory": false},
+          {"flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": false},
+          {"flag": "fma", "normalized": "FMA3", "known": true, "contradictory": false},
+          {"flag": "avx512f", "normalized": "AVX-512 Foundation", "known": true, "contradictory": false},
+          {"flag": "aes", "normalized": "AES-NI", "known": true, "contradictory": false},
+          {"flag": "pclmulqdq", "normalized": "PCLMULQDQ", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-004-UNKNOWN-FLAGS-PRESERVED-NOT-UNSUPPORTED",
+      "classification": "boundary",
+      "description": "Flags outside FEATURE_NORMALIZATION remain unknown (known=false, normalized=null, partial=true), never unsupported.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><p_features>sse2 foo123 bar456</p_features></host_info>",
+        "target_collection": "user_data",
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000361",
+          "source_record_id": "synthetic-boinc-host-info-004",
+          "device_id": "11111111-1111-4000-8000-000000000361",
+          "observation_id": "22222222-2222-4000-8000-000000000364",
+          "observed_at": "2025-01-01T00:01:00Z",
+          "ingested_at": "2025-01-01T00:01:01Z",
+          "collector_version": "boinc-cpu-capability-1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "p_features": "sse2 foo123 bar456"
+          },
+          "normalized_value": {
+            "features": [
+              {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+              {"flag": "foo123", "normalized": null, "known": false, "contradictory": false},
+              {"flag": "bar456", "normalized": null, "known": false, "contradictory": false}
+            ],
+            "unknown_flags": ["foo123", "bar456"],
+            "partial": true,
+            "workload_executed": false
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "partial",
+            "reasons": ["unknown_cpu_flags_preserved_without_marking_unsupported"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "foo123", "normalized": null, "known": false, "contradictory": false},
+          {"flag": "bar456", "normalized": null, "known": false, "contradictory": false}
+        ],
+        "unknown_flags": ["foo123", "bar456"],
+        "partial": true,
+        "benchmarks": [],
+        "treated_as_unsupported": false,
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": "unknown_cpu_feature_flags_preserved",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "foo123", "normalized": null, "known": false, "contradictory": false},
+          {"flag": "bar456", "normalized": null, "known": false, "contradictory": false}
+        ],
+        "unknown_flags": ["foo123", "bar456"],
+        "partial": true,
+        "benchmarks": [],
+        "treated_as_unsupported": false,
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-005-CONTRADICTORY-AVX2-WITHOUT-AVX",
+      "classification": "negative",
+      "description": "avx2 reported without prerequisite avx is flagged contradictory=true and partial=true, never trusted as a hardware tier.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><p_features>avx2 aes</p_features></host_info>",
+        "target_collection": "user_data",
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000361",
+          "source_record_id": "synthetic-boinc-host-info-005",
+          "device_id": "11111111-1111-4000-8000-000000000361",
+          "observation_id": "22222222-2222-4000-8000-000000000365",
+          "observed_at": "2025-01-01T00:02:00Z",
+          "ingested_at": "2025-01-01T00:02:01Z",
+          "collector_version": "boinc-cpu-capability-1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "p_features": "avx2 aes"
+          },
+          "normalized_value": {
+            "features": [
+              {"flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": true},
+              {"flag": "aes", "normalized": "AES-NI", "known": true, "contradictory": false}
+            ],
+            "unknown_flags": [],
+            "partial": true,
+            "workload_executed": false
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "conflicting",
+            "reasons": ["missing_prerequisite_avx_for_avx2"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [
+          {"flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": true},
+          {"flag": "aes", "normalized": "AES-NI", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": true,
+        "benchmarks": [],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": true,
+        "reason": "contradictory_flag_hierarchy_missing_avx",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [
+          {"flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": true},
+          {"flag": "aes", "normalized": "AES-NI", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": true,
+        "benchmarks": [],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-006-CONTRADICTORY-AVX512F-WITHOUT-AVX2",
+      "classification": "negative",
+      "description": "avx512f reported without prerequisite avx2 is flagged contradictory=true and partial=true.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><p_features>sse2 avx avx512f</p_features></host_info>"
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "avx", "normalized": "AVX", "known": true, "contradictory": false},
+          {"flag": "avx512f", "normalized": "AVX-512 Foundation", "known": true, "contradictory": true}
+        ],
+        "unknown_flags": [],
+        "partial": true,
+        "benchmarks": [],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": true,
+        "reason": "contradictory_flag_hierarchy_missing_avx2",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "avx", "normalized": "AVX", "known": true, "contradictory": false},
+          {"flag": "avx512f", "normalized": "AVX-512 Foundation", "known": true, "contradictory": true}
+        ],
+        "unknown_flags": [],
+        "partial": true,
+        "benchmarks": [],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-007-ABSENT-P-FEATURES-ELEMENT",
+      "classification": "boundary",
+      "description": "Absent <p_features> yields empty features and unknown_flags with nothing invented.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><p_vendor>ARM</p_vendor><p_ncpus>8</p_ncpus></host_info>"
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "fabricated_claims": false,
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": "absent_p_features_no_claims_invented",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "fabricated_claims": false,
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-008-EMPTY-WHITESPACE-P-FEATURES",
+      "classification": "boundary",
+      "description": "Whitespace-only <p_features> produces no empty tokens or invented flags.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><p_features>   \n\t  </p_features></host_info>"
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "fabricated_claims": false,
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": "empty_p_features_no_claims_invented",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "fabricated_claims": false,
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-009-NON-NUMERIC-BENCHMARKS-NO-FABRICATION",
+      "classification": "boundary",
+      "description": "Non-numeric or empty p_fpops/p_iops values are ignored without fabricating benchmark scores.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><p_features>sse2</p_features><p_fpops>not-a-number</p_fpops><p_iops></p_iops></host_info>"
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "fabricated_claims": false,
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": "non_numeric_benchmark_omitted_not_fabricated",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "fabricated_claims": false,
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-010-PRIVACY-GATED-IDENTIFIERS-EXCLUDED",
+      "classification": "negative",
+      "description": "Synthetic privacy-gated host identifiers in <host_info> never enter CpuCapability, FeatureClaim, BenchmarkScore, or hardware_catalog.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><host_cpid>example-synthetic-cpid-0001</host_cpid><domain_name>synthetic-host.example.invalid</domain_name><ip_addr>192.0.2.10</ip_addr><device_id>synthetic-device-placeholder-001</device_id><serial_number>synthetic-serial-placeholder-001</serial_number><tenant_id>synthetic-tenant-placeholder-001</tenant_id><uuid>00000000-0000-4000-8000-000000000999</uuid><p_features>sse2 avx</p_features></host_info>"
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "avx", "normalized": "AVX", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "privacy_gated_fields_leaked": false,
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": "privacy_gated_fields_stripped_before_catalog",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "avx", "normalized": "AVX", "known": true, "contradictory": false}
+        ],
+        "unknown_flags": [],
+        "partial": false,
+        "benchmarks": [],
+        "privacy_gated_fields_leaked": false,
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-011-MISSING-HOST-INFO-RAISES-VALUE-ERROR",
+      "classification": "negative",
+      "description": "GUI RPC reply missing <host_info> element fails with ValueError and fabricates no capability record.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<boinc_gui_rpc_reply></boinc_gui_rpc_reply>"
+      },
+      "expected_outcome": {
+        "raised_error": "ValueError",
+        "error_message_contains": "no <host_info> element",
+        "fabricated_claims": false,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "reason": "missing_host_info_element",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": "ValueError",
+        "error_message_contains": "no <host_info> element",
+        "fabricated_claims": false,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-012-MALFORMED-XML-RAISES-PARSE-ERROR",
+      "classification": "negative",
+      "description": "Malformed XML reply raises ElementTree ParseError cleanly without fabricating records.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><p_features>sse2 avx"
+      },
+      "expected_outcome": {
+        "raised_error": "ParseError",
+        "error_message_contains": "",
+        "fabricated_claims": false,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "reason": "malformed_xml_reply",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": "ParseError",
+        "error_message_contains": "",
+        "fabricated_claims": false,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "CPU-CAP-013-MIXED-KNOWN-UNKNOWN-AND-CONTRADICTORY",
+      "classification": "boundary",
+      "description": "Combined known, unknown, and contradictory hierarchy flags in one host_info reply.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "benchmark_execution_triggered": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "host_info": "<host_info><p_features>sse2 avx2 avx512f future_ext_example</p_features></host_info>"
+      },
+      "expected_outcome": {
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": true},
+          {"flag": "avx512f", "normalized": "AVX-512 Foundation", "known": true, "contradictory": false},
+          {"flag": "future_ext_example", "normalized": null, "known": false, "contradictory": false}
+        ],
+        "unknown_flags": ["future_ext_example"],
+        "partial": true,
+        "benchmarks": [],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      },
+      "failure_state": {
+        "failed": true,
+        "reason": "mixed_unknown_and_contradictory_flags",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "raised_error": null,
+        "features": [
+          {"flag": "sse2", "normalized": "SSE2", "known": true, "contradictory": false},
+          {"flag": "avx2", "normalized": "AVX2", "known": true, "contradictory": true},
+          {"flag": "avx512f", "normalized": "AVX-512 Foundation", "known": true, "contradictory": false},
+          {"flag": "future_ext_example", "normalized": null, "known": false, "contradictory": false}
+        ],
+        "unknown_flags": ["future_ext_example"],
+        "partial": true,
+        "benchmarks": [],
+        "workload_executed": false,
+        "hardware_tier_inferred": false
+      }
+    }
   ]
 }
