@@ -1,0 +1,443 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 997,
+  "work_item": "UAD-E13-WP13-T01-ST01",
+  "parent_work_item": "UAD-E13-WP13-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic E13-13 query filtering fixtures covering malformed ranges, unsupported operators, unknown filters, invalid values, and combined filters for UAD-E13-WP13-T01-ST01 (#997).",
+  "grammar": {
+    "observed_at": {
+      "type": "utc",
+      "operators": ["after", "before"]
+    },
+    "ingested_at": {
+      "type": "utc",
+      "operators": ["after", "before"]
+    },
+    "category": {
+      "type": "enum",
+      "operators": ["eq"],
+      "values": ["hardware", "software", "capability"]
+    },
+    "status": {
+      "type": "enum",
+      "operators": ["eq"],
+      "values": ["active", "stale", "deleted"]
+    },
+    "source": {
+      "type": "string",
+      "operators": ["eq"]
+    }
+  },
+  "cases": [
+    {
+      "id": "st01-empty-filters",
+      "category": "combined_filters",
+      "synthetic": true,
+      "description": "Empty query parameter mapping yields an empty canonical filter tuple.",
+      "params": {},
+      "expected": {
+        "filters": []
+      }
+    },
+    {
+      "id": "st01-combined-all-filters",
+      "category": "combined_filters",
+      "synthetic": true,
+      "description": "All five allowlisted filters and both UTC bound operators compose in deterministic (name, operator) sorted order.",
+      "params": {
+        "observed_at_after": "2026-01-01T00:00:00Z",
+        "observed_at_before": "2026-01-02T00:00:00Z",
+        "ingested_at_after": "2026-01-01T00:05:00Z",
+        "ingested_at_before": "2026-01-02T00:05:00Z",
+        "category": "hardware",
+        "status": "active",
+        "source": "synthetic-boinc"
+      },
+      "expected": {
+        "filters": [
+          {"name": "category", "operator": "eq", "value": "hardware"},
+          {"name": "ingested_at", "operator": "after", "value": "2026-01-01T00:05:00Z"},
+          {"name": "ingested_at", "operator": "before", "value": "2026-01-02T00:05:00Z"},
+          {"name": "observed_at", "operator": "after", "value": "2026-01-01T00:00:00Z"},
+          {"name": "observed_at", "operator": "before", "value": "2026-01-02T00:00:00Z"},
+          {"name": "source", "operator": "eq", "value": "synthetic-boinc"},
+          {"name": "status", "operator": "eq", "value": "active"}
+        ]
+      }
+    },
+    {
+      "id": "st01-combined-scrambled-input-order",
+      "category": "combined_filters",
+      "synthetic": true,
+      "description": "Scrambled insertion order of combined filters produces the exact same sorted filter sequence.",
+      "params": {
+        "status": "active",
+        "source": "synthetic-boinc",
+        "observed_at_before": "2026-01-02T00:00:00Z",
+        "ingested_at_before": "2026-01-02T00:05:00Z",
+        "category": "hardware",
+        "observed_at_after": "2026-01-01T00:00:00Z",
+        "ingested_at_after": "2026-01-01T00:05:00Z"
+      },
+      "expected": {
+        "filters": [
+          {"name": "category", "operator": "eq", "value": "hardware"},
+          {"name": "ingested_at", "operator": "after", "value": "2026-01-01T00:05:00Z"},
+          {"name": "ingested_at", "operator": "before", "value": "2026-01-02T00:05:00Z"},
+          {"name": "observed_at", "operator": "after", "value": "2026-01-01T00:00:00Z"},
+          {"name": "observed_at", "operator": "before", "value": "2026-01-02T00:00:00Z"},
+          {"name": "source", "operator": "eq", "value": "synthetic-boinc"},
+          {"name": "status", "operator": "eq", "value": "active"}
+        ]
+      }
+    },
+    {
+      "id": "st01-explicit-eq-suffix-filters",
+      "category": "combined_filters",
+      "synthetic": true,
+      "description": "Explicit _eq suffixes on category, status, and source normalize identically to bare keys.",
+      "params": {
+        "category_eq": "software",
+        "status_eq": "stale",
+        "source_eq": "synthetic-osquery"
+      },
+      "expected": {
+        "filters": [
+          {"name": "category", "operator": "eq", "value": "software"},
+          {"name": "source", "operator": "eq", "value": "synthetic-osquery"},
+          {"name": "status", "operator": "eq", "value": "stale"}
+        ]
+      }
+    },
+    {
+      "id": "st01-utc-plus-zero-and-equal-bounds",
+      "category": "combined_filters",
+      "synthetic": true,
+      "description": "Explicit +00:00 UTC notation, fractional seconds, and equal after == before instants are accepted.",
+      "params": {
+        "observed_at_after": "2026-01-01T12:00:00+00:00",
+        "observed_at_before": "2026-01-01T12:00:00Z",
+        "ingested_at_after": "2026-01-01T12:00:00.123456Z",
+        "category": "capability",
+        "status": "deleted"
+      },
+      "expected": {
+        "filters": [
+          {"name": "category", "operator": "eq", "value": "capability"},
+          {"name": "ingested_at", "operator": "after", "value": "2026-01-01T12:00:00.123456Z"},
+          {"name": "observed_at", "operator": "after", "value": "2026-01-01T12:00:00+00:00"},
+          {"name": "observed_at", "operator": "before", "value": "2026-01-01T12:00:00Z"},
+          {"name": "status", "operator": "eq", "value": "deleted"}
+        ]
+      }
+    },
+    {
+      "id": "st01-single-bound-observed-at-after",
+      "category": "combined_filters",
+      "synthetic": true,
+      "description": "Single lower UTC bound observed_at_after composes with source filter.",
+      "params": {
+        "observed_at_after": "2026-02-01T00:00:00Z",
+        "source": "synthetic-fah"
+      },
+      "expected": {
+        "filters": [
+          {"name": "observed_at", "operator": "after", "value": "2026-02-01T00:00:00Z"},
+          {"name": "source", "operator": "eq", "value": "synthetic-fah"}
+        ]
+      }
+    },
+    {
+      "id": "st01-single-bound-ingested-at-before",
+      "category": "combined_filters",
+      "synthetic": true,
+      "description": "Single upper UTC bound ingested_at_before composes with status filter.",
+      "params": {
+        "ingested_at_before": "2026-02-01T23:59:59+00:00",
+        "status": "active"
+      },
+      "expected": {
+        "filters": [
+          {"name": "ingested_at", "operator": "before", "value": "2026-02-01T23:59:59+00:00"},
+          {"name": "status", "operator": "eq", "value": "active"}
+        ]
+      }
+    },
+    {
+      "id": "st01-malformed-range-observed-inverted",
+      "category": "malformed_ranges",
+      "synthetic": true,
+      "description": "Inverted observed_at range where after > before fails with malformed_range.",
+      "params": {
+        "observed_at_after": "2026-01-02T00:00:00Z",
+        "observed_at_before": "2026-01-01T23:59:59Z"
+      },
+      "expect_error": "malformed_range"
+    },
+    {
+      "id": "st01-malformed-range-ingested-inverted-mixed-utc",
+      "category": "malformed_ranges",
+      "synthetic": true,
+      "description": "Inverted ingested_at range mixing +00:00 and Z fails with malformed_range.",
+      "params": {
+        "ingested_at_after": "2026-01-01T01:00:00.000001+00:00",
+        "ingested_at_before": "2026-01-01T01:00:00Z"
+      },
+      "expect_error": "malformed_range"
+    },
+    {
+      "id": "st01-malformed-range-naive-timestamp",
+      "category": "malformed_ranges",
+      "synthetic": true,
+      "description": "Naive timestamp without UTC suffix fails with malformed_range.",
+      "params": {
+        "observed_at_after": "2026-01-01T00:00:00"
+      },
+      "expect_error": "malformed_range"
+    },
+    {
+      "id": "st01-malformed-range-negative-non-utc-offset",
+      "category": "malformed_ranges",
+      "synthetic": true,
+      "description": "Non-UTC negative offset timestamp fails with malformed_range.",
+      "params": {
+        "ingested_at_before": "2026-01-01T00:00:00-05:00"
+      },
+      "expect_error": "malformed_range"
+    },
+    {
+      "id": "st01-malformed-range-positive-non-utc-offset",
+      "category": "malformed_ranges",
+      "synthetic": true,
+      "description": "Non-UTC positive offset timestamp fails with malformed_range.",
+      "params": {
+        "observed_at_before": "2026-01-01T00:00:00+02:00"
+      },
+      "expect_error": "malformed_range"
+    },
+    {
+      "id": "st01-malformed-range-invalid-calendar-date",
+      "category": "malformed_ranges",
+      "synthetic": true,
+      "description": "Impossible calendar date (Feb 30) with Z suffix fails with malformed_range.",
+      "params": {
+        "observed_at_after": "2026-02-30T00:00:00Z"
+      },
+      "expect_error": "malformed_range"
+    },
+    {
+      "id": "st01-malformed-range-unparseable-with-z",
+      "category": "malformed_ranges",
+      "synthetic": true,
+      "description": "Non-timestamp text ending in Z fails with malformed_range.",
+      "params": {
+        "ingested_at_after": "synthetic-not-a-timestampZ"
+      },
+      "expect_error": "malformed_range"
+    },
+    {
+      "id": "st01-malformed-range-empty-utc-value",
+      "category": "malformed_ranges",
+      "synthetic": true,
+      "description": "Empty UTC bound value fails with malformed_range.",
+      "params": {
+        "observed_at_before": ""
+      },
+      "expect_error": "malformed_range"
+    },
+    {
+      "id": "st01-unsupported-operator-category-gt",
+      "category": "unsupported_operators",
+      "synthetic": true,
+      "description": "Enum filter category with gt operator fails with unsupported_operator.",
+      "params": {
+        "category_gt": "hardware"
+      },
+      "expect_error": "unsupported_operator"
+    },
+    {
+      "id": "st01-unsupported-operator-status-ne",
+      "category": "unsupported_operators",
+      "synthetic": true,
+      "description": "Enum filter status with ne operator fails with unsupported_operator.",
+      "params": {
+        "status_ne": "deleted"
+      },
+      "expect_error": "unsupported_operator"
+    },
+    {
+      "id": "st01-unsupported-operator-source-in",
+      "category": "unsupported_operators",
+      "synthetic": true,
+      "description": "String filter source with in operator fails with unsupported_operator.",
+      "params": {
+        "source_in": "synthetic-boinc,synthetic-osquery"
+      },
+      "expect_error": "unsupported_operator"
+    },
+    {
+      "id": "st01-unsupported-operator-observed-at-eq",
+      "category": "unsupported_operators",
+      "synthetic": true,
+      "description": "UTC filter observed_at with explicit eq operator fails with unsupported_operator.",
+      "params": {
+        "observed_at_eq": "2026-01-01T00:00:00Z"
+      },
+      "expect_error": "unsupported_operator"
+    },
+    {
+      "id": "st01-unsupported-operator-observed-at-bare",
+      "category": "unsupported_operators",
+      "synthetic": true,
+      "description": "Bare UTC filter observed_at defaults to eq and fails with unsupported_operator.",
+      "params": {
+        "observed_at": "2026-01-01T00:00:00Z"
+      },
+      "expect_error": "unsupported_operator"
+    },
+    {
+      "id": "st01-unsupported-operator-ingested-at-gte",
+      "category": "unsupported_operators",
+      "synthetic": true,
+      "description": "UTC filter ingested_at with gte operator fails with unsupported_operator.",
+      "params": {
+        "ingested_at_gte": "2026-01-01T00:00:00Z"
+      },
+      "expect_error": "unsupported_operator"
+    },
+    {
+      "id": "st01-unsupported-operator-ingested-at-lte",
+      "category": "unsupported_operators",
+      "synthetic": true,
+      "description": "UTC filter ingested_at with lte operator fails with unsupported_operator.",
+      "params": {
+        "ingested_at_lte": "2026-01-01T00:00:00Z"
+      },
+      "expect_error": "unsupported_operator"
+    },
+    {
+      "id": "st01-unsupported-operator-category-after",
+      "category": "unsupported_operators",
+      "synthetic": true,
+      "description": "Enum filter category with after operator fails with unsupported_operator.",
+      "params": {
+        "category_after": "hardware"
+      },
+      "expect_error": "unsupported_operator"
+    },
+    {
+      "id": "st01-unknown-filter-bare",
+      "category": "unknown_filters",
+      "synthetic": true,
+      "description": "Bare unallowlisted filter name fails with unknown_filter.",
+      "params": {
+        "synthetic_unknown_field": "example-value"
+      },
+      "expect_error": "unknown_filter"
+    },
+    {
+      "id": "st01-unknown-filter-with-known-operator",
+      "category": "unknown_filters",
+      "synthetic": true,
+      "description": "Unallowlisted filter name with known _eq suffix fails with unknown_filter.",
+      "params": {
+        "tenant_id_eq": "11111111-1111-4111-8111-111111111111"
+      },
+      "expect_error": "unknown_filter"
+    },
+    {
+      "id": "st01-unknown-filter-serial-number",
+      "category": "unknown_filters",
+      "synthetic": true,
+      "description": "Sensitive unallowlisted physical identifier filter fails with unknown_filter.",
+      "params": {
+        "serial_number": "synthetic-serial-placeholder"
+      },
+      "expect_error": "unknown_filter"
+    },
+    {
+      "id": "st01-unknown-filter-unrecognized-operator-suffix",
+      "category": "unknown_filters",
+      "synthetic": true,
+      "description": "Unrecognized operator suffix (_regex) is parsed as an unknown bare filter name.",
+      "params": {
+        "category_regex": "hard.*"
+      },
+      "expect_error": "unknown_filter"
+    },
+    {
+      "id": "st01-unknown-filter-leading-underscore-operator",
+      "category": "unknown_filters",
+      "synthetic": true,
+      "description": "Leading underscore operator key (_eq) resolves to empty filter name and fails with unknown_filter.",
+      "params": {
+        "_eq": "hardware"
+      },
+      "expect_error": "unknown_filter"
+    },
+    {
+      "id": "st01-invalid-value-category-enum",
+      "category": "invalid_values",
+      "synthetic": true,
+      "description": "Non-allowlisted category enum value fails with invalid_value.",
+      "params": {
+        "category": "synthetic-unknown-category"
+      },
+      "expect_error": "invalid_value"
+    },
+    {
+      "id": "st01-invalid-value-category-case-sensitive",
+      "category": "invalid_values",
+      "synthetic": true,
+      "description": "Uppercase category enum value fails strict enum check with invalid_value.",
+      "params": {
+        "category": "Hardware"
+      },
+      "expect_error": "invalid_value"
+    },
+    {
+      "id": "st01-invalid-value-status-enum",
+      "category": "invalid_values",
+      "synthetic": true,
+      "description": "Non-allowlisted status enum value fails with invalid_value.",
+      "params": {
+        "status": "archived"
+      },
+      "expect_error": "invalid_value"
+    },
+    {
+      "id": "st01-invalid-value-source-empty",
+      "category": "invalid_values",
+      "synthetic": true,
+      "description": "Empty source string fails with invalid_value.",
+      "params": {
+        "source": ""
+      },
+      "expect_error": "invalid_value"
+    },
+    {
+      "id": "st01-invalid-value-source-whitespace",
+      "category": "invalid_values",
+      "synthetic": true,
+      "description": "Whitespace-only source string fails with invalid_value.",
+      "params": {
+        "source": "   "
+      },
+      "expect_error": "invalid_value"
+    },
+    {
+      "id": "st01-invalid-filter-empty-key",
+      "category": "invalid_filters",
+      "synthetic": true,
+      "description": "Empty filter key fails with invalid_filter.",
+      "params": {
+        "": "hardware"
+      },
+      "expect_error": "invalid_filter"
+    }
+  ]
+}
