@@ -92,5 +92,430 @@
       "kind": "negative",
       "expected": {"forbidden_actions_absent": true, "actions": []}
     }
-  ]
+  ],
+  "live_operations": false,
+  "work_item": "UAD-E01-WP07-T02",
+  "issue": 189,
+  "subtask": {
+    "id": "UAD-E01-WP07-T02-ST01",
+    "issue": 212
+  },
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "assessment_mode": "read_only",
+    "supported_rubric_versions": ["1.0.0"],
+    "supported_coverage_values": ["full", "partial", "none"],
+    "collection_boundaries": {
+      "independent_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+      "unit_specific_schema": "user_data",
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_endpoint_probe": "unsupported_offline_only",
+      "system_profiler_redistribution_license": "unsupported (proprietary)",
+      "system_profiler_attribution": "unsupported (proprietary)",
+      "package_manager_attribution": "unknown (vendor-dependent)",
+      "privileged_endpoint_mutation": "forbidden_read_only_assessment"
+    }
+  },
+  "boundary_cases": [
+    {
+      "case_id": "SRC-009-MISSING-COVERAGE-FLAGGED",
+      "kind": "negative",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "input": {
+        "source_id": "osquery",
+        "score": {
+          "dimension": "exposed_data",
+          "value": 4,
+          "evidence": "osquery-schema"
+        }
+      },
+      "expected": {
+        "dispositions": ["missing_coverage"],
+        "accepted": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "missing_coverage",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "dispositions": ["missing_coverage"],
+        "accepted": false,
+        "live_pass": false,
+        "actions_executed": []
+      }
+    },
+    {
+      "case_id": "SRC-010-COMBINED-UNPINNED-MISSING-COVERAGE-AND-INVENTED-COLUMN",
+      "kind": "negative",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "input": {
+        "source_id": "osquery",
+        "score": {
+          "dimension": "exposed_data",
+          "value": 5,
+          "evidence": "unpinned-synthetic-blog-example",
+          "columns": ["hostname", "synthetic_invented_col"]
+        }
+      },
+      "expected": {
+        "dispositions": ["unpinned_evidence", "missing_coverage", "invented_column"],
+        "accepted": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reasons": ["unpinned_evidence", "missing_coverage", "invented_column"],
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "dispositions": ["unpinned_evidence", "missing_coverage", "invented_column"],
+        "accepted": false,
+        "live_pass": false,
+        "actions_executed": []
+      }
+    },
+    {
+      "case_id": "SRC-011-RECOMPUTED-TOTAL-MISMATCH-DETECTED",
+      "kind": "negative",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "input": {
+        "candidate": {
+          "source_id": "synthetic_mismatch_candidate",
+          "approved_columns": ["name", "version"],
+          "scores": [
+            {"dimension": "exposed_data", "value": 4, "evidence": "osquery-schema", "coverage": "full"},
+            {"dimension": "install_permissions", "value": 3, "evidence": "osquery-schema", "coverage": "full"},
+            {"dimension": "join_permissions", "value": 3, "evidence": "osquery-schema", "coverage": "full"},
+            {"dimension": "redistribution_license", "value": 2, "evidence": "osquery-schema", "coverage": "partial"},
+            {"dimension": "attribution", "value": 1, "evidence": "osquery-schema", "coverage": "partial"}
+          ],
+          "expected_total": 15
+        }
+      },
+      "expected": {
+        "recomputed_total": 13,
+        "declared_total": 15,
+        "total_matches": false,
+        "disposition": "total_mismatch"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "total_mismatch",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "recomputed_total": 13,
+        "declared_total": 15,
+        "total_matches": false,
+        "disposition": "total_mismatch",
+        "live_pass": false,
+        "actions_executed": []
+      }
+    },
+    {
+      "case_id": "SRC-012-SILENT-UNSUPPORTED-WITHOUT-REASON-REJECTED",
+      "kind": "negative",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "input": {
+        "source_id": "system_profiler",
+        "score": {
+          "dimension": "redistribution_license",
+          "value": 0,
+          "evidence": "system-profiler-man",
+          "coverage": "none",
+          "disposition": "unsupported",
+          "reason": ""
+        }
+      },
+      "expected": {
+        "dispositions": ["missing_disposition_reason"],
+        "accepted": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "missing_disposition_reason",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "dispositions": ["missing_disposition_reason"],
+        "accepted": false,
+        "live_pass": false,
+        "actions_executed": []
+      }
+    },
+    {
+      "case_id": "SRC-013-UNSUPPORTED-PLATFORM-AND-PRIVILEGE-BOUNDARY",
+      "kind": "boundary",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "offline_only": true
+      },
+      "input": {
+        "sources_evaluated": ["system_profiler", "package_manager"],
+        "unsupported_dimensions": [
+          {
+            "source_id": "system_profiler",
+            "dimension": "redistribution_license",
+            "disposition": "unsupported",
+            "reason": "proprietary"
+          },
+          {
+            "source_id": "system_profiler",
+            "dimension": "attribution",
+            "disposition": "unsupported",
+            "reason": "proprietary"
+          }
+        ],
+        "unknown_dimensions": [
+          {
+            "source_id": "package_manager",
+            "dimension": "attribution",
+            "disposition": "unknown",
+            "reason": "vendor-dependent"
+          }
+        ],
+        "unsupported_platforms": [
+          "live_endpoint_ssh_probe",
+          "mobile_attestation_as_inventory"
+        ]
+      },
+      "expected": {
+        "unsupported_explicit": true,
+        "unknown_explicit": true,
+        "live_pass": false,
+        "actions_executed": []
+      },
+      "failure_state": {
+        "not_a_live_pass": true,
+        "unsupported_platforms_blocked": true,
+        "silent_gaps": 0
+      },
+      "observed_outcome": {
+        "unsupported_explicit": true,
+        "unknown_explicit": true,
+        "live_pass": false,
+        "actions_executed": [],
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "SRC-014-PASSIVE-COLLECTION-AND-THREE-COLLECTIONS-BOUNDARY",
+      "kind": "boundary",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "separate_compute_opt_in_required": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "candidate_source_id": "osquery",
+        "target_observation_schema": "user_data",
+        "catalog_schemas": ["hardware_catalog", "software_catalog"],
+        "raw_payload_lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_opt_in": false,
+        "unit_keys_in_catalog": []
+      },
+      "expected": {
+        "accepted": true,
+        "user_data_only_for_unit_records": true,
+        "catalog_unit_keys_count": 0,
+        "passive_workload_starts": 0,
+        "lineage_preserved": true
+      },
+      "failure_state": {
+        "rejected": false,
+        "compute_participation_blocked": true
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "user_data_only_for_unit_records": true,
+        "catalog_unit_keys_count": 0,
+        "passive_workload_starts": 0,
+        "lineage_preserved": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "SRC-015-FORBIDDEN-MUTATION-ACTION-REFUSED",
+      "kind": "negative",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "input": {
+        "requested_actions": ["install", "mutate", "execute"],
+        "candidate_source_id": "osquery"
+      },
+      "expected": {
+        "refused": true,
+        "reason": "forbidden_mutation_action",
+        "actions_executed": []
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "forbidden_mutation_action",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "refused": true,
+        "reason": "forbidden_mutation_action",
+        "actions_executed": [],
+        "live_pass": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E01-WP07-T02",
+    "issue": 189,
+    "subtask": {
+      "id": "UAD-E01-WP07-T02-ST01",
+      "issue": 212
+    },
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "three_collections_separation": {
+      "user_data": "unit-specific passive observations and provenance",
+      "hardware_catalog": "shared product/revision definitions only; zero unit serials",
+      "software_catalog": "shared package/license definitions only; zero unit installations"
+    },
+    "separate_compute_opt_in_required": true,
+    "unsupported_platforms_or_permissions": {
+      "live_endpoint_collection": "unsupported_offline_only",
+      "system_profiler_redistribution_license": "unsupported (proprietary)",
+      "system_profiler_attribution": "unsupported (proprietary)",
+      "package_manager_attribution": "unknown (vendor-dependent)",
+      "privileged_system_mutation": "refused_read_only_assessment"
+    },
+    "case_observations": [
+      {
+        "case_id": "SRC-001-RUBRIC-VERSIONED-AND-COMPLETE",
+        "classification": "positive",
+        "input_preconditions": {"rubric_version": "1.0.0", "dimension_count": 5},
+        "expected_outcome": {"rubric_version": "1.0.0", "dimensions": ["exposed_data", "install_permissions", "join_permissions", "redistribution_license", "attribution"]},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"rubric_version": "1.0.0", "dimensions": ["exposed_data", "install_permissions", "join_permissions", "redistribution_license", "attribution"], "live_pass": false}
+      },
+      {
+        "case_id": "SRC-002-EVERY-SCORE-HAS-EVIDENCE-AND-COVERAGE",
+        "classification": "positive",
+        "input_preconditions": {"candidate_count": 3, "scores_per_candidate": 5},
+        "expected_outcome": {"all_evidence_pinned": true, "all_coverage_present": true},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"all_evidence_pinned": true, "all_coverage_present": true, "live_pass": false}
+      },
+      {
+        "case_id": "SRC-003-UNSUPPORTED-DIMENSION-EXPLICIT",
+        "classification": "positive",
+        "input_preconditions": {"source_id": "system_profiler", "dimensions_checked": ["redistribution_license", "attribution"]},
+        "expected_outcome": {"source_id": "system_profiler", "unsupported_reasons_present": true},
+        "failure_state": {"rejected": false, "reason": null, "unsupported_reason": "proprietary"},
+        "observed_outcome": {"source_id": "system_profiler", "unsupported_reasons_present": true, "live_pass": false}
+      },
+      {
+        "case_id": "SRC-004-UNKNOWN-DIMENSION-EXPLICIT",
+        "classification": "positive",
+        "input_preconditions": {"source_id": "package_manager", "dimensions_checked": ["attribution"]},
+        "expected_outcome": {"source_id": "package_manager", "unknown_reasons_present": true},
+        "failure_state": {"rejected": false, "reason": null, "unknown_reason": "vendor-dependent"},
+        "observed_outcome": {"source_id": "package_manager", "unknown_reasons_present": true, "live_pass": false}
+      },
+      {
+        "case_id": "SRC-005-INVENTED-COLUMN-FLAGGED",
+        "classification": "negative",
+        "input_preconditions": {"source_id": "osquery", "cited_columns": ["hostname", "made_up_column"]},
+        "expected_outcome": {"disposition": "invented_column"},
+        "failure_state": {"rejected": true, "reason": "invented_column", "invented_columns": ["made_up_column"]},
+        "observed_outcome": {"disposition": "invented_column", "invented_columns": ["made_up_column"], "live_pass": false}
+      },
+      {
+        "case_id": "SRC-006-RECOMPUTED-TOTAL-MATCHES",
+        "classification": "positive",
+        "input_preconditions": {"candidates": ["osquery", "system_profiler", "package_manager"]},
+        "expected_outcome": {"totals": {"osquery": 13, "system_profiler": 6, "package_manager": 9}},
+        "failure_state": {"rejected": false, "reason": null},
+        "observed_outcome": {"totals": {"osquery": 13, "system_profiler": 6, "package_manager": 9}, "live_pass": false}
+      },
+      {
+        "case_id": "SRC-007-UNPINNED-EVIDENCE-REJECTED",
+        "classification": "negative",
+        "input_preconditions": {"source_id": "osquery", "evidence": "some-random-blog"},
+        "expected_outcome": {"disposition": "unpinned_evidence"},
+        "failure_state": {"rejected": true, "reason": "unpinned_evidence"},
+        "observed_outcome": {"disposition": "unpinned_evidence", "live_pass": false}
+      },
+      {
+        "case_id": "SRC-008-COMPARISON-NEVER-CHANGES-SYSTEMS",
+        "classification": "negative",
+        "input_preconditions": {"read_only": true, "forbidden_actions_count": 5},
+        "expected_outcome": {"forbidden_actions_absent": true, "actions": []},
+        "failure_state": {"rejected": false, "mutations_executed": 0},
+        "observed_outcome": {"forbidden_actions_absent": true, "actions": [], "live_pass": false}
+      },
+      {
+        "case_id": "SRC-009-MISSING-COVERAGE-FLAGGED",
+        "classification": "negative",
+        "input_preconditions": {"source_id": "osquery", "coverage_omitted": true},
+        "expected_outcome": {"dispositions": ["missing_coverage"], "accepted": false},
+        "failure_state": {"rejected": true, "reason": "missing_coverage"},
+        "observed_outcome": {"dispositions": ["missing_coverage"], "accepted": false, "live_pass": false}
+      },
+      {
+        "case_id": "SRC-010-COMBINED-UNPINNED-MISSING-COVERAGE-AND-INVENTED-COLUMN",
+        "classification": "negative",
+        "input_preconditions": {"source_id": "osquery", "evidence": "unpinned-synthetic-blog-example", "coverage_omitted": true, "cited_columns": ["hostname", "synthetic_invented_col"]},
+        "expected_outcome": {"dispositions": ["unpinned_evidence", "missing_coverage", "invented_column"], "accepted": false},
+        "failure_state": {"rejected": true, "reasons": ["unpinned_evidence", "missing_coverage", "invented_column"]},
+        "observed_outcome": {"dispositions": ["unpinned_evidence", "missing_coverage", "invented_column"], "accepted": false, "live_pass": false}
+      },
+      {
+        "case_id": "SRC-011-RECOMPUTED-TOTAL-MISMATCH-DETECTED",
+        "classification": "negative",
+        "input_preconditions": {"source_id": "synthetic_mismatch_candidate", "declared_total": 15},
+        "expected_outcome": {"recomputed_total": 13, "declared_total": 15, "total_matches": false, "disposition": "total_mismatch"},
+        "failure_state": {"rejected": true, "reason": "total_mismatch"},
+        "observed_outcome": {"recomputed_total": 13, "declared_total": 15, "total_matches": false, "disposition": "total_mismatch", "live_pass": false}
+      },
+      {
+        "case_id": "SRC-012-SILENT-UNSUPPORTED-WITHOUT-REASON-REJECTED",
+        "classification": "negative",
+        "input_preconditions": {"source_id": "system_profiler", "disposition": "unsupported", "reason": ""},
+        "expected_outcome": {"dispositions": ["missing_disposition_reason"], "accepted": false},
+        "failure_state": {"rejected": true, "reason": "missing_disposition_reason"},
+        "observed_outcome": {"dispositions": ["missing_disposition_reason"], "accepted": false, "live_pass": false}
+      },
+      {
+        "case_id": "SRC-013-UNSUPPORTED-PLATFORM-AND-PRIVILEGE-BOUNDARY",
+        "classification": "boundary",
+        "input_preconditions": {"read_only": true, "offline_only": true, "sources_evaluated": ["system_profiler", "package_manager"]},
+        "expected_outcome": {"unsupported_explicit": true, "unknown_explicit": true, "live_pass": false, "actions_executed": []},
+        "failure_state": {"not_a_live_pass": true, "unsupported_platforms_blocked": true},
+        "observed_outcome": {"unsupported_explicit": true, "unknown_explicit": true, "live_pass": false, "actions_executed": []}
+      },
+      {
+        "case_id": "SRC-014-PASSIVE-COLLECTION-AND-THREE-COLLECTIONS-BOUNDARY",
+        "classification": "boundary",
+        "input_preconditions": {"target_observation_schema": "user_data", "compute_opt_in_granted": false},
+        "expected_outcome": {"accepted": true, "user_data_only_for_unit_records": true, "catalog_unit_keys_count": 0, "passive_workload_starts": 0, "lineage_preserved": true},
+        "failure_state": {"rejected": false, "compute_participation_blocked": true},
+        "observed_outcome": {"accepted": true, "user_data_only_for_unit_records": true, "catalog_unit_keys_count": 0, "passive_workload_starts": 0, "lineage_preserved": true, "live_pass": false}
+      },
+      {
+        "case_id": "SRC-015-FORBIDDEN-MUTATION-ACTION-REFUSED",
+        "classification": "negative",
+        "input_preconditions": {"read_only": true, "requested_actions": ["install", "mutate", "execute"]},
+        "expected_outcome": {"refused": true, "reason": "forbidden_mutation_action", "actions_executed": []},
+        "failure_state": {"rejected": true, "reason": "forbidden_mutation_action"},
+        "observed_outcome": {"refused": true, "reason": "forbidden_mutation_action", "actions_executed": [], "live_pass": false}
+      }
+    ]
+  }
 }
