@@ -593,5 +593,806 @@
       "expected_held_device_ids": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"],
       "expected_kept_device_ids": ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1"]
     }
+  },
+  "state_machine_contract": {
+    "issue_ref": "UAD-E16-WP14-T01-ST01",
+    "synthetic_only": true,
+    "phase_order": [
+      "request_authentication",
+      "scope_verification",
+      "purge",
+      "retry",
+      "final_acknowledgement"
+    ],
+    "zero_mutation_terminal_states": [
+      "REJECTED_AUTH",
+      "REJECTED_SCOPE",
+      "IDEMPOTENT_REPLAY"
+    ],
+    "cases": [
+      {
+        "case_id": "st01_auth_reject_unauthenticated",
+        "kind": "negative",
+        "phase": "request_authentication",
+        "principal": {
+          "actor_id": "synth-test-actor-unauth",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": false,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-auth-01",
+          "requested_at": "2026-06-01T12:00:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_AUTH",
+          "state_history": ["RECEIVED", "REJECTED_AUTH"],
+          "error_code": "unauthenticated_request",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_auth_reject_blank_actor_id",
+        "kind": "negative",
+        "phase": "request_authentication",
+        "principal": {
+          "actor_id": "   ",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-auth-02",
+          "requested_at": "2026-06-01T12:00:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_AUTH",
+          "state_history": ["RECEIVED", "REJECTED_AUTH"],
+          "error_code": "unauthenticated_request",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_auth_reject_collector_service_role",
+        "kind": "negative",
+        "phase": "request_authentication",
+        "principal": {
+          "actor_id": "synth-test-collector-01",
+          "role": "collector_service",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-auth-03",
+          "requested_at": "2026-06-01T12:00:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_AUTH",
+          "state_history": ["RECEIVED", "REJECTED_AUTH"],
+          "error_code": "unauthorized_role",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_auth_reject_catalog_maintainer_role",
+        "kind": "negative",
+        "phase": "request_authentication",
+        "principal": {
+          "actor_id": "synth-test-maintainer-01",
+          "role": "catalog_maintainer",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-auth-04",
+          "requested_at": "2026-06-01T12:00:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_AUTH",
+          "state_history": ["RECEIVED", "REJECTED_AUTH"],
+          "error_code": "unauthorized_role",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_auth_reject_platform_operator_unsigned",
+        "kind": "negative",
+        "phase": "request_authentication",
+        "principal": {
+          "actor_id": "synth-test-operator-01",
+          "role": "platform_operator",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true,
+          "operator_opt_in_signed": false
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-auth-05",
+          "requested_at": "2026-06-01T12:00:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_AUTH",
+          "state_history": ["RECEIVED", "REJECTED_AUTH"],
+          "error_code": "unauthorized_role",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_auth_reject_missing_step_up",
+        "kind": "negative",
+        "phase": "request_authentication",
+        "principal": {
+          "actor_id": "synth-test-admin-01",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": false
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-auth-06",
+          "requested_at": "2026-06-01T12:00:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_AUTH",
+          "state_history": ["RECEIVED", "REJECTED_AUTH"],
+          "error_code": "step_up_required",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_auth_reject_human_user_tenant_scope",
+        "kind": "negative",
+        "phase": "request_authentication",
+        "principal": {
+          "actor_id": "synth-test-human-01",
+          "role": "human_user",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "subject_id": "synth-subject-alpha-01",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "tenant",
+          "target_id": null,
+          "idempotency_key": "idem-test-st01-auth-07",
+          "requested_at": "2026-06-01T12:00:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_AUTH",
+          "state_history": ["RECEIVED", "REJECTED_AUTH"],
+          "error_code": "unauthorized_role",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_auth_reject_human_user_other_subject",
+        "kind": "negative",
+        "phase": "request_authentication",
+        "principal": {
+          "actor_id": "synth-test-human-01",
+          "role": "human_user",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "subject_id": "synth-subject-alpha-01",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "subject",
+          "target_id": "synth-subject-alpha-02",
+          "idempotency_key": "idem-test-st01-auth-08",
+          "requested_at": "2026-06-01T12:00:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_AUTH",
+          "state_history": ["RECEIVED", "REJECTED_AUTH"],
+          "error_code": "unauthorized_role",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_scope_reject_fictional_tenant_mismatch",
+        "kind": "negative",
+        "phase": "scope_verification",
+        "principal": {
+          "actor_id": "synth-test-admin-fictional",
+          "role": "tenant_admin",
+          "tenant_id": "99999999-9999-4999-8999-999999999999",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-scope-01",
+          "requested_at": "2026-06-01T12:05:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "error_code": "tenant_mismatch",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_scope_reject_fictional_unknown_tenant",
+        "kind": "negative",
+        "phase": "scope_verification",
+        "principal": {
+          "actor_id": "synth-test-admin-fictional",
+          "role": "tenant_admin",
+          "tenant_id": "99999999-9999-4999-8999-999999999999",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "99999999-9999-4999-8999-999999999999",
+          "scope_kind": "tenant",
+          "target_id": null,
+          "idempotency_key": "idem-test-st01-scope-02",
+          "requested_at": "2026-06-01T12:05:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "error_code": "tenant_mismatch",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_scope_reject_cross_tenant_beta_admin_on_alpha",
+        "kind": "negative",
+        "phase": "scope_verification",
+        "principal": {
+          "actor_id": "synth-test-admin-beta",
+          "role": "tenant_admin",
+          "tenant_id": "22222222-2222-4222-8222-222222222222",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "subject",
+          "target_id": "synth-subject-alpha-01",
+          "idempotency_key": "idem-test-st01-scope-03",
+          "requested_at": "2026-06-01T12:05:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "error_code": "tenant_mismatch",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_scope_reject_invalid_tenant_uuid",
+        "kind": "negative",
+        "phase": "scope_verification",
+        "principal": {
+          "actor_id": "synth-test-admin-alpha",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "not-a-valid-test-uuid",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-scope-04",
+          "requested_at": "2026-06-01T12:05:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "error_code": "unknown_subject_scope",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_scope_reject_unsupported_scope_kind",
+        "kind": "negative",
+        "phase": "scope_verification",
+        "principal": {
+          "actor_id": "synth-test-admin-alpha",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "cluster",
+          "target_id": "example-cluster-01",
+          "idempotency_key": "idem-test-st01-scope-05",
+          "requested_at": "2026-06-01T12:05:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "error_code": "unknown_subject_scope",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_scope_reject_tenant_scope_with_target_id",
+        "kind": "negative",
+        "phase": "scope_verification",
+        "principal": {
+          "actor_id": "synth-test-admin-alpha",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "tenant",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-scope-06",
+          "requested_at": "2026-06-01T12:05:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "error_code": "unknown_subject_scope",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_scope_reject_device_scope_non_uuid_target",
+        "kind": "negative",
+        "phase": "scope_verification",
+        "principal": {
+          "actor_id": "synth-test-admin-alpha",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "fake-non-uuid-device",
+          "idempotency_key": "idem-test-st01-scope-07",
+          "requested_at": "2026-06-01T12:05:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "error_code": "unknown_subject_scope",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_scope_reject_subject_scope_blank_target",
+        "kind": "negative",
+        "phase": "scope_verification",
+        "principal": {
+          "actor_id": "synth-test-admin-alpha",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "subject",
+          "target_id": "   ",
+          "idempotency_key": "idem-test-st01-scope-08",
+          "requested_at": "2026-06-01T12:05:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "error_code": "unknown_subject_scope",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_scope_reject_non_utc_timestamp",
+        "kind": "negative",
+        "phase": "scope_verification",
+        "principal": {
+          "actor_id": "synth-test-admin-alpha",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-scope-09",
+          "requested_at": "2026-06-01T12:05:00+02:00"
+        },
+        "expected": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "error_code": "invalid_timestamp",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_scope_reject_missing_idempotency_key",
+        "kind": "negative",
+        "phase": "scope_verification",
+        "principal": {
+          "actor_id": "synth-test-admin-alpha",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "   ",
+          "requested_at": "2026-06-01T12:05:00Z"
+        },
+        "expected": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "error_code": "missing_idempotency_key",
+          "mutates_subject_data": false,
+          "has_receipt": false
+        }
+      },
+      {
+        "case_id": "st01_happy_device_purge_and_ack",
+        "kind": "positive",
+        "phase": "final_acknowledgement",
+        "principal": {
+          "actor_id": "synth-test-admin-alpha",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-happy-dev1-01",
+          "requested_at": "2026-06-01T12:00:00Z"
+        },
+        "expected": {
+          "final_state": "ACKNOWLEDGED",
+          "state_history": [
+            "RECEIVED",
+            "AUTHENTICATED",
+            "SCOPE_VERIFIED",
+            "PURGING",
+            "PURGE_COMPLETE",
+            "ACKNOWLEDGED"
+          ],
+          "error_code": null,
+          "mutates_subject_data": true,
+          "has_receipt": true,
+          "idempotent_replay": false
+        }
+      },
+      {
+        "case_id": "st01_happy_platform_operator_signed_subject_purge",
+        "kind": "positive",
+        "phase": "final_acknowledgement",
+        "principal": {
+          "actor_id": "synth-test-operator-signed",
+          "role": "platform_operator",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true,
+          "operator_opt_in_signed": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "subject",
+          "target_id": "synth-subject-alpha-01",
+          "idempotency_key": "idem-test-st01-happy-subj1-01",
+          "requested_at": "2026-06-01T12:01:00Z"
+        },
+        "expected": {
+          "final_state": "ACKNOWLEDGED",
+          "state_history": [
+            "RECEIVED",
+            "AUTHENTICATED",
+            "SCOPE_VERIFIED",
+            "PURGING",
+            "PURGE_COMPLETE",
+            "ACKNOWLEDGED"
+          ],
+          "error_code": null,
+          "mutates_subject_data": true,
+          "has_receipt": true,
+          "idempotent_replay": false
+        }
+      },
+      {
+        "case_id": "st01_happy_human_user_self_subject_purge",
+        "kind": "positive",
+        "phase": "final_acknowledgement",
+        "principal": {
+          "actor_id": "synth-test-human-self",
+          "role": "human_user",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "subject_id": "synth-subject-alpha-01",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "subject",
+          "target_id": "synth-subject-alpha-01",
+          "idempotency_key": "idem-test-st01-happy-self-01",
+          "requested_at": "2026-06-01T12:02:00Z"
+        },
+        "expected": {
+          "final_state": "ACKNOWLEDGED",
+          "state_history": [
+            "RECEIVED",
+            "AUTHENTICATED",
+            "SCOPE_VERIFIED",
+            "PURGING",
+            "PURGE_COMPLETE",
+            "ACKNOWLEDGED"
+          ],
+          "error_code": null,
+          "mutates_subject_data": true,
+          "has_receipt": true,
+          "idempotent_replay": false
+        }
+      },
+      {
+        "case_id": "st01_purge_partial_retry_succeeds_within_budget",
+        "kind": "positive",
+        "phase": "retry",
+        "principal": {
+          "actor_id": "synth-test-admin-alpha",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-retry-ok-01",
+          "requested_at": "2026-06-01T12:03:00Z"
+        },
+        "transient_failures": {
+          "async_copies.export_staging": 2
+        },
+        "expected": {
+          "final_state": "ACKNOWLEDGED",
+          "state_history": [
+            "RECEIVED",
+            "AUTHENTICATED",
+            "SCOPE_VERIFIED",
+            "PURGING",
+            "PURGE_PARTIAL",
+            "RETRYING",
+            "RETRYING",
+            "PURGE_COMPLETE",
+            "ACKNOWLEDGED"
+          ],
+          "error_code": null,
+          "mutates_subject_data": true,
+          "has_receipt": true,
+          "retry_attempts_used": 2
+        }
+      },
+      {
+        "case_id": "st01_purge_partial_retry_exhausted_fails_closed",
+        "kind": "negative",
+        "phase": "retry",
+        "principal": {
+          "actor_id": "synth-test-admin-alpha",
+          "role": "tenant_admin",
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated": true,
+          "step_up_verified": true
+        },
+        "request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-retry-fail-01",
+          "requested_at": "2026-06-01T12:04:00Z"
+        },
+        "transient_failures": {
+          "async_copies.export_staging": 4
+        },
+        "expected": {
+          "final_state": "FAILED_RETRY_EXHAUSTED",
+          "state_history": [
+            "RECEIVED",
+            "AUTHENTICATED",
+            "SCOPE_VERIFIED",
+            "PURGING",
+            "PURGE_PARTIAL",
+            "RETRYING",
+            "RETRYING",
+            "RETRYING",
+            "FAILED_RETRY_EXHAUSTED"
+          ],
+          "error_code": "retry_budget_exhausted",
+          "mutates_subject_data": true,
+          "has_receipt": false
+        }
+      }
+    ],
+    "idempotency_sequences": [
+      {
+        "case_id": "st01_seq_duplicate_key_identical_scope_replays",
+        "initial_request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-seq-replay-01",
+          "requested_at": "2026-06-01T12:10:00Z"
+        },
+        "followup_request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-seq-replay-01",
+          "requested_at": "2026-06-01T12:11:00Z"
+        },
+        "expected_followup": {
+          "final_state": "IDEMPOTENT_REPLAY",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "IDEMPOTENT_REPLAY"],
+          "idempotent_replay": true,
+          "error_code": null,
+          "mutates_after_initial": false,
+          "receipt_matches_initial": true
+        }
+      },
+      {
+        "case_id": "st01_seq_duplicate_key_different_device_conflicts",
+        "initial_request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-seq-conflict-dev-01",
+          "requested_at": "2026-06-01T12:10:00Z"
+        },
+        "followup_request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+          "idempotency_key": "idem-test-st01-seq-conflict-dev-01",
+          "requested_at": "2026-06-01T12:12:00Z"
+        },
+        "expected_followup": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "idempotent_replay": false,
+          "error_code": "idempotency_key_conflict",
+          "mutates_after_initial": false,
+          "receipt_matches_initial": false
+        }
+      },
+      {
+        "case_id": "st01_seq_duplicate_key_different_scope_kind_conflicts",
+        "initial_request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-seq-conflict-kind-01",
+          "requested_at": "2026-06-01T12:10:00Z"
+        },
+        "followup_request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "subject",
+          "target_id": "synth-subject-alpha-01",
+          "idempotency_key": "idem-test-st01-seq-conflict-kind-01",
+          "requested_at": "2026-06-01T12:13:00Z"
+        },
+        "expected_followup": {
+          "final_state": "REJECTED_SCOPE",
+          "state_history": ["RECEIVED", "AUTHENTICATED", "REJECTED_SCOPE"],
+          "idempotent_replay": false,
+          "error_code": "idempotency_key_conflict",
+          "mutates_after_initial": false,
+          "receipt_matches_initial": false
+        }
+      },
+      {
+        "case_id": "st01_seq_same_key_across_distinct_tenants_isolated",
+        "initial_tenant_key": "alpha",
+        "followup_tenant_key": "beta",
+        "initial_request": {
+          "tenant_id": "11111111-1111-4111-8111-111111111111",
+          "scope_kind": "device",
+          "target_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+          "idempotency_key": "idem-test-st01-shared-across-tenants",
+          "requested_at": "2026-06-01T12:10:00Z"
+        },
+        "followup_request": {
+          "tenant_id": "22222222-2222-4222-8222-222222222222",
+          "scope_kind": "device",
+          "target_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+          "idempotency_key": "idem-test-st01-shared-across-tenants",
+          "requested_at": "2026-06-01T12:14:00Z"
+        },
+        "expected_followup": {
+          "final_state": "ACKNOWLEDGED",
+          "state_history": [
+            "RECEIVED",
+            "AUTHENTICATED",
+            "SCOPE_VERIFIED",
+            "PURGING",
+            "PURGE_COMPLETE",
+            "ACKNOWLEDGED"
+          ],
+          "idempotent_replay": false,
+          "error_code": null,
+          "mutates_after_initial": true,
+          "receipt_matches_initial": false
+        }
+      }
+    ],
+    "negative_controls": [
+      {
+        "control_id": "nc_auth_precedes_scope_verification",
+        "description": "Unauthenticated principal with invalid scope and fictional tenant must fail at request_authentication (REJECTED_AUTH), proving authentication precedes scope verification."
+      },
+      {
+        "control_id": "nc_rejected_requests_emit_zero_fences_tombstones_or_deletes",
+        "description": "Neither REJECTED_AUTH nor REJECTED_SCOPE installs DeletionFence, creates DeletionTombstone, or alters user_data/derived_views/async_copies/catalogs."
+      },
+      {
+        "control_id": "nc_retry_exhaustion_does_not_cache_idempotency_or_ack",
+        "description": "FAILED_RETRY_EXHAUSTED emits no receipt, appends no deletion.completed audit entry, and does not bind idempotency_key so a subsequent recovery run can complete."
+      },
+      {
+        "control_id": "nc_receipt_redaction_and_digest_gates_fail_closed",
+        "description": "Receipt containing forbidden keys or raw identifiers fails with receipt_redaction_violation, and tampered digest fails with receipt_digest_mismatch."
+      }
+    ]
   }
 }

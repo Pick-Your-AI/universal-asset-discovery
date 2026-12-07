@@ -2,7 +2,7 @@
 
 - **Issue:** [#1216](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1216) (Parent: `UAD-E16-WP14` / [#1200](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1200); Subtasks: `UAD-E16-WP14-T01-ST01` / [#1241](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1241), `UAD-E16-WP14-T01-ST02` / [#1242](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1242))
 - **Fixture:** [`tests/fixtures/security/deletion.json`](../../tests/fixtures/security/deletion.json) (synthetic only, zero real PII, serials, or credentials)
-- **Contract implementation & tests:** [`e16_wp14_specify_subject_deletion_across_storage_and_back.py`](e16_wp14_specify_subject_deletion_across_storage_and_back.py), [`test_e16_wp14_specify_subject_deletion_across_storage_and_back.py`](test_e16_wp14_specify_subject_deletion_across_storage_and_back.py)
+- **Contract implementation & tests:** [`e16_wp14_specify_subject_deletion_across_storage_and_back.py`](e16_wp14_specify_subject_deletion_across_storage_and_back.py), [`test_e16_wp14_specify_subject_deletion_across_storage_and_back.py`](test_e16_wp14_specify_subject_deletion_across_storage_and_back.py), [`test_e16_wp14_st01_define_deletion_state_machine.py`](../../tests/contracts/test_e16_wp14_st01_define_deletion_state_machine.py)
 - **Grounding:** [Three independent collections](../architecture/three-collections.md), [Security architecture](architecture.md), [Consent](consent.md), [Audit](audit.md), [Minimization](minimization.md), [E14-14 retention policy](../architecture/contracts/e14-14-retention-policy.md), [E14-15 backup strategy](../architecture/contracts/e14-15-backup-strategy.md), [E14-16 restore procedure](../architecture/contracts/e14-16-restore-procedure.md)
 
 ## 1. Architectural Invariants and Three-Collection Isolation
@@ -56,6 +56,15 @@ stateDiagram-v2
 4. **Bounded retry (`retry`):** Transient failures in derived views or asynchronous copies transition to `PURGE_PARTIAL` and retry idempotently up to `max_purge_retries = 3`. Exhausting retries fails closed (`FAILED_RETRY_EXHAUSTED`) and emits no acknowledgement receipt.
 5. **Final acknowledgement (`final_acknowledgement`):** Emits an identifier-free `DeletionReceipt` (`receipt_version = "1.0.0"`, `receipt_digest` SHA-256) and appends a payload-free `deletion.completed` event to `user_data.audit_logs`.
 
+### State Machine Contract & Invariants (`UAD-E16-WP14-T01-ST01`)
+
+- **ST01 fixture block:** `state_machine_contract` in [`tests/fixtures/security/deletion.json`](../../tests/fixtures/security/deletion.json)
+- **ST01 contract test suite:** [`tests/contracts/test_e16_wp14_st01_define_deletion_state_machine.py`](../../tests/contracts/test_e16_wp14_st01_define_deletion_state_machine.py)
+- **Strict phase separation:** `request_authentication` executes before `scope_verification`, which executes before `purge`, `retry`, and `final_acknowledgement`. Consequently, an unauthenticated or unauthorized request fails at `REJECTED_AUTH` even if scope fields are invalid, and no `DeletionFence` or `DeletionTombstone` is written.
+- **Zero-mutation guarantee on rejection or replay:** `REJECTED_AUTH`, `REJECTED_SCOPE`, and `IDEMPOTENT_REPLAY` never alter `user_data`, `derived_views`, `async_copies`, `hardware_catalog`, `software_catalog`, `tombstones`, or `fences`.
+- **Tenant-scoped idempotency:** `(tenant_id, idempotency_key)` binds strictly to the canonical `(tenant_id, scope_kind, target_id)` tuple. Identical replays return the cached receipt (`IDEMPOTENT_REPLAY`) without adding `deletion.completed` audit events; conflicting targets under the same tenant fail closed (`idempotency_key_conflict`, `REJECTED_SCOPE`); distinct tenants may reuse the same idempotency key string independently.
+- **Fail-closed acknowledgement:** `FAILED_RETRY_EXHAUSTED` emits no receipt and does not populate the idempotency cache, while `verify_receipt_redaction` and `verify_receipt_digest` guard `final_acknowledgement` against identifier leaks or digest tampering.
+
 ## 3. Storage Targets Across Collections, Views, and Copies
 
 <!-- BEGIN storage-targets -->
@@ -104,6 +113,7 @@ stateDiagram-v2
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp14_specify_subject_deletion_across_storage_and_back.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp14_st01_define_deletion_state_machine.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check main...HEAD
 python3 -B /tmp/uad-preflight-audit.py <worktree> main
