@@ -1,0 +1,408 @@
+{
+  "synthetic": true,
+  "contains_real_pii_or_serials": false,
+  "contract": "uad.e11.android.enterprise.negative_controls",
+  "work_item": "UAD-E11-WP03-T01-ST01",
+  "parent_work_item": "UAD-E11-WP03-T01",
+  "description": "Synthetic negative controls for Android Enterprise integration: invalid EnterpriseQueryScope/EnterprisePagination inputs, invalid fixture mutations rejected by validate_fixture, refused write/control operations, malformed responses, boundary truncation, and strict user_data vs catalog isolation.",
+  "invalid_scopes": [
+    {
+      "id": "invalid-tenant-uuid",
+      "override": {"tenant_id": "NOT-A-UUID"},
+      "expected_error": "tenant_id"
+    },
+    {
+      "id": "uppercase-device-uuid",
+      "override": {"device_id": "22222222-2222-4222-8222-22222222222A"},
+      "expected_error": "device_id"
+    },
+    {
+      "id": "blank-enterprise-id",
+      "override": {"enterprise_id": "   "},
+      "expected_error": "enterprise_id"
+    },
+    {
+      "id": "invalid-enrollment-mode",
+      "override": {"enrollment_mode": "invalid_mode"},
+      "expected_error": "enrollment_mode"
+    },
+    {
+      "id": "empty-operation",
+      "override": {"operation": ""},
+      "expected_error": "operation"
+    },
+    {
+      "id": "string-granted-scopes",
+      "override": {"granted_scopes": "androidmanagement.readonly"},
+      "expected_error": "granted_scopes"
+    },
+    {
+      "id": "non-string-granted-scope-entry",
+      "override": {"granted_scopes": [123]},
+      "expected_error": "granted_scopes"
+    },
+    {
+      "id": "non-utc-queried-at",
+      "override": {"queried_at": "2026-12-06T00:00:00"},
+      "expected_error": "queried_at"
+    },
+    {
+      "id": "impossible-calendar-queried-at",
+      "override": {"queried_at": "2026-13-45T00:00:00Z"},
+      "expected_error": "queried_at"
+    },
+    {
+      "id": "string-redact-page-tokens",
+      "override": {"redact_page_tokens": "yes"},
+      "expected_error": "redact_page_tokens"
+    },
+    {
+      "id": "negative-page-index",
+      "override": {"pagination": {"page_index": -1, "page_size": 10}},
+      "expected_error": "page_index"
+    },
+    {
+      "id": "bool-page-index",
+      "override": {"pagination": {"page_index": true, "page_size": 10}},
+      "expected_error": "page_index"
+    },
+    {
+      "id": "zero-page-size",
+      "override": {"pagination": {"page_index": 0, "page_size": 0}},
+      "expected_error": "page_size"
+    },
+    {
+      "id": "oversized-page-size",
+      "override": {"pagination": {"page_index": 0, "page_size": 501}},
+      "expected_error": "page_size"
+    },
+    {
+      "id": "negative-pagination-total",
+      "override": {"pagination": {"page_index": 0, "page_size": 10, "total": -1}},
+      "expected_error": "total"
+    },
+    {
+      "id": "empty-next-token",
+      "override": {"pagination": {"page_index": 0, "page_size": 10, "next_token": ""}},
+      "expected_error": "next_token"
+    },
+    {
+      "id": "string-token-redacted",
+      "override": {"pagination": {"page_index": 0, "page_size": 10, "token_redacted": "no"}},
+      "expected_error": "token_redacted"
+    }
+  ],
+  "invalid_pagination_replays": [
+    {
+      "id": "empty-pages-sequence",
+      "kind": "empty",
+      "expected_error": "non-empty"
+    },
+    {
+      "id": "non-contiguous-starting-page",
+      "kind": "non_contiguous",
+      "case_ids": ["redacted-pagination-page-1"],
+      "expected_error": "contiguous"
+    },
+    {
+      "id": "wrong-operation-device-get",
+      "kind": "wrong_operation",
+      "case_ids": ["fully-managed-device-get"],
+      "expected_error": "devices.list"
+    },
+    {
+      "id": "non-terminal-missing-next-token",
+      "kind": "missing_next_token",
+      "expected_error": "next_token"
+    },
+    {
+      "id": "terminal-page-dangling-next-token",
+      "kind": "dangling_next_token",
+      "expected_error": "terminal page"
+    },
+    {
+      "id": "denied-page-in-chain",
+      "kind": "denied_page",
+      "case_ids": ["insufficient-scope-missing-readonly"],
+      "expected_error": "failed closed"
+    }
+  ],
+  "invalid_fixtures": [
+    {
+      "id": "non-synthetic-fixture-rejected",
+      "mutation": {"op": "set_top", "key": "synthetic", "value": false},
+      "expected_error": "synthetic"
+    },
+    {
+      "id": "unknown-top-level-field-rejected",
+      "mutation": {"op": "set_top", "key": "unexpected_top_field", "value": true},
+      "expected_error": "unknown fixture fields"
+    },
+    {
+      "id": "unpinned-documentation-root-rejected",
+      "mutation": {"op": "set_meta", "key": "documentation_root", "value": "https://android.example.invalid/work"},
+      "expected_error": "documentation_root"
+    },
+    {
+      "id": "unpinned-read-at-rejected",
+      "mutation": {"op": "set_meta", "key": "read_at", "value": "1999-01-01"},
+      "expected_error": "read_at"
+    },
+    {
+      "id": "upgraded-platform-matrix-status-rejected",
+      "mutation": {"op": "set_meta", "key": "platform_matrix_status", "value": "verified"},
+      "expected_error": "platform_matrix_status"
+    },
+    {
+      "id": "duplicate-case-id-rejected",
+      "mutation": {"op": "duplicate_case_id", "target_index": 1, "source_index": 0},
+      "expected_error": "duplicated"
+    },
+    {
+      "id": "non-kebab-case-id-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "id", "value": "Not_Kebab"},
+      "expected_error": "kebab-case"
+    },
+    {
+      "id": "unknown-expected-status-rejected",
+      "mutation": {"op": "set_case_expected", "index": 0, "key": "status", "value": "verified"},
+      "expected_error": "status is unknown"
+    },
+    {
+      "id": "missing-required-tag-retired-enrollment",
+      "mutation": {"op": "strip_tag", "tag": "retired-enrollment"},
+      "expected_error": "required replay categories"
+    },
+    {
+      "id": "missing-required-tag-insufficient-scope",
+      "mutation": {"op": "strip_tag", "tag": "insufficient-scope"},
+      "expected_error": "required replay categories"
+    },
+    {
+      "id": "missing-required-tag-redacted-pagination",
+      "mutation": {"op": "strip_tag", "tag": "redacted-pagination"},
+      "expected_error": "required replay categories"
+    }
+  ],
+  "refused_operations": [
+    "enterprises.devices.patch",
+    "enterprises.devices.delete",
+    "enterprises.devices.issueCommand",
+    "enterprises.policies.patch",
+    "enterprises.policies.delete",
+    "enterprises.enrollmentTokens.create",
+    "wipe",
+    "lock",
+    "reboot",
+    "start_workload",
+    ""
+  ],
+  "malformed_responses": [
+    {
+      "id": "response-not-an-object",
+      "operation": "enterprises.devices.list",
+      "response": "not-an-object",
+      "expected_status": "malformed",
+      "expected_reason": "response_not_an_object"
+    },
+    {
+      "id": "device-item-not-an-object",
+      "operation": "enterprises.devices.list",
+      "response": {"devices": ["bad"]},
+      "expected_status": "malformed",
+      "expected_reason": "device_item_not_an_object[0]"
+    },
+    {
+      "id": "invalid-application-reports-type",
+      "operation": "enterprises.devices.get",
+      "response": {
+        "name": "enterprises/EXAMPLE-ENT-0001/devices/EXAMPLE-D-1",
+        "state": "ACTIVE",
+        "applicationReports": "bad"
+      },
+      "expected_status": "malformed",
+      "expected_reason": "invalid_application_reports"
+    },
+    {
+      "id": "application-item-not-an-object",
+      "operation": "enterprises.devices.get",
+      "response": {
+        "name": "enterprises/EXAMPLE-ENT-0001/devices/EXAMPLE-D-1",
+        "state": "ACTIVE",
+        "applicationReports": [42]
+      },
+      "expected_status": "malformed",
+      "expected_reason": "application_item_not_an_object[0]"
+    },
+    {
+      "id": "missing-policy-payload",
+      "operation": "enterprises.policies.get",
+      "response": {},
+      "expected_status": "malformed",
+      "expected_reason": "missing_policy_payload"
+    }
+  ],
+  "application_classifications": [
+    {"entry": {"packageName": "a", "applicationSource": "WORK_PROFILE"}, "expected": "managed"},
+    {"entry": {"packageName": "a", "applicationSource": "FULLY_MANAGED"}, "expected": "managed"},
+    {"entry": {"packageName": "a", "applicationSource": "DEDICATED_DEVICE"}, "expected": "managed"},
+    {"entry": {"packageName": "a", "applicationSource": "MANAGED_PLAY"}, "expected": "managed"},
+    {"entry": {"packageName": "a", "applicationSource": "ENTERPRISE_MANAGED"}, "expected": "managed"},
+    {"entry": {"packageName": "a", "applicationSource": "PERSONAL"}, "expected": "personal"},
+    {"entry": {"packageName": "a", "applicationSource": "UNMANAGED"}, "expected": "personal"},
+    {"entry": {"packageName": "a", "applicationSource": "WORK_PROFILE", "profileScope": "personal"}, "expected": "personal"},
+    {"entry": {"packageName": "a", "applicationSource": "WORK_PROFILE", "isPersonalProfile": true}, "expected": "personal"},
+    {"entry": {"packageName": "a", "applicationSource": "WORK_PROFILE", "isWorkProfile": false}, "expected": "personal"},
+    {"entry": {"packageName": "a", "applicationSource": "WORK_PROFILE", "managed": false}, "expected": "personal"},
+    {"entry": {"packageName": "a"}, "expected": "unverified"},
+    {"entry": {"packageName": "a", "applicationSource": "WORK_PROFILE", "profileScope": "other"}, "expected": "unverified"},
+    {"entry": "not-a-dict", "expected": "unverified"}
+  ],
+  "invisible_and_denied_controls": [
+    {
+      "id": "unknown-enrollment-remains-unsupported",
+      "operation": "enterprises.devices.get",
+      "scope_override": {"enrollment_mode": "unknown"},
+      "response": {"name": "enterprises/EXAMPLE-ENT-0001/devices/EXAMPLE-DEV-0001", "state": "ACTIVE"},
+      "expected_status": "unsupported",
+      "expected_reason": "unsupported_enrollment_mode"
+    },
+    {
+      "id": "api-permission-denied-403",
+      "operation": "enterprises.devices.list",
+      "scope_override": {},
+      "response": {
+        "error": {
+          "code": 403,
+          "status": "PERMISSION_DENIED",
+          "message": "Synthetic permission_denied control"
+        }
+      },
+      "expected_status": "denied",
+      "expected_reason": "insufficient_admin_scope",
+      "expected_api_error_status": "PERMISSION_DENIED"
+    },
+    {
+      "id": "api-unauthenticated-401",
+      "operation": "enterprises.devices.get",
+      "scope_override": {},
+      "response": {
+        "error": {
+          "code": 401,
+          "status": "UNAUTHENTICATED",
+          "message": "Synthetic token expired"
+        }
+      },
+      "expected_status": "denied",
+      "expected_reason": "insufficient_admin_scope",
+      "expected_api_error_status": "UNAUTHENTICATED"
+    },
+    {
+      "id": "api-unavailable-503",
+      "operation": "enterprises.devices.get",
+      "scope_override": {},
+      "response": {
+        "error": {
+          "code": 503,
+          "status": "UNAVAILABLE",
+          "message": "Synthetic backend unavailable"
+        }
+      },
+      "expected_status": "denied",
+      "expected_reason": "api_error_response",
+      "expected_api_error_status": "UNAVAILABLE"
+    }
+  ],
+  "privacy_and_scope_controls": {
+    "forbidden_personal_app_tokens": [
+      "com.example.personal.excluded.social",
+      "Example Personal Social",
+      "com.example.personal.excluded.games",
+      "Example Personal Game",
+      "com.example.personal.excluded.wallet",
+      "Example Personal Wallet",
+      "com.example.unknown.ambiguous",
+      "Example Unverified App"
+    ],
+    "forbidden_byod_hardware_tokens": [
+      "SYNTH-BYOD-SERIAL-NEVER-RETAINED",
+      "SYNTH-BYOD-IMEI-NEVER-RETAINED",
+      "SYNTH-BYOD-MEID-NEVER-RETAINED",
+      "02:00:00:00:00:99",
+      "02:00:00:00:00:98"
+    ],
+    "forbidden_retired_app_tokens": [
+      "com.example.stale.workapp",
+      "Stale Work App",
+      "com.example.stale.retiredapp",
+      "Stale Retired App"
+    ]
+  },
+  "catalog_admission_controls": {
+    "user_data_only_fields": [
+      "serialNumber",
+      "imei",
+      "meid",
+      "wifiMacAddress",
+      "bluetoothMacAddress",
+      "enterpriseSpecificId",
+      "name",
+      "userName",
+      "tenant_id",
+      "enterprise_id",
+      "device_id",
+      "unregisteredField"
+    ],
+    "catalog_safe_fields": [
+      "brand",
+      "manufacturer",
+      "model",
+      "hardware",
+      "androidVersion",
+      "securityPatchLevel",
+      "packageName",
+      "versionName"
+    ],
+    "forbidden_in_catalog_projection": [
+      "EXAMPLE-SERIAL-0001",
+      "SYNTH-SERIAL-0101",
+      "SYNTH-SERIAL-0102",
+      "SYNTH-SERIAL-0103",
+      "SYNTH-SERIAL-0201",
+      "SYNTH-BYOD-SERIAL-NEVER-RETAINED",
+      "EXAMPLE-IMEI-0001",
+      "SYNTH-BYOD-IMEI-NEVER-RETAINED",
+      "SYNTH-BYOD-MEID-NEVER-RETAINED",
+      "02:00:00:00:00:11",
+      "02:00:00:00:00:12",
+      "02:00:00:00:00:21",
+      "02:00:00:00:00:22",
+      "02:00:00:00:00:23",
+      "02:00:00:00:00:98",
+      "02:00:00:00:00:99",
+      "EXAMPLE-ESID-0004",
+      "EXAMPLE-ENT-0001",
+      "EXAMPLE-DEV-0001",
+      "EXAMPLE-DEV-0101",
+      "SYNTH-DEV-0102",
+      "SYNTH-DEV-0103",
+      "EXAMPLE-DEV-0201",
+      "SYNTH-RETIRED-0202",
+      "EXAMPLE-BYOD-0002",
+      "EXAMPLE-BYOD-0003",
+      "EXAMPLE-COPE-0004",
+      "EXAMPLE-RETIRED-0001",
+      "EXAMPLE-RETIRED-0002",
+      "synth-user-01.example.invalid",
+      "android-managed-01.example.invalid",
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "22222222-2222-4222-8222-222222222222",
+      "com.example.personal.excluded.social",
+      "com.example.personal.excluded.games",
+      "com.example.personal.excluded.wallet",
+      "com.example.unknown.ambiguous",
+      "com.example.stale.workapp",
+      "com.example.stale.retiredapp"
+    ]
+  }
+}
