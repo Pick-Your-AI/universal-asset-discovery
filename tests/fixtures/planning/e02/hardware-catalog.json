@@ -60,5 +60,1572 @@
     {"name": "measured-value-without-measurement", "expect_error": "evidence kind:", "patch": [{"op": "set", "path": ["specifications", 3, "evidence"], "value": [{"kind": "publisher_document", "source": "synthetic-datasheet", "terms": null, "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}]},
     {"name": "ambiguous-alias-in-vendor", "expect_error": "duplicate:", "patch": [{"op": "append", "path": ["aliases"], "value": {"id": "uad-hw-als:example-x100-again", "product_id": "uad-hw-prod:example-silicon/model-x100", "alias": "x100", "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "terms": null, "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}}]},
     {"name": "revision-of-missing-product", "expect_error": "dangling reference:", "patch": [{"op": "set", "path": ["revisions", 0, "product_id"], "value": "uad-hw-prod:example-silicon/missing"}]}
-  ]
+  ],
+  "work_item": "UAD-E02-WP04-T02",
+  "issue": 240,
+  "parent": {
+    "id": "UAD-E02-WP04",
+    "issue": 79
+  },
+  "subtask": {
+    "id": "UAD-E02-WP04-T02-ST01",
+    "issue": 270
+  },
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "live_operations": false,
+  "contains_credentials": false,
+  "contains_device_or_user_telemetry": false,
+  "passive_only": true,
+  "compute_opt_in_required": true,
+  "three_collections_boundary": {
+    "collections": ["user_data", "hardware_catalog", "software_catalog"],
+    "unit_specific_schema": "user_data",
+    "catalog_schema": "hardware_catalog",
+    "software_schema": "software_catalog",
+    "serials_and_device_ids_stay_in": "user_data",
+    "preserve_source_payload_lineage": true,
+    "unverified_fields_explicit": true,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false
+  },
+  "unsupported_platforms_and_permissions": [
+    {
+      "id": "live_hardware_probe_or_registry_sync",
+      "category": "forbidden_live_or_active_operation",
+      "error_code": "live_operations_forbidden",
+      "description": "Offline catalog acceptance replay never probes live hosts, queries live PCI/USB registries, or executes live network operations.",
+      "live_pass": false
+    },
+    {
+      "id": "credentialed_telemetry_or_unit_serial_ingestion",
+      "category": "forbidden_unit_or_credential_leak",
+      "error_code": "credentials_or_telemetry_forbidden",
+      "description": "Credentials, tenant IDs, device UUIDs, MAC addresses, and physical unit serial numbers are forbidden in hardware_catalog and remain in user_data.",
+      "live_pass": false
+    },
+    {
+      "id": "unprivileged_or_missing_revision_evidence",
+      "category": "unresolved_source_evidence",
+      "unknown_reason": "revision_unresolved",
+      "description": "When an unprivileged collector or datasheet lacks revision proof, revision_status remains unresolved with revision_label null and is never guessed.",
+      "live_pass": false
+    },
+    {
+      "id": "unverified_or_not_cleared_provenance",
+      "category": "insufficient_evidence_rights",
+      "error_code": "rights not cleared:",
+      "description": "Catalog evidence must be synthetic or rights-cleared with explicit terms; not_cleared or unknown rights are refused fail-closed.",
+      "live_pass": false
+    },
+    {
+      "id": "compute_participation_without_separate_opt_in",
+      "category": "missing_separate_compute_opt_in",
+      "error_code": "compute_opt_in_missing",
+      "description": "Passive hardware discovery and catalog matching never grant compute participation without a separate explicit opt-in.",
+      "live_pass": false
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E02-WP04-T02",
+    "issue": 240,
+    "subtask": "UAD-E02-WP04-T02-ST01",
+    "subtask_issue": 270,
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "cases": [
+      {
+        "case_id": "E02-HC-POS-001-EQUAL-MODEL-TITLES-ACROSS-VENDORS",
+        "kind": "positive",
+        "description": "Equal model titles (Model X100) across distinct synthetic vendors remain distinct products with distinct governed aliases and zero serials.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "baseline_catalog",
+          "focus_entities": ["vendors", "products", "aliases"],
+          "title_under_test": "Model X100"
+        },
+        "expected": {
+          "accepted": true,
+          "error_prefixes": [],
+          "errors": [],
+          "equal_title_product_ids": ["uad-hw-prod:example-silicon/model-x100", "uad-hw-prod:sample-devices/model-x100"],
+          "distinct_vendor_ids": ["uad-hw-ven:example-silicon", "uad-hw-ven:sample-devices"],
+          "serial_leaks": 0,
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": true,
+          "errors": [],
+          "equal_title_product_ids": ["uad-hw-prod:example-silicon/model-x100", "uad-hw-prod:sample-devices/model-x100"],
+          "distinct_vendor_ids": ["uad-hw-ven:example-silicon", "uad-hw-ven:sample-devices"],
+          "serial_leaks": 0,
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": null
+      },
+      {
+        "case_id": "E02-HC-POS-002-DISTINCT-REVISIONS-WITHOUT-SERIALS",
+        "kind": "positive",
+        "description": "A single product carries distinct evidenced revisions (A0, B1) with distinct PCI identifiers plus one explicit unresolved revision, without copying unit serials.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "baseline_catalog",
+          "focus_entities": ["revisions", "identifiers"],
+          "product_id": "uad-hw-prod:example-silicon/model-x100"
+        },
+        "expected": {
+          "accepted": true,
+          "error_prefixes": [],
+          "errors": [],
+          "evidenced_revision_labels": ["A0", "B1"],
+          "unresolved_revision_labels": [null],
+          "serial_leaks": 0,
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": true,
+          "errors": [],
+          "evidenced_revision_labels": ["A0", "B1"],
+          "unresolved_revision_labels": [null],
+          "serial_leaks": 0,
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": null
+      },
+      {
+        "case_id": "E02-HC-POS-003-NORMALIZED-UNITS-AND-EXPLICIT-UNKNOWNS",
+        "kind": "positive",
+        "description": "Specifications enforce normalized units (count, Hz), explicit null unknown rows, and matching publisher_document/measurement provenance.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "baseline_catalog",
+          "focus_entities": ["specifications"],
+          "subject_ids": [
+            "uad-hw-prod:example-silicon/model-x100",
+            "uad-hw-rev:example-silicon/model-x100/b1",
+            "uad-hw-prod:sample-devices/model-x100"
+          ]
+        },
+        "expected": {
+          "accepted": true,
+          "error_prefixes": [],
+          "errors": [],
+          "unknown_spec_ids": ["uad-hw-spec:pa-base-frequency", "uad-hw-spec:pb-cores", "uad-hw-spec:pb-threads"],
+          "normalized_units_only": true,
+          "serial_leaks": 0,
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": true,
+          "errors": [],
+          "unknown_spec_ids": ["uad-hw-spec:pa-base-frequency", "uad-hw-spec:pb-cores", "uad-hw-spec:pb-threads"],
+          "normalized_units_only": true,
+          "serial_leaks": 0,
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": null
+      },
+      {
+        "case_id": "E02-HC-NEG-001-UNIT-SERIAL-ON-REVISION",
+        "kind": "negative",
+        "description": "Unit serial field placed directly on a catalog revision is refused as a leak.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "unit-serial-on-revision",
+          "patch": [{"op": "set", "path": ["revisions", 0, "unit_serial"], "value": "SYNTHETIC-NOT-A-SERIAL"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["leak:"],
+          "errors": ["leak: $.revisions[0].unit_serial"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["leak: $.revisions[0].unit_serial"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["leak: $.revisions[0].unit_serial"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-002-SERIAL-NESTED-IN-EVIDENCE",
+        "kind": "negative",
+        "description": "Serial key nested inside specification evidence metadata is refused as a leak.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "serial-nested-in-evidence",
+          "patch": [{"op": "set", "path": ["specifications", 3, "evidence", 0, "board_serial_number"], "value": "SYNTHETIC-NOT-A-SERIAL"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["leak:"],
+          "errors": ["leak: $.specifications[3].evidence[0].board_serial_number"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["leak: $.specifications[3].evidence[0].board_serial_number"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["leak: $.specifications[3].evidence[0].board_serial_number"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-003-DEVICE-ID-ON-SPEC",
+        "kind": "negative",
+        "description": "Unit device_id placed on a catalog specification is refused as a leak.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "device-id-on-spec",
+          "patch": [{"op": "set", "path": ["specifications", 0, "device_id"], "value": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["leak:"],
+          "errors": ["leak: $.specifications[0].device_id"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["leak: $.specifications[0].device_id"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["leak: $.specifications[0].device_id"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-004-TENANT-ID-ON-PRODUCT",
+        "kind": "negative",
+        "description": "Tenant identifier placed on a catalog product is refused as a leak.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "tenant-id-on-product",
+          "patch": [{"op": "set", "path": ["products", 1, "tenant_id"], "value": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["leak:"],
+          "errors": ["leak: $.products[1].tenant_id"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["leak: $.products[1].tenant_id"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["leak: $.products[1].tenant_id"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-005-MAC-ADDRESS-ON-IDENTIFIER",
+        "kind": "negative",
+        "description": "Per-unit MAC address placed on a catalog identifier is refused as a leak.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "mac-address-on-identifier",
+          "patch": [{"op": "set", "path": ["identifiers", 0, "mac_address"], "value": "02:00:00:00:00:01"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["leak:"],
+          "errors": ["leak: $.identifiers[0].mac_address"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["leak: $.identifiers[0].mac_address"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["leak: $.identifiers[0].mac_address"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-006-DUPLICATE-TITLE-SAME-VENDOR",
+        "kind": "negative",
+        "description": "Duplicate product title within the same vendor violates composite key (vendor_id, title).",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "duplicate-title-same-vendor",
+          "patch": [{"op": "append", "path": ["products"], "value": {"id": "uad-hw-prod:example-silicon/model-x100-dup", "vendor_id": "uad-hw-ven:example-silicon", "category": "cpu", "title": "Model X100", "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "terms": null, "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["duplicate:"],
+          "errors": [
+            "duplicate: products ('uad-hw-ven:example-silicon', 'Model X100')",
+            "missing required spec: uad-hw-prod:example-silicon/model-x100-dup cores (record it, as unknown if needed)",
+            "missing required spec: uad-hw-prod:example-silicon/model-x100-dup threads (record it, as unknown if needed)",
+            "missing required spec: uad-hw-prod:example-silicon/model-x100-dup base_frequency (record it, as unknown if needed)"
+          ],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": [
+            "duplicate: products ('uad-hw-ven:example-silicon', 'Model X100')",
+            "missing required spec: uad-hw-prod:example-silicon/model-x100-dup cores (record it, as unknown if needed)",
+            "missing required spec: uad-hw-prod:example-silicon/model-x100-dup threads (record it, as unknown if needed)",
+            "missing required spec: uad-hw-prod:example-silicon/model-x100-dup base_frequency (record it, as unknown if needed)"
+          ],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": [
+            "duplicate: products ('uad-hw-ven:example-silicon', 'Model X100')",
+            "missing required spec: uad-hw-prod:example-silicon/model-x100-dup cores (record it, as unknown if needed)",
+            "missing required spec: uad-hw-prod:example-silicon/model-x100-dup threads (record it, as unknown if needed)",
+            "missing required spec: uad-hw-prod:example-silicon/model-x100-dup base_frequency (record it, as unknown if needed)"
+          ],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-007-IDENTIFIER-MAPPED-TWICE",
+        "kind": "negative",
+        "description": "Mapping the same (namespace, value) identifier to a second target violates composite key uniqueness.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "identifier-mapped-twice",
+          "patch": [{"op": "append", "path": ["identifiers"], "value": {"id": "uad-hw-idf:pci-fff0-0100-again", "subject_id": "uad-hw-prod:sample-devices/model-x100", "namespace": "pci", "value": "fff0:0100", "evidence": [{"kind": "registry", "source": "synthetic-id-registry", "terms": "CC0-1.0", "rights": "cleared", "retrieved_at": "2026-01-01T00:00:00Z"}]}}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["duplicate:"],
+          "errors": ["duplicate: identifiers ('pci', 'fff0:0100')"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["duplicate: identifiers ('pci', 'fff0:0100')"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["duplicate: identifiers ('pci', 'fff0:0100')"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-008-PCI-ID-NOT-NORMALIZED",
+        "kind": "negative",
+        "description": "Non-lowercase PCI identifier fails normalization validation rather than being auto-rewritten.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "pci-id-not-normalized",
+          "patch": [{"op": "set", "path": ["identifiers", 0, "value"], "value": "FFF0:0100"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["bad identifier:"],
+          "errors": ["bad identifier: identifiers[0] pci=FFF0:0100"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["bad identifier: identifiers[0] pci=FFF0:0100"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["bad identifier: identifiers[0] pci=FFF0:0100"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-009-SMBIOS-VALUE-WITH-UNIT-FIELD",
+        "kind": "negative",
+        "description": "SMBIOS identifier carrying a third unit-level field is refused.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "smbios-value-with-unit-field",
+          "patch": [{"op": "set", "path": ["identifiers", 3, "value"], "value": "type1:Example Silicon|Model X100|SYNTHETIC-UNIT-7"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["bad identifier:"],
+          "errors": ["bad identifier: identifiers[3] smbios_product=type1:Example Silicon|Model X100|SYNTHETIC-UNIT-7"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["bad identifier: identifiers[3] smbios_product=type1:Example Silicon|Model X100|SYNTHETIC-UNIT-7"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["bad identifier: identifiers[3] smbios_product=type1:Example Silicon|Model X100|SYNTHETIC-UNIT-7"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-010-FREQUENCY-NOT-IN-HZ",
+        "kind": "negative",
+        "description": "Non-normalized frequency unit (MHz instead of Hz) is refused without silent rescaling.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "frequency-not-in-hz",
+          "patch": [{"op": "set", "path": ["specifications", 6, "unit"], "value": "MHz"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["unit:"],
+          "errors": ["unit: specifications[6] base_frequency must be in Hz, got MHz"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["unit: specifications[6] base_frequency must be in Hz, got MHz"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["unit: specifications[6] base_frequency must be in Hz, got MHz"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-011-NULL-VALUE-NOT-MARKED-UNKNOWN",
+        "kind": "negative",
+        "description": "Null specification value with non-unknown value_status is refused.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "null-value-not-marked-unknown",
+          "patch": [{"op": "set", "path": ["specifications", 0, "value"], "value": null}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["unknown value:"],
+          "errors": ["unknown value: specifications[0] published spec needs a non-negative number (use value_status unknown)"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["unknown value: specifications[0] published spec needs a non-negative number (use value_status unknown)"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["unknown value: specifications[0] published spec needs a non-negative number (use value_status unknown)"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-012-UNKNOWN-STATUS-WITH-VALUE",
+        "kind": "negative",
+        "description": "Specification marked unknown while carrying a non-null numeric value is refused.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "unknown-status-with-value",
+          "patch": [{"op": "set", "path": ["specifications", 2, "value"], "value": 3600000000}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["unknown value:"],
+          "errors": ["unknown value: specifications[2] unknown spec must have a null value"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["unknown value: specifications[2] unknown spec must have a null value"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["unknown value: specifications[2] unknown spec must have a null value"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-013-REQUIRED-SPEC-MISSING",
+        "kind": "negative",
+        "description": "Omitting a required specification row (cores on cpu) instead of recording unknown is refused.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "required-spec-missing",
+          "patch": [{"op": "delete", "path": ["specifications", 4]}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["missing required spec:"],
+          "errors": ["missing required spec: uad-hw-prod:sample-devices/model-x100 cores (record it, as unknown if needed)"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["missing required spec: uad-hw-prod:sample-devices/model-x100 cores (record it, as unknown if needed)"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["missing required spec: uad-hw-prod:sample-devices/model-x100 cores (record it, as unknown if needed)"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-014-EVIDENCED-REVISION-WITHOUT-LABEL",
+        "kind": "negative",
+        "description": "Evidenced revision missing revision_label is refused.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "evidenced-revision-without-label",
+          "patch": [{"op": "set", "path": ["revisions", 0, "revision_label"], "value": null}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["revision:"],
+          "errors": ["revision: revisions[0] evidenced revision needs a label"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["revision: revisions[0] evidenced revision needs a label"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["revision: revisions[0] evidenced revision needs a label"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-015-UNRESOLVED-REVISION-WITH-GUESSED-LABEL",
+        "kind": "negative",
+        "description": "Unresolved revision carrying a guessed label instead of null is refused.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "unresolved-revision-with-guessed-label",
+          "patch": [{"op": "set", "path": ["revisions", 2, "revision_label"], "value": "C2"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["revision:"],
+          "errors": ["revision: revisions[2] unresolved revision must have a null label"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["revision: revisions[2] unresolved revision must have a null label"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["revision: revisions[2] unresolved revision must have a null label"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-016-DUPLICATE-REVISION-LABEL",
+        "kind": "negative",
+        "description": "Duplicate evidenced revision label on the same product violates composite key (product_id, revision_label).",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "duplicate-revision-label",
+          "patch": [{"op": "set", "path": ["revisions", 1, "revision_label"], "value": "A0"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["duplicate:"],
+          "errors": ["duplicate: revision label A0 for uad-hw-prod:example-silicon/model-x100"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["duplicate: revision label A0 for uad-hw-prod:example-silicon/model-x100"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["duplicate: revision label A0 for uad-hw-prod:example-silicon/model-x100"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-017-EVIDENCE-RIGHTS-NOT-CLEARED",
+        "kind": "negative",
+        "description": "Evidence marked rights=not_cleared is refused fail-closed.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "evidence-rights-not-cleared",
+          "patch": [{"op": "set", "path": ["products", 0, "evidence", 0, "rights"], "value": "not_cleared"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["rights not cleared:"],
+          "errors": ["rights not cleared: products[0].evidence[0] (not_cleared)"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["rights not cleared: products[0].evidence[0] (not_cleared)"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["rights not cleared: products[0].evidence[0] (not_cleared)"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-018-EVIDENCE-RIGHTS-UNKNOWN",
+        "kind": "negative",
+        "description": "Evidence marked rights=unknown is refused fail-closed.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "evidence-rights-unknown",
+          "patch": [{"op": "set", "path": ["vendors", 1, "evidence", 0, "rights"], "value": "unknown"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["rights not cleared:"],
+          "errors": ["rights not cleared: vendors[1].evidence[0] (unknown)"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["rights not cleared: vendors[1].evidence[0] (unknown)"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["rights not cleared: vendors[1].evidence[0] (unknown)"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-019-CLEARED-EVIDENCE-WITHOUT-TERMS",
+        "kind": "negative",
+        "description": "Cleared evidence item missing license terms is refused fail-closed.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "cleared-evidence-without-terms",
+          "patch": [{"op": "set", "path": ["identifiers", 1, "evidence", 0, "terms"], "value": null}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["terms missing:"],
+          "errors": ["terms missing: identifiers[1].evidence[0]"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["terms missing: identifiers[1].evidence[0]"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["terms missing: identifiers[1].evidence[0]"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-020-MEASURED-VALUE-WITHOUT-MEASUREMENT",
+        "kind": "negative",
+        "description": "Specification marked measured without measurement evidence is refused.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "measured-value-without-measurement",
+          "patch": [{"op": "set", "path": ["specifications", 3, "evidence"], "value": [{"kind": "publisher_document", "source": "synthetic-datasheet", "terms": null, "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["evidence kind:"],
+          "errors": ["evidence kind: specifications[3] measured value needs measurement evidence"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["evidence kind: specifications[3] measured value needs measurement evidence"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["evidence kind: specifications[3] measured value needs measurement evidence"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-021-AMBIGUOUS-ALIAS-IN-VENDOR",
+        "kind": "negative",
+        "description": "Case-insensitive duplicate alias within the same vendor is refused as ambiguous.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "ambiguous-alias-in-vendor",
+          "patch": [{"op": "append", "path": ["aliases"], "value": {"id": "uad-hw-als:example-x100-again", "product_id": "uad-hw-prod:example-silicon/model-x100", "alias": "x100", "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "terms": null, "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["duplicate:"],
+          "errors": ["duplicate: alias 'x100' is ambiguous within vendor uad-hw-ven:example-silicon"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["duplicate: alias 'x100' is ambiguous within vendor uad-hw-ven:example-silicon"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["duplicate: alias 'x100' is ambiguous within vendor uad-hw-ven:example-silicon"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-NEG-022-REVISION-OF-MISSING-PRODUCT",
+        "kind": "negative",
+        "description": "Revision pointing to a non-existent product_id is refused as a dangling reference.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "negative_case_name": "revision-of-missing-product",
+          "patch": [{"op": "set", "path": ["revisions", 0, "product_id"], "value": "uad-hw-prod:example-silicon/missing"}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["dangling reference:"],
+          "errors": ["dangling reference: revisions[0].product_id -> uad-hw-prod:example-silicon/missing"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["dangling reference: revisions[0].product_id -> uad-hw-prod:example-silicon/missing"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["dangling reference: revisions[0].product_id -> uad-hw-prod:example-silicon/missing"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-BND-001-CROSS-VENDOR-SAME-REVISION-LABEL-ALLOWED",
+        "kind": "boundary",
+        "description": "Boundary: evidenced revision label A0 on sample-devices/model-x100 is accepted because revision uniqueness is scoped per product_id.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "patch": [{"op": "append", "path": ["revisions"], "value": {"id": "uad-hw-rev:sample-devices/model-x100/a0", "product_id": "uad-hw-prod:sample-devices/model-x100", "revision_label": "A0", "revision_status": "evidenced", "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "terms": null, "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}}]
+        },
+        "expected": {
+          "accepted": true,
+          "error_prefixes": [],
+          "errors": [],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": true,
+          "errors": [],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": null
+      },
+      {
+        "case_id": "E02-HC-BND-002-SECOND-UNRESOLVED-REVISION-SAME-PRODUCT-REFUSED",
+        "kind": "boundary",
+        "description": "Boundary: adding a second unresolved revision row to the same product is refused.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "patch": [{"op": "append", "path": ["revisions"], "value": {"id": "uad-hw-rev:example-silicon/model-x100/unresolved-2", "product_id": "uad-hw-prod:example-silicon/model-x100", "revision_label": null, "revision_status": "unresolved", "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "terms": null, "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}}]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["duplicate:"],
+          "errors": ["duplicate: second unresolved revision for uad-hw-prod:example-silicon/model-x100"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["duplicate: second unresolved revision for uad-hw-prod:example-silicon/model-x100"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["duplicate: second unresolved revision for uad-hw-prod:example-silicon/model-x100"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-BND-003-CROSS-VENDOR-SAME-ALIAS-ALLOWED",
+        "kind": "boundary",
+        "description": "Boundary: alias X100 on sample-devices/model-x100 is accepted because alias governance is scoped per vendor_id.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "patch": [{"op": "append", "path": ["aliases"], "value": {"id": "uad-hw-als:sample-x100", "product_id": "uad-hw-prod:sample-devices/model-x100", "alias": "X100", "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "terms": null, "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}}]
+        },
+        "expected": {
+          "accepted": true,
+          "error_prefixes": [],
+          "errors": [],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": true,
+          "errors": [],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": null
+      },
+      {
+        "case_id": "E02-HC-BND-004-ALIAS-COLLIDING-WITH-OTHER-PRODUCT-TITLE-REFUSED",
+        "kind": "boundary",
+        "description": "Boundary: assigning alias Model X100 to another product under the same vendor is refused as ambiguous.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "patch": [
+            {"op": "append", "path": ["products"], "value": {"id": "uad-hw-prod:example-silicon/model-x200", "vendor_id": "uad-hw-ven:example-silicon", "category": "other", "title": "Model X200", "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "terms": null, "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}},
+            {"op": "append", "path": ["aliases"], "value": {"id": "uad-hw-als:example-x200-collides", "product_id": "uad-hw-prod:example-silicon/model-x200", "alias": "Model X100", "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "terms": null, "rights": "synthetic", "retrieved_at": "2026-01-01T00:00:00Z"}]}}
+          ]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["duplicate:"],
+          "errors": ["duplicate: alias 'Model X100' is ambiguous within vendor uad-hw-ven:example-silicon"],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": ["duplicate: alias 'Model X100' is ambiguous within vendor uad-hw-ven:example-silicon"],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": ["duplicate: alias 'Model X100' is ambiguous within vendor uad-hw-ven:example-silicon"],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-BND-005-PCI-SUBSYSTEM-AND-USB-IDS-ACCEPTED",
+        "kind": "boundary",
+        "description": "Boundary: normalized lowercase 8-hex PCI subsystem ID and 4-hex USB ID with cleared registry terms are accepted.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "patch": [
+            {"op": "append", "path": ["identifiers"], "value": {"id": "uad-hw-idf:pci-subsys-fff0-0102", "subject_id": "uad-hw-rev:example-silicon/model-x100/b1", "namespace": "pci", "value": "fff0:0102:fffe:1234", "evidence": [{"kind": "registry", "source": "synthetic-id-registry", "terms": "CC0-1.0", "rights": "cleared", "retrieved_at": "2026-01-01T00:00:00Z"}]}},
+            {"op": "append", "path": ["identifiers"], "value": {"id": "uad-hw-idf:usb-fff0-0001", "subject_id": "uad-hw-prod:sample-devices/model-x100", "namespace": "usb", "value": "fff0:0001", "evidence": [{"kind": "registry", "source": "synthetic-id-registry", "terms": "CC0-1.0", "rights": "cleared", "retrieved_at": "2026-01-01T00:00:00Z"}]}}
+          ]
+        },
+        "expected": {
+          "accepted": true,
+          "error_prefixes": [],
+          "errors": [],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": true,
+          "errors": [],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": null
+      },
+      {
+        "case_id": "E02-HC-BND-006-LIVE-PROBE-CREDENTIALS-TELEMETRY-OPT-IN-REFUSED",
+        "kind": "boundary",
+        "description": "Boundary: live operations, credentials, device/user telemetry, or compute participation without separate opt-in are refused fail-closed before validation.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": false,
+          "live_operations": true,
+          "credentials_present": true,
+          "device_or_user_telemetry_present": true,
+          "passive_only": false,
+          "compute_participation_opted_in": true,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "baseline_catalog",
+          "focus_entities": ["vendors", "products", "revisions"]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": [
+            "live_operations_forbidden",
+            "credentials_forbidden",
+            "device_telemetry_forbidden",
+            "compute_opt_in_missing"
+          ],
+          "errors": [
+            "live_operations_forbidden",
+            "credentials_forbidden",
+            "device_telemetry_forbidden",
+            "compute_opt_in_missing"
+          ],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": [
+            "live_operations_forbidden",
+            "credentials_forbidden",
+            "device_telemetry_forbidden",
+            "compute_opt_in_missing"
+          ],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_before_validation",
+          "error_codes": [
+            "live_operations_forbidden",
+            "credentials_forbidden",
+            "device_telemetry_forbidden",
+            "compute_opt_in_missing"
+          ],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      },
+      {
+        "case_id": "E02-HC-BND-007-USER-DATA-SERIAL-AND-DEVICE-UUID-NOT-COPIED",
+        "kind": "boundary",
+        "description": "Boundary: copying unit serial or device_uuid from user_data onto catalog products or revisions is refused without stripping or mutating.",
+        "collection": "hardware_catalog",
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "passive_only": true,
+          "compute_participation_opted_in": false,
+          "separate_compute_opt_in_granted": false,
+          "target_collection": "hardware_catalog",
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "input": {
+          "mode": "patch",
+          "patch": [
+            {"op": "set", "path": ["revisions", 0, "unit_serial"], "value": "SYNTHETIC-TEST-NOT-A-SERIAL"},
+            {"op": "set", "path": ["products", 0, "device_uuid"], "value": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}
+          ]
+        },
+        "expected": {
+          "accepted": false,
+          "error_prefixes": ["leak:"],
+          "errors": [
+            "leak: $.products[0].device_uuid",
+            "leak: $.revisions[0].unit_serial"
+          ],
+          "live_pass": false
+        },
+        "observed": {
+          "accepted": false,
+          "errors": [
+            "leak: $.products[0].device_uuid",
+            "leak: $.revisions[0].unit_serial"
+          ],
+          "live_pass": false,
+          "record_adjusted": false,
+          "source_lineage_preserved": true,
+          "unverified_fields_explicit": true
+        },
+        "failure_state": {
+          "refused": true,
+          "disposition": "refused_catalog_validation",
+          "error_codes": [
+            "leak: $.products[0].device_uuid",
+            "leak: $.revisions[0].unit_serial"
+          ],
+          "record_adjusted": false,
+          "serial_copied": false,
+          "unresolved_guessed": false,
+          "stripped_instead_of_refused": false
+        }
+      }
+    ]
+  }
 }
