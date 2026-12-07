@@ -1,0 +1,226 @@
+{
+  "synthetic": true,
+  "contract": "uad.e11.apple.mdm.negative_controls",
+  "description": "Synthetic negative controls for Apple MDM integration (UAD-E11-WP07-T01-ST01, #799): invalid QueryScope/Pagination inputs, invalid fixture documents rejected by validate_fixture, refused device-control commands, and three-collections catalog-isolation boundaries.",
+  "invalid_scopes": [
+    {
+      "id": "invalid-tenant-uuid",
+      "override": {"tenant_id": "not-a-uuid"},
+      "expected_error": "tenant_id must be a lowercase UUID"
+    },
+    {
+      "id": "uppercase-device-uuid",
+      "override": {"device_id": "22222222-2222-4222-8222-22222222222A"},
+      "expected_error": "device_id must be a lowercase UUID"
+    },
+    {
+      "id": "trailing-space-enrollment-mode",
+      "override": {"enrollment_mode": "supervised "},
+      "expected_error": "unsupported enrollment_mode"
+    },
+    {
+      "id": "arbitrary-enrollment-mode",
+      "override": {"enrollment_mode": "personal_unmanaged"},
+      "expected_error": "unsupported enrollment_mode"
+    },
+    {
+      "id": "empty-command",
+      "override": {"command": ""},
+      "expected_error": "command must be a non-empty string"
+    },
+    {
+      "id": "non-utc-queried-at",
+      "override": {"queried_at": "2026-12-06T12:00:00+00:00"},
+      "expected_error": "queried_at must be an ISO-8601 UTC timestamp ending in Z"
+    },
+    {
+      "id": "impossible-calendar-date",
+      "override": {"queried_at": "2026-02-30T12:00:00Z"},
+      "expected_error": "queried_at is not a valid timestamp"
+    },
+    {
+      "id": "string-managed-apps-only",
+      "override": {"managed_apps_only": "true"},
+      "expected_error": "managed_apps_only must be null or a boolean"
+    },
+    {
+      "id": "negative-page-index",
+      "override": {"pagination": {"page_index": -1, "page_size": 10}},
+      "expected_error": "pagination.page_index must be an integer >= 0"
+    },
+    {
+      "id": "bool-page-index",
+      "override": {"pagination": {"page_index": true, "page_size": 10}},
+      "expected_error": "pagination.page_index must be an integer >= 0"
+    },
+    {
+      "id": "zero-page-size",
+      "override": {"pagination": {"page_index": 0, "page_size": 0}},
+      "expected_error": "pagination.page_size must be an integer in 1..1000"
+    },
+    {
+      "id": "oversized-page-size",
+      "override": {"pagination": {"page_index": 0, "page_size": 1001}},
+      "expected_error": "pagination.page_size must be an integer in 1..1000"
+    },
+    {
+      "id": "negative-pagination-total",
+      "override": {"pagination": {"page_index": 0, "page_size": 10, "total": -1}},
+      "expected_error": "pagination.total must be null or an integer >= 0"
+    },
+    {
+      "id": "empty-next-token",
+      "override": {"pagination": {"page_index": 0, "page_size": 10, "next_token": ""}},
+      "expected_error": "pagination.next_token must be null or a string of 1..256 chars"
+    }
+  ],
+  "invalid_fixtures": [
+    {
+      "id": "non-synthetic-fixture-rejected",
+      "mutation": {"op": "set_top", "key": "synthetic", "value": false},
+      "expected_error": "fixture must be labeled synthetic"
+    },
+    {
+      "id": "missing-description-rejected",
+      "mutation": {"op": "set_top", "key": "description", "value": "   "},
+      "expected_error": "description must be a non-empty string"
+    },
+    {
+      "id": "unknown-top-level-field-rejected",
+      "mutation": {"op": "set_top", "key": "extra_field", "value": true},
+      "expected_error": "unknown fixture fields"
+    },
+    {
+      "id": "unpinned-documentation-root-rejected",
+      "mutation": {"op": "set_apple_mdm", "key": "documentation_root", "value": "https://example.invalid/mdm"},
+      "expected_error": "apple_mdm.documentation_root does not match the pin"
+    },
+    {
+      "id": "unpinned-read-at-rejected",
+      "mutation": {"op": "set_apple_mdm", "key": "read_at", "value": "2020-01-01"},
+      "expected_error": "apple_mdm.read_at does not match the pin"
+    },
+    {
+      "id": "upgraded-platform-matrix-status-rejected",
+      "mutation": {"op": "set_apple_mdm", "key": "platform_matrix_status", "value": "verified"},
+      "expected_error": "apple_mdm.platform_matrix_status does not match the policy"
+    },
+    {
+      "id": "duplicate-case-id-rejected",
+      "mutation": {"op": "duplicate_case_id", "target_index": 1, "source_index": 0},
+      "expected_error": "is duplicated"
+    },
+    {
+      "id": "non-kebab-case-id-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "id", "value": "Not_Kebab_Case"},
+      "expected_error": "must be kebab-case"
+    },
+    {
+      "id": "unknown-expected-status-rejected",
+      "mutation": {"op": "set_case_expected", "index": 0, "key": "status", "value": "verified"},
+      "expected_error": "expected.status is unknown"
+    },
+    {
+      "id": "unknown-case-field-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "unexpected_key", "value": 1},
+      "expected_error": "has unknown fields"
+    },
+    {
+      "id": "unknown-scope-field-rejected",
+      "mutation": {"op": "set_case_scope", "index": 0, "key": "tenant_override", "value": "synthetic"},
+      "expected_error": "scope has unknown fields"
+    },
+    {
+      "id": "missing-required-category-tag-rejected",
+      "mutation": {"op": "strip_tag", "tag": "pagination"},
+      "expected_error": "missing required replay categories"
+    },
+    {
+      "id": "invalid-tag-name-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "tags", "value": ["allowed", "bogus-tag"]},
+      "expected_error": "tags are invalid"
+    }
+  ],
+  "refused_commands": [
+    "EraseDevice",
+    "DeviceLock",
+    "ClearPasscode",
+    "InstallProfile",
+    "RemoveProfile",
+    "RestartDevice",
+    "ShutDownDevice",
+    "InstallApplication",
+    "RemoveApplication",
+    "DeviceConfigured",
+    "EnableLostMode",
+    "PlayLostModeSound",
+    ""
+  ],
+  "catalog_admission_controls": {
+    "user_data_only_fields": [
+      "SerialNumber",
+      "UDID",
+      "IMEI",
+      "MEID",
+      "WiFiMAC",
+      "BluetoothMAC",
+      "EthernetMAC",
+      "EnrollmentID",
+      "EnrollmentUserID",
+      "tenant_id",
+      "device_id",
+      "UnlistedCustomField"
+    ],
+    "catalog_safe_fields": [
+      "ModelName",
+      "Model",
+      "ModelNumber",
+      "ProductName",
+      "IsAppleSilicon",
+      "OSVersion",
+      "BuildVersion",
+      "Identifier",
+      "Name",
+      "Version",
+      "ShortVersion",
+      "Source"
+    ],
+    "forbidden_in_catalog_projection": [
+      "SerialNumber",
+      "UDID",
+      "IMEI",
+      "MEID",
+      "WiFiMAC",
+      "BluetoothMAC",
+      "EthernetMAC",
+      "EnrollmentID",
+      "EnrollmentUserID",
+      "EXAMPLE-SERIAL-MACOS-0001",
+      "EXAMPLE-SERIAL-IOS-0002",
+      "EXAMPLE-SERIAL-BYOD-0001",
+      "EXAMPLE-UDID-MACOS-0001",
+      "EXAMPLE-UDID-IOS-0002",
+      "EXAMPLE-UDID-BYOD-0001",
+      "EXAMPLE-IMEI-0002",
+      "EXAMPLE-IMEI-BYOD-0001",
+      "EXAMPLE-MEID-0002",
+      "EXAMPLE-MEID-BYOD-0001",
+      "02:00:00:00:00:01",
+      "02:00:00:00:00:02",
+      "02:00:00:00:00:03",
+      "02:00:00:00:00:04",
+      "02:00:00:00:00:05",
+      "02:00:00:00:00:06",
+      "02:00:00:00:00:07",
+      "EXAMPLE-ENROLLMENT-0001",
+      "EXAMPLE-ENROLLMENT-USER-0001",
+      "EXAMPLE-RECOVERY-KEY-VALUE-NEVER-RETAINED",
+      "EXAMPLE-PUSH-TOKEN-0001",
+      "EXAMPLE-EAS-ID-0001",
+      "EXAMPLE-MCC-0002",
+      "11111111-1111-4111-8111-111111111111",
+      "22222222-2222-4222-8222-222222222222",
+      "33333333-3333-4333-8333-333333333333"
+    ]
+  }
+}
