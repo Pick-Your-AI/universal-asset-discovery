@@ -1,8 +1,100 @@
 {
   "fixture_id": "uad.architecture-decision-records.v1",
   "contract_version": "1.0.0",
+  "work_item": "UAD-E02-WP19-T02",
+  "issue": 291,
+  "parent": {
+    "id": "UAD-E02-WP19",
+    "issue": 94
+  },
+  "subtask": {
+    "id": "UAD-E02-WP19-T02-ST01",
+    "issue": 327
+  },
+  "synthetic": true,
   "synthetic_only": true,
+  "live_operations": false,
   "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "network_access": "disabled",
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "repo_adrs_read_only": [
+      "docs/adrs/0001-separate-collections.md",
+      "docs/adrs/0002-passive-source-contract.md",
+      "docs/adrs/0003-open-decisions.md"
+    ],
+    "verified_repo_schema_contracts": [
+      "schemas/observations/v1.json",
+      "schemas/observations/observation-envelope/envelope.schema.json",
+      "schemas/user-data/organization-and-tenant-model/model.json",
+      "schemas/user-data/user-data-collection-model/model.json",
+      "schemas/hardware-catalog/universal-hardware-catalog-model/contract.json",
+      "schemas/software-catalog/universal-software-catalog-model/contract.json"
+    ]
+  },
+  "architectural_constraints": {
+    "three_collections": ["user_data", "hardware_catalog", "software_catalog"],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": ["hardware_catalog", "software_catalog"],
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_github_issue_or_pr_mutation": "unsupported_offline_synthetic_only_not_a_live_pass",
+    "live_postgresql_schema_ddl": "unsupported_offline_synthetic_only_not_a_live_pass",
+    "denied_repo_write_permission": "read_only_adr_load_only_not_a_live_pass",
+    "unsupported_host_collector_platform": "synthetic_offline_replay_only_not_a_live_pass",
+    "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in"
+  },
+  "schema_cross_check": {
+    "resolved_contracts": [
+      "schemas/observations/v1.json",
+      "schemas/observations/observation-envelope/envelope.schema.json",
+      "schemas/user-data/organization-and-tenant-model/model.json",
+      "schemas/user-data/user-data-collection-model/model.json",
+      "schemas/hardware-catalog/universal-hardware-catalog-model/contract.json",
+      "schemas/software-catalog/universal-software-catalog-model/contract.json"
+    ],
+    "unresolved_dependencies": [
+      {
+        "adr_id": "syn-0016",
+        "target": "schemas/not-yet-merged/v1.json",
+        "owner": "schema_owner",
+        "status": "open_unresolved"
+      },
+      {
+        "adr_id": "syn-0017",
+        "target": "schemas/future-contract/v1.json",
+        "owner": "schema_owner",
+        "status": "open_unresolved"
+      },
+      {
+        "adr_id": "syn-0022",
+        "target": "schemas/user-data/raw-envelope-storage/v1.json",
+        "owner": "data_architect",
+        "status": "open_unresolved"
+      },
+      {
+        "adr_id": "syn-0022",
+        "target": "schemas/user-data/retention-schedules/v1.json",
+        "owner": "privacy_owner",
+        "status": "open_unresolved"
+      },
+      {
+        "adr_id": "syn-0023",
+        "target": "schemas/idempotency/v1.json",
+        "owner": "platform_owner",
+        "status": "open_unresolved"
+      }
+    ]
+  },
   "cases": [
     {
       "name": "ADR-001-FULL-LIFECYCLE-DRAFT-TO-ACCEPTED",
@@ -243,6 +335,262 @@
         {"disposition": "accepted", "status": "draft"},
         {"disposition": "refused", "reason": "duplicate_adr_id"}
       ]
+    },
+    {
+      "name": "ADR-020-E02-DECISIONS-STAY-OPEN-UNTIL-OWNERS-AGREE",
+      "ops": [
+        {"operation": "create_adr", "adr": {"adr_id": "syn-0021", "title": "Synthetic E02 core boundary decisions", "decision": "Keep schema split, tenant UUID, provenance, idempotency and passive-only boundary open until named owners agree", "alternatives": ["single schema", "implicit compute opt-in"], "consequences": ["tenant isolation in user_data", "separate compute opt-in gate"], "migration_cost": "per-schema migration sequence", "reversibility": "reversible while proposed", "decision_owners": ["data_architect", "security_owner"]}},
+        {"operation": "propose_adr", "adr_id": "syn-0021"},
+        {"operation": "edit_adr", "adr_id": "syn-0021", "decision": "Confirmed: schema split, tenant UUID, provenance, idempotency and passive-only boundary with explicit unverified fields"},
+        {"operation": "accept_adr", "adr_id": "syn-0021", "approvers": []},
+        {"operation": "accept_adr", "adr_id": "syn-0021", "approvers": ["data_architect", "security_owner"]},
+        {"operation": "edit_adr", "adr_id": "syn-0021", "decision": "unauthorized post-acceptance change"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "accepted", "status": "proposed"},
+        {"disposition": "accepted", "status": "proposed"},
+        {"disposition": "refused", "reason": "acceptance_requires_named_owners"},
+        {"disposition": "accepted", "status": "accepted"},
+        {"disposition": "refused", "reason": "adr_immutable"}
+      ],
+      "final_statuses": {"syn-0021": "accepted"}
+    },
+    {
+      "name": "ADR-021-CROSS-CHECK-REPO-CONTRACTS-RECORDS-UNRESOLVED-OWNERS",
+      "ops": [
+        {"operation": "create_adr", "adr": {"adr_id": "syn-0022", "title": "Synthetic E02 schema contract cross-check", "decision": "Bind user_data tenant UUID, provenance lineage and idempotency against schema contracts", "alternatives": ["unvalidated links"], "consequences": ["unresolved schema links block cross-check with explicit owners"], "migration_cost": "additive schema contract checks", "reversibility": "reversible prior to acceptance", "decision_owners": ["data_architect"]}},
+        {"operation": "link_adr", "adr_id": "syn-0022", "target": "docs/architecture/three-collections.md"},
+        {"operation": "link_adr", "adr_id": "syn-0022", "target": "docs/adrs/0001-separate-collections.md"},
+        {"operation": "link_adr", "adr_id": "syn-0022", "target": "docs/adrs/0002-passive-source-contract.md"},
+        {"operation": "link_adr", "adr_id": "syn-0022", "target": "schemas/observations/v1.json", "owner": "schema_owner"},
+        {"operation": "link_adr", "adr_id": "syn-0022", "target": "schemas/user-data/organization-and-tenant-model/model.json", "owner": "data_architect"},
+        {"operation": "link_adr", "adr_id": "syn-0022", "target": "schemas/user-data/user-data-collection-model/model.json", "owner": "data_architect"},
+        {"operation": "link_adr", "adr_id": "syn-0022", "target": "schemas/user-data/raw-envelope-storage/v1.json", "owner": "data_architect"},
+        {"operation": "link_adr", "adr_id": "syn-0022", "target": "schemas/user-data/retention-schedules/v1.json", "owner": "privacy_owner"},
+        {"operation": "cross_check", "contract_ids": ["schemas/observations/v1.json", "schemas/user-data/organization-and-tenant-model/model.json", "schemas/user-data/user-data-collection-model/model.json"]}
+      ],
+      "expects": [
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "refused", "reason": "unresolved_dependency"}
+      ],
+      "final_dependencies": {
+        "syn-0022": [
+          "schemas/observations/v1.json",
+          "schemas/user-data/organization-and-tenant-model/model.json",
+          "schemas/user-data/user-data-collection-model/model.json",
+          "schemas/user-data/raw-envelope-storage/v1.json",
+          "schemas/user-data/retention-schedules/v1.json"
+        ]
+      }
+    },
+    {
+      "name": "ADR-022-DEPENDENCY-AND-SUPERSESSION-BOUNDARY-REFUSALS",
+      "ops": [
+        {"operation": "create_adr", "adr": {"adr_id": "syn-0023", "title": "Synthetic boundary refusals", "decision": "Require owner on every recorded dependency and reject unknown operations", "alternatives": ["silent drop"], "consequences": ["explicit dependency ownership"], "migration_cost": "none", "reversibility": "reversible", "decision_owners": ["platform_owner"]}},
+        {"operation": "record_dependency", "adr_id": "syn-0023", "dependency": "schemas/idempotency/v1.json", "owner": ""},
+        {"operation": "record_dependency", "adr_id": "syn-0023", "dependency": "schemas/idempotency/v1.json", "owner": "platform_owner"},
+        {"operation": "record_dependency", "adr_id": "syn-0023", "dependency": "schemas/idempotency/v1.json", "owner": "platform_owner"},
+        {"operation": "supersede_adr", "adr_id": "syn-0023", "replacement_id": "syn-missing"},
+        {"operation": "propose_adr", "adr_id": "syn-missing"},
+        {"operation": "grant_compute_opt_in", "adr_id": "syn-0023"}
+      ],
+      "expects": [
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "refused", "reason": "invalid_dependency_shape"},
+        {"disposition": "accepted", "status": "draft"},
+        {"disposition": "refused", "reason": "duplicate_dependency"},
+        {"disposition": "refused", "reason": "unknown_replacement"},
+        {"disposition": "refused", "reason": "unknown_adr"},
+        {"disposition": "refused", "reason": "unknown_operation"}
+      ],
+      "final_dependencies": {"syn-0023": ["schemas/idempotency/v1.json"]}
+    }
+  ],
+  "case_observations": [
+    {
+      "case_id": "ADR-001-FULL-LIFECYCLE-DRAFT-TO-ACCEPTED",
+      "classification": "positive",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0001", "decision_owners": ["data_architect"], "approvers": ["data_architect", "platform_owner"]},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "accepted"], "statuses": ["draft", "proposed", "accepted"]},
+      "failure_state": {"rejected": false, "reason": null, "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "accepted"], "final_statuses": {"syn-0001": "accepted"}, "unresolved_dependencies": [], "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-002-MISSING-ALTERNATIVES-REFUSED",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0002", "omitted_field": "alternatives"},
+      "expected_outcome": {"dispositions": ["refused"], "reason": "missing_alternatives"},
+      "failure_state": {"rejected": true, "reason": "missing_alternatives", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["refused"], "reason": "missing_alternatives", "final_statuses": {}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-003-MISSING-CONSEQUENCES-REFUSED",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0003", "omitted_field": "consequences"},
+      "expected_outcome": {"dispositions": ["refused"], "reason": "missing_consequences"},
+      "failure_state": {"rejected": true, "reason": "missing_consequences", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["refused"], "reason": "missing_consequences", "final_statuses": {}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-004-MISSING-MIGRATION-COST-REFUSED",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0004", "omitted_field": "migration_cost"},
+      "expected_outcome": {"dispositions": ["refused"], "reason": "missing_migration_cost"},
+      "failure_state": {"rejected": true, "reason": "missing_migration_cost", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["refused"], "reason": "missing_migration_cost", "final_statuses": {}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-005-MISSING-REVERSIBILITY-REFUSED",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0005", "omitted_field": "reversibility"},
+      "expected_outcome": {"dispositions": ["refused"], "reason": "missing_reversibility"},
+      "failure_state": {"rejected": true, "reason": "missing_reversibility", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["refused"], "reason": "missing_reversibility", "final_statuses": {}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-006-MISSING-DECISION-OWNERS-REFUSED",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0006", "omitted_field": "decision_owners"},
+      "expected_outcome": {"dispositions": ["refused"], "reason": "missing_decision_owners"},
+      "failure_state": {"rejected": true, "reason": "missing_decision_owners", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["refused"], "reason": "missing_decision_owners", "final_statuses": {}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-007-ACCEPT-WITHOUT-APPROVERS-REFUSED",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0007", "approvers": []},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "refused"], "reason": "acceptance_requires_named_owners", "final_status": "proposed"},
+      "failure_state": {"rejected": true, "reason": "acceptance_requires_named_owners", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "refused"], "final_statuses": {"syn-0007": "proposed"}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-008-ACCEPTED-IS-IMMUTABLE",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0008"},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "accepted", "refused"], "reason": "adr_immutable", "final_status": "accepted"},
+      "failure_state": {"rejected": true, "reason": "adr_immutable", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "accepted", "refused"], "final_statuses": {"syn-0008": "accepted"}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-009-DRAFT-EDIT-ALLOWED",
+      "classification": "positive",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0009"},
+      "expected_outcome": {"dispositions": ["accepted", "accepted"], "final_status": "draft", "decision": "v2"},
+      "failure_state": {"rejected": false, "reason": null, "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted"], "final_statuses": {"syn-0009": "draft"}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-010-SUPERSEDE-RECORDS-LINK-AND-IMMUTABILITY",
+      "classification": "boundary",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_ids": ["syn-0010", "syn-0011"]},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "refused"], "reason": "adr_immutable", "superseded_by": {"syn-0010": "syn-0011"}},
+      "failure_state": {"rejected": true, "reason": "adr_immutable", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "refused"], "final_statuses": {"syn-0010": "superseded", "syn-0011": "accepted"}, "superseded_by": {"syn-0010": "syn-0011"}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-011-SELF-SUPERSESSION-REFUSED",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0012"},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "accepted", "refused"], "reason": "self_supersession_refused", "final_status": "accepted"},
+      "failure_state": {"rejected": true, "reason": "self_supersession_refused", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "accepted", "refused"], "final_statuses": {"syn-0012": "accepted"}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-012-INVALID-STATUS-TRANSITION",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0013"},
+      "expected_outcome": {"dispositions": ["accepted", "refused"], "reason": "invalid_status_transition", "final_status": "draft"},
+      "failure_state": {"rejected": true, "reason": "invalid_status_transition", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "refused"], "final_statuses": {"syn-0013": "draft"}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-013-REJECTED-IS-TERMINAL",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0014"},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "accepted", "refused"], "reason": "invalid_status_transition", "final_status": "rejected"},
+      "failure_state": {"rejected": true, "reason": "invalid_status_transition", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "accepted", "refused"], "final_statuses": {"syn-0014": "rejected"}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-014-CROSS-LINKS-THREE-COLLECTIONS-AND-PASSIVE-DISCOVERY",
+      "classification": "positive",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0015", "targets": ["docs/architecture/three-collections.md", "docs/adrs/0002-passive-source-contract.md"]},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "accepted"], "unresolved_dependencies": []},
+      "failure_state": {"rejected": false, "reason": null, "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "accepted"], "final_statuses": {"syn-0015": "draft"}, "unresolved_dependencies": [], "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-015-UNRESOLVED-LINK-RECORDED-WITH-OWNER",
+      "classification": "boundary",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0016", "target": "schemas/not-yet-merged/v1.json", "owner": "schema_owner"},
+      "expected_outcome": {"dispositions": ["accepted", "accepted"], "unresolved_dependencies": [{"target": "schemas/not-yet-merged/v1.json", "owner": "schema_owner"}]},
+      "failure_state": {"rejected": false, "reason": null, "unresolved_dependencies": [{"target": "schemas/not-yet-merged/v1.json", "owner": "schema_owner"}], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted"], "final_statuses": {"syn-0016": "draft"}, "unresolved_dependencies": [{"target": "schemas/not-yet-merged/v1.json", "owner": "schema_owner"}], "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-016-CROSS-CHECK-RECORDS-EVERY-UNRESOLVED-DEPENDENCY",
+      "classification": "boundary",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0017", "target": "schemas/future-contract/v1.json", "owner": "schema_owner", "contract_ids": ["schemas/observations/v1.json"]},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "refused"], "reason": "unresolved_dependency", "unresolved_dependencies": [{"target": "schemas/future-contract/v1.json", "owner": "schema_owner"}]},
+      "failure_state": {"rejected": true, "reason": "unresolved_dependency", "unresolved_dependencies": [{"target": "schemas/future-contract/v1.json", "owner": "schema_owner"}], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "refused"], "final_statuses": {"syn-0017": "draft"}, "unresolved_dependencies": [{"target": "schemas/future-contract/v1.json", "owner": "schema_owner"}], "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-017-CROSS-CHECK-PASSES-WHEN-CONTRACTS-EXIST",
+      "classification": "positive",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0018", "target": "schemas/observations/v1.json", "contract_ids": ["schemas/observations/v1.json"]},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "accepted"], "unresolved_violations": []},
+      "failure_state": {"rejected": false, "reason": null, "unresolved_dependencies": [{"target": "schemas/observations/v1.json", "owner": "schema_owner"}], "cross_check_violations": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "accepted"], "final_statuses": {"syn-0018": "draft"}, "cross_check_passed": true, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-018-ACCEPTED-LINK-CANNOT-BECOME-DEPENDENCY",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0019", "target": "schemas/late-contract/v1.json"},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "accepted", "refused"], "reason": "adr_immutable"},
+      "failure_state": {"rejected": true, "reason": "adr_immutable", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "accepted", "refused"], "final_statuses": {"syn-0019": "accepted"}, "unresolved_dependencies": [], "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-019-DUPLICATE-AD-ID-REFUSED",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0020"},
+      "expected_outcome": {"dispositions": ["accepted", "refused"], "reason": "duplicate_adr_id"},
+      "failure_state": {"rejected": true, "reason": "duplicate_adr_id", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "refused"], "final_statuses": {"syn-0020": "draft"}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-020-E02-DECISIONS-STAY-OPEN-UNTIL-OWNERS-AGREE",
+      "classification": "boundary",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0021", "decision_owners": ["data_architect", "security_owner"]},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "accepted", "refused", "accepted", "refused"], "final_status": "accepted"},
+      "failure_state": {"rejected": true, "reason": "acceptance_requires_named_owners_then_adr_immutable", "unresolved_dependencies": [], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "accepted", "refused", "accepted", "refused"], "final_statuses": {"syn-0021": "accepted"}, "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-021-CROSS-CHECK-REPO-CONTRACTS-RECORDS-UNRESOLVED-OWNERS",
+      "classification": "boundary",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0022", "contract_ids": ["schemas/observations/v1.json", "schemas/user-data/organization-and-tenant-model/model.json", "schemas/user-data/user-data-collection-model/model.json"]},
+      "expected_outcome": {"dispositions": ["accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "refused"], "reason": "unresolved_dependency", "unresolved_targets": ["schemas/user-data/raw-envelope-storage/v1.json", "schemas/user-data/retention-schedules/v1.json"]},
+      "failure_state": {"rejected": true, "reason": "unresolved_dependency", "unresolved_dependencies": [{"target": "schemas/observations/v1.json", "owner": "schema_owner"}, {"target": "schemas/user-data/organization-and-tenant-model/model.json", "owner": "data_architect"}, {"target": "schemas/user-data/user-data-collection-model/model.json", "owner": "data_architect"}, {"target": "schemas/user-data/raw-envelope-storage/v1.json", "owner": "data_architect"}, {"target": "schemas/user-data/retention-schedules/v1.json", "owner": "privacy_owner"}], "cross_check_violations": ["schemas/user-data/raw-envelope-storage/v1.json", "schemas/user-data/retention-schedules/v1.json"], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "refused"], "final_statuses": {"syn-0022": "draft"}, "unresolved_dependencies": [{"target": "schemas/observations/v1.json", "owner": "schema_owner"}, {"target": "schemas/user-data/organization-and-tenant-model/model.json", "owner": "data_architect"}, {"target": "schemas/user-data/user-data-collection-model/model.json", "owner": "data_architect"}, {"target": "schemas/user-data/raw-envelope-storage/v1.json", "owner": "data_architect"}, {"target": "schemas/user-data/retention-schedules/v1.json", "owner": "privacy_owner"}], "offline_verification": true, "live_pass": false}
+    },
+    {
+      "case_id": "ADR-022-DEPENDENCY-AND-SUPERSESSION-BOUNDARY-REFUSALS",
+      "classification": "negative",
+      "input_preconditions": {"synthetic_only": true, "live_operations": false, "adr_id": "syn-0023"},
+      "expected_outcome": {"dispositions": ["accepted", "refused", "accepted", "refused", "refused", "refused", "refused"], "reasons": ["invalid_dependency_shape", "duplicate_dependency", "unknown_replacement", "unknown_adr", "unknown_operation"]},
+      "failure_state": {"rejected": true, "reason": "boundary_refusals_enforced", "unresolved_dependencies": [{"target": "schemas/idempotency/v1.json", "owner": "platform_owner"}], "not_a_live_pass": true},
+      "observed_outcome": {"dispositions": ["accepted", "refused", "accepted", "refused", "refused", "refused", "refused"], "final_statuses": {"syn-0023": "draft"}, "unresolved_dependencies": [{"target": "schemas/idempotency/v1.json", "owner": "platform_owner"}], "offline_verification": true, "live_pass": false}
     }
   ]
 }
