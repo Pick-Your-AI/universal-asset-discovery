@@ -41,9 +41,9 @@ Every check in `tests/fixtures/release/e20-wp14/receipt.json` carries both `expe
 | `schemas/observations/v1.json` | `sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417` |
 | `tests/fixtures/observations/dual-source.json` | `sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6` |
 | `docs/architecture/three-collections.md` | `sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6` |
-| `docs/security/incident-response.md` | `sha256:1db5b60af4fd9c9d3f5b831a14baa2dc3fc28e142d76a394a8a2d8336f84f2d8` |
+| `docs/security/incident-response.md` | `sha256:4afdf828b8f52f4273731ddf647cc32d4b1f700bb976168317f6722796590b59` |
 | `docs/security/consent.md` | `sha256:3a836567028534e832c664696685b2a9c76f2825a0a90fea29f654275b1d0e58` |
-| `docs/security/retention.md` | `sha256:085ecf1b09e15f8f7d43dc45f56ae08fb9ab0f3ad456dd29d258aa3e147288a8` |
+| `docs/security/retention.md` | `sha256:d2f4842e4ece49d21504977addff298830a9b06842afe980042b10f7ba567d5c` |
 | `docs/release/rollback.md` | `sha256:96d9b522b7dfae8cffc63fa069196fd85255fa601c4aacc534315c8d3f3963d7` |
 | `docs/release/monitoring.md` | `sha256:ced3f46f2a7fd9af2048faa70895b4c6b3ec96568fb2a39cb1f553d7811efb73` |
 

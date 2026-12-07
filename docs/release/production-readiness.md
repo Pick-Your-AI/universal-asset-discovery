@@ -75,7 +75,7 @@ Every row in [receipt.json](../../tests/fixtures/release/e20-wp06/receipt.json) 
 | [docs/architecture/contracts/e14-16-restore-procedure.md](../architecture/contracts/e14-16-restore-procedure.md) | `sha256:7949c2966b73289673c57d623f095c29c284c5bb4747087869b9efaf135ae69e` |
 | [docs/release/beta.md](beta.md) | `sha256:e8ad4ea09a2696cf2baa554919213ef2e8d9e26c814cd99f842aad8715cd5f08` |
 | [docs/release/rollback.md](rollback.md) | `sha256:96d9b522b7dfae8cffc63fa069196fd85255fa601c4aacc534315c8d3f3963d7` |
-| [docs/release/incident-management.md](incident-management.md) | `sha256:0802de843d89f834d07986b8945022c6de5b1b33228612430870dd84f154cac0` |
+| [docs/release/incident-management.md](incident-management.md) | `sha256:39cef044a276bc31d601c3d056fb330ef5d67faaa62697ab9ba3df29e0ff8042` |
 | [docs/release/automation.md](automation.md) | `sha256:f8579f885a54b2cefcd28da17b824430857c0c742286926cb39e17736ac0082f` |
 | [docs/release/versioning.md](versioning.md) | `sha256:e055cc72eb77dd0062df14601bc2345309ea6efd8fa91655931f369befc81da9` |
 | [tests/fixtures/release/e20-wp05/receipt.json](../../tests/fixtures/release/e20-wp05/receipt.json) | `sha256:331d2ed9c45157dde2a28ec19af8b0a1e53f6a0d13a86795768ff9b4b6cccc5e` |

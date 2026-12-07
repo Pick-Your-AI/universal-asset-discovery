@@ -959,7 +959,7 @@ def test_invariant_bounded_key_rollover_and_signature_boundaries() -> None:
     h, p, s = valid_tok.split(".")
     tampered_claims = _baseline_claims("interactive_user", sub="synthetic-tampered-user")
     tampered_p = _b64url_encode(json.dumps(tampered_claims, separators=(",", ":"), sort_keys=True).encode("utf-8"))
-    tampered_s = s[:-1] + ("A" if s[-1] != "A" else "B")
+    tampered_s = ("A" if s[0] != "A" else "B") + s[1:]
     for tampered_tok in (f"{h}.{tampered_p}.{s}", f"{h}.{p}.{tampered_s}"):
         with pytest.raises(IdentityResolutionError) as exc_sig:
             resolver.resolve(tampered_tok, now=BASE_TIME)
