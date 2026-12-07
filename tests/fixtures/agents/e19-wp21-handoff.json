@@ -1,0 +1,605 @@
+{
+  "schema_version": "1.0.0",
+  "issue_key": "UAD-E19-WP21-T01",
+  "issue_number": 1467,
+  "parent_issue": "UAD-E19-WP21",
+  "child_subtask": "UAD-E19-WP21-T01-ST01",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "passive_discovery_only": true,
+  "compute_opt_in_default": false,
+  "pinned_inputs": [
+    {
+      "path": "docs/architecture/three-collections.md",
+      "sha256": "sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6",
+      "role": "Three-collection boundary and canonical observation envelope"
+    },
+    {
+      "path": "docs/agent-prompts/README.md",
+      "sha256": "sha256:a6051bbebac6ec7a469645a3417da20d09630bff59c83b8e2982b8d177a7f094",
+      "role": "Single-writer dispatch, commit-pinned handoff, and escalation baseline"
+    },
+    {
+      "path": "docs/agents/orchestration.md",
+      "sha256": "sha256:45cee7eabb7fcf4e990422d51c29ceb771082b51ec890ed714a0b7d69cae5798",
+      "role": "Single-writer review workflow, role ceilings, and safe-stop gates"
+    },
+    {
+      "path": "docs/planning/e00/project-fields.md",
+      "sha256": "sha256:e6429aa2ca7fdd384baf1e1ad9b2e3b00a568a72beeff6763a733e9878261f75",
+      "role": "Typed work-record Status, Epic, Phase, Owner, and Dependency fields"
+    },
+    {
+      "path": "docs/planning/e00/workflows.md",
+      "sha256": "sha256:f9d0dfb160ba4afb350f7d54689867f7467a759914dfaf967beea142c35fafab",
+      "role": "Transition matrix and owner-only terminal promotion rules"
+    },
+    {
+      "path": "docs/planning/e00/ownership.md",
+      "sha256": "sha256:c55c96577b1cd069a5b7b4349e3962037225226c8c5da2fc3ae26eead1a0cb4a",
+      "role": "Single writer per path, competing-writer refusal, and explicit handoff transfer"
+    },
+    {
+      "path": "prompts/orchestration/MASTER_ORCHESTRATOR.md",
+      "sha256": "sha256:8dd0fb01a058da88a94a29c0b48ea2e4f0270a15391170b638ceb362eb80edd0",
+      "role": "Central integrator coordination and non-overlapping assignment"
+    },
+    {
+      "path": "prompts/orchestration/AGENT_DISPATCH.md",
+      "sha256": "sha256:5de7da7d58fd505afbf7a0fa617e2e2d2073c427b8eb1d4dc6f499fccb7604a4",
+      "role": "Verified owner, branch, exact commit, and evidence handoff"
+    },
+    {
+      "path": "prompts/roles/DOCUMENTATION_ENGINEER.md",
+      "sha256": "sha256:6a7a4359685c9f0f08cbbdec0d7d980cd28dbe3ad7cd39b3d06547c567aa7d46",
+      "role": "Scoped writer contract for documentation deliverables"
+    },
+    {
+      "path": "prompts/roles/TECHNICAL_REVIEWER.md",
+      "sha256": "sha256:48fa3018726daad5ed8a609390ef7ac86c289ec9c12a75fb81fe4e5ee54a4edd",
+      "role": "Independent read-only verification and commit-bound evidence"
+    },
+    {
+      "path": "schemas/observations/v1.json",
+      "sha256": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417",
+      "role": "Observation envelope v1 schema constraint"
+    },
+    {
+      "path": "tests/fixtures/observations/dual-source.json",
+      "sha256": "sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6",
+      "role": "Synthetic observation fixture for user_data lineage checks"
+    }
+  ],
+  "diagram_required_labels": {
+    "sender": "Synthetic Sender",
+    "manifest": "Custody Receipt Manifest",
+    "parse": "Validate Receipt Manifest Before Transfer",
+    "reconcile": "Reconcile Exact Revision & SHA-256 Digest",
+    "gate_check": "Gates, Double-Writer & Promotion Check",
+    "mismatch": "UNRESOLVED",
+    "blocked": "BLOCKED",
+    "refused": "REFUSED",
+    "completed": "COMPLETED"
+  },
+  "receipt_spec": {
+    "required_fields": [
+      "receipt_id",
+      "item",
+      "issue_ref",
+      "writer",
+      "next_owner",
+      "branch",
+      "ref",
+      "tree_sha",
+      "commit_sha",
+      "paths",
+      "artifact_digests",
+      "exact_tests",
+      "skips",
+      "unresolved_gates",
+      "unverified_fields",
+      "status",
+      "architecture_boundary",
+      "manifest_sha256",
+      "next_owner_acknowledgment",
+      "handoff_disposition"
+    ],
+    "allowed_statuses": [
+      "status::todo",
+      "status::ready",
+      "status::in_progress",
+      "status::blocked",
+      "status::done"
+    ],
+    "allowed_dispositions": [
+      "completed",
+      "blocked",
+      "unresolved"
+    ],
+    "allowed_result_origins": [
+      "synthetic",
+      "native"
+    ]
+  },
+  "handoff_gates": [
+    {
+      "gate_id": "GATE-MANIFEST-PRECHECK",
+      "expected_disposition": "refused",
+      "expected_reason": "manifest_invalid",
+      "writer_changed": false
+    },
+    {
+      "gate_id": "GATE-REVISION-MISMATCH",
+      "expected_disposition": "unresolved",
+      "expected_reason": "revision_mismatch",
+      "writer_changed": false
+    },
+    {
+      "gate_id": "GATE-DIGEST-MISMATCH",
+      "expected_disposition": "unresolved",
+      "expected_reason": "digest_mismatch",
+      "writer_changed": false
+    },
+    {
+      "gate_id": "GATE-DOUBLE-WRITER",
+      "expected_disposition": "refused",
+      "expected_reason": "double_writer_refused",
+      "writer_changed": false
+    },
+    {
+      "gate_id": "GATE-STATUS-PROMOTION",
+      "expected_disposition": "refused",
+      "expected_reason": "unsupported_status_promotion",
+      "writer_changed": false
+    },
+    {
+      "gate_id": "GATE-UNRESOLVED-BLOCK",
+      "expected_disposition": "blocked",
+      "expected_reason": "unresolved_gates_present",
+      "writer_changed": false
+    },
+    {
+      "gate_id": "GATE-NEXT-OWNER-ACK",
+      "expected_disposition": "blocked",
+      "expected_reason": "acknowledgment_missing_or_mismatch",
+      "writer_changed": false
+    },
+    {
+      "gate_id": "GATE-BOUNDARY-ISOLATION",
+      "expected_disposition": "refused",
+      "expected_reason": "catalog_unit_leak_refused",
+      "writer_changed": false
+    }
+  ],
+  "reconciliation_steps": [
+    {"step_id": "STEP-01", "actor": "sender", "action": "assemble_manifest"},
+    {"step_id": "STEP-02", "actor": "sender", "action": "seal_manifest_sha256"},
+    {"step_id": "STEP-03", "actor": "next_owner", "action": "record_acknowledgment"},
+    {"step_id": "STEP-04", "actor": "receiver", "action": "validate_manifest_first"},
+    {"step_id": "STEP-05", "actor": "receiver", "action": "reconcile_revision_and_digests"},
+    {"step_id": "STEP-06", "actor": "receiver", "action": "verify_gates_and_promotion"},
+    {"step_id": "STEP-07", "actor": "receiver", "action": "transfer_writer_custody"}
+  ],
+  "tabletop_scenarios": [
+    {
+      "scenario_id": "TT-01",
+      "title": "Completed handoff with exact revision, matching digest, and explicit acknowledgment",
+      "sender_receipt": {
+        "receipt_id": "RCPT-E19-WP21-SYN-01",
+        "item": "UAD-E19-WP21-SYN-01",
+        "issue_ref": "#99101",
+        "writer": "writer-alpha-docs",
+        "next_owner": "writer-next-owner",
+        "branch": "synthetic/e19-wp21-handoff-01",
+        "ref": "refs/heads/synthetic/e19-wp21-handoff-01",
+        "tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "paths": ["docs/agents/synthetic-handoff-sample.md"],
+        "artifact_digests": {
+          "docs/agents/synthetic-handoff-sample.md": "sha256:87d5eced52c8fd49156c277f36d3463d07993c44bcfdca297d9aad1554543fa8"
+        },
+        "exact_tests": [
+          {
+            "command": "pytest -p no:cacheprovider -q tests/contracts/test_e19_wp21_define_custody_evidence_receipt.py",
+            "scope": "synthetic_handoff_contract",
+            "result_origin": "synthetic",
+            "passed": 18,
+            "failed": 0,
+            "skipped": 1
+          }
+        ],
+        "skips": [
+          {
+            "check_id": "CHK-NATIVE-HOST",
+            "reason": "Offline synthetic sandbox; native host check deferred",
+            "result_origin": "native"
+          }
+        ],
+        "unresolved_gates": [],
+        "unverified_fields": ["native_host_run_not_executed"],
+        "status": "status::done",
+        "architecture_boundary": {
+          "target_collection": "user_data",
+          "passive_discovery_only": true,
+          "compute_opt_in": false,
+          "synthetic_only": true,
+          "contains_real_pii_or_serials": false
+        },
+        "manifest_sha256": "sha256:7fcbc01bfaaa55b3a98c1085b2d1a4d1a09a53f5d595c3defc1569e9e8d7f9c9",
+        "next_owner_acknowledgment": {
+          "acknowledged_by": "writer-next-owner",
+          "acknowledged": true,
+          "acknowledged_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "acknowledged_manifest_sha256": "sha256:7fcbc01bfaaa55b3a98c1085b2d1a4d1a09a53f5d595c3defc1569e9e8d7f9c9",
+          "timestamp_utc": "2026-01-01T00:05:00Z"
+        },
+        "handoff_disposition": "completed"
+      },
+      "receiver_expectation": {
+        "expected_branch": "synthetic/e19-wp21-handoff-01",
+        "expected_ref": "refs/heads/synthetic/e19-wp21-handoff-01",
+        "expected_tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "expected_manifest_sha256": "sha256:7fcbc01bfaaa55b3a98c1085b2d1a4d1a09a53f5d595c3defc1569e9e8d7f9c9",
+        "expected_artifact_digests": {
+          "docs/agents/synthetic-handoff-sample.md": "sha256:87d5eced52c8fd49156c277f36d3463d07993c44bcfdca297d9aad1554543fa8"
+        }
+      },
+      "active_leases": {
+        "items": {"UAD-E19-WP21-SYN-01": "writer-alpha-docs"},
+        "paths": {"docs/agents/synthetic-handoff-sample.md": "writer-alpha-docs"}
+      },
+      "expected_outcome": {
+        "disposition": "completed",
+        "reason": "handoff_completed",
+        "writer_before": "writer-alpha-docs",
+        "writer_after": "writer-next-owner",
+        "writer_changed": true,
+        "handoff_state": "completed"
+      }
+    },
+    {
+      "scenario_id": "TT-02",
+      "title": "Blocked handoff due to unresolved gate and pending acknowledgment",
+      "sender_receipt": {
+        "receipt_id": "RCPT-E19-WP21-SYN-02",
+        "item": "UAD-E19-WP21-SYN-02",
+        "issue_ref": "#99102",
+        "writer": "writer-alpha-docs",
+        "next_owner": "writer-next-owner",
+        "branch": "synthetic/e19-wp21-handoff-01",
+        "ref": "refs/heads/synthetic/e19-wp21-handoff-01",
+        "tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "paths": ["docs/agents/synthetic-handoff-sample.md"],
+        "artifact_digests": {
+          "docs/agents/synthetic-handoff-sample.md": "sha256:87d5eced52c8fd49156c277f36d3463d07993c44bcfdca297d9aad1554543fa8"
+        },
+        "exact_tests": [
+          {
+            "command": "pytest -p no:cacheprovider -q tests/contracts/test_e19_wp21_define_custody_evidence_receipt.py",
+            "scope": "synthetic_handoff_contract",
+            "result_origin": "synthetic",
+            "passed": 18,
+            "failed": 0,
+            "skipped": 1
+          }
+        ],
+        "skips": [
+          {
+            "check_id": "CHK-NATIVE-HOST",
+            "reason": "Offline synthetic sandbox; native host check deferred",
+            "result_origin": "native"
+          }
+        ],
+        "unresolved_gates": [
+          {
+            "gate_id": "GATE-REVIEW-SIGNOFF-PENDING",
+            "reason": "Independent reviewer signoff not yet recorded",
+            "blocking": true,
+            "unblock_criteria": "Record independent TECHNICAL_REVIEWER pass before transfer"
+          }
+        ],
+        "unverified_fields": ["native_host_run_not_executed", "independent_reviewer_signoff"],
+        "status": "status::blocked",
+        "architecture_boundary": {
+          "target_collection": "user_data",
+          "passive_discovery_only": true,
+          "compute_opt_in": false,
+          "synthetic_only": true,
+          "contains_real_pii_or_serials": false
+        },
+        "manifest_sha256": "sha256:7f003446edda0b392636f553c746bf13900236ef0a22d71d2b2a6f0063d357bb",
+        "next_owner_acknowledgment": {
+          "acknowledged_by": "writer-next-owner",
+          "acknowledged": false,
+          "acknowledged_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "acknowledged_manifest_sha256": "sha256:7f003446edda0b392636f553c746bf13900236ef0a22d71d2b2a6f0063d357bb",
+          "timestamp_utc": "2026-01-01T00:05:00Z"
+        },
+        "handoff_disposition": "blocked"
+      },
+      "receiver_expectation": {
+        "expected_branch": "synthetic/e19-wp21-handoff-01",
+        "expected_ref": "refs/heads/synthetic/e19-wp21-handoff-01",
+        "expected_tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "expected_manifest_sha256": "sha256:7f003446edda0b392636f553c746bf13900236ef0a22d71d2b2a6f0063d357bb",
+        "expected_artifact_digests": {
+          "docs/agents/synthetic-handoff-sample.md": "sha256:87d5eced52c8fd49156c277f36d3463d07993c44bcfdca297d9aad1554543fa8"
+        }
+      },
+      "active_leases": {
+        "items": {"UAD-E19-WP21-SYN-02": "writer-alpha-docs"},
+        "paths": {"docs/agents/synthetic-handoff-sample.md": "writer-alpha-docs"}
+      },
+      "expected_outcome": {
+        "disposition": "blocked",
+        "reason": "unresolved_gates_present",
+        "writer_before": "writer-alpha-docs",
+        "writer_after": "writer-alpha-docs",
+        "writer_changed": false,
+        "handoff_state": "blocked"
+      }
+    },
+    {
+      "scenario_id": "TT-03",
+      "title": "Mismatched digest handoff preserves existing writer and marks unresolved",
+      "sender_receipt": {
+        "receipt_id": "RCPT-E19-WP21-SYN-03",
+        "item": "UAD-E19-WP21-SYN-03",
+        "issue_ref": "#99103",
+        "writer": "writer-alpha-docs",
+        "next_owner": "writer-next-owner",
+        "branch": "synthetic/e19-wp21-handoff-01",
+        "ref": "refs/heads/synthetic/e19-wp21-handoff-01",
+        "tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "paths": ["docs/agents/synthetic-handoff-sample.md"],
+        "artifact_digests": {
+          "docs/agents/synthetic-handoff-sample.md": "sha256:5ecc31c60dda1ac10bf43d8f1f37c9a17e3c81c36d72614b34dad5de4fd67597"
+        },
+        "exact_tests": [
+          {
+            "command": "pytest -p no:cacheprovider -q tests/contracts/test_e19_wp21_define_custody_evidence_receipt.py",
+            "scope": "synthetic_handoff_contract",
+            "result_origin": "synthetic",
+            "passed": 18,
+            "failed": 0,
+            "skipped": 1
+          }
+        ],
+        "skips": [
+          {
+            "check_id": "CHK-NATIVE-HOST",
+            "reason": "Offline synthetic sandbox; native host check deferred",
+            "result_origin": "native"
+          }
+        ],
+        "unresolved_gates": [],
+        "unverified_fields": ["native_host_run_not_executed"],
+        "status": "status::done",
+        "architecture_boundary": {
+          "target_collection": "user_data",
+          "passive_discovery_only": true,
+          "compute_opt_in": false,
+          "synthetic_only": true,
+          "contains_real_pii_or_serials": false
+        },
+        "manifest_sha256": "sha256:798a7563a8d70a55ccf5acc06296b15742a20716262f29b640af4fe839e29a30",
+        "next_owner_acknowledgment": {
+          "acknowledged_by": "writer-next-owner",
+          "acknowledged": true,
+          "acknowledged_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "acknowledged_manifest_sha256": "sha256:798a7563a8d70a55ccf5acc06296b15742a20716262f29b640af4fe839e29a30",
+          "timestamp_utc": "2026-01-01T00:05:00Z"
+        },
+        "handoff_disposition": "completed"
+      },
+      "receiver_expectation": {
+        "expected_branch": "synthetic/e19-wp21-handoff-01",
+        "expected_ref": "refs/heads/synthetic/e19-wp21-handoff-01",
+        "expected_tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "expected_manifest_sha256": "sha256:798a7563a8d70a55ccf5acc06296b15742a20716262f29b640af4fe839e29a30",
+        "expected_artifact_digests": {
+          "docs/agents/synthetic-handoff-sample.md": "sha256:87d5eced52c8fd49156c277f36d3463d07993c44bcfdca297d9aad1554543fa8"
+        }
+      },
+      "active_leases": {
+        "items": {"UAD-E19-WP21-SYN-03": "writer-alpha-docs"},
+        "paths": {"docs/agents/synthetic-handoff-sample.md": "writer-alpha-docs"}
+      },
+      "expected_outcome": {
+        "disposition": "unresolved",
+        "reason": "digest_mismatch",
+        "writer_before": "writer-alpha-docs",
+        "writer_after": "writer-alpha-docs",
+        "writer_changed": false,
+        "handoff_state": "unresolved"
+      }
+    },
+    {
+      "scenario_id": "TT-04",
+      "title": "Double writer and competing assignment refused fail-closed",
+      "sender_receipt": {
+        "receipt_id": "RCPT-E19-WP21-SYN-04",
+        "item": "UAD-E19-WP21-SYN-04",
+        "issue_ref": "#99104",
+        "writer": "writer-competing-beta",
+        "next_owner": "writer-next-owner",
+        "branch": "synthetic/e19-wp21-handoff-01",
+        "ref": "refs/heads/synthetic/e19-wp21-handoff-01",
+        "tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "paths": ["docs/agents/synthetic-handoff-sample.md"],
+        "artifact_digests": {
+          "docs/agents/synthetic-handoff-sample.md": "sha256:87d5eced52c8fd49156c277f36d3463d07993c44bcfdca297d9aad1554543fa8"
+        },
+        "exact_tests": [
+          {
+            "command": "pytest -p no:cacheprovider -q tests/contracts/test_e19_wp21_define_custody_evidence_receipt.py",
+            "scope": "synthetic_handoff_contract",
+            "result_origin": "synthetic",
+            "passed": 18,
+            "failed": 0,
+            "skipped": 1
+          }
+        ],
+        "skips": [
+          {
+            "check_id": "CHK-NATIVE-HOST",
+            "reason": "Offline synthetic sandbox; native host check deferred",
+            "result_origin": "native"
+          }
+        ],
+        "unresolved_gates": [],
+        "unverified_fields": ["native_host_run_not_executed"],
+        "status": "status::done",
+        "architecture_boundary": {
+          "target_collection": "user_data",
+          "passive_discovery_only": true,
+          "compute_opt_in": false,
+          "synthetic_only": true,
+          "contains_real_pii_or_serials": false
+        },
+        "manifest_sha256": "sha256:7fc909ab36fa57117a28418be31f6e1a4b582a44ec7190fd1d2cb67519ab7bb7",
+        "next_owner_acknowledgment": {
+          "acknowledged_by": "writer-next-owner",
+          "acknowledged": true,
+          "acknowledged_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "acknowledged_manifest_sha256": "sha256:7fc909ab36fa57117a28418be31f6e1a4b582a44ec7190fd1d2cb67519ab7bb7",
+          "timestamp_utc": "2026-01-01T00:05:00Z"
+        },
+        "handoff_disposition": "completed"
+      },
+      "receiver_expectation": {
+        "expected_branch": "synthetic/e19-wp21-handoff-01",
+        "expected_ref": "refs/heads/synthetic/e19-wp21-handoff-01",
+        "expected_tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "expected_manifest_sha256": "sha256:7fc909ab36fa57117a28418be31f6e1a4b582a44ec7190fd1d2cb67519ab7bb7",
+        "expected_artifact_digests": {
+          "docs/agents/synthetic-handoff-sample.md": "sha256:87d5eced52c8fd49156c277f36d3463d07993c44bcfdca297d9aad1554543fa8"
+        }
+      },
+      "active_leases": {
+        "items": {"UAD-E19-WP21-SYN-04": "writer-alpha-docs"},
+        "paths": {"docs/agents/synthetic-handoff-sample.md": "writer-alpha-docs"}
+      },
+      "expected_outcome": {
+        "disposition": "refused",
+        "reason": "double_writer_refused",
+        "writer_before": "writer-alpha-docs",
+        "writer_after": "writer-alpha-docs",
+        "writer_changed": false,
+        "handoff_state": "refused"
+      }
+    },
+    {
+      "scenario_id": "TT-05",
+      "title": "Unsupported status promotion refused for unresolved gates and promoted synthetic/skip claims",
+      "sender_receipt": {
+        "receipt_id": "RCPT-E19-WP21-SYN-05",
+        "item": "UAD-E19-WP21-SYN-05",
+        "issue_ref": "#99105",
+        "writer": "writer-alpha-docs",
+        "next_owner": "writer-next-owner",
+        "branch": "synthetic/e19-wp21-handoff-01",
+        "ref": "refs/heads/synthetic/e19-wp21-handoff-01",
+        "tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "paths": ["docs/agents/synthetic-handoff-sample.md"],
+        "artifact_digests": {
+          "docs/agents/synthetic-handoff-sample.md": "sha256:87d5eced52c8fd49156c277f36d3463d07993c44bcfdca297d9aad1554543fa8"
+        },
+        "exact_tests": [
+          {
+            "command": "pytest -p no:cacheprovider -q tests/contracts/test_e19_wp21_define_custody_evidence_receipt.py",
+            "scope": "synthetic_handoff_contract",
+            "result_origin": "synthetic",
+            "passed": 18,
+            "failed": 0,
+            "skipped": 1
+          }
+        ],
+        "skips": [
+          {
+            "check_id": "CHK-NATIVE-HOST",
+            "reason": "Offline synthetic sandbox; native host check deferred",
+            "result_origin": "native"
+          }
+        ],
+        "unresolved_gates": [
+          {
+            "gate_id": "GATE-SIGNOFF-MISSING",
+            "reason": "Release owner signoff missing",
+            "blocking": true,
+            "unblock_criteria": "Obtain release owner signoff"
+          }
+        ],
+        "unverified_fields": ["native_host_run_not_executed"],
+        "status": "status::done",
+        "architecture_boundary": {
+          "target_collection": "user_data",
+          "passive_discovery_only": true,
+          "compute_opt_in": false,
+          "synthetic_only": true,
+          "contains_real_pii_or_serials": false
+        },
+        "manifest_sha256": "sha256:bc4cebe2cb8a4295226bb22c4151cf845b6d005aafbae109825715b523c8268d",
+        "next_owner_acknowledgment": {
+          "acknowledged_by": "writer-next-owner",
+          "acknowledged": true,
+          "acknowledged_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "acknowledged_manifest_sha256": "sha256:bc4cebe2cb8a4295226bb22c4151cf845b6d005aafbae109825715b523c8268d",
+          "timestamp_utc": "2026-01-01T00:05:00Z"
+        },
+        "handoff_disposition": "completed"
+      },
+      "receiver_expectation": {
+        "expected_branch": "synthetic/e19-wp21-handoff-01",
+        "expected_ref": "refs/heads/synthetic/e19-wp21-handoff-01",
+        "expected_tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "expected_manifest_sha256": "sha256:bc4cebe2cb8a4295226bb22c4151cf845b6d005aafbae109825715b523c8268d",
+        "expected_artifact_digests": {
+          "docs/agents/synthetic-handoff-sample.md": "sha256:87d5eced52c8fd49156c277f36d3463d07993c44bcfdca297d9aad1554543fa8"
+        }
+      },
+      "active_leases": {
+        "items": {"UAD-E19-WP21-SYN-05": "writer-alpha-docs"},
+        "paths": {"docs/agents/synthetic-handoff-sample.md": "writer-alpha-docs"}
+      },
+      "expected_outcome": {
+        "disposition": "refused",
+        "reason": "unsupported_status_promotion",
+        "writer_before": "writer-alpha-docs",
+        "writer_after": "writer-alpha-docs",
+        "writer_changed": false,
+        "handoff_state": "refused"
+      }
+    },
+    {
+      "scenario_id": "TT-06",
+      "title": "Three-collection isolation and passive-only boundary enforcement",
+      "target_collection": "user_data",
+      "compute_opt_in": false,
+      "sample_observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-boinc-cpu-observation",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "schema_version": "1.0.0",
+        "collector_version": "fixture-1",
+        "raw_value": {"label": "Example CPU A", "logical_cpus": 8},
+        "normalized_value": {"kind": "cpu", "product_display": "Example CPU A", "logical_processors": 8},
+        "catalog_id": null,
+        "match_confidence": null,
+        "quality": {"state": "partial", "reasons": ["physical_core_count_unknown"]}
+      }
+    }
+  ]
+}
