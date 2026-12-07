@@ -1,0 +1,258 @@
+{
+  "contract": "uad.e14.query.plans",
+  "contract_version": "1.0.0",
+  "issue": 1059,
+  "work_item": "UAD-E14-WP10-T01-ST01",
+  "parent_work_item": "UAD-E14-WP10-T01",
+  "parent_issue": 1023,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP10-T01-ST01 (#1059): contract section 6 runtime plan/RLS/sort-budget regressions plus static DDL, rollback, fixture, and module mutations.",
+  "controls": [
+    {
+      "control_id": "NC-QP-PLAN-001-MANY-INSTALLS-NULLS-FIRST",
+      "category": "many_installs",
+      "kind": "plan_regression",
+      "synthetic": true,
+      "description": "Ordering many_installs by observed_at DESC (NULLS FIRST) instead of observed_at DESC NULLS LAST mismatches the index and sorts all 3,000 tied rows (contract section 6).",
+      "query_name": "many_installs",
+      "mutated_order_sql": "observed_at DESC, installation_id DESC",
+      "simulated_after_plan": {
+        "nodes": [
+          "Incremental Sort",
+          "Index Scan",
+          "Limit"
+        ],
+        "indexes": [
+          "software_installations_tenant_device_observed_id_idx"
+        ],
+        "shared_blocks": 89,
+        "sorted_rows": 3000,
+        "rls_in_plan": true,
+        "median_ms": 0.523
+      },
+      "expected": {
+        "ok": false,
+        "error_substring": "AFTER plan sorts 3000 rows, more than one page"
+      }
+    },
+    {
+      "control_id": "NC-QP-PLAN-002-MISSING-CATALOG-INDEX",
+      "category": "catalog_lookup",
+      "kind": "plan_regression",
+      "synthetic": true,
+      "description": "Without software_installations_tenant_catalog_idx, catalog_devices falls back to another index and sorts 181 rows exceeding page_size 50 (contract section 6).",
+      "query_name": "catalog_devices",
+      "simulated_after_plan": {
+        "nodes": [
+          "Incremental Sort",
+          "Index Scan",
+          "Limit"
+        ],
+        "indexes": [
+          "software_installations_tenant_device_observed_id_idx"
+        ],
+        "shared_blocks": 158,
+        "sorted_rows": 181,
+        "rls_in_plan": true,
+        "median_ms": 0.476
+      },
+      "expected": {
+        "ok": false,
+        "error_substring": "AFTER plan sorts 181 rows, more than one page"
+      }
+    },
+    {
+      "control_id": "NC-QP-PLAN-003-RLS-DISABLED-SOFTWARE-INSTALLATIONS",
+      "category": "tenant_isolation",
+      "kind": "rls_bypass",
+      "synthetic": true,
+      "description": "Disabling RLS on software_installations exposes 100 rows on many_installs and 50 rows on catalog_devices to the other tenant and drops the RLS predicate from the plan (contract section 6).",
+      "table": "software_installations",
+      "affected_queries": {
+        "many_installs": {
+          "other_tenant_rows": 100,
+          "rls_in_plan": false
+        },
+        "catalog_devices": {
+          "other_tenant_rows": 50,
+          "rls_in_plan": false
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error_substrings": [
+          "many_installs: the other tenant sees 100 rows",
+          "many_installs: the RLS predicate is missing from the plan",
+          "catalog_devices: the other tenant sees 50 rows",
+          "catalog_devices: the RLS predicate is missing from the plan"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-QP-PLAN-004-SEQ-SCAN-IN-AFTER-PLAN",
+      "category": "authorized_timeline",
+      "kind": "plan_regression",
+      "synthetic": true,
+      "description": "An AFTER plan for authorized_timeline that falls back to a Seq Scan over 120 shared blocks violates both the forbidden_nodes and max_shared_blocks_per_page budgets.",
+      "query_name": "authorized_timeline",
+      "simulated_after_plan": {
+        "nodes": [
+          "Limit",
+          "Seq Scan",
+          "Sort"
+        ],
+        "indexes": [],
+        "shared_blocks": 120,
+        "sorted_rows": 1440,
+        "rls_in_plan": true,
+        "median_ms": 1.25
+      },
+      "expected": {
+        "ok": false,
+        "error_substring": "AFTER plan has ['Seq Scan']"
+      }
+    },
+    {
+      "control_id": "NC-QP-PLAN-005-LEGACY-1020-SHAPE-REGRESSED",
+      "category": "many_installs",
+      "kind": "legacy_regression",
+      "synthetic": true,
+      "description": "If the #1020 device_installations shape falls back to a Seq Scan after index replacement, run_live rejects the migration.",
+      "simulated_legacy_plan": {
+        "nodes": [
+          "Limit",
+          "Seq Scan",
+          "Sort"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error_substring": "#1020 device_installations shape regressed"
+      }
+    },
+    {
+      "control_id": "NC-QP-PLAN-006-PAGINATION-WALK-GAP",
+      "category": "authorized_timeline",
+      "kind": "semantics_regression",
+      "synthetic": true,
+      "description": "Dropping a row during keyset pagination causes walk_matches_reference / no_gaps_or_duplicates to fail in check_semantics and run_live.",
+      "query_name": "authorized_timeline",
+      "drop_after_walk_index": 50,
+      "expected": {
+        "ok": false,
+        "error_substring": "authorized_timeline: keyset walk has gaps or duplicates"
+      }
+    },
+    {
+      "control_id": "NC-QP-DDL-001-DUPLICATE-1020-INDEX-NOT-DROPPED",
+      "category": "many_installs",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Leaving #1020 software_installations_tenant_device_observed_idx in place instead of replacing it is caught by check_static.",
+      "target": "forward",
+      "old_snippet": "DROP INDEX user_data.software_installations_tenant_device_observed_idx;\n",
+      "new_snippet": "",
+      "expected_problem_substring": "must replace the #1020 installations index"
+    },
+    {
+      "control_id": "NC-QP-DDL-002-UNSERVED-INDEX",
+      "category": "catalog_lookup",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Adding an arbitrary index not backed by queries.json is caught by check_static.",
+      "target": "forward",
+      "old_snippet": "WHERE software_catalog_id IS NOT NULL;",
+      "new_snippet": "WHERE software_catalog_id IS NOT NULL;\nCREATE INDEX software_installations_extra_idx ON user_data.software_installations (collector_version);",
+      "expected_problem_substring": "serves no query in queries.json"
+    },
+    {
+      "control_id": "NC-QP-DDL-003-RLS-OR-GRANT-MUTATION",
+      "category": "tenant_isolation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Altering ROW LEVEL SECURITY, policies, or grants inside query_plans.sql is caught by check_static.",
+      "target": "forward",
+      "old_snippet": "WHERE software_catalog_id IS NOT NULL;",
+      "new_snippet": "WHERE software_catalog_id IS NOT NULL;\nALTER TABLE user_data.software_installations NO FORCE ROW LEVEL SECURITY;",
+      "expected_problem_substring": "must not touch RLS, policies or grants"
+    },
+    {
+      "control_id": "NC-QP-DDL-004-MISSING-CATALOG-INDEX-DDL",
+      "category": "catalog_lookup",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Omitting software_installations_tenant_catalog_idx from query_plans.sql is caught by check_static.",
+      "target": "forward",
+      "old_snippet": "CREATE INDEX software_installations_tenant_catalog_idx\n    ON user_data.software_installations (tenant_id, software_catalog_id, device_id, installation_id)\n    WHERE software_catalog_id IS NOT NULL;",
+      "new_snippet": "-- removed catalog index",
+      "expected_problem_substring": "catalog_devices: index software_installations_tenant_catalog_idx is not created"
+    },
+    {
+      "control_id": "NC-QP-RB-001-MISSING-1020-ROLLBACK",
+      "category": "rollback_safety",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Omitting #1020 index restoration from query_plans_rollback.sql is caught by check_static.",
+      "target": "rollback",
+      "old_snippet": "CREATE INDEX IF NOT EXISTS software_installations_tenant_device_observed_idx",
+      "new_snippet": "-- removed #1020 restore",
+      "expected_problem_substring": "rollback must restore the #1020 index"
+    },
+    {
+      "control_id": "NC-QP-RB-002-MISSING-1021-ROLLBACK",
+      "category": "rollback_safety",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Omitting #1021 observation_history_device_order_idx restoration from query_plans_rollback.sql is caught by check_static.",
+      "target": "rollback",
+      "old_snippet": "(tenant_id, device_id, attribute, observed_at, ingested_at, source_id, source_record_id, revision);",
+      "new_snippet": "(tenant_id, device_id);",
+      "expected_problem_substring": "rollback must restore the #1021 index definition"
+    },
+    {
+      "control_id": "NC-QP-FIX-001-OFFSET-PAGINATION",
+      "category": "authorized_timeline",
+      "kind": "fixture_mutation",
+      "synthetic": true,
+      "description": "Introducing OFFSET pagination into authorized_timeline is caught by check_static.",
+      "query_name": "authorized_timeline",
+      "field": "order_sql",
+      "value": "observed_at, ingested_at, source_id, source_record_id, revision OFFSET 50",
+      "expected_problem_substring": "keyset pagination only, no OFFSET"
+    },
+    {
+      "control_id": "NC-QP-FIX-002-UNSYNTHETIC-FIXTURE",
+      "category": "authorized_timeline",
+      "kind": "fixture_mutation",
+      "synthetic": true,
+      "description": "Clearing synthetic=true on queries.json is caught by check_static.",
+      "query_name": null,
+      "field": "synthetic",
+      "value": false,
+      "expected_problem_substring": "fixture is not labelled synthetic"
+    },
+    {
+      "control_id": "NC-QP-FIX-003-ORDER-SQL-DRIFT",
+      "category": "many_installs",
+      "kind": "fixture_mutation",
+      "synthetic": true,
+      "description": "Reordering order_sql out of alignment with order key is caught by check_static.",
+      "query_name": "many_installs",
+      "field": "order_sql",
+      "value": "installation_id DESC, observed_at DESC",
+      "expected_problem_substring": "order_sql must list the order columns in order"
+    },
+    {
+      "control_id": "NC-QP-MOD-001-STATIC-CHECK-BYPASS",
+      "category": "tenant_isolation",
+      "kind": "module_mutation",
+      "synthetic": true,
+      "description": "Mutating verify_db_query_plans.py to skip the RLS/POLICY/GRANT regex check fails to detect NC-QP-DDL-003-RLS-OR-GRANT-MUTATION.",
+      "old_snippet": "if re.search(r\"ROW LEVEL SECURITY|POLICY|GRANT|REVOKE\", re.sub(r\"--[^\\n]*\", \"\", forward_sql), re.I):",
+      "new_snippet": "if False and re.search(r\"ROW LEVEL SECURITY|POLICY|GRANT|REVOKE\", re.sub(r\"--[^\\n]*\", \"\", forward_sql), re.I):",
+      "paired_ddl_control": "NC-QP-DDL-003-RLS-OR-GRANT-MUTATION"
+    }
+  ]
+}
