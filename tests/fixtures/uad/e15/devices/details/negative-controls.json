@@ -1,0 +1,520 @@
+{
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contract": "uad.e15.devices.details",
+  "issue": 1115,
+  "work_item": "UAD-E15-WP04-T01-ST01",
+  "description": "Synthetic negative controls for E15-04 device details (UAD-E15-WP04-T01-ST01, #1115). Covers URL-safe routing security rejections, malformed route contract errors, fail-closed payload validation errors, fixture loader validation errors, denial privacy invariants, and passive-only invariants.",
+  "controls": [
+    {
+      "id": "route-rejects-device-uuid",
+      "category": "route_security",
+      "description": "UUID-shaped device identifier in route path must raise DeviceDetailsSecurityError.",
+      "path": "/devices/15941709-aeca-49bd-bad5-7bda6f21a620",
+      "expected_error": "DeviceDetailsSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-tenant-uuid",
+      "category": "route_security",
+      "description": "Tenant UUID in route path must raise DeviceDetailsSecurityError.",
+      "path": "/devices/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_error": "DeviceDetailsSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-mac-address",
+      "category": "route_security",
+      "description": "MAC-shaped selection key in route path must raise DeviceDetailsSecurityError.",
+      "path": "/devices/02:00:00:00:00:01",
+      "expected_error": "DeviceDetailsSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-email",
+      "category": "route_security",
+      "description": "Email-shaped selection key in route path must raise DeviceDetailsSecurityError.",
+      "path": "/devices/synthetic.user@example.com",
+      "expected_error": "DeviceDetailsSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-private-query-tenant-id",
+      "category": "route_security",
+      "description": "Query string carrying tenant_id must raise DeviceDetailsSecurityError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef?tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_error": "DeviceDetailsSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-private-query-serial",
+      "category": "route_security",
+      "description": "Query string carrying serial must raise DeviceDetailsSecurityError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef?serial=EXAMPLE-SERIAL-0001",
+      "expected_error": "DeviceDetailsSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-private-query-device-id",
+      "category": "route_security",
+      "description": "Query string carrying device_id must raise DeviceDetailsSecurityError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef?device_id=example-device-0001",
+      "expected_error": "DeviceDetailsSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-missing-selection-key",
+      "category": "route_contract",
+      "description": "Collection root /devices without selection_key raises non-security DeviceDetailsContractError.",
+      "path": "/devices",
+      "expected_error": "DeviceDetailsContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-serial-like-handle",
+      "category": "route_contract",
+      "description": "Non-opaque serial-like handle raises DeviceDetailsContractError.",
+      "path": "/devices/EXAMPLE-SERIAL-0001",
+      "expected_error": "DeviceDetailsContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-extra-segment",
+      "category": "route_contract",
+      "description": "Extra trailing path segment raises DeviceDetailsContractError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/extra",
+      "expected_error": "DeviceDetailsContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-path-traversal",
+      "category": "route_contract",
+      "description": "Path traversal segment raises DeviceDetailsContractError.",
+      "path": "/devices/../private",
+      "expected_error": "DeviceDetailsContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-non-private-query",
+      "category": "route_contract",
+      "description": "Any query string even without private keys raises DeviceDetailsContractError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef?tab=facts",
+      "expected_error": "DeviceDetailsContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-url-scheme",
+      "category": "route_contract",
+      "description": "Full URL with scheme instead of path raises DeviceDetailsContractError.",
+      "path": "https://example.invalid/devices/dev_0123456789abcdef0123456789abcdef",
+      "expected_error": "DeviceDetailsContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-fragment",
+      "category": "route_contract",
+      "description": "Route containing URL fragment raises DeviceDetailsContractError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef#facts",
+      "expected_error": "DeviceDetailsContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "payload-non-object",
+      "category": "payload_validation",
+      "description": "Non-mapping root payload fails closed with DeviceDetailsModelError.",
+      "operation": "replace_payload",
+      "payload": ["not-an-object"],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-extra-top-level-key",
+      "category": "payload_validation",
+      "description": "Unexpected top-level payload key fails closed.",
+      "operation": "patch",
+      "patch": [["extra_key", "unexpected"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-unsupported-membership-status",
+      "category": "payload_validation",
+      "description": "Unknown membership status (pending) fails closed.",
+      "operation": "patch",
+      "patch": [["membership", "status", "pending"]],
+      "expected_error": "DeviceDetailsContractError"
+    },
+    {
+      "id": "payload-empty-current-tenant",
+      "category": "payload_validation",
+      "description": "Empty current_tenant_id fails closed.",
+      "operation": "patch",
+      "patch": [],
+      "current_tenant_id": "",
+      "expected_error": "DeviceDetailsContractError"
+    },
+    {
+      "id": "payload-extra-device-key",
+      "category": "payload_validation",
+      "description": "Extra key on device object fails closed.",
+      "operation": "patch",
+      "patch": [["device", "serial", "EXAMPLE-SERIAL-0001"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-empty-sources",
+      "category": "payload_validation",
+      "description": "Empty device.sources map fails closed.",
+      "operation": "patch",
+      "patch": [["device", "sources", {}]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-too-many-sources",
+      "category": "payload_validation",
+      "description": "More than MAX_SOURCES (10) declared sources fails closed.",
+      "operation": "add_many_sources",
+      "count": 11,
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-unsupported-fact-field",
+      "category": "payload_validation",
+      "description": "Unknown fact field (e.g. private_field) fails closed.",
+      "operation": "patch",
+      "patch": [["device", "facts", "private_field", []]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-fact-not-list",
+      "category": "payload_validation",
+      "description": "Non-list value under device.facts.<field> fails closed.",
+      "operation": "patch",
+      "patch": [["device", "facts", "model", "MacBookPro18,3"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-too-many-fact-values",
+      "category": "payload_validation",
+      "description": "More than MAX_VALUES_PER_FIELD (10) entries for one fact fails closed.",
+      "operation": "add_many_fact_values",
+      "field": "model",
+      "count": 11,
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-fact-missing-observed-at",
+      "category": "payload_validation",
+      "description": "Fact entry missing required observed_at key fails closed.",
+      "operation": "patch",
+      "patch": [["device", "facts", "model", 0, "observed_at", "__delete__"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-fact-unknown-key",
+      "category": "payload_validation",
+      "description": "Fact entry carrying unexpected raw_payload key fails closed.",
+      "operation": "patch",
+      "patch": [["device", "facts", "model", 0, "raw_payload", "synthetic-blob"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-undeclared-source",
+      "category": "payload_validation",
+      "description": "Fact referencing a source not declared in device.sources fails closed.",
+      "operation": "patch",
+      "patch": [["device", "facts", "model", 0, "source", "undeclared_collector"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-non-scalar-fact-value",
+      "category": "payload_validation",
+      "description": "Nested object as a fact value fails closed.",
+      "operation": "patch",
+      "patch": [["device", "facts", "model", 0, "value", {"nested": true}]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-unsupported-value-status",
+      "category": "payload_validation",
+      "description": "Fact value status outside verified/unverified/unsupported fails closed.",
+      "operation": "patch",
+      "patch": [["device", "facts", "model", 0, "status", "guessed"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-unsupported-status-with-non-null-value",
+      "category": "payload_validation",
+      "description": "Fact value with status=unsupported and non-null value fails closed.",
+      "operation": "patch",
+      "patch": [["device", "facts", "disk_bytes", 0, "status", "unsupported"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-blank-reason",
+      "category": "payload_validation",
+      "description": "Whitespace-only reason on a fact entry fails closed.",
+      "operation": "patch",
+      "patch": [["device", "facts", "model", 0, "reason", "   "]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-invalid-observed-at",
+      "category": "payload_validation",
+      "description": "Malformed observed_at timestamp fails closed.",
+      "operation": "patch",
+      "patch": [["device", "facts", "model", 0, "observed_at", "not-a-timestamp"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-evidenced-revision-null-label",
+      "category": "payload_validation",
+      "description": "Evidenced revision with null label fails closed.",
+      "operation": "patch",
+      "patch": [
+        [
+          "device",
+          "revision",
+          {
+            "status": "evidenced",
+            "label": null,
+            "product_id": "uad-hw-prod:example-silicon/model-x100"
+          }
+        ]
+      ],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-evidenced-revision-blank-label",
+      "category": "payload_validation",
+      "description": "Evidenced revision with blank label fails closed.",
+      "operation": "patch",
+      "patch": [
+        [
+          "device",
+          "revision",
+          {
+            "status": "evidenced",
+            "label": "   ",
+            "product_id": "uad-hw-prod:example-silicon/model-x100"
+          }
+        ]
+      ],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-unresolved-revision-with-label",
+      "category": "payload_validation",
+      "description": "Unresolved revision carrying a guessed label fails closed.",
+      "operation": "patch",
+      "patch": [
+        [
+          "device",
+          "revision",
+          {
+            "status": "unresolved",
+            "label": "A0",
+            "product_id": "uad-hw-prod:example-silicon/model-x100"
+          }
+        ]
+      ],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-unknown-revision-with-label",
+      "category": "payload_validation",
+      "description": "Unknown revision carrying a guessed label fails closed.",
+      "operation": "patch",
+      "patch": [
+        [
+          "device",
+          "revision",
+          {
+            "status": "unknown",
+            "label": "A0",
+            "product_id": null
+          }
+        ]
+      ],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-unsupported-revision-status",
+      "category": "payload_validation",
+      "description": "Unsupported revision status fails closed.",
+      "operation": "patch",
+      "patch": [
+        [
+          "device",
+          "revision",
+          {
+            "status": "guessed",
+            "label": null,
+            "product_id": null
+          }
+        ]
+      ],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-empty-revision-product-id",
+      "category": "payload_validation",
+      "description": "Empty-string revision product_id fails closed.",
+      "operation": "patch",
+      "patch": [
+        [
+          "device",
+          "revision",
+          {
+            "status": "unresolved",
+            "label": null,
+            "product_id": ""
+          }
+        ]
+      ],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-unsupported-source-status",
+      "category": "payload_validation",
+      "description": "Source status outside ok/partial/denied/error/loading/unsupported fails closed.",
+      "operation": "patch",
+      "patch": [["device", "sources", "fleet", "status", "fine"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-non-bool-source-expected",
+      "category": "payload_validation",
+      "description": "Non-boolean source.expected value fails closed.",
+      "operation": "patch",
+      "patch": [["device", "sources", "fleet", "expected", "yes"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "payload-invalid-source-refreshed-at",
+      "category": "payload_validation",
+      "description": "Invalid source.refreshed_at timestamp fails closed.",
+      "operation": "patch",
+      "patch": [["device", "sources", "fleet", "refreshed_at", "not-an-iso-time"]],
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "fixture-non-synthetic",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixture where synthetic is not true.",
+      "fixture_payload": {
+        "synthetic": false,
+        "tenants": {},
+        "now": 1767225600,
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "cases": [{"id": "example", "patch": [], "expected": {}}]
+      },
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "fixture-missing-cases-key",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixture missing required cases key.",
+      "fixture_payload": {
+        "synthetic": true,
+        "tenants": {},
+        "now": 1767225600,
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {}
+      },
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "fixture-duplicate-case-id",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixtures with duplicate case ids.",
+      "fixture_payload": {
+        "synthetic": true,
+        "tenants": {},
+        "now": 1767225600,
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "cases": [
+          {"id": "dup-case", "patch": [], "expected": {}},
+          {"id": "dup-case", "patch": [], "expected": {}}
+        ]
+      },
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "fixture-empty-cases",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixtures with an empty cases list.",
+      "fixture_payload": {
+        "synthetic": true,
+        "tenants": {},
+        "now": 1767225600,
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "cases": []
+      },
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "fixture-invalid-case-shape",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects case without patch list and expected object.",
+      "fixture_payload": {
+        "synthetic": true,
+        "tenants": {},
+        "now": 1767225600,
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "cases": [{"id": "bad-shape", "patch": "not-a-list", "expected": {}}]
+      },
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "fixture-invalid-json",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects malformed JSON text.",
+      "raw_text": "{not valid json",
+      "expected_error": "DeviceDetailsModelError"
+    },
+    {
+      "id": "denial-no-stale-content-or-tenant-ids",
+      "category": "denial_privacy_invariant",
+      "description": "Denied documents must omit device payload, sources, facts, and tenant/device identifiers.",
+      "denied_case_ids": [
+        "revoked-membership",
+        "revoked-membership-with-missing-revision-and-conflicting-sources",
+        "expired-membership",
+        "missing-membership",
+        "null-membership",
+        "tenant-mismatch",
+        "membership-tenant-mismatch",
+        "selection-mismatch"
+      ],
+      "forbidden_substrings": [
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "Example Laptop",
+        "MacBookPro18,3",
+        "Example CPU",
+        "17179869184",
+        "512000000000",
+        "26.0",
+        "25.4"
+      ]
+    },
+    {
+      "id": "passive-only-no-imperative-actions",
+      "category": "passive_only_invariant",
+      "description": "Rendered documents must advertise read_only=true with empty actions and contain zero device-control keys.",
+      "forbidden_keys": [
+        "mdm_command",
+        "command",
+        "execute",
+        "install",
+        "remove",
+        "lock",
+        "wipe"
+      ]
+    }
+  ]
+}

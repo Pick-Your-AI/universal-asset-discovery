@@ -1,0 +1,664 @@
+{
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contract": "uad.e15.devices.details",
+  "issue": 1115,
+  "work_item": "UAD-E15-WP04-T01-ST01",
+  "description": "Synthetic E15-04 device details fixtures for UAD-E15-WP04-T01-ST01 (#1115). Covers missing/unknown/evidenced revision, conflicting sources, unverified/unsupported/unknown fields, source freshness/status caveats, and revoked/expired/missing/mismatched membership denials. No real tenant, device, serial, or user data.",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "now": 1767225600,
+  "stale_after_seconds": 86400,
+  "selection_key": "dev_0123456789abcdef0123456789abcdef",
+  "base": {
+    "membership": {
+      "status": "active",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    },
+    "device": {
+      "selection_key": "dev_0123456789abcdef0123456789abcdef",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "revision": {
+        "status": "unresolved",
+        "label": null,
+        "product_id": "uad-hw-prod:example-silicon/model-x100"
+      },
+      "facts": {
+        "display_name": [
+          {
+            "source": "fleet",
+            "value": "Example Laptop",
+            "observed_at": "2026-01-01T00:00:00Z",
+            "status": "verified"
+          }
+        ],
+        "platform": [
+          {
+            "source": "fleet",
+            "value": "macos",
+            "observed_at": "2026-01-01T00:00:00Z",
+            "status": "verified"
+          }
+        ],
+        "os_version": [
+          {
+            "source": "fleet",
+            "value": "26.0",
+            "observed_at": "2026-01-01T00:00:00Z",
+            "status": "verified"
+          },
+          {
+            "source": "osquery",
+            "value": "26.0",
+            "observed_at": "2026-01-01T00:00:00Z",
+            "status": "verified"
+          }
+        ],
+        "model": [
+          {
+            "source": "fleet",
+            "value": "MacBookPro18,3",
+            "observed_at": "2026-01-01T00:00:00Z",
+            "status": "verified"
+          }
+        ],
+        "cpu_brand": [
+          {
+            "source": "osquery",
+            "value": "Example CPU",
+            "observed_at": "2026-01-01T00:00:00Z",
+            "status": "verified"
+          }
+        ],
+        "memory_bytes": [
+          {
+            "source": "osquery",
+            "value": 17179869184,
+            "observed_at": "2026-01-01T00:00:00Z",
+            "status": "verified"
+          }
+        ],
+        "disk_bytes": [
+          {
+            "source": "osquery",
+            "value": 512000000000,
+            "observed_at": "2026-01-01T00:00:00Z",
+            "status": "verified"
+          }
+        ],
+        "last_seen_at": [
+          {
+            "source": "fleet",
+            "value": "2026-01-01T00:00:00Z",
+            "observed_at": "2026-01-01T00:00:00Z",
+            "status": "verified"
+          }
+        ]
+      },
+      "sources": {
+        "fleet": {
+          "status": "ok",
+          "refreshed_at": "2026-01-01T00:00:00Z",
+          "expected": true
+        },
+        "osquery": {
+          "status": "ok",
+          "refreshed_at": "2026-01-01T00:00:00Z",
+          "expected": true
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "authorized-missing-revision",
+      "category": "revision",
+      "description": "Authorized device with unresolved hardware revision keeps label null and emits missing_revision caveat.",
+      "patch": [],
+      "expected": {
+        "access": "authorized",
+        "access_code": null,
+        "access_message": "Device details are available.",
+        "device_rendered": true,
+        "state": "device",
+        "revision_status": "unresolved",
+        "revision_label": null,
+        "revision_resolved": false,
+        "caveats": ["missing_revision"],
+        "summary": {
+          "fact_count": 8,
+          "verified": 8,
+          "unverified": 0,
+          "unknown": 0,
+          "conflicting": 0,
+          "unsupported": 0,
+          "implied_full_inventory": false
+        },
+        "facts": {
+          "os_version": {
+            "status": "verified",
+            "display_value": "26.0",
+            "values": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "authorized-evidenced-revision",
+      "category": "revision",
+      "description": "Authorized device with evidenced hardware revision resolves label and emits no revision caveats.",
+      "patch": [
+        [
+          "device",
+          "revision",
+          {
+            "status": "evidenced",
+            "label": "A0",
+            "product_id": "uad-hw-prod:example-silicon/model-x100"
+          }
+        ]
+      ],
+      "expected": {
+        "access": "authorized",
+        "access_code": null,
+        "device_rendered": true,
+        "state": "device",
+        "revision_status": "evidenced",
+        "revision_label": "A0",
+        "revision_resolved": true,
+        "caveats_exact": [],
+        "absent_caveats": ["missing_revision", "unknown_revision"]
+      }
+    },
+    {
+      "id": "unknown-revision",
+      "category": "revision",
+      "description": "Null revision payload normalizes explicitly to status=unknown with unknown_revision caveat.",
+      "patch": [["device", "revision", null]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "revision_status": "unknown",
+        "revision_label": null,
+        "revision_resolved": false,
+        "caveats": ["unknown_revision"]
+      }
+    },
+    {
+      "id": "unknown-revision-explicit-object",
+      "category": "revision",
+      "description": "Explicit unknown revision object preserves product_id, keeps label null, and emits unknown_revision caveat.",
+      "patch": [
+        [
+          "device",
+          "revision",
+          {
+            "status": "unknown",
+            "label": null,
+            "product_id": "uad-hw-prod:example-silicon/model-x100"
+          }
+        ]
+      ],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "revision_status": "unknown",
+        "revision_label": null,
+        "revision_resolved": false,
+        "caveats": ["unknown_revision"]
+      }
+    },
+    {
+      "id": "conflicting-sources",
+      "category": "source_provenance",
+      "description": "Disagreeing sources for os_version stay conflicting with display_value null and all source entries kept.",
+      "patch": [["device", "facts", "os_version", 1, "value", "25.4"]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "conflicting_sources:os_version"],
+        "summary": {
+          "fact_count": 8,
+          "verified": 7,
+          "unverified": 0,
+          "unknown": 0,
+          "conflicting": 1,
+          "unsupported": 0,
+          "implied_full_inventory": false
+        },
+        "facts": {
+          "os_version": {
+            "status": "conflicting",
+            "display_value": null,
+            "values": 2,
+            "distinct_values": ["25.4", "26.0"]
+          }
+        }
+      }
+    },
+    {
+      "id": "conflicting-sources-mixed-verification",
+      "category": "source_provenance",
+      "description": "Conflicting values where one source is unverified still classify as conflicting without coercion.",
+      "patch": [
+        ["device", "facts", "os_version", 1, "value", "25.4"],
+        ["device", "facts", "os_version", 1, "status", "unverified"],
+        ["device", "facts", "os_version", 1, "reason", "synthetic unsigned agent"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "conflicting_sources:os_version"],
+        "facts": {
+          "os_version": {
+            "status": "conflicting",
+            "display_value": null,
+            "values": 2,
+            "distinct_values": ["25.4", "26.0"]
+          }
+        }
+      }
+    },
+    {
+      "id": "unverified-source",
+      "category": "source_provenance",
+      "description": "Single unverified source displays value while marking fact unverified and emitting unverified_field caveat.",
+      "patch": [
+        ["device", "facts", "model", 0, "status", "unverified"],
+        ["device", "facts", "model", 0, "reason", "synthetic unsigned source"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "unverified_field:model"],
+        "facts": {
+          "model": {
+            "status": "unverified",
+            "display_value": "MacBookPro18,3",
+            "values": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "agreeing-sources-one-unverified",
+      "category": "source_provenance",
+      "description": "Matching values where any reporting source is unverified classify the fact as unverified.",
+      "patch": [
+        ["device", "facts", "os_version", 1, "status", "unverified"],
+        ["device", "facts", "os_version", 1, "reason", "synthetic unattested collector"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "unverified_field:os_version"],
+        "facts": {
+          "os_version": {
+            "status": "unverified",
+            "display_value": "26.0",
+            "values": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "unsupported-field",
+      "category": "source_provenance",
+      "description": "Platform-unsupported fact uses status=unsupported, display_value=null, and emits unsupported_field caveat.",
+      "patch": [
+        ["device", "facts", "disk_bytes", 0, "status", "unsupported"],
+        ["device", "facts", "disk_bytes", 0, "value", null],
+        ["device", "facts", "disk_bytes", 0, "reason", "requires elevated privilege"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "unsupported_field:disk_bytes"],
+        "facts": {
+          "disk_bytes": {
+            "status": "unsupported",
+            "display_value": null,
+            "values": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "missing-field",
+      "category": "source_provenance",
+      "description": "Deleted fact renders explicit unknown state explaining no source reported the field.",
+      "patch": [["device", "facts", "memory_bytes", "__delete__"]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "unknown_field:memory_bytes"],
+        "facts": {
+          "memory_bytes": {
+            "status": "unknown",
+            "display_value": null,
+            "values": 0,
+            "caveat_contains": "No source reported"
+          }
+        }
+      }
+    },
+    {
+      "id": "source-reported-null-unknown",
+      "category": "source_provenance",
+      "description": "Explicit null reported by a verified source distinguishes source-returned unknown from unreported.",
+      "patch": [
+        ["device", "facts", "cpu_brand", 0, "value", null],
+        ["device", "facts", "cpu_brand", 0, "reason", "synthetic sensor returned empty"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "unknown_field:cpu_brand"],
+        "facts": {
+          "cpu_brand": {
+            "status": "unknown",
+            "display_value": null,
+            "values": 1,
+            "caveat_contains": "returned an unknown"
+          }
+        }
+      }
+    },
+    {
+      "id": "missing-revision-and-conflicting-sources",
+      "category": "combined",
+      "description": "Mock device combining unresolved revision, conflicting sources, unverified model, unsupported disk, and missing memory.",
+      "patch": [
+        ["device", "facts", "os_version", 1, "value", "25.4"],
+        ["device", "facts", "model", 0, "status", "unverified"],
+        ["device", "facts", "model", 0, "reason", "synthetic unverified smbios"],
+        ["device", "facts", "disk_bytes", 0, "status", "unsupported"],
+        ["device", "facts", "disk_bytes", 0, "value", null],
+        ["device", "facts", "memory_bytes", "__delete__"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "revision_status": "unresolved",
+        "revision_label": null,
+        "caveats": [
+          "missing_revision",
+          "conflicting_sources:os_version",
+          "unverified_field:model",
+          "unsupported_field:disk_bytes",
+          "unknown_field:memory_bytes"
+        ],
+        "summary": {
+          "fact_count": 8,
+          "verified": 4,
+          "unverified": 1,
+          "unknown": 1,
+          "conflicting": 1,
+          "unsupported": 1,
+          "implied_full_inventory": false
+        }
+      }
+    },
+    {
+      "id": "stale-source",
+      "category": "freshness",
+      "description": "Source refreshed more than 86400s before now is marked stale and emits stale_source caveat.",
+      "patch": [["device", "sources", "osquery", "refreshed_at", "2025-12-30T00:00:00Z"]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "stale_source:osquery"],
+        "sources": {
+          "osquery": {
+            "freshness": "stale",
+            "age_seconds": 172800
+          }
+        }
+      }
+    },
+    {
+      "id": "freshness-boundary-exact",
+      "category": "freshness",
+      "description": "Source refreshed at exact 86400s threshold stays fresh without stale_source caveat.",
+      "patch": [["device", "sources", "osquery", "refreshed_at", "2025-12-31T00:00:00Z"]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "absent_caveats": ["stale_source:osquery"],
+        "sources": {
+          "osquery": {
+            "freshness": "fresh",
+            "age_seconds": 86400
+          }
+        }
+      }
+    },
+    {
+      "id": "unknown-refresh",
+      "category": "freshness",
+      "description": "Null refreshed_at classifies freshness as unknown and emits unknown_refresh caveat.",
+      "patch": [["device", "sources", "fleet", "refreshed_at", null]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "unknown_refresh:fleet"],
+        "sources": {
+          "fleet": {
+            "freshness": "unknown",
+            "age_seconds": null
+          }
+        }
+      }
+    },
+    {
+      "id": "partial-source",
+      "category": "source_status",
+      "description": "Partial source status emits partial_source caveat.",
+      "patch": [["device", "sources", "osquery", "status", "partial"]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "partial_source:osquery"],
+        "sources": {
+          "osquery": {
+            "status": "partial"
+          }
+        }
+      }
+    },
+    {
+      "id": "denied-source",
+      "category": "source_status",
+      "description": "Denied source status emits denied_source caveat.",
+      "patch": [["device", "sources", "osquery", "status", "denied"]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "denied_source:osquery"],
+        "sources": {
+          "osquery": {
+            "status": "denied"
+          }
+        }
+      }
+    },
+    {
+      "id": "error-source",
+      "category": "source_status",
+      "description": "Errored source status emits denied_source caveat indicating fields are unavailable.",
+      "patch": [["device", "sources", "osquery", "status", "error"]],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "caveats": ["missing_revision", "denied_source:osquery"],
+        "sources": {
+          "osquery": {
+            "status": "error"
+          }
+        }
+      }
+    },
+    {
+      "id": "loading-and-unsupported-sources",
+      "category": "source_status",
+      "description": "Loading and unsupported source records carry explicit per-source caveats without denied/partial caveats.",
+      "patch": [
+        ["device", "sources", "fleet", "status", "loading"],
+        ["device", "sources", "osquery", "status", "unsupported"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "device_rendered": true,
+        "state": "device",
+        "absent_caveats": [
+          "partial_source:fleet",
+          "denied_source:fleet",
+          "partial_source:osquery",
+          "denied_source:osquery"
+        ],
+        "sources": {
+          "fleet": {
+            "status": "loading"
+          },
+          "osquery": {
+            "status": "unsupported"
+          }
+        }
+      }
+    },
+    {
+      "id": "revoked-membership",
+      "category": "access_denial",
+      "description": "Revoked membership denies access before rendering device content.",
+      "patch": [["membership", "status", "revoked"]],
+      "expected": {
+        "access": "denied",
+        "access_code": "membership_revoked",
+        "access_message": "Access to this device was revoked.",
+        "device_rendered": false,
+        "state": "denied",
+        "caveats_exact": ["membership_revoked"]
+      }
+    },
+    {
+      "id": "revoked-membership-with-missing-revision-and-conflicting-sources",
+      "category": "access_denial",
+      "description": "Revoked membership on a device with missing revision and conflicting sources renders zero stale details.",
+      "patch": [
+        ["membership", "status", "revoked"],
+        ["device", "facts", "os_version", 1, "value", "25.4"]
+      ],
+      "expected": {
+        "access": "denied",
+        "access_code": "membership_revoked",
+        "access_message": "Access to this device was revoked.",
+        "device_rendered": false,
+        "state": "denied",
+        "caveats_exact": ["membership_revoked"]
+      }
+    },
+    {
+      "id": "expired-membership",
+      "category": "access_denial",
+      "description": "Expired membership denies access with assertive alert and null device.",
+      "patch": [["membership", "status", "expired"]],
+      "expected": {
+        "access": "denied",
+        "access_code": "membership_expired",
+        "access_message": "Access to this device has expired.",
+        "device_rendered": false,
+        "state": "denied",
+        "caveats_exact": ["membership_expired"]
+      }
+    },
+    {
+      "id": "missing-membership",
+      "category": "access_denial",
+      "description": "Missing membership status denies access with safe non-disclosing message.",
+      "patch": [["membership", "status", "missing"]],
+      "expected": {
+        "access": "denied",
+        "access_code": "membership_missing",
+        "access_message": "Device details are unavailable for this session.",
+        "device_rendered": false,
+        "state": "denied",
+        "caveats_exact": ["membership_missing"]
+      }
+    },
+    {
+      "id": "null-membership",
+      "category": "access_denial",
+      "description": "Null membership object fails closed as membership_missing.",
+      "patch": [["membership", null]],
+      "expected": {
+        "access": "denied",
+        "access_code": "membership_missing",
+        "access_message": "Device details are unavailable for this session.",
+        "device_rendered": false,
+        "state": "denied",
+        "caveats_exact": ["membership_missing"]
+      }
+    },
+    {
+      "id": "tenant-mismatch",
+      "category": "access_denial",
+      "description": "Cross-tenant device_tenant_id denies access without exposing tenant_b or device facts.",
+      "patch": [["device", "tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]],
+      "expected": {
+        "access": "denied",
+        "access_code": "tenant_mismatch",
+        "access_message": "Device details are unavailable for this session.",
+        "device_rendered": false,
+        "state": "denied",
+        "caveats_exact": ["tenant_mismatch"]
+      }
+    },
+    {
+      "id": "membership-tenant-mismatch",
+      "category": "access_denial",
+      "description": "Membership belonging to another tenant denies access as tenant_mismatch.",
+      "patch": [["membership", "tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]],
+      "expected": {
+        "access": "denied",
+        "access_code": "tenant_mismatch",
+        "access_message": "Device details are unavailable for this session.",
+        "device_rendered": false,
+        "state": "denied",
+        "caveats_exact": ["tenant_mismatch"]
+      }
+    },
+    {
+      "id": "selection-mismatch",
+      "category": "access_denial",
+      "description": "Mismatched opaque selection_key denies access as selection_mismatch with null device.",
+      "patch": [["device", "selection_key", "dev_ffffffffffffffffffffffffffffffff"]],
+      "expected": {
+        "access": "denied",
+        "access_code": "selection_mismatch",
+        "access_message": "The selected device could not be matched safely.",
+        "device_rendered": false,
+        "state": "denied",
+        "caveats_exact": ["selection_mismatch"]
+      }
+    }
+  ]
+}
