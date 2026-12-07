@@ -1,0 +1,297 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e12.backfill.jobs",
+  "contract_version": "1.0.0",
+  "issue": 935,
+  "parent_issue": 909,
+  "work_item": "UAD-E12-WP17-T01-ST01",
+  "parent_work_item": "UAD-E12-WP17-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for bounded backfill jobs: domain refusal bounds and module-guard mutations.",
+  "controls": [
+    {
+      "control_id": "NC-BF-001-MEMBER-APPROVAL-REFUSED",
+      "category": "approval_bounds",
+      "synthetic": true,
+      "description": "Approval signed by a tenant member or unknown principal is refused with approval_not_by_owner and leaves queue/progress untouched.",
+      "operation": "refusal_bounds",
+      "approval_overrides": {
+        "approved_by": "10000000-0000-4000-8000-000000000002"
+      },
+      "job_overrides": {},
+      "expected": {
+        "refused": "approval_not_by_owner",
+        "queue_receipts": 0,
+        "job_state": null
+      }
+    },
+    {
+      "control_id": "NC-BF-002-APPROVAL-MISMATCH-REFUSED",
+      "category": "approval_bounds",
+      "synthetic": true,
+      "description": "Job referencing a different approval_id than the supplied BackfillApproval is refused with approval_mismatch.",
+      "operation": "refusal_bounds",
+      "approval_overrides": {},
+      "job_overrides": {
+        "approval_id": "bf-synthetic-approval-other"
+      },
+      "expected": {
+        "refused": "approval_mismatch",
+        "queue_receipts": 0,
+        "job_state": null
+      }
+    },
+    {
+      "control_id": "NC-BF-003-WINDOW-OUTSIDE-APPROVAL-REFUSED",
+      "category": "approval_bounds",
+      "synthetic": true,
+      "description": "Job window extending beyond approved window_end is refused with window_outside_approval.",
+      "operation": "refusal_bounds",
+      "approval_overrides": {},
+      "job_overrides": {
+        "window_end": "2026-02-06T00:00:00Z"
+      },
+      "expected": {
+        "refused": "window_outside_approval",
+        "queue_receipts": 0,
+        "job_state": null
+      }
+    },
+    {
+      "control_id": "NC-BF-004-INVALID-WINDOW-REFUSED",
+      "category": "approval_bounds",
+      "synthetic": true,
+      "description": "Non-UTC or inverted job window is refused with invalid_window.",
+      "operation": "refusal_bounds",
+      "approval_overrides": {},
+      "job_overrides": {
+        "window_start": "2026-02-05T00:00:00Z",
+        "window_end": "2026-02-01T00:00:00Z"
+      },
+      "expected": {
+        "refused": "invalid_window",
+        "queue_receipts": 0,
+        "job_state": null
+      }
+    },
+    {
+      "control_id": "NC-BF-005-TOO-MANY-PERIODS-REFUSED",
+      "category": "approval_bounds",
+      "synthetic": true,
+      "description": "Job exceeding MAX_PERIODS (366) is refused with too_many_periods.",
+      "operation": "refusal_bounds",
+      "approval_overrides": {},
+      "job_overrides": {
+        "period_seconds": 60
+      },
+      "expected": {
+        "refused": "too_many_periods",
+        "queue_receipts": 0,
+        "job_state": null
+      }
+    },
+    {
+      "control_id": "NC-BF-006-PERIOD-CEILING-REFUSED",
+      "category": "volume_bounds",
+      "synthetic": true,
+      "description": "Period enqueue count exceeding max_records_per_period=1 is refused with exceeds_period_ceiling before any enqueue.",
+      "operation": "refusal_bounds",
+      "approval_overrides": {
+        "max_records_per_period": 1
+      },
+      "job_overrides": {},
+      "expected": {
+        "refused": "exceeds_period_ceiling",
+        "queue_receipts": 0,
+        "job_state": null
+      }
+    },
+    {
+      "control_id": "NC-BF-007-VOLUME-OVER-APPROVAL-REFUSED",
+      "category": "volume_bounds",
+      "synthetic": true,
+      "description": "Plan exceeding approval max_records=5 is refused with exceeds_approved_volume before any enqueue.",
+      "operation": "refusal_bounds",
+      "approval_overrides": {
+        "max_records": 5,
+        "max_records_per_period": 5
+      },
+      "job_overrides": {},
+      "expected": {
+        "refused": "exceeds_approved_volume",
+        "queue_receipts": 0,
+        "job_state": null
+      }
+    },
+    {
+      "control_id": "NC-BF-008-CUMULATIVE-VOLUME-BOUND-ON-RETRY",
+      "category": "volume_bounds",
+      "synthetic": true,
+      "description": "Under max_records=6, full run uses 6; retrying newly available missing period 2 refuses with exceeds_approved_volume and leaves receipts at 6.",
+      "operation": "cumulative_volume_retry",
+      "approval_overrides": {
+        "max_records": 6,
+        "max_records_per_period": 6
+      },
+      "expected": {
+        "first_enqueued": 6,
+        "refused": "exceeds_approved_volume",
+        "queue_receipts": 6
+      }
+    },
+    {
+      "control_id": "NC-BF-009-RUN-WITHOUT-DRY-RUN-REFUSED",
+      "category": "dry_run_guard",
+      "synthetic": true,
+      "description": "Calling run() with no dry-run report (None) is refused with dry_run_required and zero receipts.",
+      "operation": "run_without_dry_run",
+      "expected": {
+        "refused": "dry_run_required",
+        "queue_receipts": 0,
+        "job_state": null
+      }
+    },
+    {
+      "control_id": "NC-BF-010-STALE-DRY-RUN-REFUSED",
+      "category": "dry_run_guard",
+      "synthetic": true,
+      "description": "Adding a source record after plan() makes the dry-run digest stale and refuses run() with dry_run_stale.",
+      "operation": "stale_dry_run",
+      "extra_record": {
+        "source_record_id": "bf-syn-0099",
+        "device_id": "d1000000-0000-4000-8000-000000000001",
+        "field_name": "extra_synthetic_field",
+        "observed_at": "2026-02-01T09:00:00Z",
+        "raw_value": {
+          "synthetic_metric": 42
+        }
+      },
+      "expected": {
+        "refused": "dry_run_stale",
+        "queue_receipts": 0,
+        "job_state": null
+      }
+    },
+    {
+      "control_id": "NC-BF-011-JOB-DEFINITION-CHANGED-ON-RESUME",
+      "category": "cancel_resume",
+      "synthetic": true,
+      "description": "Resuming a cancelled job with a different period_seconds is refused with job_definition_changed.",
+      "operation": "job_definition_changed",
+      "cancel_after_period": 0,
+      "modified_period_seconds": 43200,
+      "expected": {
+        "refused": "job_definition_changed",
+        "state_after_refusal": "cancelled"
+      }
+    },
+    {
+      "control_id": "NC-BF-012-CANCEL-NON-RUNNING-REFUSED",
+      "category": "cancel_resume",
+      "synthetic": true,
+      "description": "Calling cancel() on a job that has not started or is already complete_with_gaps refuses with not_running.",
+      "operation": "cancel_non_running",
+      "expected": {
+        "refused": "not_running"
+      }
+    },
+    {
+      "control_id": "NC-BF-MUT-001-NEWER-OBSERVATION-GUARD-REMOVED",
+      "category": "mutation_negative_control",
+      "synthetic": true,
+      "description": "Removing the newer-observation check causes bf-syn-0004 (older os_name) to be classified as enqueue.",
+      "operation": "module_mutation",
+      "mutation_label": "newer",
+      "target": "        elif current is not None and observed < _utc(current) and not approval.allow_older_than_current:\n",
+      "replacement": "        elif False:\n",
+      "expected": {
+        "record_id": "bf-syn-0004",
+        "mutated_outcome": "enqueue"
+      }
+    },
+    {
+      "control_id": "NC-BF-MUT-002-STALE-DIGEST-CHECK-REMOVED",
+      "category": "mutation_negative_control",
+      "synthetic": true,
+      "description": "Removing the plan_digest comparison lets run() enqueue a modified source that the owner never reviewed.",
+      "operation": "module_mutation",
+      "mutation_label": "stale",
+      "target": "    if current[\"plan_digest\"] != dry_run_report[\"plan_digest\"]:\n",
+      "replacement": "    if False:\n",
+      "expected": {
+        "planned_enqueue": 6,
+        "mutated_receipts": 7
+      }
+    },
+    {
+      "control_id": "NC-BF-MUT-003-CANCEL-CHECK-REMOVED",
+      "category": "mutation_negative_control",
+      "synthetic": true,
+      "description": "Removing the cancelled-state check in run() causes periods after cancel to still execute.",
+      "operation": "module_mutation",
+      "mutation_label": "cancel",
+      "target": "        if progress.state(job.job_id) == \"cancelled\":\n            report[\"state\"] = \"cancelled\"\n            return report\n",
+      "replacement": "",
+      "expected": {
+        "cancel_after_period": 0,
+        "expected_done_without_bug": [0]
+      }
+    },
+    {
+      "control_id": "NC-BF-MUT-004-PENDING-FILTER-REMOVED",
+      "category": "mutation_negative_control",
+      "synthetic": true,
+      "description": "Removing pending_periods filtering causes a resumed job to re-process period 0 even though it was already done.",
+      "operation": "module_mutation",
+      "mutation_label": "resume",
+      "target": "    return {i for i in range(len(periods(job))) if done.get(i, (\"\",))[0] != \"done\"}\n",
+      "replacement": "    return set(range(len(periods(job))))\n",
+      "expected": {
+        "reprocessed_period": 0
+      }
+    },
+    {
+      "control_id": "NC-BF-MUT-005-MISSING-STATUS-RECORDED-AS-DONE",
+      "category": "mutation_negative_control",
+      "synthetic": true,
+      "description": "Recording a missing period as done instead of missing causes the job to falsely report complete.",
+      "operation": "module_mutation",
+      "mutation_label": "missing",
+      "target": "        if period[\"missing\"]:\n            progress.db.execute(\"INSERT OR REPLACE INTO backfill_periods VALUES (?, ?, 'missing', 0)\",\n",
+      "replacement": "        if period[\"missing\"]:\n            progress.db.execute(\"INSERT OR REPLACE INTO backfill_periods VALUES (?, ?, 'done', 0)\",\n",
+      "expected": {
+        "mutated_state": "complete"
+      }
+    },
+    {
+      "control_id": "NC-BF-MUT-006-APPROVED-WINDOW-CHECK-REMOVED",
+      "category": "mutation_negative_control",
+      "synthetic": true,
+      "description": "Removing the approved-window boundary check allows an out-of-window job to start and persist state.",
+      "operation": "module_mutation",
+      "mutation_label": "window",
+      "target": "    if not (a_start <= j_start and j_end <= a_end):\n",
+      "replacement": "    if False:\n",
+      "expected": {
+        "out_of_window_end": "2026-02-06T00:00:00Z",
+        "mutated_job_state": "complete_with_gaps"
+      }
+    },
+    {
+      "control_id": "NC-BF-MUT-007-CUMULATIVE-CEILING-CHECK-REMOVED",
+      "category": "mutation_negative_control",
+      "synthetic": true,
+      "description": "Removing cumulative approval_used_before accounting allows a missing-period retry to exceed max_records=6.",
+      "operation": "module_mutation",
+      "mutation_label": "cumulative",
+      "target": "    if used + counts[\"enqueue\"] > approval.max_records:\n",
+      "replacement": "    if counts[\"enqueue\"] > approval.max_records:\n",
+      "expected": {
+        "max_records": 6,
+        "mutated_receipts": 7
+      }
+    }
+  ]
+}
