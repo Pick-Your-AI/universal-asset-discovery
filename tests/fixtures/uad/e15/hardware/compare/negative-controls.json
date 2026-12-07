@@ -1,0 +1,367 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 1119,
+  "work_item": "UAD-E15-WP06-T01-ST01",
+  "parent_work_item": "UAD-E15-WP06-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for E15-06 hardware revision comparison (UAD-E15-WP06-T01-ST01, #1119), covering unit/tenant/device/serial leak rejection, route and query-state contract failures, revision scoping violations, invalid specification/evidence inputs, and no-inferred-difference invariants.",
+  "controls": [
+    {
+      "control_id": "NC-CMP-001-UNIT-AND-PRIVACY-LEAKS",
+      "category": "unit_data_leak_rejection",
+      "synthetic": true,
+      "description": "Rejects unit, device, tenant, hostname, MAC, raw_value, and serial fields or private identifier values at any depth on either comparison side.",
+      "operation": "document_mutation",
+      "cases": [
+        {
+          "case_id": "top-level-serial-number-on-left",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["serial_number"], "value": "EXAMPLE-SYNTHETIC-SERIAL-01"}],
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "serial"
+        },
+        {
+          "case_id": "nested-device-id-in-right-evidence",
+          "side": "right",
+          "patch": [{"op": "set", "path": ["revision", "evidence", 0, "device_id"], "value": "EXAMPLE-SYNTHETIC-DEVICE-01"}],
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "device_id"
+        },
+        {
+          "case_id": "nested-tenant-id-on-left-spec",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["revision", "specifications", 0, "tenant_id"], "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}],
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "tenant_id"
+        },
+        {
+          "case_id": "mac-address-on-right-product",
+          "side": "right",
+          "patch": [{"op": "set", "path": ["product", "mac_address"], "value": "02:00:00:00:00:01"}],
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "mac_address"
+        },
+        {
+          "case_id": "raw-value-on-left-spec",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["revision", "specifications", 0, "raw_value"], "value": "synthetic-raw-unit-payload"}],
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "raw_value"
+        },
+        {
+          "case_id": "private-uuid-value-in-evidence-source",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["revision", "evidence", 0, "source"], "value": "15941709-aeca-49bd-bad5-7bda6f21a620"}],
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_compare"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-CMP-002-SHARED-PLANE-TENANT-REJECTION",
+      "category": "shared_plane_isolation",
+      "synthetic": true,
+      "description": "Shared catalog comparison routes forbid tenant context.",
+      "operation": "assert_shared_plane",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_exception": "ShellSecurityError",
+      "expected_code": "tenant_context_on_shared_catalog"
+    },
+    {
+      "control_id": "NC-CMP-003-ROUTE-REJECTIONS",
+      "category": "route_validation",
+      "synthetic": true,
+      "description": "Rejects extra path segments, traversal, non-absolute paths, and private identifiers embedded in comparison routes.",
+      "operation": "match_compare_route",
+      "cases": [
+        {
+          "case_id": "compare-extra-segment",
+          "path": "/catalog/hardware/compare/extra",
+          "expected_exception": "HardwareCompareContractError"
+        },
+        {
+          "case_id": "compare-traversal",
+          "path": "/catalog/hardware/compare/../browse",
+          "expected_exception": "HardwareCompareContractError"
+        },
+        {
+          "case_id": "compare-relative-path",
+          "path": "catalog/hardware/compare",
+          "expected_exception": "HardwareCompareContractError"
+        },
+        {
+          "case_id": "compare-uuid-in-path",
+          "path": "/catalog/hardware/compare/15941709-aeca-49bd-bad5-7bda6f21a620",
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "compare-mac-in-path",
+          "path": "/catalog/hardware/compare/02:00:00:00:00:01",
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_url"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-CMP-004-QUERY-STATE-REJECTIONS",
+      "category": "query_validation",
+      "synthetic": true,
+      "description": "Rejects incomplete pairs, self-comparison, product handles, raw catalog IDs, unknown/duplicate parameters, control chars, and private URL values.",
+      "operation": "parse_compare_query",
+      "cases": [
+        {"case_id": "missing-right", "query": "left={rev_a0}", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "missing-left", "query": "right={rev_b1}", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "view-without-handles", "query": "view=differences", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "same-revision", "query": "left={rev_a0}&right={rev_a0}", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "product-handle-rejected", "query": "left={prd_x100}&right={rev_b1}", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "raw-id-rejected", "query": "left=uad-hw-rev:example-silicon/model-x100/a0&right={rev_b1}", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "invalid-view", "query": "left={rev_a0}&right={rev_b1}&view=raw", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "unknown-key", "query": "left={rev_a0}&right={rev_b1}&sort=name", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "duplicate-key", "query": "left={rev_a0}&left={rev_b1}&right={rev_b1}", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "blank-left", "query": "left=&right={rev_b1}", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "control-char-in-view", "query": "left={rev_a0}&right={rev_b1}&view=all%0a", "expected_exception": "HardwareCompareContractError"},
+        {"case_id": "tenant-id-key", "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "expected_exception": "ShellSecurityError", "expected_code": "private_value_in_url"},
+        {"case_id": "device-id-key", "query": "device_id=15941709-aeca-49bd-bad5-7bda6f21a620", "expected_exception": "ShellSecurityError", "expected_code": "private_value_in_url"},
+        {"case_id": "serial-number-key", "query": "serial_number=EXAMPLE-SERIAL-0001", "expected_exception": "ShellSecurityError", "expected_code": "private_value_in_url"},
+        {"case_id": "uuid-in-left", "query": "left=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&right={rev_b1}", "expected_exception": "ShellSecurityError", "expected_code": "private_value_in_url"},
+        {"case_id": "email-in-right", "query": "left={rev_a0}&right=example.user@example.invalid", "expected_exception": "ShellSecurityError", "expected_code": "private_value_in_url"}
+      ]
+    },
+    {
+      "control_id": "NC-CMP-005-REVISION-SCOPING-AND-METADATA",
+      "category": "revision_scoping",
+      "synthetic": true,
+      "description": "Rejects foreign subject_id on revision specs, revision self-comparison, inconsistent unresolved/evidenced labels, and duplicate spec names.",
+      "operation": "build_revision_comparison_error",
+      "cases": [
+        {
+          "case_id": "foreign-product-subject-id",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["revision", "specifications", 0, "subject_id"], "value": "uad-hw-prod:example-silicon/model-x100"}],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "outside revision"
+        },
+        {
+          "case_id": "other-revision-subject-id",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["revision", "specifications", 0, "subject_id"], "value": "uad-hw-rev:example-silicon/model-x100/b1"}],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "outside revision"
+        },
+        {
+          "case_id": "self-comparison-rejected",
+          "left": "a0",
+          "right": "a0",
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "itself"
+        },
+        {
+          "case_id": "unresolved-with-guessed-label",
+          "left": "a0",
+          "right": "unresolved",
+          "side": "right",
+          "patch": [{"op": "set", "path": ["revision", "revision_label"], "value": "C2"}],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "null label"
+        },
+        {
+          "case_id": "evidenced-missing-label",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["revision", "revision_label"], "value": ""}],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "requires a label"
+        },
+        {
+          "case_id": "resolved-flag-disagrees-with-status",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["revision", "resolved"], "value": false}],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "resolved flag"
+        },
+        {
+          "case_id": "duplicate-specification-name",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "specs_override": [
+            {"name": "tdp", "value": 65, "unit": "W", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]},
+            {"name": "tdp", "value": 70, "unit": "W", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]}
+          ],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "duplicate specification"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-CMP-006-SPEC-EVIDENCE-AND-VALUE-VALIDATION",
+      "category": "spec_and_evidence_validation",
+      "synthetic": true,
+      "description": "Rejects unpublishable evidence, missing cleared terms, non-null unknown/absent specs, negative/boolean/empty-unit values, malformed disputed claims, and invalid view/state inputs.",
+      "operation": "build_revision_comparison_error",
+      "cases": [
+        {
+          "case_id": "uncleared-revision-evidence",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["revision", "evidence", 0, "rights"], "value": "not_cleared"}],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "not publishable"
+        },
+        {
+          "case_id": "cleared-evidence-missing-terms",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "patch": [
+            {"op": "set", "path": ["revision", "evidence", 0, "rights"], "value": "cleared"},
+            {"op": "set", "path": ["revision", "evidence", 0, "terms"], "value": null}
+          ],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "requires terms"
+        },
+        {
+          "case_id": "empty-revision-evidence",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["revision", "evidence"], "value": []}],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "must carry evidence"
+        },
+        {
+          "case_id": "unknown-spec-with-non-null-value",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "specs_override": [
+            {"name": "tdp", "value": 65, "unit": "W", "value_status": "unknown", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]}
+          ],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "null value"
+        },
+        {
+          "case_id": "absent-spec-with-non-null-value",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "specs_override": [
+            {"name": "tdp", "value": 65, "unit": "W", "value_status": "published", "present": false, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]}
+          ],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "null value"
+        },
+        {
+          "case_id": "negative-spec-value",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "specs_override": [
+            {"name": "tdp", "value": -1, "unit": "W", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]}
+          ],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "non-negative"
+        },
+        {
+          "case_id": "boolean-spec-value",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "specs_override": [
+            {"name": "cores", "value": true, "unit": "count", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]}
+          ],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "non-negative"
+        },
+        {
+          "case_id": "empty-unit-on-present-spec",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "specs_override": [
+            {"name": "tdp", "value": 65, "unit": "  ", "value_status": "published", "present": true, "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]}
+          ],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "non-empty unit"
+        },
+        {
+          "case_id": "disputed-spec-with-single-claim",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "specs_override": [
+            {
+              "name": "cores",
+              "verification_status": "disputed",
+              "claims": [
+                {"value": 8, "unit": "count", "value_status": "published", "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]}
+              ]
+            }
+          ],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "at least two claims"
+        },
+        {
+          "case_id": "disputed-spec-without-claims",
+          "left": "a0",
+          "right": "b1",
+          "side": "left",
+          "specs_override": [
+            {
+              "name": "cores",
+              "value": 8,
+              "unit": "count",
+              "value_status": "published",
+              "verification_status": "disputed",
+              "present": true,
+              "evidence": [{"kind": "publisher_document", "source": "synthetic-datasheet", "rights": "synthetic", "terms": null, "retrieved_at": "2026-01-01T00:00:00Z"}]
+            }
+          ],
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "requires a claims list"
+        },
+        {
+          "case_id": "invalid-view-rejected",
+          "left": "a0",
+          "right": "b1",
+          "view": "raw",
+          "expected_exception": "HardwareCompareModelError",
+          "expected_error_substring": "view must be one of"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-CMP-007-FIXTURE-AND-STATE-GUARDS",
+      "category": "fixture_and_state_validation",
+      "synthetic": true,
+      "description": "Rejects non-synthetic fixtures and non-integer http_status in compare_state.",
+      "operation": "fixture_and_state_guard",
+      "cases": [
+        {
+          "case_id": "non-synthetic-fixture-rejected",
+          "kind": "load_fixture",
+          "payload": {"synthetic": false},
+          "expected_exception": "HardwareCompareModelError"
+        },
+        {
+          "case_id": "boolean-http-status-rejected",
+          "kind": "compare_state",
+          "http_status": true,
+          "expected_exception": "HardwareCompareModelError"
+        }
+      ]
+    }
+  ]
+}
