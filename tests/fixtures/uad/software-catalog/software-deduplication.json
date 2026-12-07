@@ -1,9 +1,553 @@
 {
+  "fixture_id": "uad.software-deduplication.v1",
   "contract_version": "1.0.0",
+  "schema_version": "1.0.0",
+  "collection": "software_catalog",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
   "products": [
     { "product_id": "p1", "name": "Example App", "publisher_id": "pub-a", "ecosystem": "deb", "version_id": "v1", "build_id": null, "claim_origin": "submitted" },
     { "product_id": "p2", "name": "Example App", "publisher_id": "pub-b", "ecosystem": "deb", "version_id": "v1", "build_id": null, "claim_origin": "observed" },
     { "product_id": "p3", "name": "Example App", "publisher_id": "pub-a", "ecosystem": "deb", "version_id": "v1", "build_id": "b1", "claim_origin": "submitted" },
     { "product_id": "p4", "name": "Example App Fork", "publisher_id": "pub-a", "ecosystem": "deb", "version_id": "v2", "build_id": null, "claim_origin": "inferred" }
+  ],
+  "cases": [
+    {
+      "case_id": "SD-001-IMPORT-PRIMARY-SUBMITTED",
+      "description": "Import synthetic product p1 with submitted claim origin.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p1",
+        "name": "Example App",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v1",
+        "build_id": null,
+        "claim_origin": "submitted"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "record_count": 1,
+        "canonical_checks": { "p1": "p1" }
+      }
+    },
+    {
+      "case_id": "SD-002-IMPORT-SECOND-PUBLISHER-OBSERVED",
+      "description": "Import p2 sharing normalized name with p1 under a different publisher; kept distinct.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p2",
+        "name": "Example App",
+        "publisher_id": "pub-b",
+        "ecosystem": "deb",
+        "version_id": "v1",
+        "build_id": null,
+        "claim_origin": "observed"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "record_count": 2,
+        "canonical_checks": { "p1": "p1", "p2": "p2" }
+      }
+    },
+    {
+      "case_id": "SD-003-IMPORT-REPACK-DISTINCT-BUILD",
+      "description": "Import p3 with same name and publisher as p1 but distinct build_id b1; repack is not collapsed.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p3",
+        "name": "Example App",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v1",
+        "build_id": "b1",
+        "claim_origin": "submitted"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "record_count": 3,
+        "canonical_checks": { "p1": "p1", "p3": "p3" }
+      }
+    },
+    {
+      "case_id": "SD-004-IMPORT-FORK-INFERRED",
+      "description": "Import p4 fork with inferred claim origin and distinct version_id v2; fork stays distinct.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p4",
+        "name": "Example App Fork",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v2",
+        "build_id": null,
+        "claim_origin": "inferred"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "record_count": 4,
+        "canonical_checks": { "p1": "p1", "p4": "p4" }
+      }
+    },
+    {
+      "case_id": "SD-005-REPLAY-DUPLICATE-FEED-FIRST",
+      "description": "First replay of exact duplicate p1 feed is idempotent and returns reason duplicate.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p1",
+        "name": "Example App",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v1",
+        "build_id": null,
+        "claim_origin": "submitted"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "duplicate",
+        "record_count": 4
+      }
+    },
+    {
+      "case_id": "SD-006-REPLAY-DUPLICATE-FEED-SECOND",
+      "description": "Second replay of exact duplicate p1 feed remains idempotent with no new record.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p1",
+        "name": "Example App",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v1",
+        "build_id": null,
+        "claim_origin": "submitted"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "duplicate",
+        "record_count": 4
+      }
+    },
+    {
+      "case_id": "SD-007-UNRELATED-EDITION-NOT-COLLAPSED",
+      "description": "Unrelated edition sharing normalized base name prefix is never collapsed into p1.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p5-edition",
+        "name": "  example app   edition ",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v1",
+        "build_id": null,
+        "claim_origin": "submitted"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "record_count": 5,
+        "canonical_checks": { "p1": "p1", "p5-edition": "p5-edition" }
+      }
+    },
+    {
+      "case_id": "SD-008-CONTRADICTORY-PUBLISHER-REFUSED",
+      "description": "Merge across contradictory publishers pub-a and pub-b with duplicate_feed evidence is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "stage_merge",
+        "source_id": "p1",
+        "target_id": "p2",
+        "evidence": {
+          "kind": "duplicate_feed",
+          "source_id": "synthetic:feed-1",
+          "recorded_at": "2026-01-10T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "contradictory_publisher"
+      }
+    },
+    {
+      "case_id": "SD-009-STAGE-FORK-MERGE-RETAINS-IDENTITY",
+      "description": "Stage evidence-backed fork_of merge p4 -> p1; staged only and retains version/build identity.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "stage_merge",
+        "source_id": "p4",
+        "target_id": "p1",
+        "evidence": {
+          "kind": "fork_of",
+          "source_id": "synthetic:curation-1",
+          "recorded_at": "2026-01-10T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "merge_id": "merge-1",
+        "status": "staged",
+        "retained": { "version_id": "v2", "build_id": null }
+      }
+    },
+    {
+      "case_id": "SD-010-REDIRECT-DEPENDENT-OBSERVATION-RESOLVES",
+      "description": "Apply redirect p4 -> p1 so dependent observation referencing p4 resolves to p1.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "apply_redirect",
+        "source_id": "p4",
+        "target_id": "p1"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_id": "p1",
+        "canonical_checks": { "p4": "p1" }
+      }
+    },
+    {
+      "case_id": "SD-011-REVERSE-MERGE-UNDO-RESTORES-SOURCE",
+      "description": "Undo merge-1 to revert merge, record undo history, and restore p4 for dependent observations.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "undo",
+        "merge_id": "merge-1"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "restored": "p4",
+        "merge_status": "reverted",
+        "undo_count": 1,
+        "canonical_checks": { "p4": "p4", "p1": "p1" }
+      }
+    },
+    {
+      "case_id": "SD-012-PUBLISHER-ACQUISITION-AUTHORIZED-MERGE",
+      "description": "Stage cross-publisher merge p2 -> p1 authorized by publisher_acquisition evidence.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "stage_merge",
+        "source_id": "p2",
+        "target_id": "p1",
+        "evidence": {
+          "kind": "publisher_acquisition",
+          "source_id": "synthetic:publisher-registry",
+          "recorded_at": "2026-01-11T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "merge_id_present": true,
+        "status": "staged",
+        "retained": { "version_id": "v1", "build_id": null }
+      }
+    },
+    {
+      "case_id": "SD-013-REDIRECT-HOP-ONE",
+      "description": "Apply redirect p1 -> p2.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "apply_redirect",
+        "source_id": "p1",
+        "target_id": "p2"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_id": "p2",
+        "canonical_checks": { "p1": "p2" }
+      }
+    },
+    {
+      "case_id": "SD-014-REDIRECT-HOP-TWO-TRANSITIVE",
+      "description": "Apply chained redirect p2 -> p3 so p1 resolves transitively to p3.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "apply_redirect",
+        "source_id": "p2",
+        "target_id": "p3"
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "canonical_id": "p3",
+        "canonical_checks": { "p1": "p3", "p2": "p3", "p3": "p3" }
+      }
+    },
+    {
+      "case_id": "SD-015-REDIRECT-TRANSITIVE-CYCLE-REFUSED",
+      "description": "Transitive redirect p3 -> p1 closing cycle p1 -> p2 -> p3 -> p1 is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "apply_redirect",
+        "source_id": "p3",
+        "target_id": "p1"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "redirect_cycle"
+      }
+    },
+    {
+      "case_id": "SD-016-REDIRECT-DIRECT-CYCLE-REFUSED",
+      "description": "Direct two-node redirect cycle p2 -> p1 is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "apply_redirect",
+        "source_id": "p2",
+        "target_id": "p1"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "redirect_cycle"
+      }
+    },
+    {
+      "case_id": "SD-017-PRODUCT-ID-CONFLICT-REFUSED",
+      "description": "Re-importing p1 with altered version_id refuses with product_id_conflict.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p1",
+        "name": "Example App",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v999",
+        "build_id": null,
+        "claim_origin": "submitted"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "product_id_conflict"
+      }
+    },
+    {
+      "case_id": "SD-018-INVALID-RECORD-SHAPE-REFUSED",
+      "description": "Importing a product with blank name refuses with invalid_record_shape.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p-invalid-example",
+        "name": "   ",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v1",
+        "build_id": null,
+        "claim_origin": "submitted"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_record_shape"
+      }
+    },
+    {
+      "case_id": "SD-019-INVALID-CLAIM-ORIGIN-REFUSED",
+      "description": "Importing a product with unapproved claim_origin refuses with invalid_claim_origin.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p-bad-origin-example",
+        "name": "Example Origin Probe",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v1",
+        "build_id": null,
+        "claim_origin": "guessed"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_claim_origin"
+      }
+    },
+    {
+      "case_id": "SD-020-STAGE-MERGE-MISSING-EVIDENCE-REFUSED",
+      "description": "Staging a merge without an allowed evidence kind refuses with missing_evidence.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "stage_merge",
+        "source_id": "p3",
+        "target_id": "p1",
+        "evidence": {
+          "kind": "name_similarity_guess",
+          "source_id": "synthetic:heuristic",
+          "recorded_at": "2026-01-12T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "missing_evidence"
+      }
+    },
+    {
+      "case_id": "SD-021-STAGE-MERGE-UNKNOWN-PRODUCT-REFUSED",
+      "description": "Staging a merge referencing an unknown product refuses with unknown_product.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "stage_merge",
+        "source_id": "p-missing-synthetic",
+        "target_id": "p1",
+        "evidence": {
+          "kind": "duplicate_feed",
+          "source_id": "synthetic:feed-1",
+          "recorded_at": "2026-01-12T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_product"
+      }
+    },
+    {
+      "case_id": "SD-022-STAGE-MERGE-SELF-REFUSED",
+      "description": "Self-merge p1 -> p1 refuses with invalid_merge_shape.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "stage_merge",
+        "source_id": "p1",
+        "target_id": "p1",
+        "evidence": {
+          "kind": "duplicate_feed",
+          "source_id": "synthetic:feed-1",
+          "recorded_at": "2026-01-12T00:00:00Z"
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_merge_shape"
+      }
+    },
+    {
+      "case_id": "SD-023-REDIRECT-SELF-REFUSED",
+      "description": "Self-redirect p1 -> p1 refuses with invalid_redirect_shape.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "apply_redirect",
+        "source_id": "p1",
+        "target_id": "p1"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "invalid_redirect_shape"
+      }
+    },
+    {
+      "case_id": "SD-024-REDIRECT-UNKNOWN-PRODUCT-REFUSED",
+      "description": "Redirect referencing an unknown product refuses with unknown_product.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "apply_redirect",
+        "source_id": "p1",
+        "target_id": "p-missing-synthetic"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_product"
+      }
+    },
+    {
+      "case_id": "SD-025-UNDO-UNKNOWN-MERGE-REFUSED",
+      "description": "Undoing a nonexistent merge_id refuses with unknown_merge.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "undo",
+        "merge_id": "merge-999-synthetic"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_merge"
+      }
+    },
+    {
+      "case_id": "SD-026-WRONG-COLLECTION-USER-DATA-REFUSED",
+      "description": "Operations targeting user_data instead of software_catalog are refused.",
+      "input": {
+        "target_collection": "user_data",
+        "operation": "import_record",
+        "product_id": "p-wrong-col-example",
+        "name": "Example Boundary Probe",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v1",
+        "build_id": null,
+        "claim_origin": "submitted"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_target_collection"
+      }
+    },
+    {
+      "case_id": "SD-027-TOP-LEVEL-DEVICE-KEY-REFUSED",
+      "description": "Top-level device_id installation/device key is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "import_record",
+        "product_id": "p-device-example",
+        "name": "Example Device Probe",
+        "publisher_id": "pub-a",
+        "ecosystem": "deb",
+        "version_id": "v1",
+        "build_id": null,
+        "claim_origin": "submitted",
+        "device_id": "device-synthetic-example"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_installation_or_tenant_data",
+        "forbidden_fields": ["device_id"]
+      }
+    },
+    {
+      "case_id": "SD-028-NESTED-INSTALLATION-TENANT-SERIAL-REFUSED",
+      "description": "Nested installation, tenant, and unit serial keys are recursively refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "stage_merge",
+        "source_id": "p3",
+        "target_id": "p1",
+        "evidence": {
+          "kind": "duplicate_feed",
+          "source_id": "synthetic:feed-1",
+          "recorded_at": "2026-01-12T00:00:00Z",
+          "nested": [
+            {
+              "installation_id": "install-synthetic-placeholder",
+              "tenant_id": "tenant-synthetic-placeholder",
+              "unit_serial": "SYNTH-UNIT-TEST-01"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "forbidden_installation_or_tenant_data",
+        "forbidden_fields": ["installation_id", "tenant_id", "unit_serial"]
+      }
+    },
+    {
+      "case_id": "SD-029-UNKNOWN-OPERATION-REFUSED",
+      "description": "Unknown operation such as auto_merge_by_name is refused.",
+      "input": {
+        "target_collection": "software_catalog",
+        "operation": "auto_merge_by_name",
+        "source_id": "p4",
+        "target_id": "p1"
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_operation"
+      }
+    }
   ]
 }
