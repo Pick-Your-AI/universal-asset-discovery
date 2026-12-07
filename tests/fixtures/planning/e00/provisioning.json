@@ -1,6 +1,15 @@
 {
   "schema_version": "1.0.0",
   "description": "Synthetic automated GitHub provisioning cases for UAD-E00-WP10-T01 (#168): dry-run CRUD plan, second-plan-empty, owner-only exact review, 403 without blind repeat, bounded rate-limit retries, lost responses without duplicate writes, partial-response reconciliation and permission preflight. Synthetic mocks only; zero tokens, zero secrets, zero network.",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "live_operations": false,
+  "work_item": "UAD-E00-WP10-T02",
+  "issue": 169,
+  "subtask": {
+    "id": "UAD-E00-WP10-T02-ST01",
+    "issue": 202
+  },
   "cases": [
     {
       "case_id": "pv-01-plan-is-dry-run",
@@ -104,6 +113,384 @@
         "planner_refused": true,
         "apply_refused": true
       }
+    },
+    {
+      "case_id": "pv-09-rate-limit-exhausted-no-blind-repeat",
+      "kind": "negative",
+      "desired": [
+        {"resource": "label", "target": "risk:high", "payload": {"name": "risk:high", "color": "b60205"}}
+      ],
+      "observed": {},
+      "failures": {"risk:high": "rate_limited_exhausted"},
+      "expected": {
+        "outcome": "failed",
+        "reason": "rate_limited",
+        "attempt_count": 3,
+        "writes": 0,
+        "reconcile_plan_actions": 1
+      }
+    },
+    {
+      "case_id": "pv-10-lost-response-exhausted-bounded",
+      "kind": "negative",
+      "desired": [
+        {"resource": "label", "target": "source:synthetic-audit", "payload": {"name": "source:synthetic-audit", "color": "5319e7"}}
+      ],
+      "observed": {},
+      "failures": {"source:synthetic-audit": "lost_exhausted"},
+      "expected": {
+        "outcome": "failed",
+        "reason": "lost_response",
+        "attempt_count": 3,
+        "writes": 0,
+        "reconcile_plan_actions": 1
+      }
+    },
+    {
+      "case_id": "pv-11-unsupported-permissions-and-live-refused",
+      "kind": "boundary",
+      "desired": [
+        {"resource": "project", "target": "synthetic-program-board", "payload": {"title": "Synthetic Program Board"}}
+      ],
+      "observed": {},
+      "planner_permissions": ["read:project", "write:project"],
+      "apply_permissions": ["read:project"],
+      "required_apply_permissions": ["write:project"],
+      "unsupported_scopes": ["admin:org", "delete:repo", "live_github_api"],
+      "expected": {
+        "planner_refused": true,
+        "apply_refused": true,
+        "unsupported_scopes_refused": true,
+        "live_pass": false,
+        "writes": 0
+      }
     }
-  ]
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E00-WP10-T02-ST01",
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "three_collections_untouched": ["user_data", "hardware_catalog", "software_catalog"],
+    "unsupported_platforms_or_permissions": {
+      "live_github_api": "unsupported_offline_only",
+      "planner_write_permissions": ["write:project", "write:issue", "write:label"],
+      "privileged_org_scopes": ["admin:org", "delete:repo", "repo:admin"],
+      "runtime_note": "Offline synthetic mock replay only; not a live GitHub API pass."
+    },
+    "boundary_scenarios": {
+      "update_then_converge": {
+        "input": {
+          "desired": [
+            {"resource": "label", "target": "phase:foundation", "payload": {"name": "phase:foundation", "color": "0e8a16"}}
+          ],
+          "initial_observed": {
+            "phase:foundation": {"name": "phase:foundation", "color": "ffffff"}
+          }
+        },
+        "expected": {
+          "first_plan_kinds": ["update"],
+          "writes_during_plan": 0,
+          "writes_after_apply": 1,
+          "second_plan_actions": 0
+        },
+        "observed": {
+          "first_plan_kinds": ["update"],
+          "writes_during_plan": 0,
+          "writes_after_apply": 1,
+          "second_plan_actions": 0,
+          "live_pass": false
+        }
+      },
+      "already_converged_initial_plan_empty": {
+        "input": {
+          "desired": [
+            {"resource": "label", "target": "phase:foundation", "payload": {"name": "phase:foundation", "color": "0e8a16"}}
+          ],
+          "initial_observed": {
+            "phase:foundation": {"name": "phase:foundation", "color": "0e8a16"}
+          }
+        },
+        "expected": {
+          "first_plan_actions": 0,
+          "writes_during_plan": 0
+        },
+        "observed": {
+          "first_plan_actions": 0,
+          "writes_during_plan": 0,
+          "live_pass": false
+        }
+      },
+      "post_write_lost_response_idempotent": {
+        "input": {
+          "desired": [
+            {"resource": "label", "target": "source:synthetic-idempotent", "payload": {"name": "source:synthetic-idempotent", "color": "1d76db"}}
+          ],
+          "initial_observed": {},
+          "failure_mode": "write_lands_then_response_lost_once"
+        },
+        "expected": {
+          "outcome": "ok",
+          "attempt_count": 2,
+          "writes": 1,
+          "unique_action_ids_written": 1,
+          "second_plan_actions": 0
+        },
+        "observed": {
+          "outcome": "ok",
+          "attempt_count": 2,
+          "writes": 1,
+          "unique_action_ids_written": 1,
+          "second_plan_actions": 0,
+          "live_pass": false
+        }
+      }
+    },
+    "case_records": [
+      {
+        "case_id": "pv-01-plan-is-dry-run",
+        "classification": "positive",
+        "input_preconditions": {
+          "desired_targets": ["phase:foundation", "program-board"],
+          "observed_state": "empty",
+          "planned_by": "item-planner"
+        },
+        "expected_outcome": {
+          "action_kinds": ["create", "create"],
+          "writes_during_plan": 0
+        },
+        "observed_outcome": {
+          "action_kinds": ["create", "create"],
+          "writes_during_plan": 0,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "pv-02-second-plan-empty",
+        "classification": "positive",
+        "input_preconditions": {
+          "desired_targets": ["phase:foundation"],
+          "observed_state": "empty",
+          "reviewer": "owner"
+        },
+        "expected_outcome": {
+          "first_plan_actions": 1,
+          "second_plan_actions": 0
+        },
+        "observed_outcome": {
+          "first_plan_actions": 1,
+          "second_plan_actions": 0,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "pv-03-owner-only-exact-review",
+        "classification": "boundary",
+        "input_preconditions": {
+          "desired_targets": ["phase:foundation"],
+          "reviewers_tested": ["central_writer", "owner_wrong_hash", "owner_exact_hash"]
+        },
+        "expected_outcome": {
+          "non_owner_refused": true,
+          "wrong_hash_refused": true,
+          "owner_approved_ok": true
+        },
+        "observed_outcome": {
+          "non_owner_refused": true,
+          "wrong_hash_refused": true,
+          "owner_approved_ok": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "pv-04-403-no-blind-repeat",
+        "classification": "negative",
+        "input_preconditions": {
+          "desired_targets": ["issue-1"],
+          "injected_failure": "forbidden"
+        },
+        "expected_outcome": {
+          "outcome": "failed",
+          "attempt_count": 1,
+          "writes": 0
+        },
+        "observed_outcome": {
+          "outcome": "failed",
+          "reason": "forbidden",
+          "attempt_count": 1,
+          "writes": 0,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "pv-05-rate-limit-bounded-retries",
+        "classification": "boundary",
+        "input_preconditions": {
+          "desired_targets": ["risk:medium"],
+          "injected_failure": "rate_limited_twice"
+        },
+        "expected_outcome": {
+          "outcome": "ok",
+          "attempt_count": 3,
+          "writes": 1
+        },
+        "observed_outcome": {
+          "outcome": "ok",
+          "attempt_count": 3,
+          "writes": 1,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "pv-06-lost-response-no-duplicate-write",
+        "classification": "boundary",
+        "input_preconditions": {
+          "desired_targets": ["source:cross-cutting"],
+          "injected_failure": "lost_twice"
+        },
+        "expected_outcome": {
+          "outcome": "ok",
+          "attempt_count": 3,
+          "writes": 1
+        },
+        "observed_outcome": {
+          "outcome": "ok",
+          "attempt_count": 3,
+          "writes": 1,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "pv-07-partial-response-reconciliation",
+        "classification": "negative",
+        "input_preconditions": {
+          "desired_targets": ["phase:foundation", "phase:architecture"],
+          "injected_failure": "forbidden_on_phase_architecture"
+        },
+        "expected_outcome": {
+          "applied": 1,
+          "failed": 1,
+          "reconcile_plan_actions": 1,
+          "reconcile_targets": ["phase:architecture"],
+          "receipts_immutable": true
+        },
+        "observed_outcome": {
+          "applied": 1,
+          "failed": 1,
+          "reconcile_plan_actions": 1,
+          "reconcile_targets": ["phase:architecture"],
+          "receipts_immutable": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "pv-08-permission-preflight",
+        "classification": "negative",
+        "input_preconditions": {
+          "planner_permissions": ["read:project", "write:issue"],
+          "apply_permissions": []
+        },
+        "expected_outcome": {
+          "planner_refused": true,
+          "apply_refused": true
+        },
+        "observed_outcome": {
+          "planner_refused": true,
+          "apply_refused": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "pv-09-rate-limit-exhausted-no-blind-repeat",
+        "classification": "negative",
+        "input_preconditions": {
+          "desired_targets": ["risk:high"],
+          "injected_failure": "rate_limited_exhausted"
+        },
+        "expected_outcome": {
+          "outcome": "failed",
+          "reason": "rate_limited",
+          "attempt_count": 3,
+          "writes": 0,
+          "reconcile_plan_actions": 1
+        },
+        "observed_outcome": {
+          "outcome": "failed",
+          "reason": "rate_limited",
+          "attempt_count": 3,
+          "writes": 0,
+          "reconcile_plan_actions": 1,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "pv-10-lost-response-exhausted-bounded",
+        "classification": "negative",
+        "input_preconditions": {
+          "desired_targets": ["source:synthetic-audit"],
+          "injected_failure": "lost_exhausted"
+        },
+        "expected_outcome": {
+          "outcome": "failed",
+          "reason": "lost_response",
+          "attempt_count": 3,
+          "writes": 0,
+          "reconcile_plan_actions": 1
+        },
+        "observed_outcome": {
+          "outcome": "failed",
+          "reason": "lost_response",
+          "attempt_count": 3,
+          "writes": 0,
+          "reconcile_plan_actions": 1,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "pv-11-unsupported-permissions-and-live-refused",
+        "classification": "boundary",
+        "input_preconditions": {
+          "planner_permissions": ["read:project", "write:project"],
+          "apply_permissions": ["read:project"],
+          "required_apply_permissions": ["write:project"],
+          "unsupported_scopes": ["admin:org", "delete:repo", "live_github_api"]
+        },
+        "expected_outcome": {
+          "planner_refused": true,
+          "apply_refused": true,
+          "unsupported_scopes_refused": true,
+          "live_pass": false,
+          "writes": 0
+        },
+        "observed_outcome": {
+          "planner_refused": true,
+          "apply_refused": true,
+          "unsupported_scopes_refused": true,
+          "live_pass": false,
+          "writes": 0,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      }
+    ]
+  }
 }
