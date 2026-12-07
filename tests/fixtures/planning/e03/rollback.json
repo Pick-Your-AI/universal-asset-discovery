@@ -1,0 +1,679 @@
+{
+  "fixture_id": "uad.e03.rollback.v1",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E03-WP14-T02",
+  "issue": 319,
+  "parent": {
+    "id": "UAD-E03-WP14",
+    "issue": 108
+  },
+  "parent_implementation": {
+    "id": "UAD-E03-WP14-T01",
+    "issue": 318,
+    "package": "uad_agent_rollback",
+    "module": "packages/uad_agent_rollback/agent_rollback.py",
+    "fixture": "tests/fixtures/planning/e03/agent-rollback.json"
+  },
+  "subtask": {
+    "id": "UAD-E03-WP14-T02-ST01",
+    "issue": 341
+  },
+  "collection": "user_data",
+  "synthetic": true,
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "network_access": "disabled",
+    "telemetry_present": false,
+    "credentials_present": false,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "supported_platforms": [
+      "macos_signed_agent_pkg",
+      "linux_signed_agent_deb_rpm",
+      "windows_signed_agent_msi"
+    ],
+    "unsupported_platforms": [
+      "unsigned_ephemeral_container_runtime",
+      "readonly_immutable_rootfs_without_journal_rw"
+    ],
+    "permission_requirements": [
+      "agent_state_journal_rw",
+      "signed_binary_verification_cap"
+    ]
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_agent_upgrade_or_daemon_restart": "unsupported_offline_synthetic_only_not_a_live_pass",
+    "live_device_or_user_telemetry": "unsupported_offline_synthetic_only_not_a_live_pass",
+    "unprivileged_agent_host_without_journal_rw": "refused_fail_closed_not_a_live_pass",
+    "unsigned_or_ephemeral_runtime_without_signed_baseline": "refused_no_last_known_signed_agent_not_a_live_pass",
+    "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in"
+  },
+  "cases": [
+    {
+      "case_id": "RB-T02-001-HAPPY-PATH-COMMIT-AND-DRAIN",
+      "classification": "positive",
+      "description": "Installing a signed candidate, enqueueing user_data records with lineage and consent, committing, and draining acks each record once with zero quarantine.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "target_collection": "user_data",
+        "initial_state": "stable",
+        "active_version": "1.5.0",
+        "candidate_version": "2.0.0",
+        "records": [
+          {
+            "record_id": "syn-rb-001",
+            "produced_by": "2.0.0",
+            "payload": {
+              "collection": "user_data",
+              "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+              "observation_kind": "synthetic_hardware_probe",
+              "catalog_id": null,
+              "match_confidence": null,
+              "verification_status": "unverified",
+              "unverified_fields": ["board_revision_hint"],
+              "raw_lineage": {
+                "source_id": "synthetic:collector-agent",
+                "source_record_id": "syn-src-001"
+              }
+            },
+            "provenance": ["synthetic:bastet-v2.0.0"],
+            "consent_event_id": "consent-synthetic-001"
+          },
+          {
+            "record_id": "syn-rb-002",
+            "produced_by": "2.0.0",
+            "payload": {
+              "collection": "user_data",
+              "device_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+              "observation_kind": "synthetic_software_probe",
+              "catalog_id": null,
+              "match_confidence": null,
+              "verification_status": "unverified",
+              "unverified_fields": ["edition_hint"],
+              "raw_lineage": {
+                "source_id": "synthetic:collector-agent",
+                "source_record_id": "syn-src-002"
+              }
+            },
+            "provenance": ["synthetic:bastet-v2.0.0"],
+            "consent_event_id": "consent-synthetic-001"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["acked", "acked"],
+        "state": "committed",
+        "active_version": "2.0.0",
+        "candidate_version": null,
+        "sent": ["syn-rb-001", "syn-rb-002"],
+        "sent_ids": ["syn-rb-001", "syn-rb-002"],
+        "queued_ids": [],
+        "quarantined_ids": []
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": "none",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "outcomes": ["acked", "acked"],
+        "state": "committed",
+        "active_version": "2.0.0",
+        "candidate_version": null,
+        "sent": ["syn-rb-001", "syn-rb-002"],
+        "sent_ids": ["syn-rb-001", "syn-rb-002"],
+        "queued_ids": [],
+        "quarantined_ids": []
+      }
+    },
+    {
+      "case_id": "RB-T02-002-CRASH-AFTER-INSTALL-BEFORE-COMMIT-NO-DUPLICATE-SEND",
+      "classification": "positive",
+      "description": "Crash after install and before commit rolls back to the last signed agent, quarantines incompatible queued records without deletion, preserves compatible queued records, and drains without duplicate send.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "target_collection": "user_data",
+        "initial_state": "stable",
+        "active_version": "1.5.0",
+        "candidate_version": "2.0.0",
+        "transient_on": ["syn-rb-102"],
+        "crash_after_install_before_commit": true,
+        "records": [
+          {
+            "record_id": "syn-rb-101",
+            "produced_by": "2.0.0",
+            "payload": {
+              "collection": "user_data",
+              "device_uuid": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+              "observation_kind": "synthetic_cpu_probe",
+              "catalog_id": null,
+              "match_confidence": null,
+              "verification_status": "unverified",
+              "unverified_fields": ["stepping_hint"],
+              "raw_lineage": {
+                "source_id": "synthetic:collector-agent",
+                "source_record_id": "syn-src-101"
+              }
+            },
+            "provenance": ["synthetic:bastet-v2.0.0"],
+            "consent_event_id": "consent-synthetic-101"
+          },
+          {
+            "record_id": "syn-rb-102",
+            "produced_by": "2.0.0",
+            "payload": {
+              "collection": "user_data",
+              "device_uuid": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+              "observation_kind": "synthetic_gpu_probe",
+              "catalog_id": null,
+              "match_confidence": null,
+              "verification_status": "unverified",
+              "unverified_fields": ["vram_hint"],
+              "raw_lineage": {
+                "source_id": "synthetic:collector-agent",
+                "source_record_id": "syn-src-102"
+              }
+            },
+            "provenance": ["synthetic:bastet-v2.0.0"],
+            "consent_event_id": "consent-synthetic-102"
+          },
+          {
+            "record_id": "syn-rb-103",
+            "produced_by": "1.4.0",
+            "payload": {
+              "collection": "user_data",
+              "device_uuid": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+              "observation_kind": "synthetic_memory_probe",
+              "catalog_id": null,
+              "match_confidence": null,
+              "verification_status": "unverified",
+              "unverified_fields": ["dimm_hint"],
+              "raw_lineage": {
+                "source_id": "synthetic:collector-agent",
+                "source_record_id": "syn-src-103"
+              }
+            },
+            "provenance": ["synthetic:bastet-v1.4.0"],
+            "consent_event_id": "consent-synthetic-103"
+          },
+          {
+            "record_id": "syn-rb-104",
+            "produced_by": "1.5.0",
+            "payload": {
+              "collection": "user_data",
+              "device_uuid": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+              "observation_kind": "synthetic_disk_probe",
+              "catalog_id": null,
+              "match_confidence": null,
+              "verification_status": "unverified",
+              "unverified_fields": ["firmware_hint"],
+              "raw_lineage": {
+                "source_id": "synthetic:collector-agent",
+                "source_record_id": "syn-src-104"
+              }
+            },
+            "provenance": ["synthetic:bastet-v1.5.0"],
+            "consent_event_id": "consent-synthetic-104"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "pre_crash_state": "installing",
+        "pre_crash_outcomes": ["acked", "transient"],
+        "pre_crash_sent": ["syn-rb-101"],
+        "post_recover_state": "rolled_back",
+        "post_recover_active_version": "1.5.0",
+        "post_recover_candidate_version": null,
+        "post_recover_queued_ids": ["syn-rb-103", "syn-rb-104"],
+        "quarantined_ids": ["syn-rb-102"],
+        "quarantine_reasons": ["incompatible_with_agent:1.5.0"],
+        "resume_outcomes": ["acked", "acked"],
+        "post_recover_sent": ["syn-rb-103", "syn-rb-104"],
+        "combined_sent_ids": ["syn-rb-101", "syn-rb-103", "syn-rb-104"],
+        "duplicate_sends": 0,
+        "conserved_record_count": 4
+      },
+      "failure_state": {
+        "failed": true,
+        "crash_window": "after_install_before_commit",
+        "transient_failure_record": "syn-rb-102",
+        "recovered_state": "rolled_back",
+        "quarantined_incompatible": true,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "pre_crash_state": "installing",
+        "pre_crash_outcomes": ["acked", "transient"],
+        "pre_crash_sent": ["syn-rb-101"],
+        "post_recover_state": "rolled_back",
+        "post_recover_active_version": "1.5.0",
+        "post_recover_candidate_version": null,
+        "post_recover_queued_ids": ["syn-rb-103", "syn-rb-104"],
+        "quarantined_ids": ["syn-rb-102"],
+        "quarantine_reasons": ["incompatible_with_agent:1.5.0"],
+        "resume_outcomes": ["acked", "acked"],
+        "post_recover_sent": ["syn-rb-103", "syn-rb-104"],
+        "combined_sent_ids": ["syn-rb-101", "syn-rb-103", "syn-rb-104"],
+        "duplicate_sends": 0,
+        "conserved_record_count": 4
+      }
+    },
+    {
+      "case_id": "RB-T02-003-CRASH-WITH-ACKED-RECORD-IN-QUEUE-DUPLICATE-SKIPPED",
+      "classification": "boundary",
+      "description": "If a crash occurs after transport ack is recorded in sent_ids but before the queued list drops the record, recovery + drain skips the already-acked record with duplicate_skipped without re-sending.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "target_collection": "user_data",
+        "persisted_journal": {
+          "state": "installing",
+          "active_version": "1.5.0",
+          "candidate_version": "2.0.0",
+          "sent_ids": ["syn-rb-201"],
+          "queued": [
+            {
+              "record_id": "syn-rb-201",
+              "produced_by": "1.4.0",
+              "payload": {
+                "collection": "user_data",
+                "verification_status": "unverified",
+                "raw_lineage": {"source_id": "synthetic:collector-agent", "source_record_id": "syn-src-201"}
+              },
+              "provenance": ["synthetic:bastet-v1.4.0"],
+              "consent_event_id": "consent-synthetic-201"
+            },
+            {
+              "record_id": "syn-rb-202",
+              "produced_by": "2.0.0",
+              "payload": {
+                "collection": "user_data",
+                "verification_status": "unverified",
+                "raw_lineage": {"source_id": "synthetic:collector-agent", "source_record_id": "syn-src-202"}
+              },
+              "provenance": ["synthetic:bastet-v2.0.0"],
+              "consent_event_id": "consent-synthetic-202"
+            },
+            {
+              "record_id": "syn-rb-203",
+              "produced_by": "1.5.0",
+              "payload": {
+                "collection": "user_data",
+                "verification_status": "unverified",
+                "raw_lineage": {"source_id": "synthetic:collector-agent", "source_record_id": "syn-src-203"}
+              },
+              "provenance": ["synthetic:bastet-v1.5.0"],
+              "consent_event_id": "consent-synthetic-203"
+            }
+          ],
+          "quarantine": []
+        }
+      },
+      "expected_outcome": {
+        "post_recover_state": "rolled_back",
+        "post_recover_active_version": "1.5.0",
+        "post_recover_queued_ids": ["syn-rb-201", "syn-rb-203"],
+        "quarantined_ids": ["syn-rb-202"],
+        "quarantine_reasons": ["incompatible_with_agent:1.5.0"],
+        "resume_outcomes": [
+          {"record_id": "syn-rb-201", "kind": "duplicate_skipped", "reason": "already_acked"},
+          {"record_id": "syn-rb-203", "kind": "acked", "reason": null}
+        ],
+        "fresh_transport_sent": ["syn-rb-203"],
+        "final_sent_ids": ["syn-rb-201", "syn-rb-203"],
+        "final_queued_ids": []
+      },
+      "failure_state": {
+        "failed": true,
+        "crash_window": "after_ack_before_queue_trim",
+        "reason": "duplicate_send_prevented_by_sent_ids",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "post_recover_state": "rolled_back",
+        "post_recover_active_version": "1.5.0",
+        "post_recover_queued_ids": ["syn-rb-201", "syn-rb-203"],
+        "quarantined_ids": ["syn-rb-202"],
+        "quarantine_reasons": ["incompatible_with_agent:1.5.0"],
+        "resume_outcomes": [
+          {"record_id": "syn-rb-201", "kind": "duplicate_skipped", "reason": "already_acked"},
+          {"record_id": "syn-rb-203", "kind": "acked", "reason": null}
+        ],
+        "fresh_transport_sent": ["syn-rb-203"],
+        "final_sent_ids": ["syn-rb-201", "syn-rb-203"],
+        "final_queued_ids": []
+      }
+    },
+    {
+      "case_id": "RB-T02-004-QUARANTINE-PRESERVES-LINEAGE-PROVENANCE-AND-CONSENT",
+      "classification": "positive",
+      "description": "Incompatible records are moved to quarantine with explicit reason rather than deleted, preserving payload, source lineage, unverified fields, provenance, and consent.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "target_collection": "user_data",
+        "active_version": "1.5.0",
+        "candidate_version": "2.0.0",
+        "commit_before_drain": true,
+        "records": [
+          {
+            "record_id": "syn-rb-301",
+            "produced_by": "2.1.0",
+            "payload": {
+              "collection": "user_data",
+              "device_uuid": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+              "observation_kind": "synthetic_gpu_probe",
+              "catalog_id": null,
+              "match_confidence": null,
+              "verification_status": "unverified",
+              "unverified_fields": ["shader_clock_hint"],
+              "raw_lineage": {
+                "source_id": "synthetic:collector-agent",
+                "source_record_id": "syn-src-301"
+              }
+            },
+            "provenance": ["synthetic:bastet-v2.1.0", "synthetic:signed-manifest-301"],
+            "consent_event_id": "consent-synthetic-301"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "drain_outcomes": [
+          {"record_id": "syn-rb-301", "kind": "quarantined", "reason": "incompatible_record"}
+        ],
+        "quarantined_ids": ["syn-rb-301"],
+        "quarantine_reason": "incompatible_with_agent:2.0.0",
+        "quarantine_provenance": ["synthetic:bastet-v2.1.0", "synthetic:signed-manifest-301"],
+        "quarantine_consent": "consent-synthetic-301",
+        "queued_ids": [],
+        "sent": [],
+        "conserved": true
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "quarantined",
+        "reason": "incompatible_with_agent:2.0.0",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "drain_outcomes": [
+          {"record_id": "syn-rb-301", "kind": "quarantined", "reason": "incompatible_record"}
+        ],
+        "quarantined_ids": ["syn-rb-301"],
+        "quarantine_reason": "incompatible_with_agent:2.0.0",
+        "quarantine_provenance": ["synthetic:bastet-v2.1.0", "synthetic:signed-manifest-301"],
+        "quarantine_consent": "consent-synthetic-301",
+        "queued_ids": [],
+        "sent": [],
+        "conserved": true
+      }
+    },
+    {
+      "case_id": "RB-T02-005-POST-ROLLBACK-ENQUEUE-REFUSED-REINSTALL-ALLOWED",
+      "classification": "boundary",
+      "description": "In rolled_back state, enqueue fails closed while installing a fresh signed candidate is allowed and preserves prior sent_ids and quarantine; post-commit rollback also transitions cleanly.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "active_version": "1.5.0",
+        "failed_candidate_version": "2.0.0",
+        "retry_candidate_version": "2.0.1",
+        "pre_crash_record": {
+          "record_id": "syn-rb-401",
+          "produced_by": "2.0.0",
+          "payload": {
+            "collection": "user_data",
+            "verification_status": "unverified",
+            "raw_lineage": {"source_id": "synthetic:collector-agent", "source_record_id": "syn-src-401"}
+          },
+          "provenance": ["synthetic:bastet-v2.0.0"],
+          "consent_event_id": "consent-synthetic-401"
+        },
+        "post_reinstall_record": {
+          "record_id": "syn-rb-402",
+          "produced_by": "2.0.1",
+          "payload": {
+            "collection": "user_data",
+            "verification_status": "unverified",
+            "raw_lineage": {"source_id": "synthetic:collector-agent", "source_record_id": "syn-src-402"}
+          },
+          "provenance": ["synthetic:bastet-v2.0.1"],
+          "consent_event_id": "consent-synthetic-402"
+        }
+      },
+      "expected_outcome": {
+        "enqueue_in_rolled_back_rejected": true,
+        "reinstall_state": "installing",
+        "final_committed_state": "committed",
+        "final_active_version": "2.0.1",
+        "final_sent": ["syn-rb-402"],
+        "quarantine_preserved_ids": ["syn-rb-401"],
+        "post_commit_rollback_state": "rolled_back"
+      },
+      "failure_state": {
+        "failed": true,
+        "reason": "cannot_enqueue_in_rolled_back_state",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "enqueue_in_rolled_back_rejected": true,
+        "reinstall_state": "installing",
+        "final_committed_state": "committed",
+        "final_active_version": "2.0.1",
+        "final_sent": ["syn-rb-402"],
+        "quarantine_preserved_ids": ["syn-rb-401"],
+        "post_commit_rollback_state": "rolled_back"
+      }
+    },
+    {
+      "case_id": "RB-T02-006-FAIL-CLOSED-GUARDS-AND-MALFORMED-JOURNAL",
+      "classification": "negative",
+      "description": "Invalid versions, missing signed baseline, same-version install, out-of-state commit/rollback/install, invalid enqueue payload, and malformed journals all fail closed with AgentRollbackError.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "active_version": "1.5.0",
+        "candidate_version": "2.0.0",
+        "invalid_versions": ["unknown", "", "null", "?", "1.5", "-1.0.0", "1.5.0.0"],
+        "malformed_journals": ["not-a-journal", {"state": "bogus"}]
+      },
+      "expected_outcome": {
+        "invalid_versions_rejected": true,
+        "missing_active_version_rejected": true,
+        "same_version_install_rejected": true,
+        "install_from_installing_rejected": true,
+        "commit_from_stable_rejected": true,
+        "rollback_from_stable_rejected": true,
+        "invalid_record_enqueue_rejected": true,
+        "malformed_journals_rejected": true
+      },
+      "failure_state": {
+        "failed": true,
+        "exception": "AgentRollbackError",
+        "reason": "fail_closed_guard_triggered",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "invalid_versions_rejected": true,
+        "missing_active_version_rejected": true,
+        "same_version_install_rejected": true,
+        "install_from_installing_rejected": true,
+        "commit_from_stable_rejected": true,
+        "rollback_from_stable_rejected": true,
+        "invalid_record_enqueue_rejected": true,
+        "malformed_journals_rejected": true
+      }
+    },
+    {
+      "case_id": "RB-T02-007-COMPATIBILITY-SEMVER-BOUNDARIES",
+      "classification": "boundary",
+      "description": "Compatibility requires matching major version and produced_by <= active_version; newer minor/patch, different major, and unknown versions are incompatible.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "matrix": [
+          {"active": "1.5.0", "produced_by": "1.4.0", "expected": true},
+          {"active": "1.5.0", "produced_by": "1.5.0", "expected": true},
+          {"active": "1.5.0", "produced_by": "1.5.1", "expected": false},
+          {"active": "1.5.0", "produced_by": "1.6.0", "expected": false},
+          {"active": "1.5.0", "produced_by": "2.0.0", "expected": false},
+          {"active": "2.0.0", "produced_by": "1.5.0", "expected": false},
+          {"active": "1.5.0", "produced_by": "unknown", "expected": false},
+          {"active": "unknown", "produced_by": "1.5.0", "expected": false}
+        ]
+      },
+      "expected_outcome": {
+        "results": [true, true, false, false, false, false, false, false]
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": "incompatible_versions_identified_for_quarantine",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "results": [true, true, false, false, false, false, false, false]
+      }
+    },
+    {
+      "case_id": "RB-T02-008-UNSUPPORTED-PLATFORM-AND-PERMISSIONS-NOT-A-LIVE-PASS",
+      "classification": "negative",
+      "description": "Unsupported host runtime or missing journal write permission, catalog collection targeting, and unconsented compute participation are refused fail-closed and explicitly marked not_a_live_pass.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "unsupported_platform": "unsigned_ephemeral_container_runtime",
+        "missing_permission": "agent_state_journal_rw",
+        "forbidden_collections": ["hardware_catalog", "software_catalog"],
+        "allowed_collection": "user_data",
+        "compute_opt_in_granted": false
+      },
+      "expected_outcome": {
+        "rollback_admitted": false,
+        "fallback_to_unsigned_agent_allowed": false,
+        "catalog_write_admitted": false,
+        "compute_participation_admitted": false,
+        "live_pass": false,
+        "reason": "unsupported_platform_and_missing_journal_rw_permission"
+      },
+      "failure_state": {
+        "failed": true,
+        "rejected": true,
+        "reason": "unsupported_platform_and_missing_journal_rw_permission",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "rollback_admitted": false,
+        "fallback_to_unsigned_agent_allowed": false,
+        "catalog_write_admitted": false,
+        "compute_participation_admitted": false,
+        "reason": "unsupported_platform_and_missing_journal_rw_permission"
+      }
+    },
+    {
+      "case_id": "RB-T02-009-JOURNAL-ROUND-TRIP-AND-CONSERVATION",
+      "classification": "positive",
+      "description": "RollbackJournal.to_dict and from_dict round-trip state, active/candidate versions, queued records, sent_ids, and quarantine entries losslessly.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "active_version": "1.5.0",
+        "candidate_version": "2.0.0",
+        "sent_ids": ["syn-rb-501"],
+        "queued": [
+          {
+            "record_id": "syn-rb-502",
+            "produced_by": "1.5.0",
+            "payload": {
+              "collection": "user_data",
+              "verification_status": "unverified",
+              "raw_lineage": {"source_id": "synthetic:collector-agent", "source_record_id": "syn-src-502"}
+            },
+            "provenance": ["synthetic:bastet-v1.5.0"],
+            "consent_event_id": "consent-synthetic-502"
+          }
+        ],
+        "quarantine": [
+          {
+            "record": {
+              "record_id": "syn-rb-503",
+              "produced_by": "2.0.0",
+              "payload": {
+                "collection": "user_data",
+                "verification_status": "unverified",
+                "raw_lineage": {"source_id": "synthetic:collector-agent", "source_record_id": "syn-src-503"}
+              },
+              "provenance": ["synthetic:bastet-v2.0.0"],
+              "consent_event_id": "consent-synthetic-503"
+            },
+            "reason": "incompatible_with_agent:1.5.0"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "round_trip_equal": true,
+        "state": "installing",
+        "active_version": "1.5.0",
+        "candidate_version": "2.0.0",
+        "queued_ids": ["syn-rb-502"],
+        "sent_ids": ["syn-rb-501"],
+        "quarantined_ids": ["syn-rb-503"]
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": "none",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "round_trip_equal": true,
+        "state": "installing",
+        "active_version": "1.5.0",
+        "candidate_version": "2.0.0",
+        "queued_ids": ["syn-rb-502"],
+        "sent_ids": ["syn-rb-501"],
+        "quarantined_ids": ["syn-rb-503"]
+      }
+    }
+  ]
+}
