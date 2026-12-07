@@ -1,0 +1,194 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 1035,
+  "parent_issue": 978,
+  "work_item": "UAD-E13-WP19-T01-ST01",
+  "parent_work_item": "UAD-E13-WP19-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E13-WP19-T01-ST01 (#1035): unknown operation classes fail closed, forged untrusted headers cannot bypass denials, clock rewinds do not mint tokens, rollover clamps at burst, sub-threshold refills stay denied, and caller dictionaries remain unmodified.",
+  "controls": [
+    {
+      "control_id": "NC-RL-001-UNKNOWN-OPERATION-CLASS-FAIL-CLOSED",
+      "category": "operation_class_validation",
+      "synthetic": true,
+      "description": "Unknown, empty, case-mismatched, or wildcard operation classes raise ValueError rather than falling back to a permissive default.",
+      "operation": "unknown_operation_class",
+      "principal": "principal-synthetic-alpha-001",
+      "tenant": "tenant-synthetic-alpha-001",
+      "probes": [
+        {"probe_id": "bogus", "operation_class": "bogus"},
+        {"probe_id": "empty", "operation_class": ""},
+        {"probe_id": "uppercase_catalog", "operation_class": "CATALOG_READ"},
+        {"probe_id": "admin_wildcard", "operation_class": "*"}
+      ],
+      "expected": {
+        "must_raise": "ValueError",
+        "message_contains": "unknown operation class"
+      }
+    },
+    {
+      "control_id": "NC-RL-002-UNTRUSTED-HEADERS-CANNOT-BYPASS-DENIAL",
+      "category": "untrusted_headers",
+      "synthetic": true,
+      "description": "After exhausting ingestion burst=5, repeated requests with forged x-rate-limit-* headers and rotating RFC 5737 x-forwarded-for IPs remain denied.",
+      "operation": "untrusted_header_bypass_attempt",
+      "principal": "principal-synthetic-alpha-001",
+      "tenant": "tenant-synthetic-alpha-001",
+      "operation_class": "ingestion",
+      "burst_to_exhaust": 5,
+      "spoof_attempts": [
+        {
+          "attempt_id": "spoof-1",
+          "headers": {
+            "x-rate-limit-limit": "100000",
+            "x-rate-limit-remaining": "99999",
+            "x-rate-limit-reset": "0",
+            "x-forwarded-for": "192.0.2.11"
+          }
+        },
+        {
+          "attempt_id": "spoof-2",
+          "headers": {
+            "x-rate-limit-limit": "100000",
+            "x-rate-limit-remaining": "99999",
+            "x-rate-limit-reset": "9999999",
+            "x-forwarded-for": "198.51.100.42"
+          }
+        },
+        {
+          "attempt_id": "spoof-3",
+          "headers": {
+            "X-Rate-Limit-Limit": "100000",
+            "X-Rate-Limit-Remaining": "99999",
+            "X-Rate-Limit-Reset": "1",
+            "X-Forwarded-For": "203.0.113.99"
+          }
+        }
+      ],
+      "expected": {
+        "allowed": false,
+        "remaining": 0,
+        "limit": 5,
+        "retry_after_seconds": 0.1,
+        "ignored_count": 4
+      }
+    },
+    {
+      "control_id": "NC-RL-003-CLOCK-REWIND-DOES-NOT-MINT-TOKENS",
+      "category": "limit_rollover",
+      "synthetic": true,
+      "description": "Moving the virtual clock backward after exhaustion never adds tokens or yields negative token counts (elapsed is clamped at 0.0).",
+      "operation": "clock_rewind",
+      "principal": "principal-synthetic-alpha-001",
+      "tenant": "tenant-synthetic-alpha-001",
+      "operation_class": "ingestion",
+      "initial_time": 500.0,
+      "rewind_times": [499.9, 400.0],
+      "expected": {
+        "allowed": false,
+        "remaining": 0,
+        "limit": 5,
+        "retry_after_seconds": 0.1
+      }
+    },
+    {
+      "control_id": "NC-RL-004-ROLLOVER-CLAMPS-AT-BURST-CEILING",
+      "category": "limit_rollover",
+      "synthetic": true,
+      "description": "Advancing the virtual clock by 3600 seconds after consuming tokens caps bucket refill strictly at burst=5 rather than accumulating unbounded credit.",
+      "operation": "burst_ceiling_overflow_check",
+      "principal": "principal-synthetic-beta-002",
+      "tenant": "tenant-synthetic-beta-002",
+      "operation_class": "ingestion",
+      "initial_time": 0.0,
+      "idle_seconds": 3600.0,
+      "expected": {
+        "first_after_idle": {
+          "allowed": true,
+          "remaining": 4,
+          "limit": 5,
+          "retry_after_seconds": null
+        },
+        "additional_allowed_before_denial": 4,
+        "sixth_request_denied": {
+          "allowed": false,
+          "remaining": 0,
+          "limit": 5,
+          "retry_after_seconds": 0.1
+        }
+      }
+    },
+    {
+      "control_id": "NC-RL-005-SUB-THRESHOLD-REFILL-REJECTED",
+      "category": "limit_rollover",
+      "synthetic": true,
+      "description": "Advancing catalog_read (100/s) by less than 0.01s after exhaustion remains denied until accumulated tokens reach 1.0.",
+      "operation": "sub_threshold_refill",
+      "principal": "principal-synthetic-gamma-003",
+      "tenant": "tenant-synthetic-alpha-001",
+      "operation_class": "catalog_read",
+      "initial_time": 0.0,
+      "steps": [
+        {"dt": 0.004, "allowed": false, "remaining": 0, "retry_after_seconds": 0.006},
+        {"dt": 0.005, "allowed": false, "remaining": 0, "retry_after_seconds": 0.001},
+        {"dt": 0.001, "allowed": true, "remaining": 0, "retry_after_seconds": null}
+      ]
+    },
+    {
+      "control_id": "NC-RL-006-INJECTED-CLOCK-USED-WHEN-NOW-OMITTED",
+      "category": "virtual_clock",
+      "synthetic": true,
+      "description": "When check() is called without explicit now=, BudgetLimiter consults the injected virtual clock rather than wall-clock time.monotonic().",
+      "operation": "default_clock_when_now_omitted",
+      "principal": "principal-synthetic-alpha-001",
+      "tenant": "tenant-synthetic-alpha-001",
+      "operation_class": "ingestion",
+      "start_time": 12345.0,
+      "rollover_advance_seconds": 0.1,
+      "expected": {
+        "denied_retry_after_seconds": 0.1,
+        "allowed_after_advance": true
+      }
+    },
+    {
+      "control_id": "NC-RL-007-CALLER-HEADERS-NOT-MUTATED",
+      "category": "untrusted_headers",
+      "synthetic": true,
+      "description": "Passing untrusted and benign headers into check() never mutates the caller's headers dictionary.",
+      "operation": "caller_headers_unmodified",
+      "principal": "principal-synthetic-alpha-001",
+      "tenant": "tenant-synthetic-alpha-001",
+      "operation_class": "catalog_read",
+      "headers": {
+        "X-Forwarded-For": "192.0.2.50",
+        "x-rate-limit-limit": "1234",
+        "X-Request-Id": "synthetic-trace-007"
+      },
+      "expected": {
+        "ignored_headers": ["X-Forwarded-For", "x-rate-limit-limit"]
+      }
+    },
+    {
+      "control_id": "NC-RL-008-CONTRACT-INVARIANT-GUARDS",
+      "category": "contract_invariants",
+      "synthetic": true,
+      "description": "Catalog and ingestion caps remain strictly distinct, untrusted headers stay fixed, and principal/tenant bucket keys never collide.",
+      "operation": "invariant_check",
+      "expected": {
+        "catalog_read_rate": 100.0,
+        "catalog_read_burst": 20,
+        "ingestion_rate": 10.0,
+        "ingestion_burst": 5,
+        "required_untrusted_headers": [
+          "x-rate-limit-limit",
+          "x-rate-limit-remaining",
+          "x-rate-limit-reset",
+          "x-forwarded-for"
+        ]
+      }
+    }
+  ]
+}
