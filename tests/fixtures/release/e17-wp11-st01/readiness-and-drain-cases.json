@@ -1,0 +1,369 @@
+{
+  "work_item": "UAD-E17-WP11-T01-ST01",
+  "issue_number": 1311,
+  "parent_work_item": "UAD-E17-WP11-T01",
+  "parent_issue_number": 1288,
+  "epic_work_item": "UAD-E17-WP11",
+  "epic_issue_number": 1267,
+  "deliverables": [
+    "deploy/api/rollout.yaml"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "collections_boundary": {
+    "independent_schemas": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "ingest_writes_schema": "user_data",
+    "preserve_source_lineage": true,
+    "keep_unverified_fields_explicit": true,
+    "passive_discovery_only": true,
+    "compute_opt_in_default": false
+  },
+  "readiness_probe_cases": [
+    {
+      "case_id": "st01_probe_ready_expand_0002",
+      "kind": "positive",
+      "schema_state": {
+        "current_revision": "0002",
+        "pending_migrations": [],
+        "applied_phase": "expand",
+        "active_readers": [1, 2],
+        "ledger_checksum_valid": true,
+        "database_reachable": true
+      },
+      "draining": false,
+      "expected_ready": true,
+      "expected_status_code": 200,
+      "expected_reason": "ready",
+      "description": "Candidate inside expand window 0002 with readers [1, 2], valid ledger checksum, and zero pending migrations passes /readyz."
+    },
+    {
+      "case_id": "st01_probe_neg_pending_migrations_on_0002",
+      "kind": "negative_control",
+      "schema_state": {
+        "current_revision": "0002",
+        "pending_migrations": ["0002_display_name_expand_backfill"],
+        "applied_phase": "expand",
+        "active_readers": [1, 2],
+        "ledger_checksum_valid": true,
+        "database_reachable": true
+      },
+      "draining": false,
+      "expected_ready": false,
+      "expected_status_code": 503,
+      "expected_reason": "pending_migrations",
+      "description": "Candidate at revision 0002 with pending migrations fails /readyz with 503 pending_migrations."
+    },
+    {
+      "case_id": "st01_probe_neg_old_revision_with_pending_expand",
+      "kind": "negative_control",
+      "schema_state": {
+        "current_revision": "0001",
+        "pending_migrations": ["0002_display_name_expand"],
+        "applied_phase": "expand",
+        "active_readers": [1],
+        "ledger_checksum_valid": true,
+        "database_reachable": true
+      },
+      "draining": false,
+      "expected_ready": false,
+      "expected_status_code": 503,
+      "expected_reason": "old_schema_revision",
+      "description": "Candidate at pre-expand revision 0001 awaiting 0002_display_name_expand fails /readyz with 503 old_schema_revision."
+    },
+    {
+      "case_id": "st01_probe_neg_missing_revision",
+      "kind": "negative_control",
+      "schema_state": {
+        "current_revision": null,
+        "pending_migrations": ["0001_initial", "0002_display_name_expand"],
+        "applied_phase": "expand",
+        "active_readers": [],
+        "ledger_checksum_valid": true,
+        "database_reachable": true
+      },
+      "draining": false,
+      "expected_ready": false,
+      "expected_status_code": 503,
+      "expected_reason": "missing_schema_revision",
+      "description": "Candidate with null schema revision fails /readyz with 503 missing_schema_revision."
+    },
+    {
+      "case_id": "st01_probe_neg_contract_revision_blocked",
+      "kind": "negative_control",
+      "schema_state": {
+        "current_revision": "0003",
+        "pending_migrations": [],
+        "applied_phase": "contract",
+        "active_readers": [2],
+        "ledger_checksum_valid": true,
+        "database_reachable": true
+      },
+      "draining": false,
+      "expected_ready": false,
+      "expected_status_code": 503,
+      "expected_reason": "schema_revision_blocked",
+      "description": "Candidate outside expand window on contract revision 0003 fails /readyz with 503 schema_revision_blocked."
+    },
+    {
+      "case_id": "st01_probe_neg_ledger_checksum_mismatch",
+      "kind": "negative_control",
+      "schema_state": {
+        "current_revision": "0002",
+        "pending_migrations": [],
+        "applied_phase": "expand",
+        "active_readers": [1, 2],
+        "ledger_checksum_valid": false,
+        "database_reachable": true
+      },
+      "draining": false,
+      "expected_ready": false,
+      "expected_status_code": 503,
+      "expected_reason": "ledger_checksum_mismatch",
+      "description": "Ledger checksum mismatch fails /readyz with 503 ledger_checksum_mismatch."
+    },
+    {
+      "case_id": "st01_probe_neg_schema_window_reader_mismatch",
+      "kind": "negative_control",
+      "schema_state": {
+        "current_revision": "0002",
+        "pending_migrations": [],
+        "applied_phase": "expand",
+        "active_readers": [2],
+        "ledger_checksum_valid": true,
+        "database_reachable": true
+      },
+      "draining": false,
+      "expected_ready": false,
+      "expected_status_code": 503,
+      "expected_reason": "schema_window_mismatch",
+      "description": "Missing reader 1 in expand window fails /readyz with 503 schema_window_mismatch."
+    },
+    {
+      "case_id": "st01_probe_neg_database_unavailable",
+      "kind": "negative_control",
+      "schema_state": {
+        "current_revision": "0002",
+        "pending_migrations": [],
+        "applied_phase": "expand",
+        "active_readers": [1, 2],
+        "ledger_checksum_valid": true,
+        "database_reachable": false
+      },
+      "draining": false,
+      "expected_ready": false,
+      "expected_status_code": 503,
+      "expected_reason": "database_unavailable",
+      "description": "Unreachable database fails /readyz with 503 database_unavailable."
+    },
+    {
+      "case_id": "st01_probe_neg_instance_draining",
+      "kind": "negative_control",
+      "schema_state": {
+        "current_revision": "0002",
+        "pending_migrations": [],
+        "applied_phase": "expand",
+        "active_readers": [1, 2],
+        "ledger_checksum_valid": true,
+        "database_reachable": true
+      },
+      "draining": true,
+      "expected_ready": false,
+      "expected_status_code": 503,
+      "expected_reason": "instance_draining",
+      "description": "Draining instance fails /readyz with 503 instance_draining even when schema state is valid."
+    }
+  ],
+  "handoff_and_drain_scenarios": [
+    {
+      "case_id": "st01_pos_unready_candidate_zero_traffic_and_graceful_drain",
+      "kind": "positive",
+      "scenario_type": "two_instance_graceful_drain",
+      "candidate_initial_state": {
+        "current_revision": "0001",
+        "pending_migrations": ["0002_display_name_expand"],
+        "applied_phase": "expand",
+        "active_readers": [1]
+      },
+      "drain_mode": "graceful_complete",
+      "idempotency_key": "uad-idem-synthetic-st01-graceful-001",
+      "expected_unready_status": 503,
+      "expected_ingest_before_ready": 0,
+      "expected_drain_completed": true,
+      "expected_drain_reason": "drained_cleanly",
+      "expected_held_status": 202,
+      "expected_held_outcome": "accepted",
+      "expected_draining_rejection_status": 503,
+      "expected_draining_rejection_error": "instance_draining",
+      "expected_retry_status": 202,
+      "expected_retry_outcome": "duplicate",
+      "expected_commit_count": 1,
+      "expected_receipt_count": 1,
+      "expected_duplicate_replay_count": 1,
+      "expected_aborted_in_flight_count": 0,
+      "description": "Unready candidate with pending migrations receives zero routed traffic; active instance drains cleanly within deadline and retry on promoted candidate replays single receipt without duplicate commit."
+    },
+    {
+      "case_id": "st01_pos_pending_migration_on_0002_blocks_candidate_until_cleared",
+      "kind": "positive",
+      "scenario_type": "candidate_pending_migration_gate",
+      "candidate_initial_state": {
+        "current_revision": "0002",
+        "pending_migrations": ["0002_display_name_expand_backfill"],
+        "applied_phase": "expand",
+        "active_readers": [1, 2]
+      },
+      "idempotency_key": "uad-idem-synthetic-st01-pending-002",
+      "expected_unready_status": 503,
+      "expected_unready_reason": "pending_migrations",
+      "expected_ingest_before_ready": 0,
+      "expected_ready_status_after_clear": 200,
+      "expected_commit_count": 2,
+      "expected_receipt_count": 2,
+      "description": "Candidate on revision 0002 with pending migration fails /readyz (503 pending_migrations) and receives zero routed traffic until pending migration clears."
+    },
+    {
+      "case_id": "st01_pos_drain_deadline_exceeded_retryable_then_single_commit",
+      "kind": "positive",
+      "scenario_type": "two_instance_deadline_exceeded",
+      "candidate_initial_state": {
+        "current_revision": "0002",
+        "pending_migrations": ["0002_display_name_expand_backfill"],
+        "applied_phase": "expand",
+        "active_readers": [1, 2]
+      },
+      "drain_mode": "deadline_exceeded",
+      "drain_deadline_ms": 40,
+      "idempotency_key": "uad-idem-synthetic-st01-deadline-003",
+      "expected_unready_status": 503,
+      "expected_ingest_before_ready": 0,
+      "expected_drain_completed": false,
+      "expected_drain_reason": "drain_deadline_exceeded",
+      "expected_held_status": 503,
+      "expected_held_error": "drain_deadline_exceeded",
+      "expected_held_retryable": true,
+      "expected_held_committed": false,
+      "expected_retry_status": 202,
+      "expected_retry_outcome": "accepted",
+      "expected_second_retry_outcome": "duplicate",
+      "expected_commit_count": 1,
+      "expected_receipt_count": 1,
+      "expected_duplicate_replay_count": 1,
+      "expected_aborted_in_flight_count": 1,
+      "description": "Outstanding held fixture request exceeding drain_deadline_ms aborts before commit with retryable 503; subsequent retries on ready candidate yield one commit and one receipt."
+    },
+    {
+      "case_id": "st01_pos_mixed_outstanding_requests_partial_commit_and_deadline_abort",
+      "kind": "positive",
+      "scenario_type": "mixed_in_flight_drain_deadline",
+      "drain_deadline_ms": 80,
+      "fast_idempotency_key": "uad-idem-synthetic-st01-fast-004a",
+      "slow_idempotency_key": "uad-idem-synthetic-st01-slow-004b",
+      "expected_fast_held_status": 202,
+      "expected_slow_held_status": 503,
+      "expected_slow_held_error": "drain_deadline_exceeded",
+      "expected_drain_completed": false,
+      "expected_drain_reason": "drain_deadline_exceeded",
+      "expected_fast_retry_outcome": "duplicate",
+      "expected_slow_retry_outcome": "accepted",
+      "expected_commit_count": 2,
+      "expected_receipt_count": 2,
+      "expected_duplicate_replay_count": 1,
+      "expected_aborted_in_flight_count": 1,
+      "description": "When two outstanding requests are held during drain, the one finishing before deadline commits cleanly while the slow one aborts with retryable 503; retrying both on ready candidate produces zero duplicate commits."
+    },
+    {
+      "case_id": "st01_neg_direct_ingest_to_unready_pending_candidate_fails_closed",
+      "kind": "negative_control",
+      "scenario_type": "direct_unready_ingest",
+      "candidate_initial_state": {
+        "current_revision": "0002",
+        "pending_migrations": ["0002_display_name_expand_backfill"],
+        "applied_phase": "expand",
+        "active_readers": [1, 2]
+      },
+      "idempotency_key": "uad-idem-synthetic-st01-direct-unready-005",
+      "expected_status": 503,
+      "expected_error": "pending_migrations",
+      "expected_retryable": true,
+      "expected_retry_after": "2",
+      "expected_commit_count": 0,
+      "description": "Direct POST /v1/observations:batch to a candidate with pending migrations fails closed with retryable 503 and zero commits."
+    },
+    {
+      "case_id": "st01_neg_idempotency_key_conflict_on_retry_after_drain",
+      "kind": "negative_control",
+      "scenario_type": "idempotency_conflict_after_drain",
+      "idempotency_key": "uad-idem-synthetic-st01-conflict-006",
+      "expected_initial_status": 202,
+      "expected_conflict_status": 409,
+      "expected_conflict_error": "idempotency_conflict",
+      "expected_commit_count": 1,
+      "expected_conflict_count": 1,
+      "description": "Reusing an existing Idempotency-Key with a mutated synthetic payload against the candidate after drain returns 409 idempotency_conflict without overwriting the original receipt."
+    },
+    {
+      "case_id": "st01_neg_missing_idempotency_key_rejected",
+      "kind": "negative_control",
+      "scenario_type": "missing_idempotency_key",
+      "expected_status": 400,
+      "expected_error": "missing_idempotency_key",
+      "expected_commit_count": 0,
+      "description": "Ingest request missing Idempotency-Key fails closed with 400 and zero commits."
+    },
+    {
+      "case_id": "st01_neg_passive_discovery_and_catalog_isolation_guards",
+      "kind": "negative_control",
+      "scenario_type": "passive_and_catalog_guards",
+      "forbidden_workload_key": "start_compute",
+      "forbidden_catalog_field": "serial_number",
+      "expected_workload_status": 400,
+      "expected_workload_error": "passive_discovery_violation",
+      "expected_catalog_link_status": 400,
+      "expected_catalog_link_error": "unmatched_catalog_must_be_null",
+      "expected_commit_count": 0,
+      "description": "Compute/workload keys, non-null catalog links on unverified observations, and unit fields in catalog collections are rejected fail-closed."
+    },
+    {
+      "case_id": "st01_neg_manifest_policy_violations",
+      "kind": "negative_control",
+      "scenario_type": "manifest_policy_mutations",
+      "mutations": [
+        {
+          "mutation_id": "disable_block_pending_migrations",
+          "expected_error_code": "invalid_expand_window"
+        },
+        {
+          "mutation_id": "disable_block_unready_candidate_traffic",
+          "expected_error_code": "invalid_strategy"
+        },
+        {
+          "mutation_id": "disable_require_no_pending_migrations_probe",
+          "expected_error_code": "invalid_probes"
+        },
+        {
+          "mutation_id": "zero_drain_deadline_ms",
+          "expected_error_code": "invalid_drain_policy"
+        },
+        {
+          "mutation_id": "non_retryable_deadline_action",
+          "expected_error_code": "invalid_drain_policy"
+        },
+        {
+          "mutation_id": "disable_abort_uncommitted_on_deadline",
+          "expected_error_code": "invalid_drain_policy"
+        },
+        {
+          "mutation_id": "disable_preserve_on_retry",
+          "expected_error_code": "invalid_idempotency_policy"
+        }
+      ],
+      "description": "Weakening readiness gating, drain deadline retryability, or idempotency preservation in deploy/api/rollout.yaml fails closed with RolloutConfigError."
+    }
+  ]
+}
