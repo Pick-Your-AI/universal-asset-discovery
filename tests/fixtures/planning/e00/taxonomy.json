@@ -61,6 +61,235 @@
         "repo_label_slugs": ["phase-architecture", "phase-foundation", "phase-implementation", "phase-stabilization", "risk-critical", "risk-high", "risk-low", "risk-medium", "source-collector", "source-cross-cutting", "source-service"],
         "cross_placement_rejected": true
       }
+    },
+    {
+      "case_id": "tx-09-valid-assignment-boundary",
+      "kind": "positive",
+      "preconditions": {
+        "offline_only": true,
+        "registry_loaded": true
+      },
+      "inputs": {
+        "assigned": ["kind-task", "status-ready", "phase-implementation", "source-collector", "risk-low"]
+      },
+      "expected": {
+        "valid": true,
+        "error": null,
+        "org_types": ["kind-task", "status-ready"],
+        "repo_labels": ["phase-implementation", "source-collector", "risk-low"]
+      },
+      "observed": {
+        "valid": true,
+        "error": null,
+        "org_types": ["kind-task", "status-ready"],
+        "repo_labels": ["phase-implementation", "source-collector", "risk-low"],
+        "disposition": "observed_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "tx-10-cross-placement-rejected",
+      "kind": "negative",
+      "preconditions": {
+        "offline_only": true,
+        "namespaces_enforced": true
+      },
+      "inputs": {
+        "org_types": ["kind-task", "phase-foundation"],
+        "repo_labels": ["status-ready", "risk-low"]
+      },
+      "expected": {
+        "valid": false,
+        "error": "cross_placement:phase-foundation",
+        "errors": ["cross_placement:phase-foundation", "cross_placement:status-ready"]
+      },
+      "observed": {
+        "valid": false,
+        "error": "cross_placement:phase-foundation",
+        "errors": ["cross_placement:phase-foundation", "cross_placement:status-ready"],
+        "disposition": "expected_fail_blocked"
+      },
+      "failure_state": {
+        "state": "rejected",
+        "reason": "cross_placement",
+        "rejected_slugs": ["phase-foundation", "status-ready"]
+      }
+    },
+    {
+      "case_id": "tx-11-duplicate-repo-slug-detection",
+      "kind": "negative",
+      "preconditions": {
+        "offline_only": true,
+        "registry_loaded": true
+      },
+      "inputs": {
+        "extra_specs": [{"slug": "risk-high", "name": "Synthetic High Clone", "color": "000000", "description": "synthetic duplicate repo label"}]
+      },
+      "expected": {
+        "valid": false,
+        "error": "duplicate_slug:risk-high"
+      },
+      "observed": {
+        "valid": false,
+        "error": "duplicate_slug:risk-high",
+        "disposition": "expected_fail_blocked"
+      },
+      "failure_state": {
+        "state": "rejected",
+        "reason": "duplicate_slug",
+        "conflicting_slug": "risk-high"
+      }
+    },
+    {
+      "case_id": "tx-12-mixed-legacy-known-and-unknown-boundary",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_only": true,
+        "never_guess_unknown_types": true
+      },
+      "inputs": {
+        "legacy": ["type:task", "type:gizmo-synthetic", "Status: Blocked", "legacy:unknown-placeholder", "source:cross-cutting"]
+      },
+      "expected": {
+        "mapped": ["kind-task", "status-blocked", "source-cross-cutting"],
+        "manual_approval": ["type:gizmo-synthetic", "legacy:unknown-placeholder"]
+      },
+      "observed": {
+        "mapped": ["kind-task", "status-blocked", "source-cross-cutting"],
+        "manual_approval": ["type:gizmo-synthetic", "legacy:unknown-placeholder"],
+        "disposition": "observed_pass"
+      },
+      "failure_state": {
+        "state": "manual_approval_required",
+        "unmapped_items": ["type:gizmo-synthetic", "legacy:unknown-placeholder"]
+      }
+    },
+    {
+      "case_id": "tx-13-live-mutation-unsupported-permission-boundary",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_only": true,
+        "platform": "github_live_api",
+        "required_permissions": ["organization_issue_types:write", "repository_labels:write"],
+        "granted_permissions": []
+      },
+      "inputs": {
+        "operation": "apply_taxonomy_to_live_github",
+        "target_org": "example-synthetic-org",
+        "target_repo": "example-synthetic-repo"
+      },
+      "expected": {
+        "executed": false,
+        "disposition": "not_run",
+        "reason": "unsupported_offline_or_missing_permissions"
+      },
+      "observed": {
+        "executed": false,
+        "disposition": "not_run",
+        "reason": "unsupported_offline_or_missing_permissions",
+        "live_pass_claimed": false
+      },
+      "failure_state": {
+        "state": "not_run",
+        "missing_permissions": ["organization_issue_types:write", "repository_labels:write"],
+        "note": "Offline verification only; live GitHub mutation is not supported or permitted here."
+      }
+    }
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "live_operations_performed": false,
+  "preconditions": {
+    "offline_only": true,
+    "network_required": false,
+    "live_github_api": "forbidden",
+    "three_collections_untouched": ["user_data", "hardware_catalog", "software_catalog"],
+    "unsupported_or_unavailable": [
+      {
+        "surface": "github_org_issue_types_api",
+        "reason": "offline_synthetic_fixture_no_live_org_admin_permission",
+        "disposition": "not_run"
+      },
+      {
+        "surface": "github_repo_labels_api",
+        "reason": "offline_synthetic_fixture_no_live_repo_write_permission",
+        "disposition": "not_run"
+      }
+    ]
+  },
+  "acceptance_evidence": [
+    {
+      "case_id": "tx-01-kind-types-defined",
+      "kind": "positive",
+      "preconditions": {"offline_only": true, "registry_loaded": true},
+      "inputs": {"namespace": "org_type", "prefix": "kind-"},
+      "expected": {"kind_slugs": ["kind-epic", "kind-feature", "kind-program", "kind-subtask", "kind-task", "kind-validation"], "kind_program": {"name": "Program", "color": "0e8a16"}},
+      "observed": {"kind_slugs": ["kind-epic", "kind-feature", "kind-program", "kind-subtask", "kind-task", "kind-validation"], "kind_program": {"name": "Program", "color": "0e8a16"}, "disposition": "observed_pass"},
+      "failure_state": null
+    },
+    {
+      "case_id": "tx-02-status-phase-risk-defined",
+      "kind": "positive",
+      "preconditions": {"offline_only": true, "registry_loaded": true},
+      "inputs": {"prefixes": ["status-", "phase-", "risk-"]},
+      "expected": {"status_slugs": ["status-backlog", "status-blocked", "status-done", "status-in-progress", "status-needs-input", "status-ready"], "phase_slugs": ["phase-architecture", "phase-foundation", "phase-implementation", "phase-stabilization"], "risk_slugs": ["risk-critical", "risk-high", "risk-low", "risk-medium"], "status_done": {"name": "Done", "color": "8250df"}},
+      "observed": {"status_slugs": ["status-backlog", "status-blocked", "status-done", "status-in-progress", "status-needs-input", "status-ready"], "phase_slugs": ["phase-architecture", "phase-foundation", "phase-implementation", "phase-stabilization"], "risk_slugs": ["risk-critical", "risk-high", "risk-low", "risk-medium"], "status_done": {"name": "Done", "color": "8250df"}, "disposition": "observed_pass"},
+      "failure_state": null
+    },
+    {
+      "case_id": "tx-03-exclusive-status-pairs",
+      "kind": "negative",
+      "preconditions": {"offline_only": true, "exclusive_groups_enforced": true},
+      "inputs": {"assigned": ["status-backlog", "status-done"]},
+      "expected": {"error": "conflicting_statuses"},
+      "observed": {"error": "conflicting_statuses", "disposition": "expected_fail_blocked"},
+      "failure_state": {"state": "rejected", "reason": "conflicting_statuses"}
+    },
+    {
+      "case_id": "tx-04-exclusive-risk-labels",
+      "kind": "negative",
+      "preconditions": {"offline_only": true, "exclusive_groups_enforced": true},
+      "inputs": {"assigned": ["risk-high", "risk-low"]},
+      "expected": {"error": "conflicting_risk"},
+      "observed": {"error": "conflicting_risk", "disposition": "expected_fail_blocked"},
+      "failure_state": {"state": "rejected", "reason": "conflicting_risk"}
+    },
+    {
+      "case_id": "tx-05-duplicate-slug-detection",
+      "kind": "negative",
+      "preconditions": {"offline_only": true, "unique_slugs_enforced": true},
+      "inputs": {"extra_specs": [{"slug": "kind-task", "name": "Task Clone", "color": "000000", "description": "synthetic duplicate"}]},
+      "expected": {"error": "duplicate_slug:kind-task"},
+      "observed": {"error": "duplicate_slug:kind-task", "disposition": "expected_fail_blocked"},
+      "failure_state": {"state": "rejected", "reason": "duplicate_slug"}
+    },
+    {
+      "case_id": "tx-06-legacy-migration",
+      "kind": "positive",
+      "preconditions": {"offline_only": true, "migration_table_loaded": true},
+      "inputs": {"legacy": ["type:task", "Status: In Progress", "phase:foundation"]},
+      "expected": {"mapped": ["kind-task", "status-in-progress", "phase-foundation"]},
+      "observed": {"mapped": ["kind-task", "status-in-progress", "phase-foundation"], "manual_approval": [], "disposition": "observed_pass"},
+      "failure_state": null
+    },
+    {
+      "case_id": "tx-07-unknown-legacy-manual-approval",
+      "kind": "boundary",
+      "preconditions": {"offline_only": true, "never_guess_unknown_types": true},
+      "inputs": {"legacy": ["type:gizmo"]},
+      "expected": {"mapped": [], "manual_approval": ["type:gizmo"]},
+      "observed": {"mapped": [], "manual_approval": ["type:gizmo"], "disposition": "observed_pass"},
+      "failure_state": {"state": "manual_approval_required", "unmapped_items": ["type:gizmo"]}
+    },
+    {
+      "case_id": "tx-08-org-vs-repo-separation",
+      "kind": "positive",
+      "preconditions": {"offline_only": true, "namespaces_enforced": true},
+      "inputs": {"namespaces": ["org_type", "repo_label"]},
+      "expected": {"org_type_slugs": ["kind-epic", "kind-feature", "kind-program", "kind-subtask", "kind-task", "kind-validation", "status-backlog", "status-blocked", "status-done", "status-in-progress", "status-needs-input", "status-ready"], "repo_label_slugs": ["phase-architecture", "phase-foundation", "phase-implementation", "phase-stabilization", "risk-critical", "risk-high", "risk-low", "risk-medium", "source-collector", "source-cross-cutting", "source-service"], "cross_placement_rejected": true},
+      "observed": {"org_type_slugs": ["kind-epic", "kind-feature", "kind-program", "kind-subtask", "kind-task", "kind-validation", "status-backlog", "status-blocked", "status-done", "status-in-progress", "status-needs-input", "status-ready"], "repo_label_slugs": ["phase-architecture", "phase-foundation", "phase-implementation", "phase-stabilization", "risk-critical", "risk-high", "risk-low", "risk-medium", "source-collector", "source-cross-cutting", "source-service"], "cross_placement_rejected": true, "disposition": "observed_pass"},
+      "failure_state": null
     }
   ]
 }
