@@ -1,0 +1,696 @@
+{
+  "fixture_id": "uad.e04.sync.v1",
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E04-WP14-T02",
+  "issue": 375,
+  "parent": {
+    "id": "UAD-E04-WP14",
+    "issue": 126
+  },
+  "parent_implementation": {
+    "id": "UAD-E04-WP14-T01",
+    "issue": 374,
+    "module": "collectors/boinc/synchronization/boinc_sync.py",
+    "test": "collectors/boinc/synchronization/test_boinc_sync.py",
+    "doc": "docs/planning/e04/sync.md",
+    "parent_fixture": "tests/fixtures/planning/e04/boinc-sync.json"
+  },
+  "subtask": {
+    "id": "UAD-E04-WP14-T02-ST01",
+    "issue": 401
+  },
+  "source": "boinc",
+  "namespace": "boinc",
+  "default_max_batch": 100,
+  "forbidden_operations": [
+    "contact_project",
+    "project_attach",
+    "sync_client_state",
+    "run_benchmarks",
+    "set_run_mode"
+  ],
+  "repository": "https://github.com/BOINC/boinc",
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "boinc_client_command_runs": false,
+    "network_access": "disabled",
+    "uad_store_only": true,
+    "explicit_ack_required": true,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "unverified_fields_explicit": true
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_boinc_project_contact": "unsupported_offline_synthetic_only_not_a_live_pass",
+    "live_boinc_client_state_sync": "unsupported_offline_synthetic_only_not_a_live_pass",
+    "live_device_or_user_telemetry": "unsupported_offline_synthetic_only_not_a_live_pass",
+    "opt_out_or_missing_consent_upload": "refused_skipped_before_upload",
+    "forbidden_boinc_operation": "refused_never_invoked_passive_boundary",
+    "batch_ceiling_exceeded": "bounded_deferred_to_next_pass",
+    "cross_namespace_checkpoint_bleed": "isolated_by_source_namespace",
+    "malformed_observation_missing_id": "rejected_missing_observation_id"
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "SYNC-T02-001-DUPLICATED-REPLY-IDEMPOTENT",
+      "classification": "positive",
+      "description": "A duplicated observation reply in the same batch and on subsequent replay is synced once, explicitly ACKed by observation_id and source namespace, and never contacts BOINC projects.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "namespace": "boinc",
+        "target_schema": "user_data",
+        "checkpoint_acked": [],
+        "max_batch": 100,
+        "consent": {
+          "obs-synthetic-dup-001": true
+        },
+        "observations": [
+          {
+            "observation_id": "obs-synthetic-dup-001",
+            "source_id": "44444444-4444-4444-8444-444444444444",
+            "source_record_id": "boinc-sync-synthetic-dup-001",
+            "device_id": "22222222-2222-4222-8222-222222222222",
+            "source": "boinc",
+            "unverified": true
+          },
+          {
+            "observation_id": "obs-synthetic-dup-001",
+            "source_id": "44444444-4444-4444-8444-444444444444",
+            "source_record_id": "boinc-sync-synthetic-dup-001",
+            "device_id": "22222222-2222-4222-8222-222222222222",
+            "source": "boinc",
+            "unverified": true
+          }
+        ]
+      },
+      "expected_outcome": {
+        "synced": [
+          "obs-synthetic-dup-001"
+        ],
+        "skipped": [],
+        "duplicates": [
+          "obs-synthetic-dup-001"
+        ],
+        "bounded": false,
+        "contacted_projects": [],
+        "checkpoint_acked_after": [
+          "obs-synthetic-dup-001"
+        ],
+        "replay_synced": [],
+        "replay_duplicates": [
+          "obs-synthetic-dup-001",
+          "obs-synthetic-dup-001"
+        ],
+        "target_schema": "user_data",
+        "source_payload_lineage_preserved": true,
+        "unverified_fields_explicit": true
+      },
+      "failure_state": {
+        "expected_error": null,
+        "disposition": "idempotent_duplicate_suppressed",
+        "re_upload_allowed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "boinc_client_command_runs": false,
+        "verified_by": "synthetic_replay",
+        "synced_count": 1,
+        "duplicate_count": 1,
+        "contacted_projects": []
+      }
+    },
+    {
+      "case_id": "SYNC-T02-002-LATE-OFFLINE-DATA-CHECKPOINT-REPLAY",
+      "classification": "positive",
+      "description": "Late offline observation arriving after a restored checkpoint is synced and explicitly ACKed while the previously ACKed observation is treated as a duplicate.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "namespace": "boinc",
+        "target_schema": "user_data",
+        "checkpoint_snapshot": {
+          "namespace": "boinc",
+          "acked": [
+            "obs-synthetic-001"
+          ]
+        },
+        "checkpoint_acked": [
+          "obs-synthetic-001"
+        ],
+        "max_batch": 100,
+        "consent": {
+          "obs-synthetic-001": true,
+          "obs-synthetic-late-002": true
+        },
+        "observations": [
+          {
+            "observation_id": "obs-synthetic-001",
+            "source_id": "44444444-4444-4444-8444-444444444444",
+            "source_record_id": "boinc-sync-synthetic-001",
+            "device_id": "22222222-2222-4222-8222-222222222222",
+            "source": "boinc",
+            "unverified": true
+          },
+          {
+            "observation_id": "obs-synthetic-late-002",
+            "source_id": "44444444-4444-4444-8444-444444444444",
+            "source_record_id": "boinc-sync-synthetic-late-002",
+            "device_id": "22222222-2222-4222-8222-222222222222",
+            "source": "boinc",
+            "offline_buffered": true,
+            "unverified": true
+          }
+        ]
+      },
+      "expected_outcome": {
+        "synced": [
+          "obs-synthetic-late-002"
+        ],
+        "skipped": [],
+        "duplicates": [
+          "obs-synthetic-001"
+        ],
+        "bounded": false,
+        "contacted_projects": [],
+        "checkpoint_acked_after": [
+          "obs-synthetic-001",
+          "obs-synthetic-late-002"
+        ],
+        "restored_snapshot": {
+          "namespace": "boinc",
+          "acked": [
+            "obs-synthetic-001",
+            "obs-synthetic-late-002"
+          ]
+        }
+      },
+      "failure_state": {
+        "expected_error": null,
+        "disposition": "late_unacked_observation_synced",
+        "prior_acked_reupload": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "boinc_client_command_runs": false,
+        "verified_by": "synthetic_replay",
+        "late_synced": [
+          "obs-synthetic-late-002"
+        ],
+        "duplicates": [
+          "obs-synthetic-001"
+        ],
+        "snapshot_roundtrip_ok": true
+      }
+    },
+    {
+      "case_id": "SYNC-T02-003-OPT-OUT-BEFORE-UPLOAD-REFUSED",
+      "classification": "negative",
+      "description": "Observations with explicit opt-out (consent=false) or absent consent entry are skipped before upload and never added to the explicit ACK checkpoint.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "namespace": "boinc",
+        "target_schema": "user_data",
+        "checkpoint_acked": [],
+        "max_batch": 100,
+        "consent": {
+          "obs-synthetic-optin-001": true,
+          "obs-synthetic-optout-002": false
+        },
+        "observations": [
+          {
+            "observation_id": "obs-synthetic-optin-001",
+            "source_id": "44444444-4444-4444-8444-444444444444",
+            "source_record_id": "boinc-sync-synthetic-optin-001",
+            "unverified": true
+          },
+          {
+            "observation_id": "obs-synthetic-optout-002",
+            "source_id": "44444444-4444-4444-8444-444444444444",
+            "source_record_id": "boinc-sync-synthetic-optout-002",
+            "unverified": true
+          },
+          {
+            "observation_id": "obs-synthetic-missing-consent-003",
+            "source_id": "44444444-4444-4444-8444-444444444444",
+            "source_record_id": "boinc-sync-synthetic-missing-consent-003",
+            "unverified": true
+          }
+        ]
+      },
+      "expected_outcome": {
+        "synced": [
+          "obs-synthetic-optin-001"
+        ],
+        "skipped": [
+          "obs-synthetic-optout-002",
+          "obs-synthetic-missing-consent-003"
+        ],
+        "duplicates": [],
+        "bounded": false,
+        "contacted_projects": [],
+        "checkpoint_acked_after": [
+          "obs-synthetic-optin-001"
+        ]
+      },
+      "failure_state": {
+        "expected_error": null,
+        "disposition": "opt_out_before_upload_skipped",
+        "upload_refused": true,
+        "acked_must_not_contain": [
+          "obs-synthetic-optout-002",
+          "obs-synthetic-missing-consent-003"
+        ]
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "boinc_client_command_runs": false,
+        "verified_by": "synthetic_replay",
+        "skipped_count": 2,
+        "opted_out_acked": false
+      }
+    },
+    {
+      "case_id": "SYNC-T02-004-BOUNDED-BATCH-CEILING-AND-EXACT-BOUNDARY",
+      "classification": "boundary",
+      "description": "Batch ceiling exact fit reports bounded=false, overflow truncates at max_batch with bounded=true and defers remaining records, and zero-ceiling defers all records without ACKing.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "namespace": "boinc",
+        "checkpoint_acked": [],
+        "max_batch": 2,
+        "zero_max_batch": 0,
+        "consent": {
+          "obs-synthetic-batch-001": true,
+          "obs-synthetic-batch-002": true,
+          "obs-synthetic-batch-003": true
+        },
+        "exact_observations": [
+          {
+            "observation_id": "obs-synthetic-batch-001"
+          },
+          {
+            "observation_id": "obs-synthetic-batch-002"
+          }
+        ],
+        "observations": [
+          {
+            "observation_id": "obs-synthetic-batch-001"
+          },
+          {
+            "observation_id": "obs-synthetic-batch-002"
+          },
+          {
+            "observation_id": "obs-synthetic-batch-003"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "exact_fit": {
+          "synced": [
+            "obs-synthetic-batch-001",
+            "obs-synthetic-batch-002"
+          ],
+          "skipped": [],
+          "duplicates": [],
+          "bounded": false,
+          "contacted_projects": []
+        },
+        "overflow_pass": {
+          "synced": [
+            "obs-synthetic-batch-001",
+            "obs-synthetic-batch-002"
+          ],
+          "skipped": [],
+          "duplicates": [],
+          "bounded": true,
+          "contacted_projects": [],
+          "checkpoint_acked_after": [
+            "obs-synthetic-batch-001",
+            "obs-synthetic-batch-002"
+          ]
+        },
+        "deferred_drain_pass": {
+          "synced": [
+            "obs-synthetic-batch-003"
+          ],
+          "skipped": [],
+          "duplicates": [],
+          "bounded": false,
+          "checkpoint_acked_after": [
+            "obs-synthetic-batch-001",
+            "obs-synthetic-batch-002",
+            "obs-synthetic-batch-003"
+          ]
+        },
+        "zero_ceiling_pass": {
+          "synced": [],
+          "skipped": [],
+          "duplicates": [],
+          "bounded": true,
+          "checkpoint_acked_after": []
+        }
+      },
+      "failure_state": {
+        "expected_error": null,
+        "disposition": "bounded_deferred_to_next_pass",
+        "deferred_observations": [
+          "obs-synthetic-batch-003"
+        ]
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "boinc_client_command_runs": false,
+        "verified_by": "synthetic_replay",
+        "exact_fit_bounded": false,
+        "overflow_bounded": true,
+        "zero_ceiling_bounded": true
+      }
+    },
+    {
+      "case_id": "SYNC-T02-005-NAMESPACE-ISOLATION-AND-SNAPSHOT-RESTORE",
+      "classification": "boundary",
+      "description": "Checkpoints are isolated by source namespace across snapshot/restore boundaries so ACKing an observation ID in one namespace does not suppress it in another.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "primary_namespace": "boinc",
+        "secondary_namespace": "boinc_secondary_synthetic",
+        "consent": {
+          "obs-synthetic-shared-001": true
+        },
+        "observations": [
+          {
+            "observation_id": "obs-synthetic-shared-001"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "primary_first_pass": {
+          "synced": [
+            "obs-synthetic-shared-001"
+          ],
+          "duplicates": [],
+          "bounded": false
+        },
+        "secondary_first_pass": {
+          "synced": [
+            "obs-synthetic-shared-001"
+          ],
+          "duplicates": [],
+          "bounded": false
+        },
+        "primary_restored_replay": {
+          "synced": [],
+          "duplicates": [
+            "obs-synthetic-shared-001"
+          ],
+          "namespace": "boinc",
+          "acked": [
+            "obs-synthetic-shared-001"
+          ]
+        },
+        "secondary_snapshot": {
+          "namespace": "boinc_secondary_synthetic",
+          "acked": [
+            "obs-synthetic-shared-001"
+          ]
+        }
+      },
+      "failure_state": {
+        "expected_error": null,
+        "disposition": "namespace_checkpoint_isolated",
+        "cross_namespace_bleed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "boinc_client_command_runs": false,
+        "verified_by": "synthetic_replay",
+        "namespace_isolation_enforced": true
+      }
+    },
+    {
+      "case_id": "SYNC-T02-006-FORBIDDEN-BOINC-OPERATIONS-AND-COMPUTE-OPT-IN-GATE",
+      "classification": "negative",
+      "description": "Passive UAD-store synchronization never contacts BOINC projects, never invokes forbidden client-state or work-management operations, never exports unit records to catalogs, and refuses compute participation without separate opt-in.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "requested_forbidden_operations": [
+          "contact_project",
+          "project_attach",
+          "sync_client_state",
+          "run_benchmarks",
+          "set_run_mode"
+        ],
+        "target_schema": "user_data",
+        "forbidden_catalog_targets": [
+          "hardware_catalog",
+          "software_catalog"
+        ],
+        "consent": {
+          "obs-synthetic-passive-001": true
+        },
+        "observations": [
+          {
+            "observation_id": "obs-synthetic-passive-001",
+            "unverified": true
+          }
+        ]
+      },
+      "expected_outcome": {
+        "synced": [
+          "obs-synthetic-passive-001"
+        ],
+        "contacted_projects": [],
+        "forbidden_operations_invoked": [],
+        "compute_participation_allowed": false,
+        "target_schema": "user_data",
+        "catalog_exports_emitted": 0
+      },
+      "failure_state": {
+        "expected_error": "unsupported_permission_or_forbidden_operation",
+        "disposition": "refused_requires_separate_opt_in_and_passive_boundary",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "boinc_client_command_runs": false,
+        "verified_by": "synthetic_replay",
+        "contacted_projects": [],
+        "forbidden_operations_blocked": 5
+      }
+    },
+    {
+      "case_id": "SYNC-T02-007-MALFORMED-OBSERVATION-MISSING-ID-REJECTED",
+      "classification": "negative",
+      "description": "Malformed observation entries missing observation_id or with non-mapping types fail closed without fabricating an observation ID or mutating checkpoint ACKs.",
+      "input_preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "namespace": "boinc",
+        "checkpoint_acked": [],
+        "consent": {},
+        "missing_id_observations": [
+          {
+            "source": "boinc",
+            "source_record_id": "boinc-sync-synthetic-missing-id"
+          }
+        ],
+        "non_dict_observations": [
+          "synthetic-invalid-observation-entry"
+        ]
+      },
+      "expected_outcome": {
+        "missing_id_exception": "KeyError",
+        "non_dict_exception": "TypeError",
+        "checkpoint_acked_after": [],
+        "fabricated_ids_allowed": false
+      },
+      "failure_state": {
+        "expected_error": "KeyError",
+        "disposition": "rejected_missing_observation_id",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "boinc_client_command_runs": false,
+        "verified_by": "synthetic_replay",
+        "disposition": "rejected_missing_observation_id",
+        "checkpoint_mutated": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E04-WP14-T02",
+    "issue": 375,
+    "subtask": {
+      "id": "UAD-E04-WP14-T02-ST01",
+      "issue": 401
+    },
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "synthetic_replay_only": true,
+    "boinc_client_command_runs": false,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "separate_compute_opt_in_required": true,
+    "three_collections_separation": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "case_observations": [
+      {
+        "case_id": "SYNC-T02-001-DUPLICATED-REPLY-IDEMPOTENT",
+        "classification": "positive",
+        "input_preconditions_ref": "acceptance_cases[0].input_preconditions",
+        "expected_outcome_ref": "acceptance_cases[0].expected_outcome",
+        "failure_state_ref": "acceptance_cases[0].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "boinc_client_command_runs": false,
+          "verified_by": "synthetic_replay",
+          "synced_count": 1,
+          "duplicate_count": 1,
+          "contacted_projects": []
+        }
+      },
+      {
+        "case_id": "SYNC-T02-002-LATE-OFFLINE-DATA-CHECKPOINT-REPLAY",
+        "classification": "positive",
+        "input_preconditions_ref": "acceptance_cases[1].input_preconditions",
+        "expected_outcome_ref": "acceptance_cases[1].expected_outcome",
+        "failure_state_ref": "acceptance_cases[1].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "boinc_client_command_runs": false,
+          "verified_by": "synthetic_replay",
+          "late_synced": [
+            "obs-synthetic-late-002"
+          ],
+          "duplicates": [
+            "obs-synthetic-001"
+          ],
+          "snapshot_roundtrip_ok": true
+        }
+      },
+      {
+        "case_id": "SYNC-T02-003-OPT-OUT-BEFORE-UPLOAD-REFUSED",
+        "classification": "negative",
+        "input_preconditions_ref": "acceptance_cases[2].input_preconditions",
+        "expected_outcome_ref": "acceptance_cases[2].expected_outcome",
+        "failure_state_ref": "acceptance_cases[2].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "boinc_client_command_runs": false,
+          "verified_by": "synthetic_replay",
+          "skipped_count": 2,
+          "opted_out_acked": false
+        }
+      },
+      {
+        "case_id": "SYNC-T02-004-BOUNDED-BATCH-CEILING-AND-EXACT-BOUNDARY",
+        "classification": "boundary",
+        "input_preconditions_ref": "acceptance_cases[3].input_preconditions",
+        "expected_outcome_ref": "acceptance_cases[3].expected_outcome",
+        "failure_state_ref": "acceptance_cases[3].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "boinc_client_command_runs": false,
+          "verified_by": "synthetic_replay",
+          "exact_fit_bounded": false,
+          "overflow_bounded": true,
+          "zero_ceiling_bounded": true
+        }
+      },
+      {
+        "case_id": "SYNC-T02-005-NAMESPACE-ISOLATION-AND-SNAPSHOT-RESTORE",
+        "classification": "boundary",
+        "input_preconditions_ref": "acceptance_cases[4].input_preconditions",
+        "expected_outcome_ref": "acceptance_cases[4].expected_outcome",
+        "failure_state_ref": "acceptance_cases[4].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "boinc_client_command_runs": false,
+          "verified_by": "synthetic_replay",
+          "namespace_isolation_enforced": true
+        }
+      },
+      {
+        "case_id": "SYNC-T02-006-FORBIDDEN-BOINC-OPERATIONS-AND-COMPUTE-OPT-IN-GATE",
+        "classification": "negative",
+        "input_preconditions_ref": "acceptance_cases[5].input_preconditions",
+        "expected_outcome_ref": "acceptance_cases[5].expected_outcome",
+        "failure_state_ref": "acceptance_cases[5].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "boinc_client_command_runs": false,
+          "verified_by": "synthetic_replay",
+          "contacted_projects": [],
+          "forbidden_operations_blocked": 5
+        }
+      },
+      {
+        "case_id": "SYNC-T02-007-MALFORMED-OBSERVATION-MISSING-ID-REJECTED",
+        "classification": "negative",
+        "input_preconditions_ref": "acceptance_cases[6].input_preconditions",
+        "expected_outcome_ref": "acceptance_cases[6].expected_outcome",
+        "failure_state_ref": "acceptance_cases[6].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "boinc_client_command_runs": false,
+          "verified_by": "synthetic_replay",
+          "disposition": "rejected_missing_observation_id",
+          "checkpoint_mutated": false
+        }
+      }
+    ]
+  }
+}
