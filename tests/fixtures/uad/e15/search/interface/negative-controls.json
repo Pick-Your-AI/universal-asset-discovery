@@ -1,0 +1,359 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e15.search.interface",
+  "contract_version": "1.0.0",
+  "issue": 1165,
+  "work_item": "UAD-E15-WP13-T01-ST01",
+  "parent_work_item": "UAD-E15-WP13-T01",
+  "parent_issue": 1146,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E15-WP13-T01-ST01 (#1165): search debounce cancellation controls, tenant-change epoch/ID fencing, cross-tenant and cross-collection injection rejections, back-button history isolation, invalid keyboard interactions, unauthorized dataset scopes, unsafe URLs, malformed fixtures, and passive-only capability guarantees.",
+  "controls": [
+    {
+      "control_id": "NC-SEARCH-001-DEBOUNCE-EARLY-TICK-NO-DISPATCH",
+      "category": "search_debounce_mock",
+      "synthetic": true,
+      "description": "Advancing the mock clock prior to debounce_ms must remain in debouncing state with zero API dispatches.",
+      "operation": "debounce_early_tick",
+      "scope": "catalog",
+      "debounce_ms": 250,
+      "input_at_ms": 100,
+      "query": "aurora",
+      "early_ticks_ms": [100, 200, 349],
+      "expected": {
+        "must_deny": true,
+        "state": "debouncing",
+        "aria_busy": false,
+        "dispatches": 0
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-002-DEBOUNCE-CANCELLED-BY-ESCAPE-AND-CLEAR",
+      "category": "search_debounce_mock",
+      "synthetic": true,
+      "description": "Escape or whitespace clear cancels pending debounce so later ticks never fire the stale query.",
+      "operation": "debounce_cancelled_no_fire",
+      "scope": "catalog",
+      "debounce_ms": 250,
+      "query": "nimbus",
+      "expected": {
+        "must_deny": true,
+        "state": "idle",
+        "dispatches": 0
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-003-DEBOUNCE-CANCELLED-ON-TENANT-SWAP",
+      "category": "search_debounce_mock",
+      "synthetic": true,
+      "description": "Swapping tenants while a debounce timer is pending cancels the timer so a subsequent tick never dispatches Tenant A's query under Tenant B.",
+      "operation": "debounce_cancelled_on_tenant_swap",
+      "initial_tenant": "tenant_a",
+      "target_tenant": "tenant_b",
+      "scope": "inventory",
+      "debounce_ms": 250,
+      "query": "aurora",
+      "input_at_ms": 100,
+      "swap_at_ms": 150,
+      "later_tick_ms": 500,
+      "expected": {
+        "must_deny": true,
+        "state": "idle",
+        "pending_debounce": false,
+        "dispatches": 0
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-004-TAMPERED-EPOCH-WITH-PRIOR-TENANT-ID",
+      "category": "tenant_change",
+      "synthetic": true,
+      "description": "A delayed Tenant A response tampered to carry Tenant B's epoch and request_seq is still rejected by the request_tenant_id fence.",
+      "operation": "tampered_epoch_tenant_id_rejected",
+      "initial_tenant": "tenant_a",
+      "target_tenant": "tenant_b",
+      "scope": "inventory",
+      "query": "aurora 14 laptop",
+      "expected": {
+        "must_deny": true,
+        "disposition": "discarded_prior_tenant",
+        "reason": "tenant_id_mismatch",
+        "results": [],
+        "state": "loading"
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-005-CROSS-TENANT-RESULT-ITEM-POISONING",
+      "category": "tenant_change",
+      "synthetic": true,
+      "description": "A response for Tenant B whose item payload carries Tenant A's tenant_id fails closed with UAD_AUTH_TENANT_MISMATCH and empty results.",
+      "operation": "cross_tenant_item_rejected",
+      "active_tenant": "tenant_b",
+      "foreign_tenant": "tenant_a",
+      "scope": "inventory",
+      "query": "aurora 14 laptop",
+      "expected": {
+        "must_deny": true,
+        "state": "denied",
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "reason": "cross_tenant_payload_rejected",
+        "results": []
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-006-WRONG-COLLECTION-PLANE-BLEED",
+      "category": "dataset_scope_and_three_collections",
+      "synthetic": true,
+      "description": "A private devices response containing a shared_catalog hardware_product item fails closed with UAD_AUTH_FORBIDDEN, and project_typed_result rejects mismatched plane.",
+      "operation": "wrong_collection_plane_rejected",
+      "active_tenant": "tenant_b",
+      "scope": "devices",
+      "query": "aurora",
+      "poisoned_item": {
+        "result_type": "hardware_product",
+        "type_label": "Hardware product",
+        "type_icon": "cpu",
+        "plane": "shared_catalog",
+        "plane_badge": "Shared Public Catalog",
+        "collection": "hardware_catalog",
+        "selection_handle": "prd_0123456789abcdef",
+        "target_route": "/catalog/hardware/products/prd_0123456789abcdef",
+        "display_name": "Aurora 14 Laptop",
+        "matched_fields": ["name"],
+        "match": "exact",
+        "score": 3,
+        "confidence_tier": "public_spec",
+        "verification_state": "verified",
+        "unverified": false,
+        "source_label": "Hardware catalog registry (synthetic)",
+        "raw_returned": false
+      },
+      "mismatched_raw_hit": {
+        "type": "device",
+        "id": "d1a00001-1111-4111-8111-111111111111",
+        "plane": "shared_catalog",
+        "display_name": "Alpha Lab Aurora 14"
+      },
+      "expected": {
+        "must_deny": true,
+        "state": "denied",
+        "code": "UAD_AUTH_FORBIDDEN",
+        "reason": "dataset_boundary_violation",
+        "results": [],
+        "projection_security_code": "plane_mismatch"
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-007-BACK-BUTTON-CANNOT-RESURRECT-PRIOR-TENANT",
+      "category": "back_button",
+      "synthetic": true,
+      "description": "Going back after a tenant change must never restore Tenant A results or Tenant A cache; it must rebind under Tenant B only.",
+      "operation": "back_button_tenant_isolation",
+      "initial_tenant": "tenant_a",
+      "target_tenant": "tenant_b",
+      "scope": "inventory",
+      "first_query": "aurora 14 laptop",
+      "second_query": "render-node",
+      "expected": {
+        "must_deny": true,
+        "prior_tenant_history_rebound": true,
+        "private_cache_tenants_after_swap": [],
+        "forbidden_substrings": [
+          "Alpha Lab Aurora 14",
+          "dev_a1111111111111111111111111111101",
+          "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-008-BACK-BUTTON-STALE-FORWARD-DISCARDED",
+      "category": "back_button",
+      "synthetic": true,
+      "description": "A delayed response from an abandoned forward query arriving after go_back is discarded and does not overwrite back-button state.",
+      "operation": "back_button_stale_forward_discarded",
+      "scope": "catalog",
+      "first_query": "aurora",
+      "second_query": "nimbus",
+      "expected": {
+        "must_deny": true,
+        "disposition": "discarded_stale_request",
+        "url_after_back": "/search?scope=catalog&q=aurora"
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-009-BACK-BUTTON-TO-REVOKED-TENANT-DENIED",
+      "category": "back_button",
+      "synthetic": true,
+      "description": "Going back to a private search after swapping to a revoked tenant fails closed with denied and zero results.",
+      "operation": "back_button_revoked_tenant_denied",
+      "initial_tenant": "tenant_a",
+      "target_tenant": "tenant_revoked",
+      "scope": "inventory",
+      "first_query": "aurora 14 laptop",
+      "second_query": "render-node",
+      "expected": {
+        "must_deny": true,
+        "access": "denied",
+        "state": "denied",
+        "code": "UAD_AUTH_FORBIDDEN",
+        "results": []
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-010-UNSUPPORTED-KEY-AND-CLOSED-LISTBOX-NO-SELECT",
+      "category": "keyboard_selection",
+      "synthetic": true,
+      "description": "Unsupported keys raise SearchInterfaceError; Space without active descendant or after Escape/Tab never selects an option; navigation keys on empty results leave aria_activedescendant null.",
+      "operation": "invalid_or_inactive_keyboard",
+      "scope": "catalog",
+      "query": "nimbus",
+      "unsupported_keys": ["F12", "Delete"],
+      "expected": {
+        "must_deny": true,
+        "selected": null,
+        "aria_activedescendant": null,
+        "aria_expanded": false,
+        "focus_trapped": false
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-011-UNAUTHORIZED-SCOPE-AND-COLLECTOR-RESTRICTIONS",
+      "category": "dataset_scope_and_three_collections",
+      "synthetic": true,
+      "description": "Missing membership, expired/revoked membership, missing scope, collector_service on installations, and cross-scope type qualifiers all fail closed.",
+      "operation": "unauthorized_scope_variants",
+      "variants": [
+        {
+          "id": "expired-membership-inventory",
+          "scope": "inventory",
+          "tenant_key": "tenant_expired",
+          "membership_key": "tenant_expired",
+          "principal_kind": "interactive_user",
+          "query": "aurora",
+          "expected_state": "denied",
+          "expected_code": "UAD_AUTH_FORBIDDEN",
+          "expected_reason": "membership_expired"
+        },
+        {
+          "id": "missing-membership-devices",
+          "scope": "devices",
+          "tenant_key": "tenant_a",
+          "membership_key": null,
+          "principal_kind": "interactive_user",
+          "query": "aurora",
+          "expected_state": "denied",
+          "expected_code": "UAD_AUTH_FORBIDDEN",
+          "expected_reason": "membership_missing"
+        },
+        {
+          "id": "collector-installations-denied",
+          "scope": "installations",
+          "tenant_key": "tenant_a",
+          "membership_key": "tenant_a_inventory_only",
+          "principal_kind": "collector_service",
+          "query": "nimbus",
+          "expected_state": "denied",
+          "expected_code": "UAD_AUTH_FORBIDDEN",
+          "expected_reason": "principal_type_not_allowed"
+        },
+        {
+          "id": "collector-type-installation-denied",
+          "scope": "inventory",
+          "tenant_key": "tenant_a",
+          "membership_key": "tenant_a_inventory_only",
+          "principal_kind": "collector_service",
+          "query": "render-node type:installation",
+          "expected_state": "denied",
+          "expected_code": "UAD_AUTH_FORBIDDEN",
+          "expected_reason": "type_not_authorized"
+        },
+        {
+          "id": "cross-plane-type-qualifier-error",
+          "scope": "devices",
+          "tenant_key": "tenant_a",
+          "membership_key": "tenant_a_active",
+          "principal_kind": "interactive_user",
+          "query": "aurora type:hardware_product",
+          "expected_state": "error",
+          "expected_code": "UAD_REQ_INVALID_FORMAT",
+          "expected_reason": "type_not_on_plane"
+        },
+        {
+          "id": "cross-scope-type-qualifier-error",
+          "scope": "devices",
+          "tenant_key": "tenant_a",
+          "membership_key": "tenant_a_active",
+          "principal_kind": "interactive_user",
+          "query": "aurora type:installation",
+          "expected_state": "error",
+          "expected_code": "UAD_REQ_INVALID_FORMAT",
+          "expected_reason": "type_not_in_scope"
+        }
+      ],
+      "expected": {
+        "must_deny": true
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-012-UNSAFE-URLS-AND-PRIVATE-IDENTIFIERS",
+      "category": "url_and_payload_security",
+      "synthetic": true,
+      "description": "URL parser rejects tenant_id, device_id, cursor, selected_handle, private UUIDs/emails/MACs/serials in q, duplicate keys, control characters, path traversal, and invalid limits.",
+      "operation": "unsafe_urls_rejected",
+      "urls": [
+        {"path": "/search?scope=inventory&tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "error": "security", "code": "private_value_in_url"},
+        {"path": "/search?scope=devices&device_id=d1a00001-1111-4111-8111-111111111111", "error": "security", "code": "private_value_in_url"},
+        {"path": "/search?scope=catalog&q=nimbus&cursor=opaque-test-cursor", "error": "security", "code": "private_value_in_url"},
+        {"path": "/search?scope=devices&selected_handle=dev_a1111111111111111111111111111101", "error": "security", "code": "private_value_in_url"},
+        {"path": "/search?scope=devices&q=synthetic-user@example.invalid", "error": "security", "code": "private_value_in_url"},
+        {"path": "/search?scope=devices&q=00:11:22:33:44:55", "error": "security", "code": "private_value_in_url"},
+        {"path": "/search?scope=devices&q=serial:SYNTHETIC-TEST-1", "error": "security", "code": "private_value_in_url"},
+        {"path": "/search/../admin", "error": "contract"},
+        {"path": "https://example.invalid/search?scope=catalog", "error": "contract"},
+        {"path": "/search?scope=catalog&scope=inventory", "error": "contract"},
+        {"path": "/search?scope=catalog&limit=0", "error": "contract"},
+        {"path": "/search?scope=catalog&limit=9999", "error": "contract"}
+      ],
+      "expected": {
+        "must_deny": true
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-013-MALFORMED-FIXTURES-AND-PRIVATE-KEY-LEAKS",
+      "category": "url_and_payload_security",
+      "synthetic": true,
+      "description": "Fixture loader rejects non-synthetic/missing/empty/duplicate fixtures; security boundary rejects private keys, ambiguous error mappings, and enforces passive-only capabilities.",
+      "operation": "malformed_and_privacy_guards",
+      "bad_fixtures": [
+        {"synthetic": false},
+        {"synthetic": true, "tenants": {}},
+        {
+          "synthetic": true,
+          "tenants": {},
+          "catalog_records": [],
+          "inventory_records": [],
+          "metadata_by_id": {},
+          "scope_cases": [],
+          "delayed_tenant_cases": [{"id": "d1"}],
+          "debounce_cases": [{"id": "b1"}],
+          "back_button_cases": [{"id": "h1"}],
+          "keyboard_cases": [{"id": "k1"}],
+          "boundary_cases": [{"id": "n1"}],
+          "url_cases": [{"id": "u1"}]
+        }
+      ],
+      "private_keys_to_reject": ["serial_number", "raw_payload", "mac_address"],
+      "expected": {
+        "must_deny": true,
+        "capabilities": {
+          "read_only": true,
+          "passive_only": true,
+          "compute_opt_in_required": true,
+          "raw_export_allowed": false,
+          "actions": []
+        }
+      }
+    }
+  ]
+}
