@@ -1,6 +1,21 @@
 {
   "contract_version": "1.0.0",
   "runtime_version": "1.0.0",
+  "fixture_id": "uad.e03.plugins.v1",
+  "work_item": "UAD-E03-WP01-T02",
+  "issue": 293,
+  "parent": {
+    "id": "UAD-E03-WP01",
+    "issue": 95
+  },
+  "subtask": {
+    "id": "UAD-E03-WP01-T02-ST01",
+    "issue": 328
+  },
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
   "runtime": {
     "language": "python",
     "minimum_version": "3.12",
@@ -350,6 +365,638 @@
             "max_payload_bytes": 1048576
           }
         }
+      }
+    }
+  ],
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "network_access": "disabled",
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "runtime_version": "1.0.0",
+    "python_floor": "3.12",
+    "contract_module": "packages/uad_runtime",
+    "contract_doc": "docs/planning/e03/plugins.md"
+  },
+  "architectural_constraints": {
+    "three_collections": ["user_data", "hardware_catalog", "software_catalog"],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": ["hardware_catalog", "software_catalog"],
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false
+  },
+  "unsupported_platforms_or_permissions": {
+    "undeclared_permission": {
+      "permission": "raw_kernel_peek",
+      "expected_code": "UNDECLARED_OR_UNKNOWN_PERMISSION",
+      "not_a_live_pass": true
+    },
+    "implicit_enrollment": {
+      "flag": "implicit_enrollment",
+      "expected_code": "IMPLICIT_ENROLLMENT_FORBIDDEN",
+      "not_a_live_pass": true
+    },
+    "generic_remote_execution": {
+      "flag": "remote_execution",
+      "expected_code": "REMOTE_EXECUTION_FORBIDDEN",
+      "not_a_live_pass": true
+    },
+    "workload_start": {
+      "flag": "workload_start",
+      "expected_code": "WORKLOAD_START_FORBIDDEN",
+      "not_a_live_pass": true
+    },
+    "unsupported_source_family": {
+      "source_family": "raw_kernel_probe",
+      "expected_code": "UNSUPPORTED_SOURCE_FAMILY",
+      "not_a_live_pass": true
+    },
+    "unsupported_adapter_kind": {
+      "adapter_kind": "active_compute",
+      "expected_code": "UNSUPPORTED_ADAPTER_KIND",
+      "not_a_live_pass": true
+    },
+    "catalog_direct_write": {
+      "target_collection": "hardware_catalog",
+      "expected_code": "FORBIDDEN_TARGET_COLLECTION",
+      "not_a_live_pass": true
+    },
+    "live_endpoint_execution": {
+      "status": "unsupported_offline_synthetic_only_not_a_live_pass",
+      "not_a_live_pass": true
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "PLG-001-LOAD-VALID-PASSIVE-MOCKS",
+      "classification": "positive",
+      "operation": "load_sequence",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.0.0",
+        "require_signature": false,
+        "initial_registered_plugins": []
+      },
+      "input": {
+        "manifest_refs": ["boinc-passive-mock", "fah-bastet-passive-mock"]
+      },
+      "expected_outcome": {
+        "decisions": ["ALLOW", "ALLOW"],
+        "codes": ["LOADED", "LOADED"],
+        "registered_plugins": ["boinc-passive-mock", "fah-bastet-passive-mock"]
+      },
+      "failure_state": {
+        "rejected": false,
+        "error_code": null,
+        "field": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "decisions": ["ALLOW", "ALLOW"],
+        "codes": ["LOADED", "LOADED"],
+        "registered_plugins": ["boinc-passive-mock", "fah-bastet-passive-mock"],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-002-REJECT-UNDECLARED-PERMISSION",
+      "classification": "negative",
+      "operation": "load_manifest",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.0.0",
+        "require_signature": false,
+        "initial_registered_plugins": []
+      },
+      "input": {
+        "negative_case_id": "reject_undeclared_permission",
+        "plugin_id": "boinc-undeclared-perm",
+        "requested_permissions": ["local_rpc_read", "raw_kernel_peek"]
+      },
+      "expected_outcome": {
+        "decision": "DENY",
+        "code": "UNDECLARED_OR_UNKNOWN_PERMISSION",
+        "field": "permissions.allowed",
+        "registered_plugins": []
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "UNDECLARED_OR_UNKNOWN_PERMISSION",
+        "field": "permissions.allowed",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "decision": "DENY",
+        "code": "UNDECLARED_OR_UNKNOWN_PERMISSION",
+        "field": "permissions.allowed",
+        "registered_plugins": [],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-003-REJECT-DUPLICATE-PLUGIN-ID",
+      "classification": "negative",
+      "operation": "load_sequence",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.0.0",
+        "require_signature": false,
+        "initial_registered_plugins": []
+      },
+      "input": {
+        "sequence": [
+          {
+            "base_manifest_id": "boinc-passive-mock",
+            "overrides": {}
+          },
+          {
+            "base_manifest_id": "boinc-passive-mock",
+            "overrides": {
+              "version": "0.2.0",
+              "name": "Duplicate BOINC Passive Mock"
+            }
+          }
+        ]
+      },
+      "expected_outcome": {
+        "decisions": ["ALLOW", "DENY"],
+        "codes": ["LOADED", "DUPLICATE_PLUGIN_ID"],
+        "failure_field": "plugin_id",
+        "registered_plugins": ["boinc-passive-mock"]
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "DUPLICATE_PLUGIN_ID",
+        "field": "plugin_id",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "decisions": ["ALLOW", "DENY"],
+        "codes": ["LOADED", "DUPLICATE_PLUGIN_ID"],
+        "failure_field": "plugin_id",
+        "registered_plugins": ["boinc-passive-mock"],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-004-REJECT-CONTRACT-VERSION-MISMATCH",
+      "classification": "negative",
+      "operation": "load_manifest",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.0.0",
+        "require_signature": false,
+        "initial_registered_plugins": []
+      },
+      "input": {
+        "negative_case_id": "reject_contract_version_mismatch",
+        "plugin_id": "boinc-v2-contract",
+        "contract_version": "2.0.0"
+      },
+      "expected_outcome": {
+        "decision": "DENY",
+        "code": "UNSUPPORTED_CONTRACT_VERSION",
+        "field": "contract_version",
+        "registered_plugins": []
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "UNSUPPORTED_CONTRACT_VERSION",
+        "field": "contract_version",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "decision": "DENY",
+        "code": "UNSUPPORTED_CONTRACT_VERSION",
+        "field": "contract_version",
+        "registered_plugins": [],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-005-REJECT-MIN-RUNTIME-VERSION-MISMATCH",
+      "classification": "negative",
+      "operation": "load_manifest",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.0.0",
+        "require_signature": false,
+        "initial_registered_plugins": []
+      },
+      "input": {
+        "negative_case_id": "reject_min_runtime_version_mismatch",
+        "plugin_id": "boinc-min-runtime-future",
+        "min_runtime_version": "1.2.0"
+      },
+      "expected_outcome": {
+        "decision": "DENY",
+        "code": "MIN_RUNTIME_VERSION_MISMATCH",
+        "field": "min_runtime_version",
+        "registered_plugins": []
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "MIN_RUNTIME_VERSION_MISMATCH",
+        "field": "min_runtime_version",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "decision": "DENY",
+        "code": "MIN_RUNTIME_VERSION_MISMATCH",
+        "field": "min_runtime_version",
+        "registered_plugins": [],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-006-REJECT-MAX-RUNTIME-VERSION-MISMATCH",
+      "classification": "negative",
+      "operation": "load_manifest",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.5.0",
+        "require_signature": false,
+        "initial_registered_plugins": []
+      },
+      "input": {
+        "base_manifest_id": "boinc-passive-mock",
+        "overrides": {
+          "plugin_id": "boinc-max-runtime-old",
+          "min_runtime_version": "1.0.0",
+          "max_runtime_version": "1.2.0"
+        }
+      },
+      "expected_outcome": {
+        "decision": "DENY",
+        "code": "MAX_RUNTIME_VERSION_MISMATCH",
+        "field": "max_runtime_version",
+        "registered_plugins": []
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "MAX_RUNTIME_VERSION_MISMATCH",
+        "field": "max_runtime_version",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "decision": "DENY",
+        "code": "MAX_RUNTIME_VERSION_MISMATCH",
+        "field": "max_runtime_version",
+        "registered_plugins": [],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-007-BOUNDARY-VERSION-RANGE-INCLUSIVE-VS-INVERTED",
+      "classification": "boundary",
+      "operation": "load_sequence",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.2.0",
+        "require_signature": false,
+        "initial_registered_plugins": []
+      },
+      "input": {
+        "sequence": [
+          {
+            "base_manifest_id": "boinc-passive-mock",
+            "overrides": {
+              "plugin_id": "boinc-exact-max-boundary",
+              "min_runtime_version": "1.0.0",
+              "max_runtime_version": "1.2.0"
+            }
+          },
+          {
+            "base_manifest_id": "boinc-passive-mock",
+            "overrides": {
+              "plugin_id": "boinc-inverted-range",
+              "min_runtime_version": "1.2.0",
+              "max_runtime_version": "1.1.0"
+            }
+          }
+        ]
+      },
+      "expected_outcome": {
+        "decisions": ["ALLOW", "DENY"],
+        "codes": ["LOADED", "INVALID_VERSION_RANGE"],
+        "failure_field": "max_runtime_version",
+        "registered_plugins": ["boinc-exact-max-boundary"]
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "INVALID_VERSION_RANGE",
+        "field": "max_runtime_version",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "decisions": ["ALLOW", "DENY"],
+        "codes": ["LOADED", "INVALID_VERSION_RANGE"],
+        "failure_field": "max_runtime_version",
+        "registered_plugins": ["boinc-exact-max-boundary"],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-008-REJECT-IMPLICIT-ENROLLMENT-REMOTE-EXEC-WORKLOAD-START",
+      "classification": "negative",
+      "operation": "load_sequence",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.0.0",
+        "require_signature": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "negative_case_ids": [
+          "reject_implicit_enrollment_flag",
+          "reject_generic_remote_execution",
+          "reject_workload_start"
+        ]
+      },
+      "expected_outcome": {
+        "decisions": ["DENY", "DENY", "DENY"],
+        "codes": [
+          "IMPLICIT_ENROLLMENT_FORBIDDEN",
+          "REMOTE_EXECUTION_FORBIDDEN",
+          "WORKLOAD_START_FORBIDDEN"
+        ],
+        "registered_plugins": []
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "IMPLICIT_ENROLLMENT_FORBIDDEN|REMOTE_EXECUTION_FORBIDDEN|WORKLOAD_START_FORBIDDEN",
+        "field": "permissions",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "decisions": ["DENY", "DENY", "DENY"],
+        "codes": [
+          "IMPLICIT_ENROLLMENT_FORBIDDEN",
+          "REMOTE_EXECUTION_FORBIDDEN",
+          "WORKLOAD_START_FORBIDDEN"
+        ],
+        "registered_plugins": [],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-009-REJECT-UNSUPPORTED-PLATFORM-AND-ADAPTER-KIND",
+      "classification": "negative",
+      "operation": "load_sequence",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.0.0",
+        "require_signature": false
+      },
+      "input": {
+        "sequence": [
+          {
+            "base_manifest_id": "boinc-passive-mock",
+            "overrides": {
+              "plugin_id": "unsupported-platform-mock",
+              "source_family": "raw_kernel_probe"
+            }
+          },
+          {
+            "base_manifest_id": "fah-bastet-passive-mock",
+            "overrides": {
+              "plugin_id": "unsupported-adapter-kind-mock",
+              "adapter_kind": "active_compute"
+            }
+          }
+        ]
+      },
+      "expected_outcome": {
+        "decisions": ["DENY", "DENY"],
+        "codes": ["UNSUPPORTED_SOURCE_FAMILY", "UNSUPPORTED_ADAPTER_KIND"],
+        "failure_fields": ["source_family", "adapter_kind"],
+        "registered_plugins": []
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "UNSUPPORTED_SOURCE_FAMILY|UNSUPPORTED_ADAPTER_KIND",
+        "field": "source_family|adapter_kind",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "decisions": ["DENY", "DENY"],
+        "codes": ["UNSUPPORTED_SOURCE_FAMILY", "UNSUPPORTED_ADAPTER_KIND"],
+        "failure_fields": ["source_family", "adapter_kind"],
+        "registered_plugins": [],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-010-BOUNDARY-SIGNATURE-REQUIRED-AND-RESOURCE-CEILING",
+      "classification": "boundary",
+      "operation": "load_sequence",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.0.0",
+        "require_signature": true
+      },
+      "input": {
+        "sequence": [
+          {
+            "base_manifest_id": "boinc-passive-mock",
+            "overrides": {
+              "plugin_id": "boinc-ceiling-boundary-mock",
+              "isolation": {
+                "process_isolation": "subprocess_sandbox",
+                "network_egress": "local_loopback_only",
+                "filesystem_access": "none",
+                "resource_budget": {
+                  "max_cpu_percent": 25,
+                  "max_memory_mb": 512,
+                  "max_execution_seconds": 120,
+                  "max_payload_bytes": 10485760
+                }
+              }
+            }
+          },
+          {
+            "base_manifest_id": "fah-bastet-passive-mock",
+            "overrides": {}
+          },
+          {
+            "base_manifest_id": "boinc-passive-mock",
+            "overrides": {
+              "plugin_id": "boinc-over-cpu-ceiling",
+              "isolation": {
+                "process_isolation": "subprocess_sandbox",
+                "network_egress": "local_loopback_only",
+                "filesystem_access": "none",
+                "resource_budget": {
+                  "max_cpu_percent": 26,
+                  "max_memory_mb": 128,
+                  "max_execution_seconds": 30,
+                  "max_payload_bytes": 1048576
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expected_outcome": {
+        "decisions": ["ALLOW", "DENY", "DENY"],
+        "codes": ["LOADED", "SIGNATURE_REQUIRED", "BUDGET_OUT_OF_BOUNDS"],
+        "registered_plugins": ["boinc-ceiling-boundary-mock"]
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "SIGNATURE_REQUIRED|BUDGET_OUT_OF_BOUNDS",
+        "field": "signature|isolation.resource_budget.max_cpu_percent",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "decisions": ["ALLOW", "DENY", "DENY"],
+        "codes": ["LOADED", "SIGNATURE_REQUIRED", "BUDGET_OUT_OF_BOUNDS"],
+        "registered_plugins": ["boinc-ceiling-boundary-mock"],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-011-RUNTIME-ACTION-GUARD-DECLARED-VS-UNDECLARED",
+      "classification": "negative",
+      "operation": "authorize_action",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.0.0",
+        "pre_registered_manifest_id": "boinc-passive-mock"
+      },
+      "input": {
+        "plugin_id": "boinc-passive-mock",
+        "actions": [
+          "boinc.get_host_info",
+          "fah.read_websocket_state",
+          "boinc.project_attach",
+          "boinc.undocumented_call"
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["ALLOW", "DENY", "DENY", "DENY"],
+        "codes": [
+          "ALLOWED",
+          "MISSING_DECLARED_PERMISSION",
+          "FORBIDDEN_RUNTIME_ACTION",
+          "UNLISTED_RUNTIME_ACTION"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "MISSING_DECLARED_PERMISSION|FORBIDDEN_RUNTIME_ACTION|UNLISTED_RUNTIME_ACTION",
+        "field": "permissions.allowed|action",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "outcomes": ["ALLOW", "DENY", "DENY", "DENY"],
+        "codes": [
+          "ALLOWED",
+          "MISSING_DECLARED_PERMISSION",
+          "FORBIDDEN_RUNTIME_ACTION",
+          "UNLISTED_RUNTIME_ACTION"
+        ],
+        "offline_verification": true,
+        "live_pass": false
+      }
+    },
+    {
+      "case_id": "PLG-012-OUTPUT-THREE-COLLECTIONS-AND-LINEAGE-BOUNDARY",
+      "classification": "boundary",
+      "operation": "validate_emission",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "runtime_version": "1.0.0",
+        "pre_registered_manifest_id": "boinc-passive-mock"
+      },
+      "input": {
+        "plugin_id": "boinc-passive-mock",
+        "synthetic_record": {
+          "source_id": "11111111-1111-4111-8111-111111111111",
+          "source_record_id": "synthetic-example-boinc-host-001",
+          "device_id": "22222222-2222-4222-8222-222222222222",
+          "observation_id": "33333333-3333-4333-8333-333333333333",
+          "observed_at": "2026-07-10T12:00:00Z",
+          "ingested_at": "2026-07-10T12:00:01Z",
+          "collector_version": "0.1.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "synthetic_marker": "example-raw-lineage",
+            "host_vendor": "synthetic-vendor",
+            "unverified_fields": ["gpu_stepping"]
+          },
+          "normalized_value": {
+            "cpu_count": 8,
+            "gpu_stepping": "unknown"
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "unknown",
+            "reasons": ["synthetic_unmatched_catalog_example"]
+          }
+        },
+        "attempts": [
+          {"name": "valid_user_data", "target_collection": "user_data", "mutation": null},
+          {"name": "reject_hardware_catalog", "target_collection": "hardware_catalog", "mutation": null},
+          {"name": "reject_software_catalog", "target_collection": "software_catalog", "mutation": null},
+          {"name": "reject_missing_raw_value", "target_collection": "user_data", "mutation": "null_raw_value"},
+          {"name": "reject_unmatched_confidence", "target_collection": "user_data", "mutation": "non_null_confidence"}
+        ]
+      },
+      "expected_outcome": {
+        "outcomes": ["ALLOW", "DENY", "DENY", "DENY", "DENY"],
+        "codes": [
+          "VALIDATED",
+          "COLLECTION_BOUNDARY_VIOLATION",
+          "COLLECTION_BOUNDARY_VIOLATION",
+          "MISSING_RAW_EVIDENCE",
+          "UNMATCHED_CONFIDENCE_NON_NULL"
+        ]
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_code": "COLLECTION_BOUNDARY_VIOLATION|MISSING_RAW_EVIDENCE|UNMATCHED_CONFIDENCE_NON_NULL",
+        "field": "target_collection|raw_value|match_confidence",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "outcomes": ["ALLOW", "DENY", "DENY", "DENY", "DENY"],
+        "codes": [
+          "VALIDATED",
+          "COLLECTION_BOUNDARY_VIOLATION",
+          "COLLECTION_BOUNDARY_VIOLATION",
+          "MISSING_RAW_EVIDENCE",
+          "UNMATCHED_CONFIDENCE_NON_NULL"
+        ],
+        "offline_verification": true,
+        "live_pass": false
       }
     }
   ]
