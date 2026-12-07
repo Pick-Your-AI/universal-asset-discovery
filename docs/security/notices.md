@@ -4,7 +4,7 @@
 - **Parent:** [#1206](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1206) (`UAD-E16-WP20`)
 - **Subtasks:** [#1253](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1253) (`UAD-E16-WP20-T01-ST01` — define notice selection rules), [#1254](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1254) (`UAD-E16-WP20-T01-ST02` — verify notices in packaged artifacts)
 - **Fixture:** [`tests/fixtures/security/notices.json`](../../tests/fixtures/security/notices.json) (synthetic only; zero real PII, device serials, or credentials)
-- **Contract implementation & tests:** [`e16_wp20_assemble_third_party_release_notices.py`](e16_wp20_assemble_third_party_release_notices.py), [`test_e16_wp20_assemble_third_party_release_notices.py`](test_e16_wp20_assemble_third_party_release_notices.py)
+- **Contract implementation & tests:** [`e16_wp20_assemble_third_party_release_notices.py`](e16_wp20_assemble_third_party_release_notices.py), [`test_e16_wp20_assemble_third_party_release_notices.py`](test_e16_wp20_assemble_third_party_release_notices.py), [`test_e16_wp20_st01_define_notice_selection_rules.py`](../../tests/contracts/test_e16_wp20_st01_define_notice_selection_rules.py)
 - **Grounding:** [Three independent collections](../architecture/three-collections.md), [Security architecture](architecture.md), [License compatibility intake](licenses.md), [Upstream attribution binding](attribution.md), [Reproducible release SBOM](sbom.md), [Upstream integration and licensing review](../../third-party/notices/upstream-review.md)
 
 ## 1. Architectural Invariants and Three-Collection Isolation
@@ -95,7 +95,55 @@ Every packaged release artifact places third-party notice materials in a determi
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp20_assemble_third_party_release_notices.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp20_st01_define_notice_selection_rules.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check 7145f686f02d5e82da9795bac446226d3c73efa3...HEAD
 python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b100-1222 7145f686f02d5e82da9795bac446226d3c73efa3
 ```
+
+## 6. Notice Selection Rule Scenario Matrix (`UAD-E16-WP20-T01-ST01`)
+
+- **Sub-issue:** [#1253](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1253)
+- **ST01 fixture block:** `st01_notice_selection_cases` in [`tests/fixtures/security/notices.json`](../../tests/fixtures/security/notices.json)
+- **ST01 contract test suite:** [`tests/contracts/test_e16_wp20_st01_define_notice_selection_rules.py`](../../tests/contracts/test_e16_wp20_st01_define_notice_selection_rules.py)
+
+Every distributed component must record its required `source_license_ref`, `source_attribution_ref`, `license_text_ref`, and `license_text_digest` while keeping `dev_only`, `build_only`, `api_boundary_only`, `first_party_original`, and unshipped `compute_opt_in_optional` packages excluded from runtime notice dependencies.
+
+<!-- BEGIN st01-component-selection-matrix -->
+| Case ID | Kind | Distribution Scope | Status | Included In Notices | Error Code |
+| --- | --- | --- | --- | --- | --- |
+| `st01_sel_pos_bundled_runtime_required` | `positive` | `bundled_runtime` | `evaluated` | `true` | `none` |
+| `st01_sel_pos_referenced_runtime_attribution_only` | `positive` | `referenced_runtime` | `evaluated` | `true` | `none` |
+| `st01_sel_pos_compute_opt_in_enabled` | `positive` | `compute_opt_in_optional` | `evaluated` | `true` | `none` |
+| `st01_sel_excl_compute_opt_in_not_shipped` | `positive` | `compute_opt_in_optional` | `evaluated` | `false` | `none` |
+| `st01_sel_excl_dev_only_unshipped` | `positive` | `dev_only` | `evaluated` | `false` | `none` |
+| `st01_sel_excl_build_only_unshipped` | `positive` | `build_only` | `evaluated` | `false` | `none` |
+| `st01_sel_excl_api_boundary_only` | `positive` | `api_boundary_only` | `evaluated` | `false` | `none` |
+| `st01_sel_excl_first_party_original` | `positive` | `first_party_original` | `evaluated` | `false` | `none` |
+| `st01_sel_excl_runtime_not_shipped` | `positive` | `referenced_runtime` | `evaluated` | `false` | `none` |
+| `st01_sel_excl_shipped_no_obligation` | `positive` | `bundled_runtime` | `evaluated` | `false` | `none` |
+| `st01_sel_neg_dev_only_marked_shipped` | `negative_control` | `dev_only` | `rejected` | `n/a` | `dev_package_leak` |
+| `st01_sel_neg_dev_only_force_included` | `negative_control` | `dev_only` | `rejected` | `n/a` | `dev_package_leak` |
+| `st01_sel_neg_build_only_marked_shipped` | `negative_control` | `build_only` | `rejected` | `n/a` | `dev_package_leak` |
+| `st01_sel_neg_api_boundary_marked_shipped` | `negative_control` | `api_boundary_only` | `rejected` | `n/a` | `dev_package_leak` |
+| `st01_sel_neg_first_party_marked_shipped` | `negative_control` | `first_party_original` | `rejected` | `n/a` | `dev_package_leak` |
+| `st01_sel_neg_compute_opt_in_without_consent` | `negative_control` | `compute_opt_in_optional` | `rejected` | `n/a` | `compute_opt_in_required` |
+| `st01_sel_neg_unknown_distribution_scope` | `negative_control` | `unclassified_runtime_scope` | `rejected` | `n/a` | `invalid_distribution_scope` |
+| `st01_sel_neg_invalid_notice_obligation` | `negative_control` | `bundled_runtime` | `rejected` | `n/a` | `invalid_notice_schema` |
+| `st01_sel_neg_non_boolean_shipped_flag` | `negative_control` | `bundled_runtime` | `rejected` | `n/a` | `invalid_notice_schema` |
+| `st01_sel_neg_collection_boundary_user_data` | `negative_control` | `bundled_runtime` | `rejected` | `n/a` | `collection_boundary_violation` |
+| `st01_sel_neg_nested_hardware_identifier` | `negative_control` | `bundled_runtime` | `rejected` | `n/a` | `collection_boundary_violation` |
+| `st01_sel_neg_compute_active_execution_mode` | `negative_control` | `bundled_runtime` | `rejected` | `n/a` | `compute_opt_in_required` |
+<!-- END st01-component-selection-matrix -->
+
+<!-- BEGIN st01-manifest-comparison-matrix -->
+| Case ID | Kind | Identical Scope | Status | Error Code |
+| --- | --- | --- | --- | --- |
+| `st01_cmp_pos_baseline_dev_vs_runtime_identical` | `positive` | `true` | `matched` | `none` |
+| `st01_cmp_pos_referenced_attribution_only_included` | `positive` | `true` | `matched` | `none` |
+| `st01_cmp_pos_compute_opt_in_enabled_included` | `positive` | `true` | `matched` | `none` |
+| `st01_cmp_neg_dev_only_in_runtime_manifest` | `negative_control` | `false` | `rejected` | `dev_package_leak` |
+| `st01_cmp_neg_dev_only_shipped_in_runtime_manifest` | `negative_control` | `false` | `rejected` | `dev_package_leak` |
+| `st01_cmp_neg_compute_opt_in_shipped_without_consent` | `negative_control` | `false` | `rejected` | `compute_opt_in_required` |
+| `st01_cmp_neg_missing_license_reference_for_distributed_component` | `negative_control` | `false` | `rejected` | `missing_license_evidence` |
+<!-- END st01-manifest-comparison-matrix -->
