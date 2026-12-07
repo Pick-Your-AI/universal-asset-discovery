@@ -1,0 +1,356 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E17-WP07-T01-ST01",
+  "parent_work_item": "UAD-E17-WP07-T01",
+  "issue_number": 1307,
+  "parent_issue_number": 1284,
+  "deliverables": [
+    "config/environment.schema.json",
+    "infrastructure/validate-environment-overlays-at-startup/e17_wp07_validate_environment_overlays_at_startup.py"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "collections_boundary": {
+    "user_data_schema": "user_data",
+    "hardware_catalog_schema": "hardware_catalog",
+    "software_catalog_schema": "software_catalog",
+    "passive_discovery_only": true,
+    "compute_opt_in_default": false
+  },
+  "positive_scenarios": [
+    {
+      "case_id": "st01_pos_dev_explicit_defaults",
+      "overlay_file": "config/overlays/dev.json",
+      "expected_environment": "dev",
+      "expected_checked_secret_refs": [
+        "secret_refs.postgres_user_data_dsn_ref",
+        "secret_refs.postgres_hardware_catalog_dsn_ref",
+        "secret_refs.postgres_software_catalog_dsn_ref",
+        "secret_refs.api_signing_key_ref",
+        "secret_refs.collector_ca_bundle_ref"
+      ],
+      "seeded_resolved_canary_prefix": "synthetic-dummy-example-resolved-dev",
+      "expected_explicit_dev_flags": {
+        "tls.enabled": false,
+        "tls.min_version": "none",
+        "tenant_defaults.isolation_mode": "dev_explicit",
+        "tenant_defaults.allow_fallback_tenant": true,
+        "tenant_defaults.default_tenant_id": "tenant-dev-example",
+        "tenant_defaults.passive_discovery_only": true,
+        "tenant_defaults.compute_opt_in_default": false
+      },
+      "description": "Dev overlay validates with explicit non-TLS and explicit fallback tenant defaults while never emitting resolved secret values."
+    },
+    {
+      "case_id": "st01_pos_dev_explicit_no_fallback",
+      "overlay_file": "config/overlays/dev.json",
+      "overlay_patch": {
+        "tenant_defaults": {
+          "allow_fallback_tenant": false,
+          "default_tenant_id": null
+        }
+      },
+      "expected_environment": "dev",
+      "expected_checked_secret_refs": [
+        "secret_refs.postgres_user_data_dsn_ref",
+        "secret_refs.postgres_hardware_catalog_dsn_ref",
+        "secret_refs.postgres_software_catalog_dsn_ref",
+        "secret_refs.api_signing_key_ref",
+        "secret_refs.collector_ca_bundle_ref"
+      ],
+      "seeded_resolved_canary_prefix": "synthetic-dummy-example-resolved-dev-strict",
+      "description": "Dev overlay with allow_fallback_tenant explicitly false and default_tenant_id explicitly null validates cleanly."
+    },
+    {
+      "case_id": "st01_pos_staging_strict_defaults",
+      "overlay_file": "config/overlays/staging.json",
+      "expected_environment": "staging",
+      "expected_checked_secret_refs": [
+        "secret_refs.postgres_user_data_dsn_ref",
+        "secret_refs.postgres_hardware_catalog_dsn_ref",
+        "secret_refs.postgres_software_catalog_dsn_ref",
+        "secret_refs.api_signing_key_ref",
+        "secret_refs.collector_ca_bundle_ref"
+      ],
+      "seeded_resolved_canary_prefix": "synthetic-dummy-example-resolved-staging",
+      "description": "Staging overlay validates with strict tenant isolation, TLSv1.3, non-loopback endpoints, and zero leaked resolved values."
+    },
+    {
+      "case_id": "st01_pos_production_fail_closed_defaults",
+      "overlay_file": "config/overlays/production.json",
+      "expected_environment": "production",
+      "expected_checked_secret_refs": [
+        "secret_refs.postgres_user_data_dsn_ref",
+        "secret_refs.postgres_hardware_catalog_dsn_ref",
+        "secret_refs.postgres_software_catalog_dsn_ref",
+        "secret_refs.api_signing_key_ref",
+        "secret_refs.collector_ca_bundle_ref"
+      ],
+      "seeded_resolved_canary_prefix": "synthetic-dummy-example-resolved-prod",
+      "expected_fail_closed_prod_flags": {
+        "tls.enabled": true,
+        "tls.min_version": "TLSv1.3",
+        "tls.verify_certificates": true,
+        "tls.allow_self_signed": false,
+        "tls.require_mtls_for_collectors": true,
+        "tls.allow_insecure_fallback": false,
+        "tenant_defaults.isolation_mode": "strict",
+        "tenant_defaults.require_tenant_context": true,
+        "tenant_defaults.allow_fallback_tenant": false,
+        "tenant_defaults.default_tenant_id": null,
+        "tenant_defaults.max_tenants_per_query": 1,
+        "tenant_defaults.passive_discovery_only": true,
+        "tenant_defaults.compute_opt_in_default": false
+      },
+      "description": "Production overlay enforces fail-closed TLS, strict tenant isolation, and emits only field names without resolved secret values."
+    }
+  ],
+  "negative_controls": [
+    {
+      "case_id": "st01_neg_malformed_json_truncated_with_secret_marker",
+      "category": "malformed_json",
+      "raw_text_template": "{\"environment\": \"production\", \"seeded_secret\": \"{MARKER}\"",
+      "seeded_marker": "SYNTHETIC_DUMMY_PLACEHOLDER_MALFORMED_JSON_001",
+      "expected_field": "<root>",
+      "expected_code": "malformed_json",
+      "expected_exit_code": 1,
+      "description": "Truncated JSON containing a seeded synthetic secret marker fails closed without echoing the marker in API, stdout, or stderr."
+    },
+    {
+      "case_id": "st01_neg_malformed_json_trailing_tokens_with_marker",
+      "category": "malformed_json",
+      "raw_text_template": "{\"environment\": \"dev\"} TRAILING_TOKEN_{MARKER}",
+      "seeded_marker": "SYNTHETIC_DUMMY_PLACEHOLDER_TRAILING_002",
+      "expected_field": "<root>",
+      "expected_code": "malformed_json",
+      "expected_exit_code": 1,
+      "description": "Trailing non-JSON garbage containing a seeded synthetic secret marker fails with malformed_json and zero marker leakage."
+    },
+    {
+      "case_id": "st01_neg_non_object_json_array_with_marker",
+      "category": "malformed_structure",
+      "raw_text_template": "[\"{MARKER}\", \"production\"]",
+      "seeded_marker": "SYNTHETIC_DUMMY_PLACEHOLDER_ARRAY_ROOT_003",
+      "expected_field": "<root>",
+      "expected_code": "invalid_type",
+      "expected_exit_code": 1,
+      "description": "Non-object JSON array carrying a seeded marker fails with invalid_type on <root> without leaking the marker."
+    },
+    {
+      "case_id": "st01_neg_malformed_resolver_manifest_with_marker",
+      "category": "malformed_resolver_manifest",
+      "base_overlay": "config/overlays/production.json",
+      "raw_manifest_template": "{\"secretref://production/signing-key/api-dummy#v1\": \"{MARKER}\"",
+      "seeded_marker": "SYNTHETIC_DUMMY_PLACEHOLDER_MANIFEST_004",
+      "expected_exit_code": 2,
+      "expected_stderr_fragment": "error: JSONDecodeError",
+      "description": "Malformed resolver manifest JSON containing a seeded synthetic marker exits non-zero without printing the marker."
+    },
+    {
+      "case_id": "st01_neg_inline_secret_in_secret_refs_with_marker",
+      "category": "inline_secret",
+      "base_overlay": "config/overlays/production.json",
+      "overlay_patch": {
+        "secret_refs": {
+          "api_signing_key_ref": "{MARKER}"
+        }
+      },
+      "seeded_marker": "SYNTHETIC_DUMMY_PLACEHOLDER_INLINE_SECRET_005",
+      "expected_field": "secret_refs.api_signing_key_ref",
+      "expected_code": "inline_secret_rejected",
+      "expected_exit_code": 1,
+      "description": "Inline secret marker in secret_refs fails with inline_secret_rejected, emitting field name and code without the marker."
+    },
+    {
+      "case_id": "st01_neg_unresolved_template_ref_with_marker",
+      "category": "unresolved_template",
+      "base_overlay": "config/overlays/production.json",
+      "overlay_patch": {
+        "secret_refs": {
+          "postgres_user_data_dsn_ref": "${UNRESOLVED_{MARKER}}"
+        }
+      },
+      "seeded_marker": "SYNTHETIC_DUMMY_PLACEHOLDER_TEMPLATE_006",
+      "expected_field": "secret_refs.postgres_user_data_dsn_ref",
+      "expected_code": "unresolved_secret_reference",
+      "expected_exit_code": 1,
+      "description": "Unresolved template reference containing a marker fails with unresolved_secret_reference without leaking the template variable."
+    },
+    {
+      "case_id": "st01_neg_unresolved_ref_with_resolved_canary_siblings",
+      "category": "unresolved_resolver_ref",
+      "base_overlay": "config/overlays/production.json",
+      "drop_resolver_field": "api_signing_key_ref",
+      "seeded_marker": "SYNTHETIC_DUMMY_PLACEHOLDER_SIBLING_CANARY_007",
+      "expected_field": "secret_refs.api_signing_key_ref",
+      "expected_code": "unresolved_secret_reference",
+      "expected_exit_code": 1,
+      "description": "Missing ref in resolver fails closed while keeping resolved sibling canary values completely absent from errors, stdout, stderr, and JSON."
+    },
+    {
+      "case_id": "st01_neg_resolver_exception_with_secret_canary",
+      "category": "resolver_exception",
+      "base_overlay": "config/overlays/staging.json",
+      "failing_resolver_field": "collector_ca_bundle_ref",
+      "seeded_marker": "SYNTHETIC_DUMMY_PLACEHOLDER_EXCEPTION_CANARY_008",
+      "expected_field": "secret_refs.collector_ca_bundle_ref",
+      "expected_code": "unresolved_secret_reference",
+      "expected_exit_code": 1,
+      "description": "Resolver exception carrying a seeded secret canary fails closed without propagating the exception text or canary."
+    },
+    {
+      "case_id": "st01_neg_embedded_url_password_with_marker",
+      "category": "embedded_url_credentials",
+      "base_overlay": "config/overlays/production.json",
+      "overlay_patch": {
+        "endpoints": {
+          "database_url": "postgresql+tls://dummy_user:{MARKER}@db.prod.uad.example:5432/uad_prod"
+        }
+      },
+      "seeded_marker": "SYNTHETIC_DUMMY_PLACEHOLDER_URL_PASS_009",
+      "expected_field": "endpoints.database_url",
+      "expected_code": "embedded_url_credentials",
+      "expected_exit_code": 1,
+      "description": "Embedded password marker in database_url fails with embedded_url_credentials without echoing the password or full URL."
+    },
+    {
+      "case_id": "st01_neg_unknown_environment_with_marker",
+      "category": "unknown_environment",
+      "base_overlay": "config/overlays/production.json",
+      "overlay_patch": {
+        "environment": "{MARKER}"
+      },
+      "seeded_marker": "SYNTHETIC_DUMMY_PLACEHOLDER_ENV_NAME_010",
+      "expected_field": "environment",
+      "expected_code": "unknown_environment",
+      "expected_exit_code": 1,
+      "description": "Unknown environment containing a seeded marker fails with unknown_environment and environment=None without echoing the marker."
+    },
+    {
+      "case_id": "st01_neg_production_fail_closed_tls_disabled",
+      "category": "production_fail_closed",
+      "base_overlay": "config/overlays/production.json",
+      "overlay_patch": {
+        "tls": {
+          "enabled": false
+        }
+      },
+      "expected_field": "tls.enabled",
+      "expected_code": "tls_disabled",
+      "expected_exit_code": 1,
+      "description": "Production fails closed when TLS is disabled."
+    },
+    {
+      "case_id": "st01_neg_production_fail_closed_tls_1_2_downgrade",
+      "category": "production_fail_closed",
+      "base_overlay": "config/overlays/production.json",
+      "overlay_patch": {
+        "tls": {
+          "min_version": "TLSv1.2"
+        }
+      },
+      "expected_field": "tls.min_version",
+      "expected_code": "insecure_tls_policy",
+      "expected_exit_code": 1,
+      "description": "Production fails closed when TLS min_version is downgraded below TLSv1.3."
+    },
+    {
+      "case_id": "st01_neg_production_fail_closed_loopback_endpoint",
+      "category": "production_fail_closed",
+      "base_overlay": "config/overlays/production.json",
+      "overlay_patch": {
+        "endpoints": {
+          "api_url": "https://127.0.0.1:8443"
+        }
+      },
+      "expected_field": "endpoints.api_url",
+      "expected_code": "loopback_endpoint_rejected",
+      "expected_exit_code": 1,
+      "description": "Production fails closed on loopback endpoints."
+    },
+    {
+      "case_id": "st01_neg_production_fail_closed_fallback_tenant",
+      "category": "production_fail_closed",
+      "base_overlay": "config/overlays/production.json",
+      "overlay_patch": {
+        "tenant_defaults": {
+          "allow_fallback_tenant": true,
+          "default_tenant_id": "tenant-prod-example"
+        }
+      },
+      "expected_field": "tenant_defaults.allow_fallback_tenant",
+      "expected_code": "invalid_tenant_defaults",
+      "expected_exit_code": 1,
+      "description": "Production fails closed when fallback tenant is enabled."
+    },
+    {
+      "case_id": "st01_neg_production_fail_closed_missing_resolver_cli",
+      "category": "production_fail_closed",
+      "base_overlay": "config/overlays/production.json",
+      "require_resolver_without_manifest": true,
+      "expected_field": "secret_refs.postgres_user_data_dsn_ref",
+      "expected_code": "unresolved_secret_reference",
+      "expected_exit_code": 1,
+      "description": "Production startup check with --require-resolver and no resolver manifest fails closed."
+    },
+    {
+      "case_id": "st01_neg_dev_implicit_fallback_tenant_missing_slug",
+      "category": "dev_explicit_defaults",
+      "base_overlay": "config/overlays/dev.json",
+      "overlay_patch": {
+        "tenant_defaults": {
+          "allow_fallback_tenant": true,
+          "default_tenant_id": null
+        }
+      },
+      "expected_field": "tenant_defaults.default_tenant_id",
+      "expected_code": "invalid_tenant_defaults",
+      "expected_exit_code": 1,
+      "description": "Dev overlay requires an explicit slug when allow_fallback_tenant is true."
+    },
+    {
+      "case_id": "st01_neg_dev_inconsistent_tls_enabled_with_none_version",
+      "category": "dev_explicit_defaults",
+      "base_overlay": "config/overlays/dev.json",
+      "overlay_patch": {
+        "tls": {
+          "enabled": true,
+          "min_version": "none"
+        }
+      },
+      "expected_field": "tls.min_version",
+      "expected_code": "insecure_tls_policy",
+      "expected_exit_code": 1,
+      "description": "Dev overlay rejects ambiguous tls.enabled=true combined with tls.min_version=none."
+    },
+    {
+      "case_id": "st01_neg_collection_boundary_tamper",
+      "category": "three_collections_boundary",
+      "base_overlay": "config/overlays/production.json",
+      "overlay_patch": {
+        "collections": {
+          "user_data_schema": "hardware_catalog"
+        }
+      },
+      "expected_field": "collections.user_data_schema",
+      "expected_code": "invalid_collection_boundary",
+      "expected_exit_code": 1,
+      "description": "Enforces PostgreSQL three-collection separation by rejecting cross-mapped collection schemas."
+    },
+    {
+      "case_id": "st01_neg_compute_opt_in_default_true",
+      "category": "passive_discovery_boundary",
+      "base_overlay": "config/overlays/dev.json",
+      "overlay_patch": {
+        "tenant_defaults": {
+          "compute_opt_in_default": true
+        }
+      },
+      "expected_field": "tenant_defaults.compute_opt_in_default",
+      "expected_code": "compute_opt_in_not_default_false",
+      "expected_exit_code": 1,
+      "description": "Rejects compute_opt_in_default=true because compute participation requires a separate opt-in."
+    }
+  ]
+}
