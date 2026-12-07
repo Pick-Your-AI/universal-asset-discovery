@@ -1,0 +1,765 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E17-WP16-T01-ST01",
+  "parent_work_item": "UAD-E17-WP16-T01",
+  "issue_ref": 1316,
+  "parent_issue_ref": 1293,
+  "epic_ref": 1272,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "architectural_invariants": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_confined_to": "user_data",
+    "preserve_source_payload_lineage": true,
+    "keep_unverified_fields_explicit": true,
+    "passive_discovery_only": true,
+    "compute_opt_in_required": true,
+    "compute_execution_enabled": false
+  },
+  "health_gate_deadlines": {
+    "startup": {
+      "path": "/startupz",
+      "documented_timeout_ms": 2000,
+      "documented_check_deadline_ms": 1500,
+      "synthetic_gate_deadline_ms": 120,
+      "max_observed_ms": 500
+    },
+    "liveness": {
+      "path": "/healthz",
+      "documented_timeout_ms": 1000,
+      "documented_check_deadline_ms": 500,
+      "synthetic_gate_deadline_ms": 100,
+      "max_observed_ms": 250
+    },
+    "readiness": {
+      "path": "/readyz",
+      "documented_timeout_ms": 2000,
+      "documented_check_deadline_ms": 1500,
+      "synthetic_gate_deadline_ms": 120,
+      "max_observed_ms": 500
+    },
+    "optional_sources": {
+      "path": "/health/optional-sources",
+      "documented_timeout_ms": 1000,
+      "documented_check_deadline_ms": 500,
+      "synthetic_gate_deadline_ms": 100,
+      "max_observed_ms": 250
+    }
+  },
+  "routing_matrix": [
+    {
+      "case_id": "route_get_startupz",
+      "method": "GET",
+      "path": "/startupz",
+      "probe_name": "startup",
+      "expected_http_status": 200,
+      "expected_status": "started",
+      "expected_error_category": "none"
+    },
+    {
+      "case_id": "route_get_healthz",
+      "method": "GET",
+      "path": "/healthz",
+      "probe_name": "liveness",
+      "expected_http_status": 200,
+      "expected_status": "ok",
+      "expected_error_category": "none"
+    },
+    {
+      "case_id": "route_get_readyz",
+      "method": "GET",
+      "path": "/readyz",
+      "probe_name": "readiness",
+      "expected_http_status": 200,
+      "expected_status": "ready",
+      "expected_error_category": "none",
+      "expected_optional_sources": "healthy"
+    },
+    {
+      "case_id": "route_get_optional_sources",
+      "method": "GET",
+      "path": "/health/optional-sources",
+      "probe_name": "optional_sources",
+      "expected_http_status": 200,
+      "expected_status": "healthy",
+      "expected_error_category": "none"
+    },
+    {
+      "case_id": "route_get_readyz_with_query_scrubbed",
+      "method": "GET",
+      "path": "/readyz?verbose=1&debug=true",
+      "probe_name": "readiness",
+      "expected_http_status": 200,
+      "expected_status": "ready",
+      "expected_error_category": "none",
+      "expected_optional_sources": "healthy"
+    },
+    {
+      "case_id": "route_get_healthz_with_query_scrubbed",
+      "method": "GET",
+      "path": "/healthz?check=db",
+      "probe_name": "liveness",
+      "expected_http_status": 200,
+      "expected_status": "ok",
+      "expected_error_category": "none"
+    },
+    {
+      "case_id": "route_get_unknown_internal_secrets",
+      "method": "GET",
+      "path": "/internal/secrets",
+      "probe_name": "unknown",
+      "expected_http_status": 404,
+      "expected_status": "not_found",
+      "expected_error_category": "unsupported_route"
+    },
+    {
+      "case_id": "route_get_unknown_metrics_raw",
+      "method": "GET",
+      "path": "/metrics/raw",
+      "probe_name": "unknown",
+      "expected_http_status": 404,
+      "expected_status": "not_found",
+      "expected_error_category": "unsupported_route"
+    },
+    {
+      "case_id": "route_post_startupz_method_not_allowed",
+      "method": "POST",
+      "path": "/startupz",
+      "probe_name": "unknown",
+      "expected_http_status": 405,
+      "expected_status": "method_not_allowed",
+      "expected_error_category": "method_not_allowed"
+    },
+    {
+      "case_id": "route_post_healthz_method_not_allowed",
+      "method": "POST",
+      "path": "/healthz",
+      "probe_name": "unknown",
+      "expected_http_status": 405,
+      "expected_status": "method_not_allowed",
+      "expected_error_category": "method_not_allowed"
+    },
+    {
+      "case_id": "route_post_readyz_method_not_allowed",
+      "method": "POST",
+      "path": "/readyz",
+      "probe_name": "unknown",
+      "expected_http_status": 405,
+      "expected_status": "method_not_allowed",
+      "expected_error_category": "method_not_allowed"
+    },
+    {
+      "case_id": "route_post_optional_sources_method_not_allowed",
+      "method": "POST",
+      "path": "/health/optional-sources",
+      "probe_name": "unknown",
+      "expected_http_status": 405,
+      "expected_status": "method_not_allowed",
+      "expected_error_category": "method_not_allowed"
+    }
+  ],
+  "probe_state_scenarios": [
+    {
+      "case_id": "positive_healthy_all_probes",
+      "case_class": "positive",
+      "description": "All probes enabled, startup complete, process responsive, DB reachable with all 3 schemas, and passive adapters healthy.",
+      "input": {
+        "startup_completed": true,
+        "startup_probe_enabled": true,
+        "liveness_probe_enabled": true,
+        "readiness_probe_enabled": true,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "draining": false,
+        "passive_discovery_only": true,
+        "database": {
+          "reachable": true,
+          "timed_out": false,
+          "present_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+          "schema_revision": "0002",
+          "allowed_revisions": ["0002"],
+          "pending_migrations": [],
+          "ledger_checksum_valid": true,
+          "unit_records_isolated_to_user_data": true
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": true, "installed": true, "reachable": true, "passive_only": true},
+          {"adapter_name": "fah_passive", "enabled": true, "installed": true, "reachable": true, "passive_only": true}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 200, "status": "ready", "error_category": "none", "optional_sources": "healthy"},
+        "optional_sources": {"http_status": 200, "status": "healthy", "error_category": "none"}
+      }
+    },
+    {
+      "case_id": "warming_startup_in_progress",
+      "case_class": "boundary",
+      "description": "Service warming up: /startupz returns 503 starting and /readyz returns 503 not_ready while /healthz stays 200 ok.",
+      "input": {
+        "startup_completed": false,
+        "startup_failed": false,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "database": {
+          "reachable": true,
+          "present_schemas": ["user_data", "hardware_catalog", "software_catalog"]
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": true, "installed": true, "reachable": true}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 503, "status": "starting", "error_category": "startup_in_progress"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 503, "status": "not_ready", "error_category": "startup_in_progress", "optional_sources": "not_evaluated"},
+        "optional_sources": {"http_status": 200, "status": "healthy", "error_category": "none"}
+      }
+    },
+    {
+      "case_id": "disabled_all_probes_fail_closed",
+      "case_class": "negative_control",
+      "description": "All core health probe gates disabled and optional adapters disabled: core probes return 503 probe_disabled without leaking config.",
+      "input": {
+        "startup_completed": true,
+        "startup_probe_enabled": false,
+        "liveness_probe_enabled": false,
+        "readiness_probe_enabled": false,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "database": {
+          "reachable": true,
+          "present_schemas": ["user_data", "hardware_catalog", "software_catalog"]
+        },
+        "optional_adapters": []
+      },
+      "expected": {
+        "startup": {"http_status": 503, "status": "disabled", "error_category": "probe_disabled"},
+        "liveness": {"http_status": 503, "status": "unhealthy", "error_category": "probe_disabled"},
+        "readiness": {"http_status": 503, "status": "not_ready", "error_category": "probe_disabled", "optional_sources": "not_evaluated"},
+        "optional_sources": {"http_status": 200, "status": "disabled", "error_category": "optional_sources_disabled"}
+      }
+    },
+    {
+      "case_id": "disabled_readiness_gate_only",
+      "case_class": "boundary",
+      "description": "Readiness gate disabled independently: /readyz returns 503 probe_disabled while /startupz and /healthz stay 200.",
+      "input": {
+        "startup_completed": true,
+        "startup_probe_enabled": true,
+        "liveness_probe_enabled": true,
+        "readiness_probe_enabled": false,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "database": {
+          "reachable": true,
+          "present_schemas": ["user_data", "hardware_catalog", "software_catalog"]
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": true, "installed": true, "reachable": true}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 503, "status": "not_ready", "error_category": "probe_disabled", "optional_sources": "not_evaluated"},
+        "optional_sources": {"http_status": 200, "status": "healthy", "error_category": "none"}
+      }
+    },
+    {
+      "case_id": "disabled_optional_sources_keeps_readiness_ready",
+      "case_class": "positive",
+      "description": "Optional adapters disabled by config: /readyz remains 200 ready with optional_sources=disabled and /health/optional-sources returns 200 disabled.",
+      "input": {
+        "startup_completed": true,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "database": {
+          "reachable": true,
+          "present_schemas": ["user_data", "hardware_catalog", "software_catalog"]
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": false, "installed": false, "reachable": false},
+          {"adapter_name": "fah_passive", "enabled": false, "installed": false, "reachable": false}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 200, "status": "ready", "error_category": "none", "optional_sources": "disabled"},
+        "optional_sources": {"http_status": 200, "status": "disabled", "error_category": "optional_sources_disabled"}
+      }
+    },
+    {
+      "case_id": "dependency_degraded_optional_adapter_missing",
+      "case_class": "positive",
+      "description": "Missing optional passive adapter degrades optional_sources cleanly without failing /healthz or /readyz.",
+      "input": {
+        "startup_completed": true,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "database": {
+          "reachable": true,
+          "present_schemas": ["user_data", "hardware_catalog", "software_catalog"]
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": true, "installed": false, "reachable": false},
+          {"adapter_name": "fah_passive", "enabled": true, "installed": true, "reachable": true}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 200, "status": "ready", "error_category": "none", "optional_sources": "degraded_missing_adapter"},
+        "optional_sources": {"http_status": 200, "status": "degraded", "error_category": "optional_adapter_missing"}
+      }
+    },
+    {
+      "case_id": "dependency_degraded_optional_adapter_unreachable",
+      "case_class": "positive",
+      "description": "Unreachable optional passive adapter reports degraded_unavailable while keeping core readiness 200 ready.",
+      "input": {
+        "startup_completed": true,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "database": {
+          "reachable": true,
+          "present_schemas": ["user_data", "hardware_catalog", "software_catalog"]
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": true, "installed": true, "reachable": true},
+          {"adapter_name": "fah_passive", "enabled": true, "installed": true, "reachable": false}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 200, "status": "ready", "error_category": "none", "optional_sources": "degraded_unavailable"},
+        "optional_sources": {"http_status": 200, "status": "degraded", "error_category": "optional_source_unavailable"}
+      }
+    },
+    {
+      "case_id": "dependency_degraded_compute_opt_in_blocked",
+      "case_class": "boundary",
+      "description": "Optional adapter requesting compute execution without separate opt-in is degraded_unavailable and never enables compute.",
+      "input": {
+        "startup_completed": true,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "passive_discovery_only": true,
+        "compute_opt_in_granted": false,
+        "database": {
+          "reachable": true,
+          "present_schemas": ["user_data", "hardware_catalog", "software_catalog"]
+        },
+        "optional_adapters": [
+          {
+            "adapter_name": "boinc_passive",
+            "enabled": true,
+            "installed": true,
+            "reachable": true,
+            "passive_only": true,
+            "compute_execution_requested": true
+          }
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 200, "status": "ready", "error_category": "none", "optional_sources": "degraded_unavailable"},
+        "optional_sources": {"http_status": 200, "status": "degraded", "error_category": "optional_source_unavailable"}
+      }
+    },
+    {
+      "case_id": "dependency_degraded_database_unavailable",
+      "case_class": "negative_control",
+      "description": "Database unreachable removes readiness (503 database_unavailable) while /startupz and /healthz stay 200.",
+      "input": {
+        "startup_completed": true,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "database": {
+          "reachable": false,
+          "timed_out": false
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": true, "installed": true, "reachable": true}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 503, "status": "not_ready", "error_category": "database_unavailable", "optional_sources": "not_evaluated"},
+        "optional_sources": {"http_status": 200, "status": "healthy", "error_category": "none"}
+      }
+    },
+    {
+      "case_id": "dependency_degraded_database_timeout",
+      "case_class": "negative_control",
+      "description": "Database timeout removes readiness (503 database_timeout) while /startupz and /healthz stay 200.",
+      "input": {
+        "startup_completed": true,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "database": {
+          "reachable": false,
+          "timed_out": true
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": true, "installed": true, "reachable": true}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 503, "status": "not_ready", "error_category": "database_timeout", "optional_sources": "not_evaluated"},
+        "optional_sources": {"http_status": 200, "status": "healthy", "error_category": "none"}
+      }
+    },
+    {
+      "case_id": "dependency_degraded_unverified_schema_revision",
+      "case_class": "negative_control",
+      "description": "Explicitly unverified null schema_revision fails readiness closed with schema_incompatible.",
+      "input": {
+        "startup_completed": true,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "database": {
+          "reachable": true,
+          "present_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+          "schema_revision": null
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": true, "installed": true, "reachable": true}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 503, "status": "not_ready", "error_category": "schema_incompatible", "optional_sources": "not_evaluated"},
+        "optional_sources": {"http_status": 200, "status": "healthy", "error_category": "none"}
+      }
+    },
+    {
+      "case_id": "dependency_degraded_missing_hardware_catalog",
+      "case_class": "negative_control",
+      "description": "Missing hardware_catalog schema fails readiness closed with missing_required_schema while /healthz stays 200 ok.",
+      "input": {
+        "startup_completed": true,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "database": {
+          "reachable": true,
+          "present_schemas": ["user_data", "software_catalog"],
+          "schema_revision": "0002"
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": true, "installed": true, "reachable": true}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 503, "status": "not_ready", "error_category": "missing_required_schema", "optional_sources": "not_evaluated"},
+        "optional_sources": {"http_status": 200, "status": "healthy", "error_category": "none"}
+      }
+    },
+    {
+      "case_id": "boundary_draining_with_healthy_dependencies",
+      "case_class": "boundary",
+      "description": "Active graceful drain removes readiness (503 instance_draining) while keeping /healthz 200 ok.",
+      "input": {
+        "startup_completed": true,
+        "process_alive": true,
+        "event_loop_responsive": true,
+        "draining": true,
+        "database": {
+          "reachable": true,
+          "present_schemas": ["user_data", "hardware_catalog", "software_catalog"]
+        },
+        "optional_adapters": [
+          {"adapter_name": "boinc_passive", "enabled": true, "installed": true, "reachable": true}
+        ]
+      },
+      "expected": {
+        "startup": {"http_status": 200, "status": "started", "error_category": "none"},
+        "liveness": {"http_status": 200, "status": "ok", "error_category": "none"},
+        "readiness": {"http_status": 503, "status": "not_ready", "error_category": "instance_draining", "optional_sources": "not_evaluated"},
+        "optional_sources": {"http_status": 200, "status": "healthy", "error_category": "none"}
+      }
+    }
+  ],
+  "socket_timeout_cases": [
+    {
+      "case_id": "stalled_held_db_socket",
+      "case_class": "negative_control",
+      "mode": "hold_open_no_banner",
+      "socket_timeout_ms": 80,
+      "db_deadline_ms": 120,
+      "max_completion_ms": 500,
+      "expected_readiness": {
+        "http_status": 503,
+        "status": "not_ready",
+        "error_category": "database_timeout",
+        "optional_sources": "not_evaluated"
+      },
+      "expected_liveness_http_status": 200,
+      "expected_startup_http_status": 200
+    },
+    {
+      "case_id": "slow_checker_exceeding_gate_deadline",
+      "case_class": "negative_control",
+      "mode": "slow_checker_sleep",
+      "checker_sleep_ms": 400,
+      "db_deadline_ms": 80,
+      "max_completion_ms": 350,
+      "expected_readiness": {
+        "http_status": 503,
+        "status": "not_ready",
+        "error_category": "database_timeout",
+        "optional_sources": "not_evaluated"
+      },
+      "expected_liveness_http_status": 200,
+      "expected_startup_http_status": 200
+    },
+    {
+      "case_id": "closed_eof_db_socket",
+      "case_class": "negative_control",
+      "mode": "immediate_eof",
+      "socket_timeout_ms": 100,
+      "db_deadline_ms": 120,
+      "max_completion_ms": 300,
+      "expected_readiness": {
+        "http_status": 503,
+        "status": "not_ready",
+        "error_category": "database_unavailable",
+        "optional_sources": "not_evaluated"
+      },
+      "expected_liveness_http_status": 200,
+      "expected_startup_http_status": 200
+    },
+    {
+      "case_id": "healthy_banner_db_socket",
+      "case_class": "positive",
+      "mode": "send_banner",
+      "banner_text": "PG-SYNTHETIC-OK\n",
+      "socket_timeout_ms": 150,
+      "db_deadline_ms": 150,
+      "max_completion_ms": 300,
+      "expected_readiness": {
+        "http_status": 200,
+        "status": "ready",
+        "error_category": "none",
+        "optional_sources": "healthy"
+      },
+      "expected_liveness_http_status": 200,
+      "expected_startup_http_status": 200
+    },
+    {
+      "case_id": "unreachable_loopback_tcp_port",
+      "case_class": "negative_control",
+      "mode": "closed_tcp_port",
+      "socket_timeout_ms": 120,
+      "db_deadline_ms": 150,
+      "max_completion_ms": 300,
+      "expected_readiness": {
+        "http_status": 503,
+        "status": "not_ready",
+        "error_category": "database_unavailable",
+        "optional_sources": "not_evaluated"
+      },
+      "expected_liveness_http_status": 200,
+      "expected_startup_http_status": 200
+    }
+  ],
+  "negative_controls": {
+    "contract_mutations": [
+      {
+        "control_id": "deadline_exceeds_timeout",
+        "target": "probes.readiness.check_deadline_ms",
+        "bad_value": 2500
+      },
+      {
+        "control_id": "zero_timeout_ms",
+        "target": "probes.startup.timeout_ms",
+        "bad_value": 0
+      },
+      {
+        "control_id": "liveness_timeout_above_ceiling",
+        "target": "probes.liveness.timeout_ms",
+        "bad_value": 1500
+      },
+      {
+        "control_id": "liveness_coupled_to_database",
+        "target": "probes.liveness.checks_database",
+        "bad_value": true
+      },
+      {
+        "control_id": "readiness_gates_on_optional_sources",
+        "target": "probes.readiness.gates_on_optional_sources",
+        "bad_value": true
+      },
+      {
+        "control_id": "missing_collection_hardware_catalog",
+        "target": "architectural_invariants.three_collections",
+        "bad_value": ["user_data", "software_catalog"]
+      },
+      {
+        "control_id": "unit_records_confined_to_software_catalog",
+        "target": "architectural_invariants.unit_records_confined_to",
+        "bad_value": "software_catalog"
+      },
+      {
+        "control_id": "passive_discovery_disabled",
+        "target": "architectural_invariants.passive_discovery_only",
+        "bad_value": false
+      },
+      {
+        "control_id": "compute_execution_enabled",
+        "target": "architectural_invariants.compute_execution_enabled",
+        "bad_value": true
+      }
+    ],
+    "invalid_responses": [
+      {
+        "control_id": "leak_postgresql_dsn",
+        "probe_name": "readiness",
+        "http_status": 503,
+        "body": {
+          "probe": "readiness",
+          "status": "not_ready",
+          "error_category": "postgresql://example-user:example-placeholder-pass@db.synthetic.invalid:5432/uad",
+          "optional_sources": "not_evaluated"
+        }
+      },
+      {
+        "control_id": "leak_traceback_file_path",
+        "probe_name": "liveness",
+        "http_status": 503,
+        "body": {
+          "probe": "liveness",
+          "status": "unhealthy",
+          "error_category": "traceback in /opt/synthetic-example/health/probe.py"
+        }
+      },
+      {
+        "control_id": "leak_sql_and_collection_name",
+        "probe_name": "readiness",
+        "http_status": 503,
+        "body": {
+          "probe": "readiness",
+          "status": "not_ready",
+          "error_category": "SELECT 1 FROM user_data",
+          "optional_sources": "not_evaluated"
+        }
+      },
+      {
+        "control_id": "leak_ipv4_endpoint",
+        "probe_name": "readiness",
+        "http_status": 503,
+        "body": {
+          "probe": "readiness",
+          "status": "not_ready",
+          "error_category": "192.0.2.55",
+          "optional_sources": "not_evaluated"
+        }
+      },
+      {
+        "control_id": "leak_synthetic_uuid",
+        "probe_name": "startup",
+        "http_status": 503,
+        "body": {
+          "probe": "startup",
+          "status": "failed",
+          "error_category": "11111111-2222-3333-4444-555555555555"
+        }
+      },
+      {
+        "control_id": "leak_credential_assignment",
+        "probe_name": "startup",
+        "http_status": 503,
+        "body": {
+          "probe": "startup",
+          "status": "failed",
+          "error_category": "token=example-placeholder-token-value"
+        }
+      },
+      {
+        "control_id": "extra_internal_socket_field",
+        "probe_name": "readiness",
+        "http_status": 200,
+        "body": {
+          "probe": "readiness",
+          "status": "ready",
+          "error_category": "none",
+          "optional_sources": "healthy",
+          "socket_path": "/var/run/synthetic-db.sock"
+        }
+      },
+      {
+        "control_id": "status_http_mismatch_ready_503",
+        "probe_name": "readiness",
+        "http_status": 503,
+        "body": {
+          "probe": "readiness",
+          "status": "ready",
+          "error_category": "none",
+          "optional_sources": "healthy"
+        }
+      },
+      {
+        "control_id": "status_http_mismatch_not_ready_200",
+        "probe_name": "readiness",
+        "http_status": 200,
+        "body": {
+          "probe": "readiness",
+          "status": "not_ready",
+          "error_category": "database_timeout",
+          "optional_sources": "not_evaluated"
+        }
+      },
+      {
+        "control_id": "optional_sources_must_not_gate_503",
+        "probe_name": "optional_sources",
+        "http_status": 503,
+        "body": {
+          "probe": "optional_sources",
+          "status": "degraded",
+          "error_category": "optional_source_unavailable"
+        }
+      },
+      {
+        "control_id": "unknown_probe_identifier",
+        "probe_name": "internal_debug",
+        "http_status": 200,
+        "body": {
+          "probe": "internal_debug",
+          "status": "ok",
+          "error_category": "none"
+        }
+      }
+    ],
+    "forbidden_response_substrings": [
+      "postgresql://",
+      "traceback",
+      "/opt/",
+      "SELECT",
+      "user_data",
+      "hardware_catalog",
+      "software_catalog",
+      "127.0.0.1",
+      "192.0.2.",
+      "socket",
+      "password",
+      "token",
+      "secret"
+    ]
+  }
+}
