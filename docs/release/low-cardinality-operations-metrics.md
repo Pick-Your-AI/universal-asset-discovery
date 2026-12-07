@@ -6,6 +6,8 @@
 - **Metrics engine & verifier:** [`ops/observability/e17_wp14_low_cardinality_operations_metrics.py`](../../ops/observability/e17_wp14_low_cardinality_operations_metrics.py)
 - **Synthetic fixtures:** [`ops/observability/e17-wp14-low-cardinality-operations-metrics-fixtures.json`](../../ops/observability/e17-wp14-low-cardinality-operations-metrics-fixtures.json)
 - **Contract tests:** [`tests/contracts/test_e17_wp14_low_cardinality_operations_metrics.py`](../../tests/contracts/test_e17_wp14_low_cardinality_operations_metrics.py)
+- **ST01 cardinality verification fixtures (`#1314`):** [`tests/fixtures/observability/e17-wp14-st01-metrics-cardinality-verification.json`](../../tests/fixtures/observability/e17-wp14-st01-metrics-cardinality-verification.json)
+- **ST01 contract tests (`#1314`):** [`tests/contracts/test_e17_wp14_st01_add_metrics_cardinality_verification.py`](../../tests/contracts/test_e17_wp14_st01_add_metrics_cardinality_verification.py)
 - **Unit tests:** [`tests/unit/test_e17_low_cardinality_operations_metrics.py`](../../tests/unit/test_e17_low_cardinality_operations_metrics.py)
 
 ## 1. Metric Families and Bounded Labels
@@ -41,5 +43,5 @@ Every metric family enforces `never_coerce_missing_to_zero: true`:
 
 ```sh
 python3 -B ops/observability/e17_wp14_low_cardinality_operations_metrics.py
-PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/unit/test_e17_low_cardinality_operations_metrics.py tests/contracts/test_e17_wp14_low_cardinality_operations_metrics.py
+PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/unit/test_e17_low_cardinality_operations_metrics.py tests/contracts/test_e17_wp14_low_cardinality_operations_metrics.py tests/contracts/test_e17_wp14_st01_add_metrics_cardinality_verification.py
 ```

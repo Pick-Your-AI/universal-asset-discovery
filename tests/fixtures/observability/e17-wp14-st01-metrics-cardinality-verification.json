@@ -1,0 +1,550 @@
+{
+  "fixture_version": "1.0.0",
+  "work_item": "UAD-E17-WP14-T01-ST01",
+  "parent_work_item": "UAD-E17-WP14-T01",
+  "issue_number": 1314,
+  "parent_issue": 1291,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "three_collections": [
+    "user_data",
+    "hardware_catalog",
+    "software_catalog"
+  ],
+  "tenant_cardinality_invariance": {
+    "tenant_count": 100,
+    "single_tenant_baseline_event": {
+      "tenant_id": "synthetic-tenant-001",
+      "device_id": "synthetic-device-001",
+      "source_namespace": "boinc",
+      "stage": "receive",
+      "outcome": "accepted",
+      "capability_category": "passive_discovery",
+      "capability_state": "supported",
+      "queue_name": "ingest_raw",
+      "queue_state": "pending",
+      "queue_depth": 0,
+      "latency_seconds": 0.04,
+      "timestamp": 100.0
+    },
+    "expected_constant_series_count": 4,
+    "expected_counter_delta_from_single_to_hundred": 99,
+    "mixed_source_profiles": [
+      {
+        "profile_id": "boinc-success-accepted",
+        "source_namespace": "boinc",
+        "stage": "receive",
+        "outcome": "accepted",
+        "expected_outcome": "accepted",
+        "capability_category": "passive_discovery",
+        "capability_state": "supported",
+        "expected_capability_state": "supported",
+        "compute_opt_in": true,
+        "queue_name": "ingest_raw",
+        "queue_state": "pending",
+        "queue_depth": 0,
+        "latency_seconds": 0.04
+      },
+      {
+        "profile_id": "fah-unconfirmed-opt-in-denied",
+        "source_namespace": "fah",
+        "stage": "validate_seal",
+        "outcome": "accepted",
+        "expected_outcome": "denied",
+        "capability_category": "compute_opt_in",
+        "capability_state": "supported",
+        "expected_capability_state": "denied",
+        "compute_opt_in": false,
+        "queue_name": "normalize_envelope",
+        "queue_state": "pending",
+        "queue_depth": 2,
+        "latency_seconds": 0.09
+      },
+      {
+        "profile_id": "osquery-unverified-software",
+        "source_namespace": "osquery",
+        "stage": "normalize",
+        "outcome": "normalized",
+        "expected_outcome": "normalized",
+        "capability_category": "software_inventory",
+        "capability_state": "unverified",
+        "expected_capability_state": "unverified",
+        "compute_opt_in": true,
+        "queue_name": "catalog_match",
+        "queue_state": "in_flight",
+        "queue_depth": 3,
+        "latency_seconds": 0.22
+      },
+      {
+        "profile_id": "fleet-projected-hardware",
+        "source_namespace": "fleet",
+        "stage": "project",
+        "outcome": "projected",
+        "expected_outcome": "projected",
+        "capability_category": "hardware_inventory",
+        "capability_state": "supported",
+        "expected_capability_state": "supported",
+        "compute_opt_in": true,
+        "queue_name": "projection",
+        "queue_state": "pending",
+        "queue_depth": 1,
+        "latency_seconds": 0.45
+      },
+      {
+        "profile_id": "snmp-source-unavailable",
+        "source_namespace": "snmp",
+        "stage": "receive",
+        "outcome": "unavailable",
+        "expected_outcome": "unavailable",
+        "capability_category": "network_inventory",
+        "capability_state": "unavailable",
+        "expected_capability_state": "unavailable",
+        "compute_opt_in": true,
+        "queue_name": "dead_letter",
+        "queue_state": "pending",
+        "queue_depth": 0,
+        "latency_seconds": 1.25
+      }
+    ],
+    "never_exported_substrings": [
+      "synthetic-tenant-",
+      "synthetic-device-",
+      "tenant_id",
+      "device_id",
+      "serial"
+    ]
+  },
+  "replay_outcome_and_capability_cases": [
+    {
+      "case_id": "replay-success-accepted-and-projected",
+      "now_timestamp": 200.0,
+      "events": [
+        {
+          "tenant_id": "synthetic-tenant-replay-001",
+          "device_id": "synthetic-device-replay-001",
+          "source_namespace": "boinc",
+          "stage": "receive",
+          "outcome": "accepted",
+          "capability_category": "passive_discovery",
+          "capability_state": "supported",
+          "latency_seconds": 0.03,
+          "timestamp": 195.0
+        },
+        {
+          "tenant_id": "synthetic-tenant-replay-001",
+          "device_id": "synthetic-device-replay-001",
+          "source_namespace": "boinc",
+          "stage": "project",
+          "outcome": "projected",
+          "latency_seconds": 0.18,
+          "timestamp": 198.0
+        }
+      ],
+      "expected_counters": [
+        {
+          "family": "uad_ops_ingestion_outcomes_total",
+          "labels": {"stage": "receive", "outcome": "accepted", "source_namespace": "boinc"},
+          "value": 1
+        },
+        {
+          "family": "uad_ops_ingestion_outcomes_total",
+          "labels": {"stage": "project", "outcome": "projected", "source_namespace": "boinc"},
+          "value": 1
+        },
+        {
+          "family": "uad_ops_source_capability_total",
+          "labels": {"source_namespace": "boinc", "capability_category": "passive_discovery", "capability_state": "supported"},
+          "value": 1
+        }
+      ],
+      "expected_histograms": [
+        {
+          "labels": {"stage": "receive", "source_namespace": "boinc"},
+          "count": 1
+        },
+        {
+          "labels": {"stage": "project", "source_namespace": "boinc"},
+          "count": 1
+        }
+      ]
+    },
+    {
+      "case_id": "replay-compute-opt-in-denial-enforced",
+      "now_timestamp": 210.0,
+      "events": [
+        {
+          "tenant_id": "synthetic-tenant-replay-002",
+          "device_id": "synthetic-device-replay-002",
+          "source_namespace": "fah",
+          "stage": "validate_seal",
+          "outcome": "accepted",
+          "capability_category": "compute_opt_in",
+          "capability_state": "supported",
+          "compute_opt_in": false,
+          "latency_seconds": 0.07,
+          "timestamp": 205.0
+        },
+        {
+          "tenant_id": "synthetic-tenant-replay-003",
+          "device_id": "synthetic-device-replay-003",
+          "source_namespace": "fah",
+          "stage": "validate_seal",
+          "outcome": "denied",
+          "capability_category": "compute_opt_in",
+          "capability_state": "denied",
+          "timestamp": 206.0
+        }
+      ],
+      "expected_counters": [
+        {
+          "family": "uad_ops_ingestion_outcomes_total",
+          "labels": {"stage": "validate_seal", "outcome": "denied", "source_namespace": "fah"},
+          "value": 2
+        },
+        {
+          "family": "uad_ops_source_capability_total",
+          "labels": {"source_namespace": "fah", "capability_category": "compute_opt_in", "capability_state": "denied"},
+          "value": 2
+        }
+      ],
+      "forbidden_zero_or_accepted_counters": [
+        {
+          "family": "uad_ops_ingestion_outcomes_total",
+          "labels": {"stage": "validate_seal", "outcome": "accepted", "source_namespace": "fah"}
+        }
+      ]
+    },
+    {
+      "case_id": "replay-unavailable-unverified-and-lineage-conflict",
+      "now_timestamp": 220.0,
+      "events": [
+        {
+          "tenant_id": "synthetic-tenant-replay-004",
+          "device_id": "synthetic-device-replay-004",
+          "source_namespace": "snmp",
+          "stage": "receive",
+          "outcome": "unavailable",
+          "capability_category": "network_inventory",
+          "capability_state": "unavailable",
+          "queue_name": "dead_letter",
+          "queue_state": "pending",
+          "queue_depth": 0,
+          "timestamp": 215.0
+        },
+        {
+          "tenant_id": "synthetic-tenant-replay-005",
+          "device_id": "synthetic-device-replay-005",
+          "source_namespace": "android",
+          "stage": "persist_raw",
+          "outcome": "conflict_preserved",
+          "capability_category": "hardware_inventory",
+          "capability_state": "unverified",
+          "timestamp": 216.0
+        },
+        {
+          "tenant_id": "synthetic-tenant-replay-006",
+          "device_id": "synthetic-device-replay-006",
+          "source_namespace": "synthetic_custom_collector",
+          "stage": "receive",
+          "outcome": "rejected",
+          "capability_category": "other",
+          "capability_state": "absent",
+          "timestamp": 217.0
+        }
+      ],
+      "expected_counters": [
+        {
+          "family": "uad_ops_ingestion_outcomes_total",
+          "labels": {"stage": "receive", "outcome": "unavailable", "source_namespace": "snmp"},
+          "value": 1
+        },
+        {
+          "family": "uad_ops_source_capability_total",
+          "labels": {"source_namespace": "snmp", "capability_category": "network_inventory", "capability_state": "unavailable"},
+          "value": 1
+        },
+        {
+          "family": "uad_ops_ingestion_outcomes_total",
+          "labels": {"stage": "persist_raw", "outcome": "conflict_preserved", "source_namespace": "android"},
+          "value": 1
+        },
+        {
+          "family": "uad_ops_source_capability_total",
+          "labels": {"source_namespace": "android", "capability_category": "hardware_inventory", "capability_state": "unverified"},
+          "value": 1
+        },
+        {
+          "family": "uad_ops_ingestion_outcomes_total",
+          "labels": {"stage": "receive", "outcome": "rejected", "source_namespace": "other"},
+          "value": 1
+        }
+      ],
+      "expected_gauges": [
+        {
+          "family": "uad_ops_queue_depth",
+          "labels": {"queue_name": "dead_letter", "queue_state": "pending"},
+          "value": 0
+        }
+      ]
+    }
+  ],
+  "missingness_vs_zero_cases": {
+    "expected_series_override": {
+      "uad_ops_ingestion_outcomes_total": [
+        {"stage": "project", "outcome": "projected", "source_namespace": "boinc"}
+      ],
+      "uad_ops_source_capability_total": [],
+      "uad_ops_queue_depth": [
+        {"queue_name": "dead_letter", "queue_state": "pending"},
+        {"queue_name": "replay", "queue_state": "pending"},
+        {"queue_name": "ingest_raw", "queue_state": "in_flight"},
+        {"queue_name": "projection", "queue_state": "pending"}
+      ],
+      "uad_ops_stage_latency_seconds": []
+    },
+    "initial_events": [
+      {
+        "queue_name": "dead_letter",
+        "queue_state": "pending",
+        "queue_depth": 0,
+        "timestamp": 450.0
+      },
+      {
+        "queue_name": "projection",
+        "queue_state": "pending",
+        "queue_depth": 0,
+        "timestamp": 380.0
+      },
+      {
+        "queue_name": "ingest_raw",
+        "queue_state": "in_flight",
+        "queue_depth": 6,
+        "timestamp": 100.0
+      }
+    ],
+    "evaluation_timestamp": 500.0,
+    "expected_states": [
+      {
+        "metric_family": "uad_ops_queue_depth",
+        "labels": {"queue_name": "dead_letter", "queue_state": "pending"},
+        "missingness_state": "observed_zero",
+        "is_numerical_zero": true,
+        "is_missing": false,
+        "exported_in_sample_lines": true
+      },
+      {
+        "metric_family": "uad_ops_queue_depth",
+        "labels": {"queue_name": "projection", "queue_state": "pending"},
+        "missingness_state": "observed_zero",
+        "is_numerical_zero": true,
+        "is_missing": false,
+        "exported_in_sample_lines": true
+      },
+      {
+        "metric_family": "uad_ops_queue_depth",
+        "labels": {"queue_name": "ingest_raw", "queue_state": "in_flight"},
+        "missingness_state": "lost_stale",
+        "is_numerical_zero": false,
+        "is_missing": true,
+        "exported_in_sample_lines": false,
+        "expected_alert": "OperationsMetricSeriesLostStale"
+      },
+      {
+        "metric_family": "uad_ops_queue_depth",
+        "labels": {"queue_name": "replay", "queue_state": "pending"},
+        "missingness_state": "missing_never_seen",
+        "is_numerical_zero": false,
+        "is_missing": true,
+        "exported_in_sample_lines": false,
+        "expected_alert": "OperationsMetricSeriesMissingNeverSeen"
+      },
+      {
+        "metric_family": "uad_ops_ingestion_outcomes_total",
+        "labels": {"outcome": "projected", "source_namespace": "boinc", "stage": "project"},
+        "missingness_state": "missing_never_seen",
+        "is_numerical_zero": false,
+        "is_missing": true,
+        "exported_in_sample_lines": false,
+        "expected_alert": "OperationsMetricSeriesMissingNeverSeen"
+      }
+    ],
+    "recovery_events": [
+      {
+        "queue_name": "ingest_raw",
+        "queue_state": "in_flight",
+        "queue_depth": 0,
+        "timestamp": 505.0
+      },
+      {
+        "queue_name": "projection",
+        "queue_state": "pending",
+        "queue_depth": 0,
+        "timestamp": 505.0
+      }
+    ],
+    "recovery_evaluation_timestamp": 510.0
+  },
+  "negative_exposition_allowlist_controls": [
+    {
+      "control_id": "neg-expo-forbidden-tenant-id",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"ingest_raw\",queue_state=\"pending\",tenant_id=\"synthetic-tenant-leak-test\"} 1"
+      ],
+      "expected_violation_substring": "forbidden identifier label 'tenant_id'"
+    },
+    {
+      "control_id": "neg-expo-forbidden-device-id",
+      "exposition_lines": [
+        "uad_ops_ingestion_outcomes_total{outcome=\"accepted\",source_namespace=\"boinc\",stage=\"receive\",device_id=\"synthetic-device-leak-test\"} 1"
+      ],
+      "expected_violation_substring": "forbidden identifier label 'device_id'"
+    },
+    {
+      "control_id": "neg-expo-forbidden-serial",
+      "exposition_lines": [
+        "uad_ops_source_capability_total{capability_category=\"passive_discovery\",capability_state=\"supported\",source_namespace=\"boinc\",serial=\"synthetic-serial-example\"} 1"
+      ],
+      "expected_violation_substring": "forbidden identifier label 'serial'"
+    },
+    {
+      "control_id": "neg-expo-unapproved-label-key",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"ingest_raw\",queue_state=\"pending\",region=\"synthetic-region-test\"} 1"
+      ],
+      "expected_violation_substring": "unapproved label key 'region'"
+    },
+    {
+      "control_id": "neg-expo-unapproved-label-value",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"unapproved_synthetic_queue\",queue_state=\"pending\"} 1"
+      ],
+      "expected_violation_substring": "not in allowlist"
+    },
+    {
+      "control_id": "neg-expo-unapproved-metric-family",
+      "exposition_lines": [
+        "uad_ops_unapproved_metric_family{stage=\"receive\"} 1"
+      ],
+      "expected_violation_substring": "unapproved metric family 'uad_ops_unapproved_metric_family'"
+    },
+    {
+      "control_id": "neg-expo-missing-required-label",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"ingest_raw\"} 1"
+      ],
+      "expected_violation_substring": "missing required labels ['queue_state']"
+    },
+    {
+      "control_id": "neg-expo-uuid-pattern-in-value",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b\",queue_state=\"pending\"} 1"
+      ],
+      "expected_violation_substring": "matched forbidden pattern 'uuid'"
+    },
+    {
+      "control_id": "neg-expo-email-pattern-in-value",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"synthetic.user@example.invalid\",queue_state=\"pending\"} 1"
+      ],
+      "expected_violation_substring": "matched forbidden pattern 'email'"
+    },
+    {
+      "control_id": "neg-expo-ipv4-pattern-in-value",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"192.0.2.10\",queue_state=\"pending\"} 1"
+      ],
+      "expected_violation_substring": "matched forbidden pattern 'ipv4'"
+    },
+    {
+      "control_id": "neg-expo-hex-digest-pattern-in-value",
+      "reason": "synthetic digest test pattern",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",queue_state=\"pending\"} 1"
+      ],
+      "expected_violation_substring": "matched forbidden pattern 'hex_digest_32'"
+    },
+    {
+      "control_id": "neg-expo-credential-pattern-in-value",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"token=placeholder-nonprod-test\",queue_state=\"pending\"} 1"
+      ],
+      "expected_violation_substring": "matched forbidden pattern 'credential_assignment'"
+    },
+    {
+      "control_id": "neg-expo-value-exceeds-max-length",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"synthetic_overlong_label_value_placeholder_012345678901234567890123\",queue_state=\"pending\"} 1"
+      ],
+      "expected_violation_substring": "exceeds max length 64"
+    },
+    {
+      "control_id": "neg-expo-malformed-sample-syntax",
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"ingest_raw\",queue_state=\"pending\"} not_a_number"
+      ],
+      "expected_violation_substring": "invalid exposition sample syntax"
+    },
+    {
+      "control_id": "neg-expo-family-series-cap-exceeded",
+      "family_caps_override": {
+        "uad_ops_queue_depth": 2
+      },
+      "exposition_lines": [
+        "uad_ops_queue_depth{queue_name=\"ingest_raw\",queue_state=\"pending\"} 1",
+        "uad_ops_queue_depth{queue_name=\"normalize_envelope\",queue_state=\"pending\"} 2",
+        "uad_ops_queue_depth{queue_name=\"catalog_match\",queue_state=\"pending\"} 3"
+      ],
+      "expected_violation_substring": "exceeding cap 2"
+    }
+  ],
+  "negative_ingestion_and_cardinality_controls": {
+    "forbidden_identifier_keys": [
+      "tenant_id",
+      "device_id",
+      "device_uuid",
+      "serial",
+      "serial_number",
+      "user_id",
+      "receipt_id",
+      "source_record_id",
+      "observation_id",
+      "email",
+      "ip_address",
+      "hostname"
+    ],
+    "identifying_event_namespaces": [
+      "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+      "synthetic.operator@example.invalid",
+      "198.51.100.42",
+      "token=placeholder-nonprod-test"
+    ],
+    "global_series_cap_overflow_case": {
+      "max_total_series_override": 2,
+      "events": [
+        {
+          "queue_name": "ingest_raw",
+          "queue_state": "pending",
+          "queue_depth": 1,
+          "timestamp": 10.0,
+          "expect_recorded": true
+        },
+        {
+          "stage": "receive",
+          "outcome": "accepted",
+          "source_namespace": "boinc",
+          "timestamp": 11.0,
+          "expect_recorded": true
+        },
+        {
+          "queue_name": "dead_letter",
+          "queue_state": "pending",
+          "queue_depth": 0,
+          "timestamp": 12.0,
+          "expect_recorded": false
+        }
+      ],
+      "expected_total_active_series": 2,
+      "expected_total_overflow": 1
+    }
+  }
+}
