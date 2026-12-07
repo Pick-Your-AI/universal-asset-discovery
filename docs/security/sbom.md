@@ -88,7 +88,41 @@ Every generated release SBOM conforms to:
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp17_specify_reproducible_sbom_for_release_outputs.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp17_st01_generate_normalized_inventory.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check 8443e67e375dee81a87983988b9f44c2b9a4bc8d...HEAD
 python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b100-1219 8443e67e375dee81a87983988b9f44c2b9a4bc8d
 ```
+
+## 5. Normalized Inventory Scenario Matrix (`UAD-E16-WP17-T01-ST01`)
+
+- **Sub-issue:** [#1247](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1247)
+- **ST01 fixture block:** `st01_normalized_inventory_cases` in [`tests/fixtures/security/sbom.json`](../../tests/fixtures/security/sbom.json)
+- **ST01 contract test suite:** [`tests/contracts/test_e16_wp17_st01_generate_normalized_inventory.py`](../../tests/contracts/test_e16_wp17_st01_generate_normalized_inventory.py)
+
+Every ST01 scenario in `st01_normalized_inventory_cases.scenarios` verifies deterministic canonical generation under `uad-sbom-spdx-2.3-v1`, runtime-qualified `bom_ref` uniqueness across same-name packages, JSON round-trip schema validation including explicit unknown/unverified/conflicting licenses, and fail-closed rejection of collection boundary leaks and schema tampering:
+
+<!-- BEGIN st01-normalized-inventory-matrix -->
+| Case ID | Kind | Valid | Failure Code |
+| --- | --- | --- | --- |
+| `st01_pos_golden_multi_runtime_unknown_license` | `positive` | `true` | `none` |
+| `st01_pos_shuffled_inventory_deterministic_canonical_output` | `positive` | `true` | `none` |
+| `st01_pos_three_runtimes_and_conflicting_unverified_licenses` | `positive` | `true` | `none` |
+| `st01_pos_same_version_across_two_runtimes_distinct_bom_ref` | `positive` | `true` | `none` |
+| `st01_pos_derived_artifact_digest_from_synthetic_payload` | `positive` | `true` | `none` |
+| `st01_neg_unknown_license_claims_concluded_mit` | `negative_control` | `false` | `schema_validation_failed` |
+| `st01_neg_unknown_license_missing_reason` | `negative_control` | `false` | `schema_validation_failed` |
+| `st01_neg_unknown_license_missing_unverified_field` | `negative_control` | `false` | `schema_validation_failed` |
+| `st01_neg_spdx_verified_uses_noassertion` | `negative_control` | `false` | `schema_validation_failed` |
+| `st01_neg_unverified_supplier_missing_unverified_field` | `negative_control` | `false` | `schema_validation_failed` |
+| `st01_neg_duplicate_package_bom_ref_in_inventory` | `negative_control` | `false` | `schema_validation_failed` |
+| `st01_neg_unsorted_packages_in_sbom` | `negative_control` | `false` | `schema_validation_failed` |
+| `st01_neg_unsorted_dependency_graph_in_sbom` | `negative_control` | `false` | `schema_validation_failed` |
+| `st01_neg_unsupported_schema_profile` | `negative_control` | `false` | `schema_validation_failed` |
+| `st01_neg_empty_policy_version` | `negative_control` | `false` | `policy_version_mismatch` |
+| `st01_neg_collection_boundary_tenant_id_in_inventory` | `negative_control` | `false` | `collection_boundary_violation` |
+| `st01_neg_collection_boundary_unit_serial_in_sbom` | `negative_control` | `false` | `collection_boundary_violation` |
+| `st01_neg_collection_boundary_secret_key_in_inventory` | `negative_control` | `false` | `collection_boundary_violation` |
+| `st01_neg_dangling_dependency_edge_in_sbom` | `negative_control` | `false` | `schema_validation_failed` |
+| `st01_neg_invalid_ecosystem_and_capability_boundary` | `negative_control` | `false` | `schema_validation_failed` |
+<!-- END st01-normalized-inventory-matrix -->
