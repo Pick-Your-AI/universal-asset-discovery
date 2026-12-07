@@ -1,0 +1,580 @@
+{
+  "synthetic": true,
+  "description": "Synthetic E15-12 on-demand source attribution and evidence panel fixtures for UAD-E15-WP12-T01 (#1145). Covers hidden raw excerpts, multi-source conflicts and agreements, inaccessible retention tombstones, expired raw refs, retained uncertainty labels, unknown observed_at, unresolved catalog/revision, and fail-closed access denials.",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "now": "2026-03-10T00:00:00Z",
+  "selection_key": "dev_0123456789abcdef0123456789abcdef",
+  "base": {
+    "membership": {
+      "status": "active",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "scopes": ["tenant:read"]
+    },
+    "device": {
+      "selection_key": "dev_0123456789abcdef0123456789abcdef",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "sources": {
+        "fleet": {
+          "source_kind": "fleet",
+          "source_type": "agent_inventory",
+          "status": "ok",
+          "refreshed_at": "2026-03-09T23:00:00Z",
+          "expected": true
+        },
+        "osquery": {
+          "source_kind": "osquery",
+          "source_type": "endpoint_query",
+          "status": "ok",
+          "refreshed_at": "2026-03-09T23:10:00Z",
+          "expected": true
+        }
+      },
+      "claims": [
+        {
+          "claim_id": "c_cpu_1",
+          "field": "cpu.cores",
+          "value": 8,
+          "source_id": "fleet",
+          "source_record_id": "fleet-syn-001",
+          "observed_at": "2026-03-09T10:00:00Z",
+          "ingested_at": "2026-03-09T10:00:15Z",
+          "recorded_at": "2026-03-09T10:00:00Z",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "catalog_match": {
+            "status": "resolved",
+            "catalog_id": "uad-hw-prod:example-silicon/model-x100",
+            "match_confidence": "verified",
+            "revision_status": "evidenced",
+            "revision_label": "A0",
+            "reason": null
+          },
+          "evidence": {
+            "raw_ref_id": "ref_synthetic_cpu_1",
+            "expires_at": "2026-06-01T00:00:00Z",
+            "collector_version": "fleet-synthetic-1.0.0",
+            "schema_version": "1.0.0",
+            "payload_sha256": "sha256:synthetic-example-cpu-1",
+            "raw_present": true
+          }
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "on-demand-closed-by-default",
+      "path": "/devices/{selection_key}/evidence/source",
+      "patch": [
+        ["device", "claims", 0, "evidence", "raw_excerpt", "SYNTHETIC-EXAMPLE-HIDDEN-RAW-EXCERPT-DEFAULT"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "ready",
+        "expanded": false,
+        "conflicting_fields": [],
+        "withheld_fields": ["raw_excerpt"],
+        "highlights": "panel collapsed until demanded; raw excerpt never returned"
+      }
+    },
+    {
+      "id": "hidden-raw-excerpt",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["device", "claims", 0, "raw_payload", "{\"raw\": \"SYNTHETIC-TEST-PLACEHOLDER-PAYLOAD\"}"],
+        ["device", "claims", 0, "serial_number", "SYNTHETIC-EXAMPLE-SERIAL-0001"],
+        ["device", "claims", 0, "evidence", "raw_excerpt", "SYNTHETIC-EXAMPLE-HIDDEN-RAW-EXCERPT-SMBIOS-0001"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "ready",
+        "expanded": true,
+        "conflicting_fields": [],
+        "withheld_fields": ["raw_excerpt", "raw_payload", "serial_number"],
+        "forbidden_substrings": [
+          "SYNTHETIC-EXAMPLE-HIDDEN-RAW-EXCERPT-SMBIOS-0001",
+          "SYNTHETIC-TEST-PLACEHOLDER-PAYLOAD",
+          "SYNTHETIC-EXAMPLE-SERIAL-0001"
+        ],
+        "caveats": ["raw_payload_withheld:c_cpu_1"],
+        "highlights": "strips raw_excerpt/raw_payload/serial_number and marks raw_returned=false"
+      }
+    },
+    {
+      "id": "multi-source-conflict",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        [
+          "device",
+          "claims",
+          [
+            {
+              "claim_id": "c_os_fleet",
+              "field": "os_version",
+              "value": "26.0.1",
+              "source_id": "fleet",
+              "source_record_id": "fleet-syn-os-1",
+              "observed_at": "2026-03-09T09:00:00Z",
+              "ingested_at": "2026-03-09T09:01:00Z",
+              "recorded_at": "2026-03-09T09:00:00Z",
+              "confidence_tier": "evidence_backed",
+              "precision": "exact",
+              "raw_excerpt": "SYNTHETIC-EXAMPLE-HIDDEN-RAW-OS-FLEET",
+              "evidence": {
+                "raw_ref_id": "ref_synthetic_os_fleet",
+                "expires_at": "2026-06-01T00:00:00Z",
+                "collector_version": "fleet-synthetic-1.0.0",
+                "schema_version": "1.0.0",
+                "payload_sha256": "sha256:synthetic-example-os-fleet",
+                "raw_present": true
+              }
+            },
+            {
+              "claim_id": "c_os_osquery",
+              "field": "os_version",
+              "value": "26.1.0",
+              "source_id": "osquery",
+              "source_record_id": "osquery-syn-os-2",
+              "observed_at": "2026-03-09T09:05:00Z",
+              "ingested_at": "2026-03-09T09:05:20Z",
+              "recorded_at": "2026-03-09T09:05:00Z",
+              "confidence_tier": "public_spec",
+              "precision": "exact",
+              "raw_excerpt": "SYNTHETIC-EXAMPLE-HIDDEN-RAW-OS-OSQUERY",
+              "evidence": {
+                "raw_ref_id": "ref_synthetic_os_osquery",
+                "expires_at": "2026-06-01T00:00:00Z",
+                "collector_version": "osquery-synthetic-1.0.0",
+                "schema_version": "1.0.0",
+                "payload_sha256": "sha256:synthetic-example-os-osquery",
+                "raw_present": true
+              }
+            }
+          ]
+        ]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "ready",
+        "expanded": true,
+        "conflicting_fields": ["os_version"],
+        "uncertainty_labels": ["source_conflict", "unverified_claim"],
+        "withheld_fields": ["raw_excerpt"],
+        "forbidden_substrings": [
+          "SYNTHETIC-EXAMPLE-HIDDEN-RAW-OS-FLEET",
+          "SYNTHETIC-EXAMPLE-HIDDEN-RAW-OS-OSQUERY"
+        ],
+        "caveats": ["source_conflict:os_version", "unverified_claim:c_os_fleet", "unverified_claim:c_os_osquery"],
+        "highlights": "multiple disagreeing sources retain all claims, timestamps, and uncertainty without coercion"
+      }
+    },
+    {
+      "id": "multi-source-agreed",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        [
+          "device",
+          "claims",
+          1,
+          {
+            "claim_id": "c_cpu_2",
+            "field": "cpu.cores",
+            "value": 8,
+            "source_id": "osquery",
+            "source_record_id": "osquery-syn-002",
+            "observed_at": "2026-03-09T11:00:00Z",
+            "ingested_at": "2026-03-09T11:00:08Z",
+            "recorded_at": "2026-03-09T11:00:00Z",
+            "confidence_tier": "verified",
+            "precision": "exact",
+            "evidence": {
+              "raw_ref_id": "ref_synthetic_cpu_2",
+              "expires_at": "2026-06-01T00:00:00Z",
+              "collector_version": "osquery-synthetic-1.0.0",
+              "schema_version": "1.0.0",
+              "payload_sha256": "sha256:synthetic-example-cpu-2",
+              "raw_present": true
+            }
+          }
+        ]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "ready",
+        "expanded": true,
+        "conflicting_fields": [],
+        "uncertainty_labels": [],
+        "highlights": "agreeing verified sources report agreed status and both source timestamps"
+      }
+    },
+    {
+      "id": "inaccessible-retention-tombstone-raw",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        [
+          "device",
+          "claims",
+          0,
+          "retention_tombstone",
+          {
+            "tombstone_id": "tomb-synthetic-raw-001",
+            "record_class": "raw_data",
+            "reason": "expired_ttl",
+            "effective_at": "2026-03-08T00:00:00Z",
+            "accessible": false
+          }
+        ],
+        [
+          "device",
+          "claims",
+          0,
+          "evidence",
+          "raw_excerpt",
+          "SYNTHETIC-EXAMPLE-TOMBSTONED-RAW-SHOULD-NEVER-LEAK"
+        ]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "ready",
+        "expanded": true,
+        "conflicting_fields": [],
+        "uncertainty_labels": ["inaccessible_tombstone"],
+        "withheld_fields": ["raw_excerpt"],
+        "forbidden_substrings": [
+          "ref_synthetic_cpu_1",
+          "SYNTHETIC-EXAMPLE-TOMBSTONED-RAW-SHOULD-NEVER-LEAK"
+        ],
+        "caveats": ["retention_tombstone:c_cpu_1"],
+        "highlights": "raw_data retention tombstone hides raw_ref_id and raw excerpt while keeping lineage"
+      }
+    },
+    {
+      "id": "inaccessible-retention-tombstone-projected",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        [
+          "device",
+          "claims",
+          0,
+          "retention_tombstone",
+          {
+            "tombstone_id": "tomb-synthetic-proj-002",
+            "record_class": "projected_history",
+            "reason": "expired_consent",
+            "effective_at": "2026-03-08T12:00:00Z",
+            "accessible": false
+          }
+        ]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "ready",
+        "expanded": true,
+        "conflicting_fields": [],
+        "uncertainty_labels": ["inaccessible_tombstone"],
+        "forbidden_substrings": ["ref_synthetic_cpu_1"],
+        "caveats": ["retention_tombstone:c_cpu_1"],
+        "highlights": "projected_history tombstone withholds both raw reference and projected value"
+      }
+    },
+    {
+      "id": "expired-raw-evidence",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["device", "claims", 0, "evidence", "expires_at", "2026-03-05T00:00:00Z"]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "ready",
+        "expanded": true,
+        "conflicting_fields": [],
+        "uncertainty_labels": ["expired_raw_evidence"],
+        "forbidden_substrings": ["ref_synthetic_cpu_1"],
+        "caveats": ["expired_evidence:c_cpu_1"],
+        "highlights": "expired raw_ref_id withheld while collector/schema/digest lineage remains"
+      }
+    },
+    {
+      "id": "unverified-and-unknown-confidence",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["device", "claims", 0, "confidence_tier", "evidence_backed"],
+        [
+          "device",
+          "claims",
+          1,
+          {
+            "claim_id": "c_gpu_unknown",
+            "field": "gpu.model",
+            "value": "Example GPU",
+            "source_id": "osquery",
+            "source_record_id": "osquery-syn-gpu-1",
+            "observed_at": "2026-03-09T11:30:00Z",
+            "ingested_at": "2026-03-09T11:30:10Z",
+            "recorded_at": null,
+            "confidence_tier": "unknown",
+            "precision": "unknown",
+            "evidence": {
+              "raw_ref_id": null,
+              "expires_at": null,
+              "collector_version": "osquery-synthetic-1.0.0",
+              "schema_version": "1.0.0",
+              "raw_present": false
+            }
+          }
+        ]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "ready",
+        "expanded": true,
+        "conflicting_fields": [],
+        "uncertainty_labels": ["unverified_claim", "unknown_confidence", "imprecise_value"],
+        "caveats": ["unverified_claim:c_cpu_1", "unknown_confidence:c_gpu_unknown"],
+        "highlights": "authorized panel retains unverified_claim and unknown_confidence uncertainty labels"
+      }
+    },
+    {
+      "id": "unknown-observed-time-and-timezone",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["device", "claims", 0, "observed_at", null],
+        [
+          "device",
+          "claims",
+          1,
+          {
+            "claim_id": "c_mem_tz",
+            "field": "memory.bytes",
+            "value": 34359738368,
+            "source_id": "osquery",
+            "source_record_id": "osquery-syn-mem-1",
+            "observed_at": "2026-03-09T12:00:00+02:00",
+            "ingested_at": "2026-03-09T12:30:00Z",
+            "recorded_at": "2026-03-09T12:00:00+02:00",
+            "confidence_tier": "verified",
+            "precision": "exact",
+            "evidence": {
+              "raw_ref_id": "ref_synthetic_mem_tz",
+              "expires_at": "2026-06-01T00:00:00Z",
+              "collector_version": "osquery-synthetic-1.0.0",
+              "schema_version": "1.0.0",
+              "raw_present": true
+            }
+          }
+        ]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "ready",
+        "expanded": true,
+        "conflicting_fields": [],
+        "uncertainty_labels": ["unknown_observed_time"],
+        "caveats": ["unknown_observed_time:c_cpu_1"],
+        "highlights": "null observed_at never synthesized; explicit +02:00 offset normalized to UTC Z"
+      }
+    },
+    {
+      "id": "unresolved-catalog-and-unknown-revision",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        [
+          "device",
+          "claims",
+          0,
+          "catalog_match",
+          {
+            "status": "unresolved",
+            "catalog_id": "uad-hw-prod:example-silicon/model-x100",
+            "match_confidence": "evidence_backed",
+            "revision_status": "unknown",
+            "revision_label": null,
+            "reason": "multiple candidate revisions"
+          }
+        ]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "ready",
+        "expanded": true,
+        "conflicting_fields": [],
+        "uncertainty_labels": ["unresolved_catalog_match", "unknown_revision"],
+        "highlights": "unresolved catalog match and unknown revision_label stay explicit and null"
+      }
+    },
+    {
+      "id": "empty-evidence",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["device", "claims", []]
+      ],
+      "expected": {
+        "access": "authorized",
+        "state": "empty",
+        "expanded": true,
+        "conflicting_fields": [],
+        "highlights": "zero claims renders empty state with polite announcement"
+      }
+    },
+    {
+      "id": "revoked-membership",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["membership", "status", "revoked"]
+      ],
+      "expected": {
+        "access": "denied",
+        "state": "denied",
+        "caveats": ["membership_revoked"],
+        "highlights": "revoked membership denies before any evidence or tombstone renders"
+      }
+    },
+    {
+      "id": "expired-membership",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["membership", "status", "expired"]
+      ],
+      "expected": {
+        "access": "denied",
+        "state": "denied",
+        "caveats": ["membership_expired"],
+        "highlights": "expired membership denies before rendering"
+      }
+    },
+    {
+      "id": "missing-membership",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["membership", null]
+      ],
+      "expected": {
+        "access": "denied",
+        "state": "denied",
+        "caveats": ["membership_missing"],
+        "highlights": "missing membership denies before rendering"
+      }
+    },
+    {
+      "id": "missing-scope",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["membership", "scopes", ["catalog:read"]]
+      ],
+      "expected": {
+        "access": "denied",
+        "state": "denied",
+        "caveats": ["missing_scope"],
+        "highlights": "missing tenant:read scope denies before rendering"
+      }
+    },
+    {
+      "id": "tenant-mismatch",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["device", "tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]
+      ],
+      "expected": {
+        "access": "denied",
+        "state": "denied",
+        "caveats": ["tenant_mismatch"],
+        "highlights": "cross-tenant device denied with assertive alert and zero bleed"
+      }
+    },
+    {
+      "id": "selection-mismatch",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "patch": [
+        ["device", "selection_key", "dev_fedcba9876543210fedcba9876543210"]
+      ],
+      "expected": {
+        "access": "denied",
+        "state": "denied",
+        "caveats": ["selection_mismatch"],
+        "highlights": "mismatched selection handle denied"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "id": "valid-closed",
+      "path": "/devices/{selection_key}/evidence/source",
+      "expected": {"valid": true, "canonical_query": ""}
+    },
+    {
+      "id": "valid-open-panel",
+      "path": "/devices/{selection_key}/evidence/source?panel=open",
+      "expected": {"valid": true, "canonical_query": "panel=open"}
+    },
+    {
+      "id": "valid-field-conflicts",
+      "path": "/devices/{selection_key}/evidence/source?field=os_version&panel=open&conflicts_only=true",
+      "expected": {"valid": true, "canonical_query": "conflicts_only=true&field=os_version&panel=open"}
+    },
+    {
+      "id": "reject-uuid-selection-key",
+      "path": "/devices/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/evidence/source",
+      "expected": {"valid": false, "security_error": true}
+    },
+    {
+      "id": "reject-include-raw-query",
+      "path": "/devices/{selection_key}/evidence/source?include_raw=true",
+      "expected": {"valid": false, "security_error": true}
+    },
+    {
+      "id": "reject-tenant-query-key",
+      "path": "/devices/{selection_key}/evidence/source?tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"valid": false, "security_error": true}
+    },
+    {
+      "id": "reject-traversal",
+      "path": "/devices/{selection_key}/../evidence/source",
+      "expected": {"valid": false, "security_error": false}
+    },
+    {
+      "id": "reject-unknown-field",
+      "path": "/devices/{selection_key}/evidence/source?field=serial_number",
+      "expected": {"valid": false, "security_error": false}
+    }
+  ],
+  "states": [
+    {
+      "id": "loading",
+      "input": {"loading": true, "elapsed_ms": 400},
+      "expected": {"status": "loading", "politeness": "polite", "aria_busy": true}
+    },
+    {
+      "id": "slow",
+      "input": {"loading": true, "elapsed_ms": 1500},
+      "expected": {"status": "slow", "politeness": "polite", "aria_busy": true}
+    },
+    {
+      "id": "ready",
+      "input": {"http_status": 200, "item_count": 2},
+      "expected": {"status": "ready", "politeness": "polite", "aria_busy": false}
+    },
+    {
+      "id": "empty",
+      "input": {"http_status": 200, "item_count": 0},
+      "expected": {"status": "empty", "politeness": "polite", "aria_busy": false}
+    },
+    {
+      "id": "denied-403",
+      "input": {"http_status": 403, "code": "UAD_AUTH_FORBIDDEN"},
+      "expected": {"status": "denied", "politeness": "assertive", "aria_busy": false}
+    },
+    {
+      "id": "error-503",
+      "input": {"http_status": 503, "code": "UAD_DEPENDENCY_UNAVAILABLE"},
+      "expected": {"status": "error", "politeness": "assertive", "aria_busy": false}
+    },
+    {
+      "id": "error-404",
+      "input": {"http_status": 404, "code": "UAD_RESOURCE_NOT_FOUND"},
+      "expected": {"status": "error", "politeness": "assertive", "aria_busy": false}
+    }
+  ]
+}
