@@ -89,5 +89,536 @@
       "expected_retryable": false,
       "provenance": {"source_id": "boinc-synthetic-01", "source_record_id": "src-0008"}
     }
+  ],
+  "fixture_id": "uad.e04.errors.v1",
+  "work_item": "UAD-E04-WP15-T02",
+  "issue": 377,
+  "parent": {
+    "id": "UAD-E04-WP15",
+    "issue": 127,
+    "spec_issue": 376
+  },
+  "subtask": {
+    "id": "UAD-E04-WP15-T02-ST01",
+    "issue": 402
+  },
+  "live_operations": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "network_access": "disabled",
+    "boinc_daemon_execution": false,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "no_action_on_daemon_state": true,
+    "forbidden_daemon_actions": ["launch", "install", "configure", "quit"],
+    "credentials_and_raw_xml_redacted": true
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_boinc_daemon_or_socket_io": {
+      "disposition": "offline_synthetic_only",
+      "reason": "Offline synthetic error classification and envelope replay only; no live daemon or socket opened.",
+      "not_a_live_pass": true
+    },
+    "live_device_or_user_telemetry": {
+      "disposition": "unsupported_synthetic_only",
+      "reason": "Live user or device telemetry is prohibited; synthetic placeholders only.",
+      "not_a_live_pass": true
+    },
+    "daemon_state_mutation_in_retry": {
+      "disposition": "forbidden_daemon_action",
+      "actions": ["launch", "install", "configure", "quit"],
+      "allowed_in_retry_plan": false,
+      "not_a_live_pass": true
+    },
+    "mutating_rpc_in_retry": {
+      "disposition": "forbidden_runtime_action",
+      "allowed_in_retry_plan": false,
+      "not_a_live_pass": true
+    },
+    "unclassified_or_unknown_disposition": {
+      "disposition": "unknown",
+      "retryable": false,
+      "max_attempts": 1,
+      "fail_closed": true,
+      "not_a_live_pass": true
+    },
+    "insufficient_platform_permissions": {
+      "disposition": "permission_denied",
+      "retryable": false,
+      "max_attempts": 1,
+      "fail_closed": true,
+      "not_a_live_pass": true
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "ERR-001-POSITIVE-TRANSIENT-BOUNDED-RETRY-RECOVERY",
+      "classification": "positive",
+      "description": "Transient timeout and client_absent errors retry only the allowlisted read RPC under bounded attempts and recover without daemon state action.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "no_action_on_daemon_state": true,
+        "platform": "linux-synthetic"
+      },
+      "input": {
+        "dispositions": ["timeout", "daemon_offline"],
+        "op_name": "get_host_info",
+        "max_attempts": 3,
+        "simulated_failures_before_success": 2,
+        "audit_reason": "synthetic-example-transient-recovery"
+      },
+      "expected_outcome": {
+        "retryable": true,
+        "max_attempts": 3,
+        "expected_categories": ["transport_timeout", "client_absent"],
+        "allowed_attempt_indices": [0, 1, 2],
+        "disallowed_attempt_index": 3,
+        "reissued_ops": ["get_host_info", "get_host_info", "get_host_info"],
+        "mutating_rpcs_issued": 0,
+        "daemon_actions_issued": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": false,
+        "not_a_live_pass": true,
+        "disposition": "timeout",
+        "retryable": true,
+        "quality_state": "partial",
+        "reason": "Synthetic transient failure recovery under bounded retry policy; not a live pass."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "retryable": true,
+        "max_attempts": 3,
+        "reissued_ops": ["get_host_info", "get_host_info", "get_host_info"],
+        "mutating_rpcs_issued": 0,
+        "daemon_actions_issued": 0
+      }
+    },
+    {
+      "case_id": "ERR-002-POSITIVE-FIVE-ERROR-CLASSES-NORMALIZATION",
+      "classification": "positive",
+      "description": "All five primary error classes plus remaining taxonomy rows normalize deterministically with explicit quality_state.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "no_action_on_daemon_state": true,
+        "platform": "macos-synthetic"
+      },
+      "input": {
+        "injected_errors": [
+          {"error_class": "absent_client", "disposition": "daemon_offline", "audit_reason": "synthetic-example-client-absent"},
+          {"error_class": "auth_rejected", "disposition": "permission_denied", "audit_reason": "synthetic-example-auth-rejected"},
+          {"error_class": "unsupported_opcode", "disposition": "forbidden_runtime_action", "audit_reason": "synthetic-example-unsupported-opcode"},
+          {"error_class": "parse_failure", "disposition": "malformed_frame", "audit_reason": "synthetic-example-parse-failure"},
+          {"error_class": "transient_timeout", "disposition": "timeout", "audit_reason": "synthetic-example-transient-timeout"},
+          {"error_class": "parse_failure_oversize", "disposition": "reply_too_large", "audit_reason": "synthetic-example-reply-too-large"},
+          {"error_class": "policy_violation", "disposition": "unsupported_transport", "audit_reason": "synthetic-example-non-loopback"},
+          {"error_class": "unsupported_version", "disposition": "unsupported_version", "audit_reason": "synthetic-example-wrong-version"}
+        ]
+      },
+      "expected_outcome": {
+        "five_error_classes_covered": [
+          "client_absent",
+          "auth_rejected",
+          "unsupported_opcode",
+          "parse_failure",
+          "transport_timeout"
+        ],
+        "expected_rows": {
+          "daemon_offline": {"category": "client_absent", "retryable": true, "max_attempts": 3, "quality_state": "partial"},
+          "permission_denied": {"category": "auth_rejected", "retryable": false, "max_attempts": 1, "quality_state": "error"},
+          "forbidden_runtime_action": {"category": "unsupported_opcode", "retryable": false, "max_attempts": 1, "quality_state": "error"},
+          "malformed_frame": {"category": "parse_failure", "retryable": false, "max_attempts": 1, "quality_state": "error"},
+          "timeout": {"category": "transport_timeout", "retryable": true, "max_attempts": 3, "quality_state": "partial"},
+          "reply_too_large": {"category": "parse_failure", "retryable": false, "max_attempts": 1, "quality_state": "error"},
+          "unsupported_transport": {"category": "policy_violation", "retryable": false, "max_attempts": 1, "quality_state": "error"},
+          "unsupported_version": {"category": "unsupported_version", "retryable": false, "max_attempts": 1, "quality_state": "error"}
+        }
+      },
+      "failure_state": {
+        "is_failure_or_refusal": false,
+        "not_a_live_pass": true,
+        "disposition": "multi_class_taxonomy",
+        "retryable": false,
+        "reason": "Synthetic injection of all five error classes and extended taxonomy rows; not a live pass."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "deterministic": true,
+        "taxonomy_count": 8
+      }
+    },
+    {
+      "case_id": "ERR-003-POSITIVE-ERROR-ENVELOPE-REDACTION-AND-PROVENANCE",
+      "classification": "positive",
+      "description": "Error envelopes preserve source provenance in user_data while replacing raw XML and credential markers with [REDACTED].",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "no_action_on_daemon_state": true,
+        "credentials_and_raw_xml_redacted": true
+      },
+      "input": {
+        "target_collection": "user_data",
+        "envelopes": [
+          {
+            "source_id": "boinc-synthetic-01",
+            "source_record_id": "src-synthetic-redact-001",
+            "collector_version": "1.0.0-synthetic",
+            "observed_at": "2026-06-01T12:00:00Z",
+            "disposition": "malformed_frame",
+            "audit_reason": "synthetic-example-xml-parse-error",
+            "raw_payload": "<boinc_gui_rpc_reply><host_info><p_vendor>SyntheticVendor</p_vendor><md5>synthetic-example-md5-placeholder</md5></host_info></boinc_gui_rpc_reply>"
+          },
+          {
+            "source_id": "boinc-synthetic-01",
+            "source_record_id": "src-synthetic-redact-002",
+            "collector_version": "1.0.0-synthetic",
+            "observed_at": "2026-06-01T12:01:00Z",
+            "disposition": "timeout",
+            "audit_reason": "synthetic-example-timeout",
+            "raw_payload": "<boinc_gui_rpc_reply><unauthorized/></boinc_gui_rpc_reply>"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "payload_sentinel": "[REDACTED]",
+        "envelope_contains_raw_material": false,
+        "provenance_fields": ["source_id", "source_record_id", "collector_version", "observed_at"],
+        "quality_states": ["error", "partial"],
+        "target_collection": "user_data"
+      },
+      "failure_state": {
+        "is_failure_or_refusal": false,
+        "not_a_live_pass": true,
+        "disposition": "malformed_frame",
+        "retryable": false,
+        "reason": "Synthetic payload sentinel redaction verification; raw XML never crosses boundary."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "payload_sentinel": "[REDACTED]",
+        "envelope_contains_raw_material": false,
+        "provenance_preserved": true
+      }
+    },
+    {
+      "case_id": "ERR-004-BOUNDARY-EXPONENTIAL-BACKOFF-AND-ATTEMPT-CAP",
+      "classification": "boundary",
+      "description": "Exponential backoff is bounded and monotonic across attempts 1..99, rejects attempt < 1, and enforces attempt < max_attempts.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "no_action_on_daemon_state": true
+      },
+      "input": {
+        "attempts": [1, 2, 3, 4, 5, 6, 7, 99],
+        "invalid_attempts": [0, -1],
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 30.0,
+        "max_attempts": 3,
+        "transient_disposition": "timeout",
+        "op_name": "get_host_info"
+      },
+      "expected_outcome": {
+        "expected_delays": [1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0, 30.0],
+        "monotonic": true,
+        "invalid_attempt_error": "ValueError",
+        "retry_allowed_by_attempt": {"0": true, "1": true, "2": true, "3": false}
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "timeout",
+        "retryable": true,
+        "reason": "Boundary test for backoff cap and max_attempts exhaustion; attempt < 1 raises ValueError."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "expected_delays": [1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0, 30.0],
+        "capped_at_max_delay": true
+      }
+    },
+    {
+      "case_id": "ERR-005-BOUNDARY-NULL-PAYLOAD-AND-ALLOWLISTED-READ-OPS",
+      "classification": "boundary",
+      "description": "Missing raw_payload keeps ErrorEnvelope.payload as null without fabrication, and all four allowlisted read RPCs retry when transient.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "no_action_on_daemon_state": true
+      },
+      "input": {
+        "source_id": "boinc-synthetic-01",
+        "source_record_id": "src-synthetic-null-005",
+        "collector_version": "1.0.0-synthetic",
+        "observed_at": "2026-06-01T12:05:00Z",
+        "disposition": "daemon_offline",
+        "audit_reason": "synthetic-example-connect-refused",
+        "raw_payload": null,
+        "allowlisted_ops": ["get_state", "get_host_info", "get_cc_status", "get_disk_usage"]
+      },
+      "expected_outcome": {
+        "payload": null,
+        "quality_state": "partial",
+        "envelope_contains_raw_material": false,
+        "all_allowlisted_ops_retryable_at_attempt_0": true
+      },
+      "failure_state": {
+        "is_failure_or_refusal": false,
+        "not_a_live_pass": true,
+        "disposition": "daemon_offline",
+        "retryable": true,
+        "reason": "Absent raw_payload remains null rather than fabricated sentinel."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "payload": null,
+        "all_allowlisted_ops_retryable_at_attempt_0": true
+      }
+    },
+    {
+      "case_id": "ERR-006-NEGATIVE-PERMANENT-FAILURES-NEVER-RETRIED",
+      "classification": "negative",
+      "description": "Every permanent error class is classified with retryable=false, max_attempts=1, zero backoff, and retry_allowed=false.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "no_action_on_daemon_state": true
+      },
+      "input": {
+        "permanent_dispositions": [
+          "permission_denied",
+          "forbidden_runtime_action",
+          "unsupported_transport",
+          "malformed_frame",
+          "reply_too_large",
+          "unsupported_version"
+        ],
+        "op_name": "get_host_info",
+        "attempt": 0
+      },
+      "expected_outcome": {
+        "retryable": false,
+        "max_attempts": 1,
+        "base_delay_seconds": 0.0,
+        "max_delay_seconds": 0.0,
+        "retry_allowed": false,
+        "quality_state": "error"
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "permission_denied",
+        "error_code": "PERMANENT_FAILURE_NO_RETRY",
+        "retryable": false,
+        "reason": "Permanent failures are never retried even at attempt=0 for allowlisted read RPCs."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "retry_allowed": false,
+        "max_attempts": 1
+      }
+    },
+    {
+      "case_id": "ERR-007-NEGATIVE-UNKNOWN-DISPOSITION-FAIL-CLOSED",
+      "classification": "negative",
+      "description": "Unlisted or unknown disposition fails closed to category=unknown, retryable=false, max_attempts=1, and quality_state=error.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "no_action_on_daemon_state": true
+      },
+      "input": {
+        "disposition": "synthetic_unmapped_disposition",
+        "audit_reason": "synthetic-example-unknown-disposition",
+        "op_name": "get_host_info",
+        "attempt": 0
+      },
+      "expected_outcome": {
+        "category": "unknown",
+        "retryable": false,
+        "max_attempts": 1,
+        "base_delay_seconds": 0.0,
+        "max_delay_seconds": 0.0,
+        "retry_allowed": false,
+        "quality_state": "error"
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "synthetic_unmapped_disposition",
+        "error_code": "UNKNOWN_DISPOSITION_FAIL_CLOSED",
+        "retryable": false,
+        "reason": "Unknown dispositions fail closed without retry."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "category": "unknown",
+        "retry_allowed": false
+      }
+    },
+    {
+      "case_id": "ERR-008-NEGATIVE-MUTATING-RPCS-AND-DAEMON-ACTIONS-REFUSED",
+      "classification": "negative",
+      "description": "Retry planner refuses all 15 mutating RPCs, all 4 forbidden daemon actions, and unlisted opcodes even under transient failures.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "no_action_on_daemon_state": true
+      },
+      "input": {
+        "transient_disposition": "timeout",
+        "attempt": 0,
+        "forbidden_daemon_actions": ["launch", "install", "configure", "quit"],
+        "mutating_rpcs": [
+          "project_attach",
+          "project_attach_poll",
+          "project_op",
+          "run_benchmarks",
+          "set_run_mode",
+          "set_gpu_mode",
+          "set_network_mode",
+          "set_host_info",
+          "set_global_prefs_override",
+          "read_cc_config",
+          "result_op",
+          "file_transfer_op",
+          "acct_mgr_rpc",
+          "quit",
+          "get_messages"
+        ],
+        "unlisted_opcodes": ["unknown_rpc_op", ""]
+      },
+      "expected_outcome": {
+        "retry_allowed_for_all_forbidden_ops": false,
+        "daemon_actions_issued": 0,
+        "mutating_rpcs_issued": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "forbidden_runtime_action",
+        "error_code": "FORBIDDEN_RETRY_OPERATION",
+        "retryable": false,
+        "reason": "No action on daemon state and no mutating RPCs permitted in any retry plan."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "retry_allowed_for_all_forbidden_ops": false
+      }
+    },
+    {
+      "case_id": "ERR-009-NEGATIVE-UNREDACTED-ENVELOPE-MARKER-DETECTION",
+      "classification": "negative",
+      "description": "Leak detector flags any ErrorEnvelope containing raw XML tags or credential markers across payload, audit_reason, or provenance fields.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "credentials_and_raw_xml_redacted": true
+      },
+      "input": {
+        "unredacted_markers": [
+          "<boinc_gui_rpc_reply><synthetic/></boinc_gui_rpc_reply>",
+          "<host_info><p_vendor>Synthetic</p_vendor></host_info>",
+          "synthetic-example-md5-marker"
+        ]
+      },
+      "expected_outcome": {
+        "envelope_contains_raw_material": true,
+        "redacted_envelope_contains_raw_material": false
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "malformed_frame",
+        "error_code": "RAW_MATERIAL_LEAK_DETECTED",
+        "retryable": false,
+        "reason": "Synthetic unredacted material is caught by envelope_contains_raw_material; build_error_envelope always redacts."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "leak_detected_on_unredacted": true,
+        "redacted_envelope_clean": true
+      }
+    },
+    {
+      "case_id": "ERR-010-NEGATIVE-UNSUPPORTED-PLATFORM-AND-COMPUTE-OPT-IN",
+      "classification": "negative",
+      "description": "Unsupported platform/permission and absent compute opt-in records stay explicit with not_a_live_pass=true and zero daemon control.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "compute_opt_in_granted": false,
+        "no_action_on_daemon_state": true,
+        "platform": "unsupported-platform-synthetic"
+      },
+      "input": {
+        "disposition": "permission_denied",
+        "audit_reason": "synthetic-example-unsupported-platform-permission",
+        "requested_compute_participation": true,
+        "compute_opt_in_granted": false
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "retryable": false,
+        "max_attempts": 1,
+        "quality_state": "error",
+        "compute_participation_permitted": false,
+        "not_a_live_pass": true
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "permission_denied",
+        "error_code": "UNSUPPORTED_PLATFORM_OR_PERMISSION",
+        "retryable": false,
+        "reason": "Offline synthetic check only; unsupported platforms/permissions and missing compute opt-in refuse execution."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "compute_participation_permitted": false,
+        "not_a_live_pass": true
+      }
+    }
   ]
 }
