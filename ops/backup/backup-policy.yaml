@@ -1,0 +1,229 @@
+# Encrypted Database Backup Policy and Manifest Contract (UAD-E17-WP18-T01, #1295)
+# Governs encrypted PostgreSQL backups, manifest fields, atomic snapshot promotion,
+# failure preservation, role boundaries, and synthetic fixture hygiene.
+# Synthetic-only reference specification; operational approval is never implied.
+
+schema_version: "1.0.0"
+policy_id: uad-e17-wp18-encrypted-backup-policy
+work_item: UAD-E17-WP18-T01
+issue_ref: 1295
+parent_ref: 1274
+child_ref: 1318
+synthetic_only: true
+operational_approval_granted: false
+
+architectural_invariants:
+  three_collections:
+    - user_data
+    - hardware_catalog
+    - software_catalog
+  unit_records_confined_to: user_data
+  preserve_source_payload_lineage: true
+  keep_unverified_fields_explicit: true
+  passive_discovery_only: true
+  compute_opt_in_required: true
+  compute_execution_controls_present: false
+
+database_target:
+  pinned_postgres_release:
+    image: postgres:16.8-alpine
+    major: 16
+    min_version_num: 160000
+    max_version_num: 169999
+  required_schemas:
+    - user_data
+    - hardware_catalog
+    - software_catalog
+  required_tables:
+    - user_data.tenants
+    - user_data.devices
+    - user_data.raw_envelopes
+    - user_data.observations
+    - hardware_catalog.hardware_products
+    - software_catalog.software_releases
+  migration_ledger_table: public.uad_migration_ledger
+  disposable_test_db_prefix: uad_backup_test_
+  single_platform_schedule: true
+  per_tenant_schedules_allowed: false
+
+roles:
+  backup_role: uad_backup_reader
+  backup_role_privileges:
+    login: false
+    bypassrls: true
+    superuser: false
+    createdb: false
+    createrole: false
+    schema_usage:
+      - user_data
+      - hardware_catalog
+      - software_catalog
+    table_privileges:
+      - SELECT
+    sequence_privileges:
+      - SELECT
+    write_privileges_allowed: false
+  forbidden_backup_roles:
+    - uad_tenant_reader
+    - uad_ingest_writer
+    - uad_raw_envelope_reader
+    - uad_hw_catalog_writer
+    - uad_sw_catalog_writer
+    - uad_catalog_reader
+    - uad_app_reader
+    - uad_migrator
+
+retention:
+  required_retention_class: platform_backups
+  immutable_snapshots: true
+  in_place_mutation_allowed: false
+  restore_time_tombstone_reconciliation_required: true
+
+timestamps:
+  timezone_required: UTC
+  accepted_suffixes:
+    - Z
+    - "+00:00"
+  reject_naive_timestamps: true
+  reject_non_utc_offsets: true
+  require_completed_not_before_created: true
+
+consistency_point:
+  allowed_methods:
+    - base_backup_with_wal
+    - logical_dump
+  lsn_regex: "^[0-9A-F]{1,8}/[0-9A-F]{1,8}$"
+  require_stop_lsn_not_before_start_lsn: true
+  base_backup_with_wal_required_fields:
+    - start_lsn
+    - stop_lsn
+    - wal_archive_ref
+    - consistent_at_utc
+  logical_dump_required_fields:
+    - snapshot_at_utc
+    - lsn_at_start
+    - snapshot_txid
+
+manifest_contract:
+  manifest_version: "1.0.0"
+  required_fields:
+    - manifest_version
+    - backup_id
+    - environment
+    - created_at_utc
+    - completed_at_utc
+    - source_revision
+    - migration_version
+    - retention_class
+    - backup_role
+    - method
+    - consistency_point
+    - coverage
+    - artifact
+    - encryption
+    - verification
+  allowed_environments:
+    - local_test
+    - staging
+    - production
+  required_coverage_fields:
+    - schemas
+    - tables
+  required_table_fields:
+    - schema
+    - table
+    - rows
+    - sha256
+  required_artifact_fields:
+    - format
+    - compression
+    - plaintext_bytes
+    - plaintext_sha256
+    - ciphertext_bytes
+    - ciphertext_sha256
+  required_verification_fields:
+    - test_decrypt_verified
+    - verified_at_utc
+    - aad_sha256
+    - status
+
+encryption:
+  require_encrypted_artifact: true
+  allow_plaintext_fallback: false
+  default_scheme: chacha20-poly1305
+  allowed_schemes:
+    - chacha20-poly1305
+    - aes-256-gcm
+    - age-x25519
+  aad_bound_fields:
+    - backup_id
+    - environment
+    - migration_version
+    - retention_class
+    - key_ref
+    - key_version
+  key_custody:
+    separate_key_ref_from_storage: true
+    allowed_key_ref_regex: "^(kms|vault)://[a-z0-9][a-z0-9-]*/[A-Za-z0-9/_.:-]+$"
+    required_kms_fields:
+      - provider
+      - key_ref
+      - key_version
+    optional_kms_fields:
+      - wrapped_key_ref
+    forbid_raw_key_bytes_in_manifest: true
+    forbid_raw_key_bytes_in_logs: true
+    forbid_raw_key_bytes_in_receipts: true
+
+atomic_snapshot_protocol:
+  staging_directory: staging
+  committed_directory: snapshots
+  latest_pointer_file: latest_known_good.json
+  promote_only_after_verify_and_test_decrypt: true
+  on_failure:
+    abort_staging: true
+    quarantine_incomplete_artifacts: false
+    cleanup_incomplete_staging: true
+    preserve_prior_known_good_snapshot: true
+    preserve_last_retained_manifest: true
+    emit_scrubbed_failure_event: true
+
+fixture_hygiene:
+  keep_user_data_out_of_fixtures: true
+  keep_production_keys_out_of_fixtures: true
+  forbidden_fixture_schemas_with_live_rows:
+    - user_data
+  forbidden_key_ref_prefixes_in_fixtures:
+    - kms://prod
+    - kms://live
+    - vault://prod
+    - vault://live
+  allowed_synthetic_key_ref_prefixes:
+    - kms://synthetic-
+    - kms://example-
+    - kms://test-
+    - vault://synthetic-
+    - vault://example-
+    - vault://test-
+  forbidden_secret_field_names:
+    - password
+    - passphrase
+    - secret
+    - private_key
+    - access_key
+    - api_key
+    - token
+    - dek
+    - data_key
+    - key_material
+    - plaintext_key
+    - credential
+  forbidden_user_data_field_names:
+    - unit_serial
+    - serial_number
+    - email
+    - phone
+    - ip_address
+    - mac_address
+    - raw_payload
+    - raw_value
