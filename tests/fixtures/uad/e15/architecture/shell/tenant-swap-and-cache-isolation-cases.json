@@ -1,0 +1,336 @@
+{
+  "synthetic": true,
+  "contract": "uad.e15.architecture.shell",
+  "work_item": "UAD-E15-WP01-T01-ST01",
+  "issue": 1109,
+  "parent_issue": 1086,
+  "note": "Synthetic E15-01 tenant swap and private/shared cache isolation fixtures with negative controls. All identifiers and credentials are synthetic EXAMPLE placeholders.",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "tenant_c": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "invalid_tenant": "not-a-valid-uuid"
+  },
+  "tenant_swap_cases": [
+    {
+      "id": "swap-on-private-route-purges-private-cache-and-resets-view",
+      "synthetic": true,
+      "from": "tenant_a",
+      "to": "tenant_b",
+      "authorized": ["tenant_a", "tenant_b"],
+      "scopes": ["tenant:read", "catalog:read", "consent:read", "privacy:export"],
+      "route": "/inventory",
+      "query": "sort=name&order=asc",
+      "initial_cursor": "EXAMPLE-CURSOR-TENANT-A",
+      "seed_private": {
+        "tenant_a": {
+          "inventory_summary": {
+            "plane": "user_data",
+            "synthetic_count": 3
+          }
+        }
+      },
+      "seed_shared": {
+        "hardware_catalog_summary": {
+          "plane": "hardware_catalog",
+          "model": "Example Workstation 14"
+        }
+      },
+      "initial_view_items": [
+        {
+          "name": "Example Host A1",
+          "plane": "user_data"
+        }
+      ],
+      "expected": {
+        "active_tenant": "tenant_b",
+        "status": "loading",
+        "aria_busy": true,
+        "politeness": "polite",
+        "focus": "status-region",
+        "code": null,
+        "private_cache_tenants": [],
+        "shared_cache_keys": ["hardware_catalog_summary"],
+        "view_items_count": 0,
+        "cursor": null,
+        "canonical_query": "order=asc&sort=name"
+      }
+    },
+    {
+      "id": "swap-to-unauthorized-tenant-fails-closed-and-purges-cache",
+      "synthetic": true,
+      "from": "tenant_a",
+      "to": "tenant_c",
+      "authorized": ["tenant_a", "tenant_b"],
+      "scopes": ["tenant:read", "catalog:read"],
+      "route": "/inventory/devices",
+      "query": "filter=platform:macos",
+      "initial_cursor": "EXAMPLE-CURSOR-TENANT-A",
+      "seed_private": {
+        "tenant_a": {
+          "devices_page": {
+            "synthetic_count": 2
+          }
+        }
+      },
+      "seed_shared": {
+        "software_catalog_summary": {
+          "plane": "software_catalog",
+          "package": "example-agent"
+        }
+      },
+      "initial_view_items": [
+        {
+          "name": "Example Device A1"
+        }
+      ],
+      "expected": {
+        "active_tenant": "tenant_c",
+        "status": "denied",
+        "aria_busy": false,
+        "politeness": "assertive",
+        "focus": "alert-region",
+        "code": "UAD_AUTH_FORBIDDEN",
+        "private_cache_tenants": [],
+        "shared_cache_keys": ["software_catalog_summary"],
+        "view_items_count": 0,
+        "cursor": null,
+        "canonical_query": "filter=platform%3Amacos"
+      }
+    },
+    {
+      "id": "swap-on-shared-catalog-keeps-populated-shared-view",
+      "synthetic": true,
+      "from": "tenant_a",
+      "to": "tenant_b",
+      "authorized": ["tenant_a", "tenant_b"],
+      "scopes": ["tenant:read", "catalog:read"],
+      "route": "/catalog/hardware",
+      "query": "sort=vendor",
+      "initial_cursor": "EXAMPLE-CATALOG-CURSOR",
+      "seed_private": {
+        "tenant_a": {
+          "devices_page": {
+            "synthetic_count": 4
+          }
+        }
+      },
+      "seed_shared": {
+        "hardware_catalog": {
+          "model": "Example Model X1"
+        }
+      },
+      "initial_view_items": [
+        {
+          "name": "Example Model X1",
+          "plane": "hardware_catalog"
+        }
+      ],
+      "expected": {
+        "active_tenant": "tenant_b",
+        "status": "ready",
+        "aria_busy": false,
+        "politeness": "polite",
+        "focus": "main-content",
+        "code": null,
+        "private_cache_tenants": [],
+        "shared_cache_keys": ["hardware_catalog"],
+        "view_items_count": 1,
+        "cursor": null,
+        "canonical_query": "sort=vendor"
+      }
+    },
+    {
+      "id": "swap-on-shared-catalog-empty-stays-empty",
+      "synthetic": true,
+      "from": "tenant_a",
+      "to": "tenant_b",
+      "authorized": ["tenant_a", "tenant_b"],
+      "scopes": ["catalog:read"],
+      "route": "/catalog/software",
+      "query": "",
+      "initial_cursor": null,
+      "seed_private": {
+        "tenant_a": {
+          "installations": {
+            "synthetic_count": 1
+          }
+        }
+      },
+      "seed_shared": {
+        "software_catalog": {
+          "items": []
+        }
+      },
+      "initial_view_items": [],
+      "expected": {
+        "active_tenant": "tenant_b",
+        "status": "empty",
+        "aria_busy": false,
+        "politeness": "polite",
+        "focus": "main-content",
+        "code": null,
+        "private_cache_tenants": [],
+        "shared_cache_keys": ["software_catalog"],
+        "view_items_count": 0,
+        "cursor": null,
+        "canonical_query": ""
+      }
+    },
+    {
+      "id": "swap-without-active-route-purges-private-cache-and-stays-ready",
+      "synthetic": true,
+      "from": "tenant_a",
+      "to": "tenant_b",
+      "authorized": ["tenant_a", "tenant_b"],
+      "scopes": ["tenant:read"],
+      "route": null,
+      "query": "",
+      "initial_cursor": null,
+      "seed_private": {
+        "tenant_a": {
+          "overview": {
+            "synthetic_count": 5
+          }
+        }
+      },
+      "seed_shared": {},
+      "initial_view_items": [],
+      "expected": {
+        "active_tenant": "tenant_b",
+        "status": "ready",
+        "aria_busy": false,
+        "politeness": "polite",
+        "focus": "main-content",
+        "code": null,
+        "private_cache_tenants": [],
+        "shared_cache_keys": [],
+        "view_items_count": 0,
+        "cursor": null,
+        "canonical_query": ""
+      }
+    }
+  ],
+  "negative_controls": [
+    {
+      "id": "init-session-with-unauthorized-tenant",
+      "synthetic": true,
+      "op": "init_session",
+      "tenant": "tenant_c",
+      "authorized": ["tenant_a", "tenant_b"],
+      "expected": {
+        "error": "tenant_not_authorized"
+      }
+    },
+    {
+      "id": "init-session-with-invalid-tenant-uuid",
+      "synthetic": true,
+      "op": "init_session",
+      "tenant": "invalid_tenant",
+      "authorized": ["tenant_a"],
+      "expected": {
+        "error": "tenant_context_invalid"
+      }
+    },
+    {
+      "id": "swap-to-invalid-tenant-uuid",
+      "synthetic": true,
+      "op": "swap_tenant",
+      "active": "tenant_a",
+      "target": "invalid_tenant",
+      "authorized": ["tenant_a", "tenant_b"],
+      "expected": {
+        "error": "tenant_context_invalid"
+      }
+    },
+    {
+      "id": "cross-tenant-private-cache-read",
+      "synthetic": true,
+      "op": "cache_get",
+      "active": "tenant_a",
+      "target": "tenant_b",
+      "key": "inventory_summary",
+      "expected": {
+        "error": "cross_tenant_cache_read"
+      }
+    },
+    {
+      "id": "cross-tenant-private-cache-write",
+      "synthetic": true,
+      "op": "cache_put",
+      "active": "tenant_a",
+      "target": "tenant_b",
+      "key": "inventory_summary",
+      "value": {
+        "synthetic_count": 1
+      },
+      "expected": {
+        "error": "cross_tenant_cache_write"
+      }
+    },
+    {
+      "id": "private-cache-rejects-serial-number-key",
+      "synthetic": true,
+      "op": "cache_put",
+      "active": "tenant_a",
+      "target": "tenant_a",
+      "key": "host",
+      "value": {
+        "serial_number": "EXAMPLE-SERIAL-0001"
+      },
+      "expected": {
+        "error": "private_key_forbidden"
+      }
+    },
+    {
+      "id": "private-cache-rejects-nested-raw-payload-and-mac",
+      "synthetic": true,
+      "op": "cache_put",
+      "active": "tenant_a",
+      "target": "tenant_a",
+      "key": "host",
+      "value": {
+        "summary": {
+          "nested": [
+            {
+              "raw_payload": "EXAMPLE-RAW-PAYLOAD",
+              "Mac-Address": "02:00:00:00:00:01"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": "private_key_forbidden"
+      }
+    },
+    {
+      "id": "shared-cache-rejects-device-id-key",
+      "synthetic": true,
+      "op": "cache_put_shared",
+      "key": "catalog_entry",
+      "value": {
+        "device_id": "EXAMPLE-DEVICE-0001"
+      },
+      "expected": {
+        "error": "private_key_forbidden"
+      }
+    },
+    {
+      "id": "shared-cache-rejects-nested-camel-case-tenant-id-and-token",
+      "synthetic": true,
+      "op": "cache_put_shared",
+      "key": "catalog_entry",
+      "value": {
+        "items": [
+          {
+            "tenantId": "EXAMPLE-TENANT-0001",
+            "access_token": "EXAMPLE-FAKE-TOKEN-0001"
+          }
+        ]
+      },
+      "expected": {
+        "error": "private_key_forbidden"
+      }
+    }
+  ]
+}
