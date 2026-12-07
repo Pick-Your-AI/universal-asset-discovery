@@ -1,0 +1,325 @@
+{
+  "contract": "uad.e12.queue.durable.negative_controls",
+  "contract_doc": "docs/architecture/contracts/e12-12-queue-durable.md",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP12-T01-ST01",
+  "issue": 925,
+  "parent_issue": 904,
+  "synthetic": true,
+  "description": "Synthetic negative controls enforcing fail-closed passive-only observation kind, duplicate content conflict rejection, identifier validation, SQLite CHECK constraints, tampered-row dead-lettering, and stale lease rejection.",
+  "controls": [
+    {
+      "control_id": "NC-NON-OBSERVATION-KIND-START-WORKLOAD",
+      "category": "fail_closed_kind",
+      "synthetic": true,
+      "description": "Enqueueing kind='start_workload' is refused before any receipt or outbox row is written.",
+      "operation": "enqueue",
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000901",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999901",
+        "kind": "start_workload"
+      },
+      "expected": {
+        "exception": "Rejected",
+        "message_match": "observations only",
+        "counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 0
+        }
+      }
+    },
+    {
+      "control_id": "NC-NON-OBSERVATION-KIND-COMMAND",
+      "category": "fail_closed_kind",
+      "synthetic": true,
+      "description": "Enqueueing kind='command' is refused before any receipt or outbox row is written.",
+      "operation": "enqueue",
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000902",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999902",
+        "kind": "command"
+      },
+      "expected": {
+        "exception": "Rejected",
+        "message_match": "observations only",
+        "counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 0
+        }
+      }
+    },
+    {
+      "control_id": "NC-NON-OBSERVATION-KIND-CASE-SENSITIVE",
+      "category": "fail_closed_kind",
+      "synthetic": true,
+      "description": "Uppercase kind='OBSERVATION' is refused because passive observation kind matching is exact.",
+      "operation": "enqueue",
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000903",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999903",
+        "kind": "OBSERVATION"
+      },
+      "expected": {
+        "exception": "Rejected",
+        "message_match": "observations only",
+        "counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 0
+        }
+      }
+    },
+    {
+      "control_id": "NC-ENVELOPE-CONFLICT-DIFFERENT-SHA256",
+      "category": "envelope_conflict",
+      "synthetic": true,
+      "description": "Re-using an existing envelope_id with a different raw_sha256 is rejected and preserves the original receipt.",
+      "operation": "enqueue_conflict",
+      "input": {
+        "first": {
+          "envelope_id": "00000000-0000-4000-9000-000000000904",
+          "tenant_id": "00000000-0000-4000-8000-00000000000a",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_namespace": "boinc",
+          "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999904"
+        },
+        "second": {
+          "envelope_id": "00000000-0000-4000-9000-000000000904",
+          "tenant_id": "00000000-0000-4000-8000-00000000000a",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_namespace": "boinc",
+          "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+        }
+      },
+      "expected": {
+        "exception": "Rejected",
+        "message_match": "different content",
+        "counts": {
+          "ready": 1,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 1
+        }
+      }
+    },
+    {
+      "control_id": "NC-ENVELOPE-CONFLICT-DIFFERENT-TENANT",
+      "category": "envelope_conflict",
+      "synthetic": true,
+      "description": "Re-using an existing envelope_id under a different tenant_id is rejected without overwriting tenant isolation.",
+      "operation": "enqueue_conflict",
+      "input": {
+        "first": {
+          "envelope_id": "00000000-0000-4000-9000-000000000905",
+          "tenant_id": "00000000-0000-4000-8000-00000000000a",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_namespace": "boinc",
+          "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999905"
+        },
+        "second": {
+          "envelope_id": "00000000-0000-4000-9000-000000000905",
+          "tenant_id": "00000000-0000-4000-8000-00000000000b",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_namespace": "boinc",
+          "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999905"
+        }
+      },
+      "expected": {
+        "exception": "Rejected",
+        "message_match": "different content",
+        "counts": {
+          "ready": 1,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 1
+        }
+      }
+    },
+    {
+      "control_id": "NC-INVALID-ENVELOPE-UUID",
+      "category": "input_validation",
+      "synthetic": true,
+      "description": "Malformed envelope_id is refused before writing.",
+      "operation": "enqueue",
+      "input": {
+        "envelope_id": "synthetic-not-a-uuid",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999906",
+        "kind": "observation"
+      },
+      "expected": {
+        "exception": "Rejected",
+        "message_match": "lowercase UUID",
+        "counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 0
+        }
+      }
+    },
+    {
+      "control_id": "NC-INVALID-RAW-SHA256",
+      "category": "input_validation",
+      "synthetic": true,
+      "description": "Non-hex or short raw_sha256 digest is refused before writing.",
+      "operation": "enqueue",
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000907",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "synthetic-short-digest",
+        "kind": "observation"
+      },
+      "expected": {
+        "exception": "Rejected",
+        "message_match": "SHA-256",
+        "counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 0
+        }
+      }
+    },
+    {
+      "control_id": "NC-EMPTY-SOURCE-NAMESPACE",
+      "category": "input_validation",
+      "synthetic": true,
+      "description": "Empty source_namespace is refused before writing.",
+      "operation": "enqueue",
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000908",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "",
+        "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999908",
+        "kind": "observation"
+      },
+      "expected": {
+        "exception": "Rejected",
+        "message_match": "source_namespace",
+        "counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 0
+        }
+      }
+    },
+    {
+      "control_id": "NC-SCHEMA-CHECK-FORBIDS-NON-OBSERVATION",
+      "category": "schema_check",
+      "synthetic": true,
+      "description": "Direct SQL update bypassing enqueue is blocked by the outbox CHECK (kind = 'observation') constraint.",
+      "operation": "schema_check_update",
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000909",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999909",
+        "tampered_kind": "start_workload"
+      },
+      "expected": {
+        "exception": "IntegrityError",
+        "message_match": "CHECK"
+      }
+    },
+    {
+      "control_id": "NC-TAMPERED-ROW-FAIL-CLOSED-AT-LEASE",
+      "category": "fail_closed_tamper",
+      "synthetic": true,
+      "description": "A row written around the adapter with non-observation kind is dead-lettered at lease time with 'fail closed', never delivered, and cannot be requeued.",
+      "operation": "tamper_and_lease",
+      "input": {
+        "tampered": {
+          "envelope_id": "00000000-0000-4000-9000-000000000910",
+          "tenant_id": "00000000-0000-4000-8000-00000000000a",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_namespace": "boinc",
+          "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999910",
+          "tampered_kind": "start_workload"
+        },
+        "valid_follower": {
+          "envelope_id": "00000000-0000-4000-9000-000000000911",
+          "tenant_id": "00000000-0000-4000-8000-00000000000a",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_namespace": "boinc",
+          "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999911"
+        }
+      },
+      "expected": {
+        "delivered_envelope_id": "00000000-0000-4000-9000-000000000911",
+        "dead_letter_prefix": "fail closed",
+        "requeue_exception": "Rejected"
+      }
+    },
+    {
+      "control_id": "NC-STALE-EXPIRED-LEASE-REJECTED",
+      "category": "stale_lease",
+      "synthetic": true,
+      "description": "Once a lease expires, renew raises LeaseLost while ack and nack return False without altering outbox state.",
+      "operation": "expired_lease_ops",
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000912",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "9999999999999999999999999999999999999999999999999999999999999912",
+        "lease_seconds": 15.0,
+        "advance_seconds": 15.0
+      },
+      "expected": {
+        "renew_exception": "LeaseLost",
+        "ack_result": false,
+        "nack_result": false,
+        "counts": {
+          "ready": 0,
+          "leased": 1,
+          "done": 0,
+          "dead": 0,
+          "receipts": 1
+        }
+      }
+    },
+    {
+      "control_id": "NC-REQUEUE-UNKNOWN-DEAD-LETTER",
+      "category": "unknown_dead_letter",
+      "synthetic": true,
+      "description": "Calling requeue_dead on a nonexistent message_id raises KeyError without mutating state.",
+      "operation": "requeue_unknown",
+      "input": {
+        "message_id": 999999
+      },
+      "expected": {
+        "exception": "KeyError"
+      }
+    }
+  ]
+}
