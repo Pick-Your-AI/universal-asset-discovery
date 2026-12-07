@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E17-WP05-T01",
+  "subtask": "UAD-E17-WP05-T01-ST01",
+  "digest_policy": {
+    "require_sha256_pin": true,
+    "forbid_floating_tags": true,
+    "note": "Base image digests are synthetic pinned-format examples for offline verification until locked against target OCI registry in release CI."
+  },
+  "global_forbidden_prefixes": [
+    "collectors/",
+    "database/",
+    "services/ingest/",
+    "tests/",
+    "var/lib/apt/lists/",
+    "var/cache/apt/",
+    "var/cache/apk/",
+    "var/cache/dnf/",
+    "var/cache/yum/",
+    "root/.cache/",
+    "root/.ssh/",
+    "tmp/pip-",
+    "etc/shadow"
+  ],
+  "global_forbidden_dir_names": [
+    "__pycache__",
+    ".pytest_cache",
+    ".git",
+    ".github",
+    ".venv",
+    "venv",
+    "node_modules",
+    ".cache"
+  ],
+  "global_forbidden_file_patterns": [
+    "*.pyc",
+    "*.pyo",
+    "*fixtures*.json",
+    "*.fixture.json",
+    "test_*.py",
+    ".env",
+    ".env.*",
+    "*.pem",
+    "*.key",
+    "*.p12",
+    "*.crt"
+  ],
+  "images": {
+    "api": {
+      "image_name": "uad-api",
+      "containerfile": "deploy/images/api/Containerfile",
+      "source_dir": "services/api",
+      "stages": [
+        {
+          "name": "builder",
+          "base_ref": "python:3.12.9-slim-bookworm",
+          "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "digest_status": "synthetic_pinned_example"
+        },
+        {
+          "name": "runtime",
+          "base_ref": "gcr.io/distroless/python3-debian12:nonroot",
+          "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "digest_status": "synthetic_pinned_example"
+        }
+      ],
+      "user": {
+        "uid": 65532,
+        "gid": 65532,
+        "name": "nonroot"
+      },
+      "documented_ports": [8080],
+      "read_only_root_filesystem": true,
+      "declared_writable_mounts": [
+        {
+          "target": "/tmp",
+          "type": "tmpfs",
+          "read_only": false,
+          "options": ["noexec", "nosuid", "nodev"],
+          "size_limit_mb": 64,
+          "purpose": "POSIX temporary scratch"
+        },
+        {
+          "target": "/run/uad-api",
+          "type": "tmpfs",
+          "read_only": false,
+          "options": ["noexec", "nosuid", "nodev"],
+          "size_limit_mb": 16,
+          "purpose": "Isolated API probe and runtime state"
+        }
+      ],
+      "unwritable_paths": [
+        "/",
+        "/app",
+        "/etc",
+        "/usr",
+        "/var",
+        "/opt"
+      ],
+      "probes": {
+        "liveness": "/healthz",
+        "readiness": "/readyz",
+        "metadata": "/api/v1/meta"
+      },
+      "component_forbidden_prefixes": [
+        "app/apps/",
+        "apps/"
+      ],
+      "filesystem_allowlist": {
+        "exact_files": [
+          "app/uad_runtime_entrypoint.py",
+          "etc/passwd",
+          "etc/group"
+        ],
+        "allowed_prefixes": [
+          "app/services/api/"
+        ],
+        "allowed_directories": [
+          "app",
+          "app/services",
+          "app/services/api",
+          "etc",
+          "tmp",
+          "run",
+          "run/uad-api"
+        ]
+      }
+    },
+    "dashboard": {
+      "image_name": "uad-dashboard",
+      "containerfile": "deploy/images/dashboard/Containerfile",
+      "source_dir": "apps/dashboard",
+      "stages": [
+        {
+          "name": "builder",
+          "base_ref": "python:3.12.9-slim-bookworm",
+          "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "digest_status": "synthetic_pinned_example"
+        },
+        {
+          "name": "runtime",
+          "base_ref": "gcr.io/distroless/python3-debian12:nonroot",
+          "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "digest_status": "synthetic_pinned_example"
+        }
+      ],
+      "user": {
+        "uid": 65532,
+        "gid": 65532,
+        "name": "nonroot"
+      },
+      "documented_ports": [8081],
+      "read_only_root_filesystem": true,
+      "declared_writable_mounts": [
+        {
+          "target": "/tmp",
+          "type": "tmpfs",
+          "read_only": false,
+          "options": ["noexec", "nosuid", "nodev"],
+          "size_limit_mb": 64,
+          "purpose": "POSIX temporary scratch"
+        },
+        {
+          "target": "/run/uad-dashboard",
+          "type": "tmpfs",
+          "read_only": false,
+          "options": ["noexec", "nosuid", "nodev"],
+          "size_limit_mb": 16,
+          "purpose": "Isolated dashboard probe and runtime state"
+        }
+      ],
+      "unwritable_paths": [
+        "/",
+        "/app",
+        "/etc",
+        "/usr",
+        "/var",
+        "/opt"
+      ],
+      "probes": {
+        "liveness": "/healthz",
+        "readiness": "/readyz",
+        "metadata": "/"
+      },
+      "component_forbidden_prefixes": [
+        "app/services/",
+        "services/"
+      ],
+      "filesystem_allowlist": {
+        "exact_files": [
+          "app/uad_runtime_entrypoint.py",
+          "etc/passwd",
+          "etc/group"
+        ],
+        "allowed_prefixes": [
+          "app/apps/dashboard/"
+        ],
+        "allowed_directories": [
+          "app",
+          "app/apps",
+          "app/apps/dashboard",
+          "etc",
+          "tmp",
+          "run",
+          "run/uad-dashboard"
+        ]
+      }
+    }
+  }
+}
