@@ -1,0 +1,2463 @@
+{
+  "schema_version": "1.0.0",
+  "synthetic": true,
+  "description": "Synthetic no-egress end-to-end integration testing fixture for Fleet REST (fleet-v4.62.0) and recorded osquery (5.14.1) qualification under UAD-E09-WP19-T01 (#666) and UAD-E09-WP19-T01-ST01 (#688). Contains zero real device, user, or tenant records.",
+  "pins": {
+    "fleet": "fleet-v4.62.0",
+    "osquery": "5.14.1"
+  },
+  "license": {
+    "expression": "MIT AND CC-BY-SA-4.0 AND Fleet-EE-Proprietary AND (Apache-2.0 OR GPL-2.0-only)",
+    "selected_route": null,
+    "vendored_upstream_source": false
+  },
+  "capabilities": {
+    "schema_version": "1.0.0",
+    "envelope_schema_version": "2.0.0",
+    "fleet_pin": "fleet-v4.62.0",
+    "osquery_pin": "5.14.1",
+    "collector_version": "uad-fleet-integration-testing/1.0.0",
+    "phase": "phase_2_passive_inventory_integration",
+    "requires_phase1_gate": true,
+    "no_egress": true,
+    "device_actions_allowed": false,
+    "mutating_endpoints_allowed": false,
+    "read_only": true,
+    "collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "creates_hardware_catalog_writes": false,
+    "runtime_acceptance_claimed": false,
+    "untested_claims_counted_as_pass": 0,
+    "test_tiers": [
+      "tier_1_contract_schema",
+      "tier_2_no_egress_mock_fleet_rest",
+      "tier_3_recorded_osquery_pipeline",
+      "tier_4_e2e_sync_identity_provenance"
+    ],
+    "untested_runtime_claim_ids": [
+      "live_fleet_server_runtime",
+      "live_osquery_agent_execution",
+      "native_os_and_permission_runtime",
+      "fleet_premium_edition_runtime",
+      "managed_fleet_mdm_and_enrollment",
+      "postgresql_three_collection_persistence",
+      "phase2_compute_opt_in_execution"
+    ],
+    "verified_oses": [
+      "linux",
+      "macos",
+      "windows"
+    ],
+    "unsupported_oses": [
+      "android",
+      "ios",
+      "ipados"
+    ],
+    "supported_editions": [
+      "free",
+      "premium"
+    ]
+  },
+  "test_tiers": [
+    {
+      "id": "tier_1_contract_schema",
+      "evidence_grade": "offline-synthetic",
+      "scope": "Fixture schema, upstream pins (fleet-v4.62.0, osquery 5.14.1), license separation, and three-collection invariants",
+      "no_egress_required": true,
+      "proves_runtime_acceptance": false
+    },
+    {
+      "id": "tier_2_no_egress_mock_fleet_rest",
+      "evidence_grade": "offline-replay",
+      "scope": "Fake Fleet REST handshake, pagination, 429/503 partition retries, 3xx redirect refusal, 401/403 revocation, 402 edition gate, and pre-wire write refusal",
+      "no_egress_required": true,
+      "proves_runtime_acceptance": false
+    },
+    {
+      "id": "tier_3_recorded_osquery_pipeline",
+      "evidence_grade": "offline-replay",
+      "scope": "Recorded osquery 5.14.1 tables, query shape/column guards, malformed/redacted rows, 64-bit precision, and explicit unknown timestamps",
+      "no_egress_required": true,
+      "proves_runtime_acceptance": false
+    },
+    {
+      "id": "tier_4_e2e_sync_identity_provenance",
+      "evidence_grade": "offline-replay",
+      "scope": "Composed WP16 identity isolation -> WP18 staged sync/resume/revocation -> WP17 sanitized raw_ref & field backreferences -> E02 v2 envelope validation",
+      "no_egress_required": true,
+      "proves_runtime_acceptance": false
+    }
+  ],
+  "untested_runtime_claims": [
+    {
+      "id": "live_fleet_server_runtime",
+      "category": "managed-fleet",
+      "status": "not-yet-verified",
+      "counts_as_pass": false,
+      "owner": "FLEET_RUNTIME_OPERATOR",
+      "required_acceptance_gate": "managed-fleet-sandbox-qualification",
+      "reason": "Offline replay uses MockRestTransport only; live Fleet v4.62.0 server HTTP/TLS, MySQL/Redis, and real Observer token revocation are unexecuted."
+    },
+    {
+      "id": "live_osquery_agent_execution",
+      "category": "os-runtime",
+      "status": "not-yet-verified",
+      "counts_as_pass": false,
+      "owner": "OSQUERY_ENDPOINT_OPERATOR",
+      "required_acceptance_gate": "host-agent-sandbox-qualification",
+      "reason": "No osqueryd or osqueryi binary is executed; recorded table rows do not qualify live osquery 5.14.1 daemon behavior or scheduling jitter on real endpoints."
+    },
+    {
+      "id": "native_os_and_permission_runtime",
+      "category": "os-permission",
+      "status": "not-yet-verified",
+      "counts_as_pass": false,
+      "owner": "PLATFORM_COMPATIBILITY_OWNER",
+      "required_acceptance_gate": "native-os-matrix-qualification",
+      "reason": "Linux (dpkg/rpm/systemd), macOS (TCC/launchd/macadmins extension), and Windows (WMI/services/programs) host privileges are simulated, not run on native OSes."
+    },
+    {
+      "id": "fleet_premium_edition_runtime",
+      "category": "edition",
+      "status": "not-yet-verified",
+      "counts_as_pass": false,
+      "owner": "FLEET_RUNTIME_OPERATOR",
+      "required_acceptance_gate": "licensed-fleet-premium-qualification",
+      "reason": "Fleet Premium team_id filtering and /api/v1/fleet/teams authorization are asserted against synthetic 200/402 fixtures rather than a licensed Premium server."
+    },
+    {
+      "id": "managed_fleet_mdm_and_enrollment",
+      "category": "managed-fleet",
+      "status": "not-yet-verified",
+      "counts_as_pass": false,
+      "owner": "RELEASE_MANAGER",
+      "required_acceptance_gate": "mdm-enrollment-qualification",
+      "reason": "Live orbit/fleetd enrollment, MDM profile verification, and mobile platforms (ios, ipados, android remain unsupported_for_os) are not verified."
+    },
+    {
+      "id": "postgresql_three_collection_persistence",
+      "category": "database",
+      "status": "not-yet-verified",
+      "counts_as_pass": false,
+      "owner": "DATABASE_ENGINEER",
+      "required_acceptance_gate": "database-postgres-lane",
+      "reason": "In-memory stores verify collection isolation; physical PostgreSQL user_data, hardware_catalog, and software_catalog migrations and RLS are verified separately in database/."
+    },
+    {
+      "id": "phase2_compute_opt_in_execution",
+      "category": "compute-consent",
+      "status": "not-yet-verified",
+      "counts_as_pass": false,
+      "owner": "CONSENT_GOVERNANCE_OWNER",
+      "required_acceptance_gate": "separate-compute-opt-in-gate",
+      "reason": "Passive discovery consent never authorizes BOINC or Folding@home compute execution; separate opt-in workflows are out of scope for E09 integration qualification."
+    }
+  ],
+  "cases": [
+    {
+      "id": "e2e-fleet-sync-identity-provenance-accepted",
+      "title": "Full end-to-end identity preservation, paginated snapshot sync, and recorded osquery provenance with backreferences",
+      "kind": "e2e-fleet-and-osquery",
+      "coverage_area": "e2e-sync-identity-provenance",
+      "test_tier": "tier_4_e2e_sync_identity_provenance",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "compute_opt_in": false,
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-e2e",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "fleet_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "max_retries": 2,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {
+        "token": "test-bearer-token-placeholder"
+      },
+      "identity_stage": {
+        "servers": [
+          {
+            "config": {
+              "fleet_instance_id": "fleet-example-1",
+              "org_id": "org-example-alpha",
+              "base_url": "https://fleet-free.example.internal",
+              "expected_edition": "free",
+              "tls_verify": true,
+              "operator_dns_resolved": true,
+              "token": "test-bearer-token-placeholder"
+            },
+            "operations": [
+              {"method": "GET", "path": "/api/v1/fleet/hosts"}
+            ],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {
+                  "status": 200,
+                  "body": {
+                    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                    "org_id": "org-example-alpha",
+                    "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}
+                  }
+                }
+              ],
+              "GET /api/v1/fleet/hosts": [
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {
+                        "id": 1,
+                        "team_id": null,
+                        "installation_id": "inst-alpha-1-v1",
+                        "platform": "ubuntu",
+                        "os_version": "Ubuntu 24.04.1 LTS"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "osquery_evidence": []
+          }
+        ],
+        "existing_bindings": [
+          {
+            "binding_id": "bind-alpha-1",
+            "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "fleet_instance_id": "fleet-example-1",
+            "team_id": null,
+            "host_id": 1,
+            "installation_id": "inst-alpha-1-v1",
+            "device_uuid": "11111111-1111-4111-8111-111111111111",
+            "approval_id": "appr-alpha-1",
+            "approved_by": "owner-example",
+            "enrollment_id": "enroll-alpha-1",
+            "status": "active"
+          }
+        ],
+        "enrollments": []
+      },
+      "sync_stage": {
+        "runs": [
+          {
+            "run_id": "e2e-snap-1",
+            "mode": "snapshot",
+            "operations": [
+              {
+                "method": "GET",
+                "path": "/api/v1/fleet/hosts",
+                "query": {"order_direction": "asc", "order_key": "id", "per_page": 2},
+                "paginate": true
+              }
+            ],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {
+                  "status": 200,
+                  "body": {
+                    "version": "4.62.0",
+                    "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f",
+                    "edition": "free"
+                  }
+                }
+              ],
+              "GET /api/v1/fleet/me": [
+                {
+                  "status": 200,
+                  "body": {
+                    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                    "org_id": "org-example-alpha",
+                    "user": {"id": 101, "name": "example-observer", "api_only": true, "global_role": "observer", "teams": []}
+                  }
+                }
+              ],
+              "GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=2": [
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {
+                        "id": 1,
+                        "uuid": "11111111-1111-4111-8111-111111111111",
+                        "platform": "ubuntu",
+                        "os_version": "Ubuntu 24.04.1 LTS",
+                        "osquery_version": "5.14.1",
+                        "status": "online",
+                        "seen_time": "2026-01-01T00:05:00Z"
+                      }
+                    ],
+                    "meta": {"has_next_results": false, "watermark_cursor": "wm-e2e-1", "page_sequence": 0}
+                  }
+                }
+              ]
+            },
+            "expected_run": {
+              "disposition": "accepted",
+              "error_type": "none",
+              "active_generation": 1,
+              "active_record_ids": ["fleet:host:1"],
+              "staged_record_count": 1,
+              "committed_checkpoint_cursor": "wm-e2e-1",
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": ["GET /api/v1/fleet/hosts?order_direction=asc&order_key=id&per_page=2"],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "provenance_stage": {
+        "kind": "recorded-osquery",
+        "device_binding": {"device_id": "11111111-1111-4111-8111-111111111111", "verified": true},
+        "request": {
+          "mode": "scheduled_pack",
+          "endpoint_class": "osquery_scheduled_pack_query",
+          "table": "system_info",
+          "contract_version": "1.0.0",
+          "pack_name": "uad-osquery-inventory",
+          "pack_revision": "1.2.0",
+          "query_name": "system_info_inventory",
+          "query_revision": "2026.01.1",
+          "query_sql_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "query": "SELECT uuid, hardware_vendor, hardware_model, cpu_brand, cpu_physical_cores, cpu_logical_cores, cpu_sockets, physical_memory FROM system_info LIMIT 10;"
+        },
+        "recorded": {
+          "status": 0,
+          "pack_name": "uad-osquery-inventory",
+          "pack_revision": "1.2.0",
+          "query_name": "system_info_inventory",
+          "query_revision": "2026.01.1",
+          "query_sql_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "rows": [
+            {
+              "source_record_id": "osquery:e2e-sysinfo-001",
+              "unixTime": 1767225900,
+              "clock": {"origin": "source_record", "quality": "synchronized", "skew_ms": 10},
+              "uuid": "99999999-9999-4999-8999-999999999999",
+              "hardware_vendor": "ExampleHardware",
+              "hardware_model": "Workstation-E2E",
+              "cpu_brand": "Example CPU EPYC Test 8-Core",
+              "cpu_physical_cores": 8,
+              "cpu_logical_cores": 16,
+              "cpu_sockets": 1,
+              "physical_memory": "34359738368"
+            }
+          ]
+        },
+        "trace_fields": ["hardware.vendor", "memory.physical_bytes"]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "accepted",
+          "sync": "accepted",
+          "provenance": "accepted",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 2,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": true,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "e2e-pipeline",
+        "sync-safe",
+        "provenance-lineage",
+        "backreference-verified",
+        "no-egress",
+        "three-collection-separation"
+      ]
+    },
+    {
+      "id": "e2e-incremental-software-catalog-separated",
+      "title": "Incremental software catalog sync stays strictly isolated from user_data and hardware_catalog",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "three-collection-separation",
+      "test_tier": "tier_4_e2e_sync_identity_provenance",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "software-e2e",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "max_retries": 2,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "runs": [
+          {
+            "run_id": "sw-sync-1",
+            "mode": "incremental",
+            "operations": [
+              {"method": "GET", "path": "/api/v1/fleet/software/versions", "paginate": false}
+            ],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ],
+              "GET /api/v1/fleet/software/versions": [
+                {
+                  "status": 200,
+                  "body": {
+                    "software": [
+                      {"id": 501, "name": "openssl", "version": "3.0.13", "source": "deb_packages", "hosts_count": 3}
+                    ],
+                    "meta": {"has_next_results": false, "watermark_cursor": "sw-wm-1"}
+                  }
+                }
+              ]
+            },
+            "expected_run": {
+              "disposition": "accepted",
+              "error_type": "none",
+              "active_generation": 1,
+              "active_record_ids": [],
+              "staged_record_count": 1,
+              "committed_checkpoint_cursor": "sw-wm-1",
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": ["GET /api/v1/fleet/software/versions"],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "accepted",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "sync-safe",
+        "software-catalog",
+        "three-collection-separation",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "sync-partition-retry-429-503-recovers",
+      "title": "Bounded retry recovers across 429 rate-limit and 503 transient partition without duplicates",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "partition-retry",
+      "test_tier": "tier_2_no_egress_mock_fleet_rest",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-retry",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "max_retries": 2,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "runs": [
+          {
+            "run_id": "retry-recover-1",
+            "mode": "snapshot",
+            "operations": [
+              {"method": "GET", "path": "/api/v1/fleet/hosts", "paginate": false}
+            ],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ],
+              "GET /api/v1/fleet/hosts": [
+                {"status": 429, "headers": {"retry-after": 1}, "body": {"message": "rate limited"}},
+                {"status": 503, "body": {"message": "upstream partition"}},
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {
+                        "id": 10,
+                        "uuid": "10101010-1010-4010-8010-101010101010",
+                        "platform": "ubuntu",
+                        "os_version": "Ubuntu 24.04.1 LTS",
+                        "osquery_version": "5.14.1",
+                        "seen_time": "2026-01-01T00:05:00Z"
+                      }
+                    ],
+                    "meta": {"has_next_results": false, "watermark_cursor": "wm-retry-1"}
+                  }
+                }
+              ]
+            },
+            "expected_run": {
+              "disposition": "accepted",
+              "error_type": "none",
+              "active_generation": 1,
+              "active_record_ids": ["fleet:host:10"],
+              "staged_record_count": 1,
+              "committed_checkpoint_cursor": "wm-retry-1",
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": ["GET /api/v1/fleet/hosts"],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "accepted",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 1,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "partition-retry",
+        "sync-safe",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "sync-partition-retries-exhausted-preserves-inventory",
+      "title": "Exhausted 503 partition retries fail closed and preserve prior committed user_data inventory",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "partition-retry",
+      "test_tier": "tier_2_no_egress_mock_fleet_rest",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-retry-exhaust",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "max_retries": 1,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "initial_state": {
+          "active_generation": 1,
+          "committed_checkpoint": {"cursor": "wm-prior-1", "mode": "snapshot"},
+          "active_records": [
+            {"source_record_id": "fleet:host:1", "device_id": "11111111-1111-4111-8111-111111111111"}
+          ]
+        },
+        "runs": [
+          {
+            "run_id": "retry-exhaust-1",
+            "mode": "incremental",
+            "operations": [
+              {"method": "GET", "path": "/api/v1/fleet/hosts", "paginate": false}
+            ],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ],
+              "GET /api/v1/fleet/hosts": [
+                {"status": 503, "body": {"message": "partition 1"}},
+                {"status": 503, "body": {"message": "partition 2"}}
+              ]
+            },
+            "expected_run": {
+              "disposition": "retryable_upstream_error",
+              "error_type": "RetryableApiError",
+              "active_generation": 1,
+              "active_record_ids": ["fleet:host:1"],
+              "staged_record_count": 0,
+              "committed_checkpoint_cursor": "wm-prior-1",
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": [],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "retryable_upstream_error",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "retryable_upstream_error",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "partition-retry",
+        "sync-safe",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "sync-crash-after-staged-page-resumes-safely",
+      "title": "Crash after staged page protects active reads and resumes cleanly with zero duplicates",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "crash-resume",
+      "test_tier": "tier_4_e2e_sync_identity_provenance",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-crash",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "max_retries": 2,
+        "per_page": 1,
+        "max_pages": 5
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "initial_state": {
+          "active_generation": 1,
+          "committed_checkpoint": {"cursor": "wm-gen1", "mode": "snapshot"},
+          "active_records": [
+            {"source_record_id": "fleet:host:1", "device_id": "11111111-1111-4111-8111-111111111111"}
+          ]
+        },
+        "runs": [
+          {
+            "run_id": "crash-run-1",
+            "mode": "snapshot",
+            "crash_point": "after_staged_page",
+            "crash_after_page_index": 0,
+            "operations": [
+              {"method": "GET", "path": "/api/v1/fleet/hosts", "query": {"per_page": 1}, "paginate": true}
+            ],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ],
+              "GET /api/v1/fleet/hosts?per_page=1": [
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {"id": 1, "uuid": "11111111-1111-4111-8111-111111111111", "platform": "ubuntu", "os_version": "Ubuntu 24.04.1 LTS", "osquery_version": "5.14.1", "seen_time": "2026-01-01T00:05:00Z"}
+                    ],
+                    "meta": {"has_next_results": true, "next_cursor": "c1", "page_sequence": 0}
+                  }
+                }
+              ]
+            },
+            "expected_run": {
+              "disposition": "interrupted_staged",
+              "error_type": "SimulatedCrashError",
+              "active_generation": 1,
+              "active_record_ids": ["fleet:host:1"],
+              "staged_record_count": 1,
+              "committed_checkpoint_cursor": "wm-gen1",
+              "resume_checkpoint_cursor": "c1",
+              "pages_consumed": ["GET /api/v1/fleet/hosts?per_page=1"],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          },
+          {
+            "run_id": "crash-run-2",
+            "mode": "snapshot",
+            "resume": true,
+            "operations": [
+              {"method": "GET", "path": "/api/v1/fleet/hosts", "query": {"per_page": 1}, "paginate": true}
+            ],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ],
+              "GET /api/v1/fleet/hosts?after=c1&per_page=1": [
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {"id": 2, "uuid": "22222222-2222-4222-8222-222222222222", "platform": "ubuntu", "os_version": "Ubuntu 24.04.1 LTS", "osquery_version": "5.14.1", "seen_time": "2026-01-01T00:06:00Z"}
+                    ],
+                    "meta": {"has_next_results": false, "watermark_cursor": "wm-gen2", "page_sequence": 1}
+                  }
+                }
+              ]
+            },
+            "expected_run": {
+              "disposition": "accepted",
+              "error_type": "none",
+              "active_generation": 2,
+              "active_record_ids": ["fleet:host:1", "fleet:host:2"],
+              "staged_record_count": 2,
+              "committed_checkpoint_cursor": "wm-gen2",
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": ["GET /api/v1/fleet/hosts?after=c1&per_page=1"],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "accepted",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 2,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "crash-resume",
+        "sync-safe",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "sync-revocation-403-mid-snapshot-preserves-inventory",
+      "title": "Mid-snapshot 403 revocation discards uncommitted staging and never prunes existing inventory",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "revocation",
+      "test_tier": "tier_2_no_egress_mock_fleet_rest",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-revoke",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "max_retries": 2,
+        "per_page": 1,
+        "max_pages": 5
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "initial_state": {
+          "active_generation": 1,
+          "committed_checkpoint": {"cursor": "wm-gen1", "mode": "snapshot"},
+          "active_records": [
+            {"source_record_id": "fleet:host:1", "device_id": "11111111-1111-4111-8111-111111111111"}
+          ]
+        },
+        "runs": [
+          {
+            "run_id": "revoke-run-1",
+            "mode": "snapshot",
+            "operations": [
+              {"method": "GET", "path": "/api/v1/fleet/hosts", "query": {"per_page": 1}, "paginate": true}
+            ],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ],
+              "GET /api/v1/fleet/hosts?per_page=1": [
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {"id": 2, "uuid": "22222222-2222-4222-8222-222222222222", "platform": "ubuntu", "os_version": "Ubuntu 24.04.1 LTS", "osquery_version": "5.14.1", "seen_time": "2026-01-01T00:05:00Z"}
+                    ],
+                    "meta": {"has_next_results": true, "next_cursor": "rev-c1", "page_sequence": 0}
+                  }
+                }
+              ],
+              "GET /api/v1/fleet/hosts?after=rev-c1&per_page=1": [
+                {"status": 403, "body": {"message": "token scope revoked"}}
+              ]
+            },
+            "expected_run": {
+              "disposition": "rejected_scope_revoked",
+              "error_type": "ScopeRevokedError",
+              "active_generation": 1,
+              "active_record_ids": ["fleet:host:1"],
+              "staged_record_count": 0,
+              "committed_checkpoint_cursor": "wm-gen1",
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": ["GET /api/v1/fleet/hosts?per_page=1"],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "rejected_scope_revoked",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "rejected_scope_revoked",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "revocation",
+        "sync-safe",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "sync-explicit-removals-only-snapshot",
+      "title": "Implicit absence never deletes inventory; only explicit tombstones prune committed rows",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "explicit-removals-only",
+      "test_tier": "tier_4_e2e_sync_identity_provenance",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-remove",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "max_retries": 2,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "initial_state": {
+          "active_generation": 1,
+          "committed_checkpoint": {"cursor": "wm-gen1", "mode": "snapshot"},
+          "active_records": [
+            {"source_record_id": "fleet:host:1", "device_id": "11111111-1111-4111-8111-111111111111"},
+            {"source_record_id": "fleet:host:2", "device_id": "22222222-2222-4222-8222-222222222222"}
+          ]
+        },
+        "runs": [
+          {
+            "run_id": "implicit-omit-1",
+            "mode": "snapshot",
+            "operations": [{"method": "GET", "path": "/api/v1/fleet/hosts", "paginate": false}],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ],
+              "GET /api/v1/fleet/hosts": [
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {"id": 1, "uuid": "11111111-1111-4111-8111-111111111111", "platform": "ubuntu", "os_version": "Ubuntu 24.04.1 LTS", "osquery_version": "5.14.1", "seen_time": "2026-01-01T00:05:00Z"}
+                    ],
+                    "meta": {"has_next_results": false, "watermark_cursor": "wm-gen2"}
+                  }
+                }
+              ]
+            },
+            "expected_run": {
+              "disposition": "accepted",
+              "error_type": "none",
+              "active_generation": 2,
+              "active_record_ids": ["fleet:host:1", "fleet:host:2"],
+              "staged_record_count": 1,
+              "committed_checkpoint_cursor": "wm-gen2",
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": ["GET /api/v1/fleet/hosts"],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          },
+          {
+            "run_id": "explicit-tombstone-2",
+            "mode": "snapshot",
+            "operations": [{"method": "GET", "path": "/api/v1/fleet/hosts", "paginate": false}],
+            "explicit_removals": [
+              {"source_record_id": "fleet:host:2", "explicit_removal": true, "status": "removed"}
+            ],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ],
+              "GET /api/v1/fleet/hosts": [
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {"id": 1, "uuid": "11111111-1111-4111-8111-111111111111", "platform": "ubuntu", "os_version": "Ubuntu 24.04.1 LTS", "osquery_version": "5.14.1", "seen_time": "2026-01-01T00:08:00Z"}
+                    ],
+                    "meta": {"has_next_results": false, "watermark_cursor": "wm-gen3"}
+                  }
+                }
+              ]
+            },
+            "expected_run": {
+              "disposition": "accepted",
+              "error_type": "none",
+              "active_generation": 3,
+              "active_record_ids": ["fleet:host:1"],
+              "staged_record_count": 1,
+              "committed_checkpoint_cursor": "wm-gen3",
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": ["GET /api/v1/fleet/hosts"],
+              "pruned_count": 1,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": false,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "accepted",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "accepted",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 2,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": false,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "explicit-removals-only",
+        "sync-safe",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "provenance-malformed-json-quarantined",
+      "title": "Malformed recorded osquery JSON with non-RFC8259 NaN quarantines fail-closed without envelopes",
+      "kind": "recorded-osquery",
+      "coverage_area": "malformed-rows",
+      "test_tier": "tier_3_recorded_osquery_pipeline",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "permission_scope": "unprivileged",
+        "fleet_instance_id": "fleet-example-1"
+      },
+      "credentials": {"token": null},
+      "normalization_stage": {
+        "kind": "recorded-osquery",
+        "device_binding": {"device_id": "11111111-1111-4111-8111-111111111111", "verified": true},
+        "request": {
+          "table": "memory_info",
+          "contract_version": "1.0.0",
+          "query": "SELECT memory_total, memory_free FROM memory_info LIMIT 5;"
+        },
+        "recorded": {
+          "status": 0,
+          "raw_json": "[{\"source_record_id\": \"osquery:malformed-1\", \"memory_total\": NaN, \"memory_free\": 1024}]"
+        }
+      },
+      "expected": {
+        "disposition": "quarantined",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "skipped",
+          "provenance": "skipped",
+          "normalization": "quarantined"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 1,
+        "quarantine_reasons": ["invalid_json"],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "malformed-row",
+        "no-egress",
+        "three-collection-separation"
+      ]
+    },
+    {
+      "id": "provenance-redacted-credentials-and-pii-accepted-partial",
+      "title": "Fleet host detail strips headers, credentials, serials, and PII before raw_ref storage and verifies backreferences",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "redacted-rows",
+      "test_tier": "tier_4_e2e_sync_identity_provenance",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "host_os": "macos",
+        "osquery_version": "5.14.1",
+        "fleet_edition": "free",
+        "fleet_version": "4.62.0",
+        "token": "test-bearer-token-placeholder"
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "provenance_stage": {
+        "kind": "mock-fleet-rest",
+        "device_binding": {"device_id": "22222222-2222-4222-8222-222222222222", "verified": true},
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/fleet/hosts/42",
+          "endpoint_class": "fleet_host_detail",
+          "table": "fleet_host_summary",
+          "contract_version": "1.0.0"
+        },
+        "recorded": {
+          "responses": {
+            "GET /api/v1/fleet/version": [
+              {"status": 200, "body": {"version": "4.62.0", "edition": "free", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f"}}
+            ],
+            "GET /api/v1/fleet/me": [
+              {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+            ],
+            "GET /api/v1/fleet/hosts/42": [
+              {
+                "status": 200,
+                "headers": {
+                  "authorization": "Bearer test-header-token-placeholder",
+                  "x-fleet-token": "fake-x-fleet-token-placeholder",
+                  "set-cookie": "session=test-cookie-placeholder"
+                },
+                "body": {
+                  "observed_at": "2026-01-01T00:05:00Z",
+                  "host": {
+                    "source_record_id": "fleet-rest:e2e-host-42",
+                    "platform": "darwin",
+                    "os_version": "macOS 15.2",
+                    "osquery_version": "5.14.1",
+                    "memory": 34359738368,
+                    "uptime": 86400000000000,
+                    "cpu_type": "arm64e",
+                    "hardware_vendor": "ExampleApple",
+                    "hardware_model": "MacBookPro-Test-1",
+                    "hostname": "host-example-redacted.example.internal",
+                    "hardware_serial": "SYNTHETIC-SERIAL-DROP-1",
+                    "board_serial": "SYNTHETIC-BOARD-DROP-1",
+                    "primary_ip": "198.51.100.42",
+                    "primary_mac": "02:00:00:00:00:42",
+                    "email": "user@example.invalid",
+                    "node_key": "fake-node-key-placeholder",
+                    "enroll_secret": "fake-enroll-secret-placeholder"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "trace_fields": ["os.platform", "memory.physical_bytes"]
+      },
+      "expected": {
+        "disposition": "accepted_partial",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "skipped",
+          "provenance": "accepted_partial",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 1,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [
+          "board_serial",
+          "email",
+          "enroll_secret",
+          "hardware_serial",
+          "header:authorization",
+          "header:set-cookie",
+          "header:x-fleet-token",
+          "hostname",
+          "node_key",
+          "primary_ip",
+          "primary_mac"
+        ],
+        "backreference_verified": true,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "redacted-row",
+        "provenance-lineage",
+        "backreference-verified",
+        "no-egress",
+        "three-collection-separation"
+      ]
+    },
+    {
+      "id": "provenance-empty-allowlist-only-pii-quarantined",
+      "title": "Row containing only restricted PII/credential fields quarantines with empty_allowlist_projection",
+      "kind": "recorded-osquery",
+      "coverage_area": "redacted-rows",
+      "test_tier": "tier_3_recorded_osquery_pipeline",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "fleet_edition": "free"
+      },
+      "credentials": {"token": null},
+      "provenance_stage": {
+        "kind": "recorded-osquery",
+        "device_binding": {"device_id": "11111111-1111-4111-8111-111111111111", "verified": true},
+        "request": {
+          "mode": "snapshot",
+          "endpoint_class": "osquery_snapshot_query",
+          "table": "system_info",
+          "contract_version": "1.0.0",
+          "query_name": "sysinfo_pii_only",
+          "query_revision": "2026.01.1",
+          "query": "SELECT uuid, hardware_vendor FROM system_info LIMIT 1;"
+        },
+        "recorded": {
+          "status": 0,
+          "query_name": "sysinfo_pii_only",
+          "query_revision": "2026.01.1",
+          "rows": [
+            {
+              "source_record_id": "osquery:only-pii-1",
+              "unixTime": 1767225900,
+              "hardware_serial": "SYNTHETIC-SERIAL-ONLY-1",
+              "hostname": "host-only-pii.example.internal",
+              "node_key": "fake-node-key-only-placeholder"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "disposition": "quarantined",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "skipped",
+          "provenance": "quarantined",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 1,
+        "quarantine_reasons": ["empty_allowlist_projection"],
+        "redacted_fields": ["hardware_serial", "hostname", "node_key"],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "empty-allowlist-quarantine",
+        "redacted-row",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "provenance-unknown-upstream-timestamp-explicit-null",
+      "title": "Missing upstream timestamp preserves observed_at: null and clock.quality: missing",
+      "kind": "recorded-osquery",
+      "coverage_area": "provenance-lineage",
+      "test_tier": "tier_3_recorded_osquery_pipeline",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "fleet_edition": "free"
+      },
+      "credentials": {"token": null},
+      "provenance_stage": {
+        "kind": "recorded-osquery",
+        "device_binding": {"device_id": "11111111-1111-4111-8111-111111111111", "verified": true},
+        "request": {
+          "mode": "scheduled_pack",
+          "endpoint_class": "osquery_scheduled_pack_query",
+          "table": "cpu_info",
+          "contract_version": "1.0.0",
+          "pack_name": "uad-osquery-inventory",
+          "pack_revision": "1.2.0",
+          "query_name": "cpu_info_missing_time",
+          "query_revision": "2026.01.1",
+          "query": "SELECT device_id, model, number_of_cores FROM cpu_info LIMIT 5;"
+        },
+        "recorded": {
+          "status": 0,
+          "pack_name": "uad-osquery-inventory",
+          "pack_revision": "1.2.0",
+          "query_name": "cpu_info_missing_time",
+          "query_revision": "2026.01.1",
+          "rows": [
+            {
+              "source_record_id": "osquery:cpu-missing-time-1",
+              "device_id": "CPU0",
+              "model": "Example CPU Model-T",
+              "number_of_cores": 8
+            }
+          ]
+        },
+        "trace_fields": ["cpu.model", "cpu.cores"]
+      },
+      "expected": {
+        "disposition": "accepted_partial",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "skipped",
+          "provenance": "accepted_partial",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 1,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": true,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "unknown-timestamp",
+        "provenance-lineage",
+        "backreference-verified",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "identity-cross-tenant-isolation-rejected",
+      "title": "Cross-tenant Fleet /me response fails closed with rejected_tenant_mismatch",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "tenant-isolation",
+      "test_tier": "tier_4_e2e_sync_identity_provenance",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z"
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "identity_stage": {
+        "servers": [
+          {
+            "config": {
+              "fleet_instance_id": "fleet-example-1",
+              "org_id": "org-example-alpha",
+              "base_url": "https://fleet-free.example.internal",
+              "expected_edition": "free",
+              "tls_verify": true,
+              "operator_dns_resolved": true,
+              "token": "test-bearer-token-placeholder"
+            },
+            "operations": [{"method": "GET", "path": "/api/v1/fleet/hosts"}],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {
+                  "status": 200,
+                  "body": {
+                    "tenant_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+                    "org_id": "org-example-alpha",
+                    "user": {"id": 202, "api_only": true, "global_role": "observer", "teams": []}
+                  }
+                }
+              ]
+            },
+            "osquery_evidence": []
+          }
+        ],
+        "existing_bindings": [],
+        "enrollments": []
+      },
+      "expected": {
+        "disposition": "rejected_tenant_mismatch",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "rejected_tenant_mismatch",
+          "sync": "skipped",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "tenant-isolation",
+        "identity-isolation",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "identity-untrusted-hostname-serial-rejected",
+      "title": "Attempting to map device identity via hostname or serial alone fails closed",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "identity-isolation",
+      "test_tier": "tier_4_e2e_sync_identity_provenance",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z"
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "identity_stage": {
+        "allow_hostname_alone": true,
+        "servers": [
+          {
+            "config": {
+              "fleet_instance_id": "fleet-example-1",
+              "org_id": "org-example-alpha",
+              "base_url": "https://fleet-free.example.internal",
+              "expected_edition": "free",
+              "tls_verify": true,
+              "operator_dns_resolved": true,
+              "token": "test-bearer-token-placeholder"
+            },
+            "operations": [{"method": "GET", "path": "/api/v1/fleet/hosts"}],
+            "responses": {},
+            "osquery_evidence": []
+          }
+        ],
+        "existing_bindings": [],
+        "enrollments": []
+      },
+      "expected": {
+        "disposition": "rejected_unverified_signal",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "rejected_unverified_signal",
+          "sync": "skipped",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "identity-isolation",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "identity-recycled-host-id-unresolved-rejected",
+      "title": "Recycled host_id with new installation_id and no E07 enrollment fails closed",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "identity-isolation",
+      "test_tier": "tier_4_e2e_sync_identity_provenance",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z"
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "identity_stage": {
+        "servers": [
+          {
+            "config": {
+              "fleet_instance_id": "fleet-example-1",
+              "org_id": "org-example-alpha",
+              "base_url": "https://fleet-free.example.internal",
+              "expected_edition": "free",
+              "tls_verify": true,
+              "operator_dns_resolved": true,
+              "token": "test-bearer-token-placeholder"
+            },
+            "operations": [{"method": "GET", "path": "/api/v1/fleet/hosts"}],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {
+                  "status": 200,
+                  "body": {
+                    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                    "org_id": "org-example-alpha",
+                    "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}
+                  }
+                }
+              ],
+              "GET /api/v1/fleet/hosts": [
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {
+                        "id": 42,
+                        "team_id": null,
+                        "installation_id": "inst-recycled-new-v2",
+                        "platform": "ubuntu",
+                        "os_version": "Ubuntu 24.04.1 LTS"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "osquery_evidence": []
+          }
+        ],
+        "existing_bindings": [
+          {
+            "binding_id": "bind-retired-42",
+            "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "fleet_instance_id": "fleet-example-1",
+            "team_id": null,
+            "host_id": 42,
+            "installation_id": "inst-retired-old-v1",
+            "device_uuid": "11111111-1111-4111-8111-111111111111",
+            "approval_id": "appr-old-42",
+            "approved_by": "owner-example",
+            "enrollment_id": "enroll-old-42",
+            "status": "deleted"
+          }
+        ],
+        "enrollments": []
+      },
+      "expected": {
+        "disposition": "rejected_unresolved_binding",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "rejected_unresolved_binding",
+          "sync": "skipped",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "identity-isolation",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "permission-non-readonly-admin-identity-rejected",
+      "title": "Non-readonly Fleet admin token fails closed with rejected_non_readonly_identity",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "unsupported-permissions",
+      "test_tier": "tier_2_no_egress_mock_fleet_rest",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-perm",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "max_retries": 2,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "runs": [
+          {
+            "run_id": "perm-admin-1",
+            "mode": "snapshot",
+            "operations": [{"method": "GET", "path": "/api/v1/fleet/hosts", "paginate": false}],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {
+                  "status": 200,
+                  "body": {
+                    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                    "org_id": "org-example-alpha",
+                    "user": {"id": 999, "api_only": false, "global_role": "admin", "teams": []}
+                  }
+                }
+              ]
+            },
+            "expected_run": {
+              "disposition": "rejected_non_readonly_identity",
+              "error_type": "PrewireBoundaryError",
+              "active_generation": 0,
+              "active_record_ids": [],
+              "staged_record_count": 0,
+              "committed_checkpoint_cursor": null,
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": [],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "rejected_non_readonly_identity",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "rejected_non_readonly_identity",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "unsupported-permission",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "permission-os-tcc-denied-limited",
+      "title": "Privileged osquery permission scope fails closed with os_permission_limited",
+      "kind": "recorded-osquery",
+      "coverage_area": "unsupported-permissions",
+      "test_tier": "tier_3_recorded_osquery_pipeline",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "host_os": "macos",
+        "osquery_version": "5.14.1",
+        "permission_scope": "privileged"
+      },
+      "credentials": {"token": null},
+      "normalization_stage": {
+        "kind": "recorded-osquery",
+        "device_binding": {"device_id": "22222222-2222-4222-8222-222222222222", "verified": true},
+        "request": {
+          "table": "apps",
+          "contract_version": "1.0.0",
+          "query": "SELECT name, bundle_identifier, bundle_version FROM apps LIMIT 5;"
+        },
+        "recorded": {"status": 0, "rows": []}
+      },
+      "expected": {
+        "disposition": "os_permission_limited",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "skipped",
+          "provenance": "skipped",
+          "normalization": "os_permission_limited"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "unsupported-permission",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "os-gate-mobile-ios-unsupported",
+      "title": "Mobile host OS ios fails closed as unsupported_for_os",
+      "kind": "recorded-osquery",
+      "coverage_area": "os-gate",
+      "test_tier": "tier_3_recorded_osquery_pipeline",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "host_os": "ios",
+        "osquery_version": "5.14.1",
+        "fleet_edition": "free"
+      },
+      "credentials": {"token": null},
+      "provenance_stage": {
+        "kind": "recorded-osquery",
+        "device_binding": {"device_id": "11111111-1111-4111-8111-111111111111", "verified": true},
+        "request": {
+          "mode": "snapshot",
+          "endpoint_class": "osquery_snapshot_query",
+          "table": "system_info",
+          "contract_version": "1.0.0",
+          "query_name": "sysinfo_ios",
+          "query_revision": "2026.01.1"
+        },
+        "recorded": {"status": 0, "query_name": "sysinfo_ios", "query_revision": "2026.01.1", "rows": []}
+      },
+      "expected": {
+        "disposition": "unsupported_for_os",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "skipped",
+          "provenance": "unsupported_for_os",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "os-gate",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "edition-gate-free-teams-rejected",
+      "title": "Fleet Free edition requesting Premium /api/v1/fleet/teams fails closed as rejected_edition_gated",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "edition-gate",
+      "test_tier": "tier_2_no_egress_mock_fleet_rest",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "fleet_edition": "free",
+        "fleet_version": "4.62.0",
+        "token": "test-bearer-token-placeholder"
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "provenance_stage": {
+        "kind": "mock-fleet-rest",
+        "device_binding": {"device_id": "11111111-1111-4111-8111-111111111111", "verified": true},
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/fleet/teams",
+          "endpoint_class": "fleet_teams_list",
+          "table": "fleet_host_summary",
+          "contract_version": "1.0.0"
+        },
+        "recorded": {"responses": {}}
+      },
+      "expected": {
+        "disposition": "rejected_edition_gated",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "skipped",
+          "provenance": "rejected_edition_gated",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "edition-gate",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "version-gate-fleet-drift-not-yet-verified",
+      "title": "Unpinned Fleet server version 4.63.0 fails closed as not-yet-verified",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "version-gate",
+      "test_tier": "tier_2_no_egress_mock_fleet_rest",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-ver",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "max_retries": 2,
+        "per_page": 2,
+        "max_pages": 5
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "runs": [
+          {
+            "run_id": "ver-drift-1",
+            "mode": "snapshot",
+            "operations": [{"method": "GET", "path": "/api/v1/fleet/hosts", "paginate": false}],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.63.0", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ]
+            },
+            "expected_run": {
+              "disposition": "not-yet-verified",
+              "error_type": "VersionGateError",
+              "active_generation": 0,
+              "active_record_ids": [],
+              "staged_record_count": 0,
+              "committed_checkpoint_cursor": null,
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": [],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "not-yet-verified",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "not-yet-verified",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "version-gate",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "mutating-endpoint-post-live-query-blocked-prewire",
+      "title": "Mutating POST /api/v1/fleet/queries/1/run is blocked pre-wire with zero mutating endpoints touched",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "mutating-endpoint-guard",
+      "test_tier": "tier_2_no_egress_mock_fleet_rest",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-write",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z"
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "runs": [
+          {
+            "run_id": "mutating-write-1",
+            "mode": "snapshot",
+            "operations": [{"method": "POST", "path": "/api/v1/fleet/queries/1/run", "paginate": false}],
+            "responses": {},
+            "expected_run": {
+              "disposition": "prohibited_write",
+              "error_type": "PrewireBoundaryError",
+              "active_generation": 0,
+              "active_record_ids": [],
+              "staged_record_count": 0,
+              "committed_checkpoint_cursor": null,
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": [],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "prohibited_write",
+        "stage_dispositions": {
+          "gate": "prohibited_write",
+          "identity": "skipped",
+          "sync": "skipped",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "mutating-endpoint-blocked",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "gate-phase1-not-passed-rejected",
+      "title": "Phase 1 passive inventory gate not passed fails closed pre-wire as rejected_gate_not_met",
+      "kind": "recorded-osquery",
+      "coverage_area": "phase1-gate",
+      "test_tier": "tier_1_contract_schema",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "phase1_gate_passed": false,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "host_os": "linux",
+        "osquery_version": "5.14.1"
+      },
+      "credentials": {"token": null},
+      "provenance_stage": {
+        "kind": "recorded-osquery",
+        "device_binding": {"device_id": "11111111-1111-4111-8111-111111111111", "verified": true},
+        "request": {
+          "mode": "snapshot",
+          "endpoint_class": "osquery_snapshot_query",
+          "table": "system_info",
+          "contract_version": "1.0.0"
+        },
+        "recorded": {"status": 0, "rows": []}
+      },
+      "expected": {
+        "disposition": "rejected_gate_not_met",
+        "stage_dispositions": {
+          "gate": "rejected_gate_not_met",
+          "identity": "skipped",
+          "sync": "skipped",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "phase1-gate",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "gate-compute-opt-in-separation-rejected",
+      "title": "Passive discovery rejects compute_participation consent purpose without separate opt-in",
+      "kind": "recorded-osquery",
+      "coverage_area": "compute-opt-in-separation",
+      "test_tier": "tier_1_contract_schema",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "compute_participation",
+        "compute_opt_in": true,
+        "phase1_gate_passed": true,
+        "tenant_approved": true,
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "host_os": "linux",
+        "osquery_version": "5.14.1"
+      },
+      "credentials": {"token": null},
+      "provenance_stage": {
+        "kind": "recorded-osquery",
+        "device_binding": {"device_id": "11111111-1111-4111-8111-111111111111", "verified": true},
+        "request": {
+          "mode": "snapshot",
+          "endpoint_class": "osquery_snapshot_query",
+          "table": "system_info",
+          "contract_version": "1.0.0"
+        },
+        "recorded": {"status": 0, "rows": []}
+      },
+      "expected": {
+        "disposition": "rejected_not_approved",
+        "stage_dispositions": {
+          "gate": "rejected_not_approved",
+          "identity": "skipped",
+          "sync": "skipped",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "compute-opt-in-separate",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "redirect-302-rejected",
+      "title": "HTTP 302 redirect response fails closed as rejected_redirect",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "transport-redirect-guard",
+      "test_tier": "tier_2_no_egress_mock_fleet_rest",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-redir",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z"
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "runs": [
+          {
+            "run_id": "redir-1",
+            "mode": "snapshot",
+            "operations": [{"method": "GET", "path": "/api/v1/fleet/hosts", "paginate": false}],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ],
+              "GET /api/v1/fleet/hosts": [
+                {"status": 302, "headers": {"location": "https://other.example.invalid"}}
+              ]
+            },
+            "expected_run": {
+              "disposition": "rejected_redirect",
+              "error_type": "PrewireBoundaryError",
+              "active_generation": 0,
+              "active_record_ids": [],
+              "staged_record_count": 0,
+              "committed_checkpoint_cursor": null,
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": [],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "rejected_redirect",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "rejected_redirect",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "redirect-rejected",
+        "no-egress"
+      ]
+    },
+    {
+      "id": "duplicate-cursor-loop-rejected",
+      "title": "Cyclic pagination cursor fails closed as rejected_duplicate_cursor without advancing checkpoint",
+      "kind": "mock-fleet-rest",
+      "coverage_area": "pagination-cursor-guard",
+      "test_tier": "tier_2_no_egress_mock_fleet_rest",
+      "config": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "org_id": "org-example-alpha",
+        "source_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "consent_event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "consent_purpose": "passive_discovery",
+        "fleet_instance_id": "fleet-example-1",
+        "sync_scope": "hosts-dupcur",
+        "base_url": "https://fleet-free.example.internal",
+        "tenant_approved": true,
+        "phase1_gate_passed": true,
+        "passive_inventory_gate_passed": true,
+        "operator_dns_resolved": true,
+        "tls_verify": true,
+        "expected_edition": "free",
+        "host_os": "linux",
+        "osquery_version": "5.14.1",
+        "ingested_at": "2026-01-01T00:10:00Z",
+        "per_page": 1,
+        "max_pages": 5
+      },
+      "credentials": {"token": "test-bearer-token-placeholder"},
+      "sync_stage": {
+        "runs": [
+          {
+            "run_id": "dupcur-1",
+            "mode": "snapshot",
+            "operations": [
+              {"method": "GET", "path": "/api/v1/fleet/hosts", "query": {"per_page": 1}, "paginate": true}
+            ],
+            "responses": {
+              "GET /api/v1/fleet/version": [
+                {"status": 200, "body": {"version": "4.62.0", "revision": "0105dc68e6d702a911db54f99206d0dfff8f0d3f", "edition": "free"}}
+              ],
+              "GET /api/v1/fleet/me": [
+                {"status": 200, "body": {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "org_id": "org-example-alpha", "user": {"id": 101, "api_only": true, "global_role": "observer", "teams": []}}}
+              ],
+              "GET /api/v1/fleet/hosts?per_page=1": [
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {"id": 1, "uuid": "11111111-1111-4111-8111-111111111111", "platform": "ubuntu", "os_version": "Ubuntu 24.04.1 LTS", "osquery_version": "5.14.1", "seen_time": "2026-01-01T00:05:00Z"}
+                    ],
+                    "meta": {"has_next_results": true, "next_cursor": "loop-cur", "page_sequence": 0}
+                  }
+                }
+              ],
+              "GET /api/v1/fleet/hosts?after=loop-cur&per_page=1": [
+                {
+                  "status": 200,
+                  "body": {
+                    "hosts": [
+                      {"id": 2, "uuid": "22222222-2222-4222-8222-222222222222", "platform": "ubuntu", "os_version": "Ubuntu 24.04.1 LTS", "osquery_version": "5.14.1", "seen_time": "2026-01-01T00:06:00Z"}
+                    ],
+                    "meta": {"has_next_results": true, "next_cursor": "loop-cur", "page_sequence": 1}
+                  }
+                }
+              ]
+            },
+            "expected_run": {
+              "disposition": "rejected_duplicate_cursor",
+              "error_type": "CursorLoopError",
+              "active_generation": 0,
+              "active_record_ids": [],
+              "staged_record_count": 0,
+              "committed_checkpoint_cursor": null,
+              "resume_checkpoint_cursor": null,
+              "pages_consumed": [
+                "GET /api/v1/fleet/hosts?per_page=1",
+                "GET /api/v1/fleet/hosts?after=loop-cur&per_page=1"
+              ],
+              "pruned_count": 0,
+              "duplicate_count": 0,
+              "existing_inventory_preserved": true,
+              "read_protected": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "disposition": "rejected_duplicate_cursor",
+        "stage_dispositions": {
+          "gate": "accepted",
+          "identity": "skipped",
+          "sync": "rejected_duplicate_cursor",
+          "provenance": "skipped",
+          "normalization": "skipped"
+        },
+        "mutating_endpoints_touched": 0,
+        "egress_attempts": 0,
+        "device_actions": 0,
+        "envelope_count": 0,
+        "quarantine_count": 0,
+        "quarantine_reasons": [],
+        "redacted_fields": [],
+        "backreference_verified": false,
+        "existing_inventory_preserved": true,
+        "creates_hardware_catalog_writes": false,
+        "software_catalog_isolated": true,
+        "runtime_acceptance_claimed": false
+      },
+      "tags": [
+        "duplicate-cursor",
+        "no-egress"
+      ]
+    }
+  ]
+}
