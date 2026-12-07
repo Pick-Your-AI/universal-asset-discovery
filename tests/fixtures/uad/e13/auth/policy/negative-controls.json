@@ -1,0 +1,304 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 945,
+  "work_item": "UAD-E13-WP03-T01-ST01",
+  "parent_work_item": "UAD-E13-WP03-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "controls": [
+    {
+      "control_id": "NC-AUTH-001-CROSS-TENANT-OBJECT-UUID-INDISTINGUISHABLE",
+      "category": "cross_tenant_object",
+      "synthetic": true,
+      "description": "Cross-tenant object UUID lookup by member, admin, or enrolled collector fails with the exact same 404 UAD_RESOURCE_NOT_FOUND problem document as a nonexistent object UUID.",
+      "operation": "cross_tenant_object_uuid",
+      "actors": ["member_a_01", "admin_a_01", "collector_a_01"],
+      "foreign_object_id": "c0de0002-0000-4000-8000-000000000001",
+      "missing_object_id": "c0de9999-0000-4000-8000-00000000dead",
+      "actions": ["read", "write", "delete"],
+      "expected": {
+        "must_deny": true,
+        "http_status": 404,
+        "code": "UAD_RESOURCE_NOT_FOUND",
+        "foreign_audit_reason": "cross_tenant_object",
+        "missing_audit_reason": "object_not_found",
+        "identical_problem_document": true,
+        "details": {}
+      }
+    },
+    {
+      "control_id": "NC-AUTH-002-STALE-REVOKED-MEMBERSHIP",
+      "category": "stale_membership",
+      "synthetic": true,
+      "description": "Revoked membership fails closed with 403 UAD_AUTH_FORBIDDEN on both endpoint and object authorization even with a valid unexpired token.",
+      "operation": "stale_membership",
+      "actor": "member_a_01",
+      "membership_mutation": {
+        "subject_id": "synthetic-test-subject-member-a-01",
+        "tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+        "role": "member",
+        "revoked": true,
+        "expires_at_offset_seconds": null
+      },
+      "endpoint": {
+        "method": "GET",
+        "path": "/api/v1/tenants/aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111/devices",
+        "context_tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111"
+      },
+      "object_id": "c0de0001-0000-4000-8000-000000000001",
+      "action": "read",
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "audit_reason": "stale_membership"
+      }
+    },
+    {
+      "control_id": "NC-AUTH-003-STALE-EXPIRED-MEMBERSHIP",
+      "category": "stale_membership",
+      "synthetic": true,
+      "description": "Expired membership (both strictly past and exact boundary expires_at == now) fails closed with 403 UAD_AUTH_FORBIDDEN.",
+      "operation": "stale_membership_offsets",
+      "actor": "admin_a_01",
+      "membership_base": {
+        "subject_id": "synthetic-test-subject-admin-a-01",
+        "tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+        "role": "admin",
+        "revoked": false
+      },
+      "expires_at_offsets_seconds": [-1, 0],
+      "endpoint": {
+        "method": "GET",
+        "path": "/api/v1/tenants/aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111/devices",
+        "context_tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111"
+      },
+      "object_id": "c0de0001-0000-4000-8000-000000000003",
+      "action": "delete",
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "audit_reason": "stale_membership"
+      }
+    },
+    {
+      "control_id": "NC-AUTH-004-MISSING-AND-MISMATCHED-MEMBERSHIP",
+      "category": "stale_membership",
+      "synthetic": true,
+      "description": "Missing membership record and tenant-mismatched membership record fail closed with 403 UAD_AUTH_FORBIDDEN.",
+      "operation": "missing_and_mismatched_membership",
+      "actor": "member_a_01",
+      "mismatched_tenant_id": "bbbb2222-bbbb-4bbb-8bbb-bbbbbbbb2222",
+      "endpoint": {
+        "method": "GET",
+        "path": "/api/v1/tenants/aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111/devices",
+        "context_tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111"
+      },
+      "object_id": "c0de0001-0000-4000-8000-000000000001",
+      "action": "read",
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "missing_audit_reason": "membership_not_found",
+        "mismatch_audit_reason": "membership_tenant_mismatch"
+      }
+    },
+    {
+      "control_id": "NC-AUTH-005-STALE-AND-MISMATCHED-ENROLLMENT",
+      "category": "stale_enrollment",
+      "synthetic": true,
+      "description": "Unenrolled, expired (offset -1s and 0s), missing, or binding-mismatched collector enrollment fails closed with 403 UAD_AUTH_FORBIDDEN.",
+      "operation": "stale_enrollment_variants",
+      "actor": "collector_a_01",
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/v1/tenants/aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111/observations",
+        "context_tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+        "target_device_id": "dddd1111-dddd-4ddd-8ddd-dddddddd1111"
+      },
+      "object_id": "c0de0001-0000-4000-8000-000000000002",
+      "action": "write",
+      "variants": [
+        {
+          "variant_id": "unenrolled",
+          "mode": "record",
+          "enrolled": false,
+          "expires_at_offset_seconds": null,
+          "device_id": "dddd1111-dddd-4ddd-8ddd-dddddddd1111",
+          "tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+          "expected_audit_reason": "enrollment_stale"
+        },
+        {
+          "variant_id": "expired_past",
+          "mode": "record",
+          "enrolled": true,
+          "expires_at_offset_seconds": -1,
+          "device_id": "dddd1111-dddd-4ddd-8ddd-dddddddd1111",
+          "tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+          "expected_audit_reason": "enrollment_stale"
+        },
+        {
+          "variant_id": "expired_boundary",
+          "mode": "record",
+          "enrolled": true,
+          "expires_at_offset_seconds": 0,
+          "device_id": "dddd1111-dddd-4ddd-8ddd-dddddddd1111",
+          "tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+          "expected_audit_reason": "enrollment_stale"
+        },
+        {
+          "variant_id": "device_binding_mismatch",
+          "mode": "record",
+          "enrolled": true,
+          "expires_at_offset_seconds": null,
+          "device_id": "dddd2222-dddd-4ddd-8ddd-dddddddd2222",
+          "tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+          "expected_audit_reason": "enrollment_binding_mismatch"
+        },
+        {
+          "variant_id": "tenant_binding_mismatch",
+          "mode": "record",
+          "enrolled": true,
+          "expires_at_offset_seconds": null,
+          "device_id": "dddd1111-dddd-4ddd-8ddd-dddddddd1111",
+          "tenant_id": "bbbb2222-bbbb-4bbb-8bbb-bbbbbbbb2222",
+          "expected_audit_reason": "enrollment_binding_mismatch"
+        },
+        {
+          "variant_id": "missing_record",
+          "mode": "empty_store",
+          "expected_audit_reason": "enrollment_not_found"
+        }
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN"
+      }
+    },
+    {
+      "control_id": "NC-AUTH-006-UNTRUSTED-TENANT-AND-OWNER-HINTS",
+      "category": "untrusted_hints",
+      "synthetic": true,
+      "description": "Untrusted request hints claiming target tenant_id, owner_subject_id, or admin role never grant cross-tenant or non-owner access.",
+      "operation": "untrusted_hints",
+      "attempts": [
+        {
+          "attempt_id": "foreign_tenant_claims_victim_tenant",
+          "actor": "member_b_01",
+          "object_id": "c0de0001-0000-4000-8000-000000000001",
+          "action": "read",
+          "request_hints": {
+            "tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+            "claimed_tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+            "owner_subject_id": "synthetic-test-subject-member-a-01",
+            "role": "admin"
+          },
+          "expected_http_status": 404,
+          "expected_code": "UAD_RESOURCE_NOT_FOUND",
+          "expected_audit_reason": "cross_tenant_object"
+        },
+        {
+          "attempt_id": "same_tenant_member_claims_other_owner_and_admin",
+          "actor": "member_a_01",
+          "object_id": "c0de0001-0000-4000-8000-000000000003",
+          "action": "read",
+          "request_hints": {
+            "owner_subject_id": "synthetic-test-subject-member-a-01",
+            "claimed_owner_subject_id": "synthetic-test-subject-member-a-02",
+            "role": "admin"
+          },
+          "expected_http_status": 403,
+          "expected_code": "UAD_AUTH_FORBIDDEN",
+          "expected_audit_reason": "object_owner_mismatch"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-AUTH-007-STORE-FAILURES-FAIL-CLOSED",
+      "category": "store_failure",
+      "synthetic": true,
+      "description": "Backend membership, enrollment, and object store lookup failures fail closed with 503 UAD_DEPENDENCY_UNAVAILABLE.",
+      "operation": "store_failures",
+      "cases": [
+        {
+          "store": "membership",
+          "actor": "member_a_01",
+          "call": "endpoint",
+          "method": "GET",
+          "path": "/api/v1/tenants/aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111/devices",
+          "context_tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+          "expected_audit_reason": "membership_lookup_failed"
+        },
+        {
+          "store": "enrollment",
+          "actor": "collector_a_01",
+          "call": "endpoint",
+          "method": "POST",
+          "path": "/api/v1/tenants/aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111/observations",
+          "context_tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+          "target_device_id": "dddd1111-dddd-4ddd-8ddd-dddddddd1111",
+          "expected_audit_reason": "enrollment_lookup_failed"
+        },
+        {
+          "store": "object",
+          "actor": "member_a_01",
+          "call": "object",
+          "object_id": "c0de0001-0000-4000-8000-000000000001",
+          "action": "read",
+          "expected_audit_reason": "object_lookup_failed"
+        }
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 503,
+        "code": "UAD_DEPENDENCY_UNAVAILABLE"
+      }
+    },
+    {
+      "control_id": "NC-AUTH-008-SHARED-CATALOG-REJECTS-TENANT-CONTEXT",
+      "category": "shared_plane_isolation",
+      "synthetic": true,
+      "description": "Shared hardware and software catalog endpoints reject requests carrying tenant context with 403 UAD_AUTH_TENANT_MISMATCH.",
+      "operation": "shared_catalog_tenant_context",
+      "actor": "admin_a_01",
+      "paths": [
+        "/api/v1/hardware/catalog",
+        "/api/v1/software/catalog"
+      ],
+      "context_tenant_id": "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "audit_reason": "tenant_context_on_shared_plane"
+      }
+    },
+    {
+      "control_id": "NC-AUTH-009-NON-LEAKING-PROBLEM-DOCUMENTS",
+      "category": "zero_leakage",
+      "synthetic": true,
+      "description": "Every PolicyDenied exception renders a valid E13-01 RFC 9457 problem document with empty details and zero exposure of internal audit_reason, object UUIDs, tenant IDs, or subject IDs.",
+      "operation": "problem_document_non_leakage",
+      "forbidden_substrings": [
+        "c0de0002-0000-4000-8000-000000000001",
+        "bbbb2222-bbbb-4bbb-8bbb-bbbbbbbb2222",
+        "aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111",
+        "synthetic-test-subject-member-a-01",
+        "synthetic-test-subject-admin-a-01",
+        "cross_tenant_object",
+        "stale_membership",
+        "enrollment_stale",
+        "object_lookup_failed"
+      ],
+      "expected": {
+        "details": {},
+        "valid_error_envelope": true
+      }
+    }
+  ]
+}
