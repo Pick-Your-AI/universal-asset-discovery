@@ -1,0 +1,308 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e12.replay.history",
+  "contract_version": "1.0.0",
+  "issue": 933,
+  "work_item": "UAD-E12-WP16-T01-ST01",
+  "parent_issue": 908,
+  "parent_work_item": "UAD-E12-WP16-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "note": "Synthetic-only negative controls for UAD-E12-WP16-T01-ST01 (#933), covering both fail-closed spec/checkpoint/record refusals and guard-mutation controls against services/ingest/replay/history/replay_history.py.",
+  "controls": [
+    {
+      "control_id": "NC-REPLAY-001-LIVE-TARGET-REFUSED",
+      "category": "isolation",
+      "synthetic": true,
+      "description": "Targeting live or any non-replay-... projection_version must be refused with projection_version_not_isolated and zero writes.",
+      "operation": "spec_refusal",
+      "bad_projection_versions": [
+        "live",
+        "prod-projection",
+        ""
+      ],
+      "expected": {
+        "must_refuse": true,
+        "refused": "projection_version_not_isolated",
+        "versions": []
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-002-UNPINNED-INPUT-REFUSED",
+      "category": "determinism",
+      "synthetic": true,
+      "description": "Mutating an input item after input_digest is pinned must be refused with input_not_pinned before planning or writing.",
+      "operation": "unpinned_input_refusal",
+      "item_index": 1,
+      "mutated_raw_value": {
+        "gpu_mem_mb": 99999
+      },
+      "expected": {
+        "must_refuse": true,
+        "refused": "input_not_pinned",
+        "versions": []
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-003-UNSUPPORTED-SCHEMA-SPEC-REFUSED",
+      "category": "nonmatching_schema",
+      "synthetic": true,
+      "description": "Requesting unsupported schema_versions in ReplaySpec must be refused with schema_version_unsupported.",
+      "operation": "spec_override_refusal",
+      "overrides_list": [
+        {
+          "schema_versions": [
+            "2.0.0"
+          ]
+        },
+        {
+          "schema_versions": []
+        }
+      ],
+      "expected": {
+        "must_refuse": true,
+        "refused": "schema_version_unsupported",
+        "versions": []
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-004-UNAVAILABLE-NORMALIZER-REFUSED",
+      "category": "determinism",
+      "synthetic": true,
+      "description": "Requesting an unavailable normalizer_version must be refused with normalizer_version_unavailable.",
+      "operation": "spec_override_refusal",
+      "overrides_list": [
+        {
+          "normalizer_version": "9.9.9"
+        }
+      ],
+      "expected": {
+        "must_refuse": true,
+        "refused": "normalizer_version_unavailable",
+        "versions": []
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-005-INVALID-WINDOW-REFUSED",
+      "category": "interrupted_window",
+      "synthetic": true,
+      "description": "Windows where window_start >= window_end or non-UTC timestamps must be refused with invalid_window.",
+      "operation": "spec_override_refusal",
+      "overrides_list": [
+        {
+          "window_start": "2026-04-12T00:00:00Z"
+        },
+        {
+          "window_start": "2026-04-11T00:00:00Z",
+          "window_end": "2026-04-11T00:00:00Z"
+        },
+        {
+          "window_start": "2026-04-10T00:00:00"
+        }
+      ],
+      "expected": {
+        "must_refuse": true,
+        "refused": "invalid_window",
+        "versions": []
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-006-INVALID-BATCH-SIZE-REFUSED",
+      "category": "interrupted_window",
+      "synthetic": true,
+      "description": "Batch sizes outside 1..500 must be refused with invalid_batch_size.",
+      "operation": "spec_override_refusal",
+      "overrides_list": [
+        {
+          "batch_size": 0
+        },
+        {
+          "batch_size": 501
+        }
+      ],
+      "expected": {
+        "must_refuse": true,
+        "refused": "invalid_batch_size",
+        "versions": []
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-007-RESUME-SPEC-MISMATCH-REFUSED",
+      "category": "interrupted_window",
+      "synthetic": true,
+      "description": "Resuming an interrupted replay with a modified window_end into the same projection_version must be refused with checkpoint_spec_mismatch.",
+      "operation": "resume_mismatch_refusal",
+      "stop_after_batches": 1,
+      "resume_overrides": {
+        "window_end": "2026-04-10T18:00:00Z"
+      },
+      "expected": {
+        "must_refuse": true,
+        "refused": "checkpoint_spec_mismatch",
+        "rows_preserved": 2
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-008-RESUME-APPROVALS-MISMATCH-REFUSED",
+      "category": "interrupted_window",
+      "synthetic": true,
+      "description": "Resuming an interrupted replay with different approvals into the same projection_version must be refused with checkpoint_spec_mismatch.",
+      "operation": "resume_mismatch_refusal",
+      "stop_after_batches": 1,
+      "resume_overrides": {
+        "approvals": []
+      },
+      "expected": {
+        "must_refuse": true,
+        "refused": "checkpoint_spec_mismatch",
+        "rows_preserved": 2
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-009-NONEMPTY-VERSION-WITHOUT-CHECKPOINT-REFUSED",
+      "category": "duplicate_replay",
+      "synthetic": true,
+      "description": "Starting a replay into a projection version that already contains rows without a checkpoint must be refused with projection_version_not_empty.",
+      "operation": "nonempty_without_checkpoint",
+      "expected": {
+        "must_refuse": true,
+        "refused": "projection_version_not_empty",
+        "rows_preserved": 1
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-010-UNAPPROVED-SANITIZED-NOT-PROJECTED",
+      "category": "sanitized_approval",
+      "synthetic": true,
+      "description": "Running without approvals marks every sanitized input item as sanitized_not_approved and omits it from projected rows.",
+      "operation": "unapproved_sanitized",
+      "expected": {
+        "sanitized_not_approved_record_ids": [
+          "st01-rec-0001",
+          "st01-rec-0006",
+          "st01-rec-0008"
+        ],
+        "absent_without_raw_fallback_ids": [
+          "st01-rec-0006",
+          "st01-rec-0008"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-011-BLOCKED-RECORDS-NEVER-PROJECTED",
+      "category": "nonmatching_schema",
+      "synthetic": true,
+      "description": "Schema mismatch, passive_only workload control, lineage failure, and normalization failure records are never projected into store rows.",
+      "operation": "blocked_records_absent",
+      "blocked_records": {
+        "st01-rec-0008": "sanitized_not_approved",
+        "st01-rec-0009": "schema_mismatch",
+        "st01-rec-0012": "passive_only",
+        "st01-rec-0013": "lineage_failed",
+        "st01-rec-0014": "normalize_failed"
+      },
+      "expected": {
+        "projected_count_for_blocked": 0
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-012-MUTATION-NO-ORDERING",
+      "category": "guard_mutation",
+      "synthetic": true,
+      "description": "Removing deterministic sort order from a copy of replay_history.py causes reversed inputs to alter status order.",
+      "operation": "guard_mutation",
+      "mutation_label": "order",
+      "old": "    in_scope.sort(key=lambda pair: pair[0] + (canonical(pair[1]).decode(),))   # total order: ties never fall back to input order\n",
+      "new": "",
+      "expected": {
+        "guard_name": "total_order_sort",
+        "breaks_invariant": true
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-013-MUTATION-NO-TIEBREAK",
+      "category": "guard_mutation",
+      "synthetic": true,
+      "description": "Removing canonical tiebreak from a copy of replay_history.py makes the kept source_class for st01-rec-0001 depend on input order.",
+      "operation": "guard_mutation",
+      "mutation_label": "tiebreak",
+      "old": "pair[0] + (canonical(pair[1]).decode(),)",
+      "new": "pair[0]",
+      "expected": {
+        "guard_name": "canonical_item_tiebreak",
+        "breaks_invariant": true
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-014-MUTATION-NONATOMIC-BATCH",
+      "category": "guard_mutation",
+      "synthetic": true,
+      "description": "Committing rows before the batch checkpoint fault leaks partial batch rows into ProjectionStore.",
+      "operation": "guard_mutation",
+      "mutation_label": "atomic",
+      "old": "            if fail_inside_batch == batch_index:\n                raise ReplayInterrupted(f\"fault inside batch {batch_index}\")\n            store.db.execute(\"UPDATE replay_checkpoints SET next_row = ? WHERE projection_version = ?\",\n                             (offset + len(batch), spec.projection_version))\n",
+      "new": "            store.db.execute(\"UPDATE replay_checkpoints SET next_row = ? WHERE projection_version = ?\",\n                             (offset + len(batch), spec.projection_version))\n            store.db.execute(\"COMMIT\"); store.db.execute(\"BEGIN\")\n            if fail_inside_batch == batch_index:\n                raise ReplayInterrupted(f\"fault inside batch {batch_index}\")\n",
+      "expected": {
+        "guard_name": "atomic_batch_and_checkpoint",
+        "breaks_invariant": true
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-015-MUTATION-NO-CHECKPOINT-FINGERPRINT",
+      "category": "guard_mutation",
+      "synthetic": true,
+      "description": "Disabling checkpoint input_fingerprint validation allows a mismatched resume window to mix plans into the same version.",
+      "operation": "guard_mutation",
+      "mutation_label": "fingerprint",
+      "old": "        if existing[\"input_fingerprint\"] != spec.input_fingerprint():\n",
+      "new": "        if False:\n",
+      "expected": {
+        "guard_name": "checkpoint_fingerprint_check",
+        "breaks_invariant": true
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-016-MUTATION-NO-APPROVALS-FINGERPRINT",
+      "category": "guard_mutation",
+      "synthetic": true,
+      "description": "Omitting approvals from input_fingerprint allows resuming with changed approvals without raising ReplayRefused.",
+      "operation": "guard_mutation",
+      "mutation_label": "approvals",
+      "old": "        body[\"approvals\"] = sorted(body[\"approvals\"])\n",
+      "new": "        body.pop(\"approvals\")\n",
+      "expected": {
+        "guard_name": "approvals_in_fingerprint",
+        "breaks_invariant": true
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-017-MUTATION-NO-ISOLATION-CHECK",
+      "category": "guard_mutation",
+      "synthetic": true,
+      "description": "Disabling PROJECTION_VERSION_RE allows writing directly to projection_version='live'.",
+      "operation": "guard_mutation",
+      "mutation_label": "isolation",
+      "old": "    if not PROJECTION_VERSION_RE.fullmatch(spec.projection_version or \"\"):\n",
+      "new": "    if False:\n",
+      "expected": {
+        "guard_name": "projection_version_isolation",
+        "breaks_invariant": true
+      }
+    },
+    {
+      "control_id": "NC-REPLAY-018-MUTATION-NO-PASSIVE-CHECK",
+      "category": "guard_mutation",
+      "synthetic": true,
+      "description": "Disabling CONTROL_KEYS enforcement causes the passive_only record with run_benchmarks to be projected.",
+      "operation": "guard_mutation",
+      "mutation_label": "passive",
+      "old": "        if found:\n            status(\"passive_only\"",
+      "new": "        if False:\n            status(\"passive_only\"",
+      "expected": {
+        "guard_name": "passive_only_guard",
+        "breaks_invariant": true
+      }
+    }
+  ]
+}
