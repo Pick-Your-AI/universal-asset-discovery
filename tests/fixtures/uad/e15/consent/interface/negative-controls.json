@@ -1,0 +1,538 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 1175,
+  "work_item": "UAD-E15-WP18-T01-ST01",
+  "parent_work_item": "UAD-E15-WP18-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for E15-18 consent interface (UAD-E15-WP18-T01-ST01, #1175), covering bundled/implicit/unconfirmed consent rejections, read-only write denials, membership/scope/cross-tenant denials, passive-only/stale/expired/revoked dispatch gate blocks, record and source validation errors, URL security rejections, and non-synthetic fixture rejections.",
+  "now": "2026-03-10T12:00:00Z",
+  "current_policy_version": "notice-2026-01",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "foreign_record": {
+    "grant_id": "grant-synthetic-foreign-nc-99",
+    "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "purpose": "compute_participation",
+    "categories": ["compute"],
+    "scope_type": "tenant",
+    "selection_key": null,
+    "device_label": null,
+    "policy_version": "notice-2026-01",
+    "recorded_decision": "granted",
+    "effective_at": "2026-01-15T00:00:00Z",
+    "expires_at": null,
+    "withdrawn_at": null,
+    "legal_hold_active": false,
+    "grace_period_hours": null,
+    "source": {
+      "origin_channel": "dashboard_ui",
+      "actor_role": "tenant_admin",
+      "actor_label": "Synthetic Foreign Admin",
+      "source_id": "src_synthetic_dashboard",
+      "source_record_id": "rec-synthetic-foreign-nc",
+      "collector_version": "ui-synthetic-1.0.0",
+      "schema_version": "1.0.0",
+      "verification_state": "verified",
+      "confidence_tier": "verified"
+    }
+  },
+  "consent_mutation_controls": [
+    {
+      "id": "bundled-purpose-list-forbidden",
+      "operation": "grant",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-nc-bundle-01",
+        "purpose": ["passive_discovery", "compute_participation"],
+        "scope_type": "tenant"
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "bundled_consent_forbidden"
+    },
+    {
+      "id": "bundled-flag-forbidden",
+      "operation": "grant",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-nc-bundle-02",
+        "purpose": "passive_discovery",
+        "scope_type": "tenant",
+        "bundle_with_compute": true
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "bundled_consent_forbidden"
+    },
+    {
+      "id": "implicit-compute-opt-in-forbidden",
+      "operation": "grant",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-nc-implicit-03",
+        "purpose": "compute_participation",
+        "scope_type": "tenant",
+        "confirmed": true,
+        "explicit_compute_opt_in": false
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "explicit_workload_opt_in_required"
+    },
+    {
+      "id": "unconfirmed-grant-forbidden",
+      "operation": "grant",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-nc-unconfirmed-04",
+        "purpose": "passive_discovery",
+        "scope_type": "tenant",
+        "confirmed": false
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "confirmation_required"
+    },
+    {
+      "id": "unknown-purpose-grant-rejected",
+      "operation": "grant",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-nc-purpose-05",
+        "purpose": "marketing_telemetry",
+        "scope_type": "tenant"
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "unknown_purpose"
+    },
+    {
+      "id": "duplicate-grant-id-rejected",
+      "operation": "grant",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-passive-tenant-01",
+        "purpose": "passive_discovery",
+        "scope_type": "tenant"
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "duplicate_grant_id"
+    },
+    {
+      "id": "read-only-grant-rejected",
+      "operation": "grant",
+      "scopes": ["consent:read"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-nc-ro-grant-06",
+        "purpose": "passive_discovery",
+        "scope_type": "tenant"
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "missing_write_scope"
+    },
+    {
+      "id": "read-only-deny-rejected",
+      "operation": "deny",
+      "scopes": ["consent:read"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-nc-ro-deny-07",
+        "purpose": "compute_participation",
+        "scope_type": "tenant"
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "missing_write_scope"
+    },
+    {
+      "id": "unknown-purpose-deny-rejected",
+      "operation": "deny",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-nc-deny-purpose-08",
+        "purpose": "unlisted_purpose",
+        "scope_type": "tenant"
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "unknown_purpose"
+    },
+    {
+      "id": "duplicate-grant-id-deny-rejected",
+      "operation": "deny",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-compute-denied-03",
+        "purpose": "compute_participation",
+        "scope_type": "tenant"
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "duplicate_grant_id"
+    },
+    {
+      "id": "unconfirmed-revoke-rejected",
+      "operation": "revoke",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-passive-tenant-01",
+        "confirmed": false
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "revocation_confirmation_required"
+    },
+    {
+      "id": "revoke-refused-consent-rejected",
+      "operation": "revoke",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-compute-denied-03",
+        "confirmed": true
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "cannot_revoke_refused_consent"
+    },
+    {
+      "id": "revoke-unknown-grant-rejected",
+      "operation": "revoke",
+      "scopes": ["consent:read", "consent:write"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-does-not-exist",
+        "confirmed": true
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "grant_not_found"
+    },
+    {
+      "id": "read-only-revoke-rejected",
+      "operation": "revoke",
+      "scopes": ["consent:read"],
+      "kwargs": {
+        "grant_id": "grant-synthetic-passive-tenant-01",
+        "confirmed": true
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "missing_write_scope"
+    }
+  ],
+  "access_denial_controls": [
+    {
+      "id": "deny-revoked-membership",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "membership": {"status": "revoked", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["consent:read", "consent:write"],
+      "expected_denial_code": "membership_revoked",
+      "expected_http_status": 403
+    },
+    {
+      "id": "deny-expired-membership",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "membership": {"status": "expired", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["consent:read"],
+      "expected_denial_code": "membership_expired",
+      "expected_http_status": 403
+    },
+    {
+      "id": "deny-missing-membership",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "membership": {"status": "missing", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["consent:read"],
+      "expected_denial_code": "membership_missing",
+      "expected_http_status": 403
+    },
+    {
+      "id": "deny-null-membership",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "membership": null,
+      "scopes": ["consent:read"],
+      "expected_denial_code": "membership_missing",
+      "expected_http_status": 403
+    },
+    {
+      "id": "deny-tenant-mismatch",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "membership": {"status": "active", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"},
+      "scopes": ["consent:read"],
+      "expected_denial_code": "tenant_mismatch",
+      "expected_http_status": 403
+    },
+    {
+      "id": "deny-missing-consent-read-scope",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["tenant:read"],
+      "expected_denial_code": "missing_scope",
+      "expected_http_status": 403
+    },
+    {
+      "id": "deny-invalid-session-tenant",
+      "tenant_id": "not-a-valid-uuid",
+      "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["consent:read"],
+      "expected_denial_code": "tenant_mismatch",
+      "expected_http_status": 403
+    }
+  ],
+  "record_and_source_controls": [
+    {
+      "id": "reject-compute-category-under-passive-purpose",
+      "mode": "from_dict",
+      "patch": {
+        "purpose": "passive_discovery",
+        "categories": ["compute"]
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "category_not_authorized_for_purpose"
+    },
+    {
+      "id": "reject-invalid-device-selection-key",
+      "mode": "from_dict",
+      "patch": {
+        "scope_type": "device",
+        "selection_key": "raw-synthetic-device-id"
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "invalid_selection_key"
+    },
+    {
+      "id": "reject-selection-key-on-tenant-scope",
+      "mode": "from_dict",
+      "patch": {
+        "scope_type": "tenant",
+        "selection_key": "dev_0123456789abcdef0123456789abcdef"
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "unexpected_selection_key"
+    },
+    {
+      "id": "reject-invalid-scope-type",
+      "mode": "from_dict",
+      "patch": {
+        "scope_type": "global"
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_scope_type"
+    },
+    {
+      "id": "reject-invalid-recorded-decision",
+      "mode": "from_dict",
+      "patch": {
+        "recorded_decision": "deferred"
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_decision"
+    },
+    {
+      "id": "reject-naive-effective-timestamp",
+      "mode": "from_dict",
+      "patch": {
+        "effective_at": "2026-03-10T12:00:00"
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_timestamp"
+    },
+    {
+      "id": "reject-missing-source-metadata",
+      "mode": "from_dict",
+      "patch": {
+        "source": null
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "missing_source"
+    },
+    {
+      "id": "reject-negative-grace-period",
+      "mode": "from_dict",
+      "patch": {
+        "grace_period_hours": -5
+      },
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_grace_period"
+    },
+    {
+      "id": "reject-private-prefix-in-device-label",
+      "mode": "from_dict",
+      "patch": {
+        "scope_type": "device",
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "device_label": "serial:SYNTHETIC-EXAMPLE-01"
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "private_value_forbidden"
+    },
+    {
+      "id": "reject-opaque-handle-in-source-actor-label",
+      "mode": "build_source",
+      "patch": {
+        "source": {
+          "origin_channel": "dashboard_ui",
+          "actor_role": "tenant_admin",
+          "actor_label": "Admin dev_0123456789abcdef0123456789abcdef",
+          "source_id": "src_synthetic_dashboard",
+          "source_record_id": "rec-synthetic-bad-label",
+          "collector_version": "ui-synthetic-1.0.0",
+          "schema_version": "1.0.0",
+          "verification_state": "verified",
+          "confidence_tier": "verified"
+        }
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "private_value_forbidden"
+    },
+    {
+      "id": "reject-email-in-source-actor-label",
+      "mode": "build_source",
+      "patch": {
+        "source": {
+          "origin_channel": "dashboard_ui",
+          "actor_role": "tenant_admin",
+          "actor_label": "synthetic-admin@example.invalid",
+          "source_id": "src_synthetic_dashboard",
+          "source_record_id": "rec-synthetic-bad-email",
+          "collector_version": "ui-synthetic-1.0.0",
+          "schema_version": "1.0.0",
+          "verification_state": "verified",
+          "confidence_tier": "verified"
+        }
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "private_value_forbidden"
+    }
+  ],
+  "url_controls": [
+    {
+      "id": "reject-tenant-id-in-query",
+      "input": "/privacy/consents?tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "private_key_forbidden"
+    },
+    {
+      "id": "reject-device-id-in-query",
+      "input": "/privacy/consents?device_id=dev_0123456789abcdef0123456789abcdef",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "private_key_forbidden"
+    },
+    {
+      "id": "reject-grant-id-in-query",
+      "input": "/privacy/consents?grant_id=grant-synthetic-01",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "private_key_forbidden"
+    },
+    {
+      "id": "reject-compute-dispatch-key-in-query",
+      "input": "/privacy/consents?compute_dispatch=boinc",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "private_key_forbidden"
+    },
+    {
+      "id": "reject-uuid-value-in-allowed-query-key",
+      "input": "/privacy/consents?status=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "private_value_forbidden"
+    },
+    {
+      "id": "reject-opaque-handle-value-in-allowed-query-key",
+      "input": "/privacy/consents?purpose=dev_0123456789abcdef0123456789abcdef",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "private_value_forbidden"
+    },
+    {
+      "id": "reject-unknown-query-key",
+      "input": "/privacy/consents?dispatch=boinc",
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "unknown_query_key"
+    },
+    {
+      "id": "reject-duplicate-query-key",
+      "input": "/privacy/consents?status=active&status=stale",
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "duplicate_query_key"
+    },
+    {
+      "id": "reject-empty-query-value",
+      "input": "/privacy/consents?status=",
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "empty_query_value"
+    },
+    {
+      "id": "reject-invalid-purpose-filter",
+      "input": "/privacy/consents?purpose=boinc_auto",
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_purpose_filter"
+    },
+    {
+      "id": "reject-invalid-status-filter",
+      "input": "/privacy/consents?status=pending",
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_status_filter"
+    },
+    {
+      "id": "reject-invalid-scope-level-filter",
+      "input": "/privacy/consents?scope_level=global",
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_scope_filter"
+    },
+    {
+      "id": "reject-invalid-sort-key",
+      "input": "/privacy/consents?sort=tenant_id",
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_sort"
+    },
+    {
+      "id": "reject-invalid-order-value",
+      "input": "/privacy/consents?order=random",
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_order"
+    },
+    {
+      "id": "reject-path-traversal",
+      "input": "/privacy/../etc/passwd",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "invalid_path"
+    },
+    {
+      "id": "reject-fragment",
+      "input": "/privacy/consents#secret",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "invalid_path"
+    },
+    {
+      "id": "reject-absolute-url-scheme",
+      "input": "https://example.invalid/privacy/consents",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "invalid_path"
+    },
+    {
+      "id": "reject-unknown-route",
+      "input": "/devices",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "unknown_route"
+    }
+  ],
+  "boundary_error_controls": [
+    {
+      "id": "reject-ambiguous-error-code-status-pair",
+      "http_status": 503,
+      "error_code": "UAD_REQ_INVALID_FORMAT",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "ambiguous_error_mapping"
+    },
+    {
+      "id": "reject-unknown-error-code",
+      "http_status": 500,
+      "error_code": "UAD_SYNTHETIC_UNKNOWN_ERROR",
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "unknown_error_code"
+    }
+  ],
+  "fixture_loader_controls": [
+    {
+      "id": "reject-non-synthetic-false",
+      "payload": {"synthetic": false, "description": "non-synthetic test payload"},
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_fixture"
+    },
+    {
+      "id": "reject-missing-synthetic-flag",
+      "payload": {"description": "missing synthetic marker"},
+      "expected_exception": "ConsentInterfaceValidationError",
+      "expected_code": "invalid_fixture"
+    }
+  ]
+}
