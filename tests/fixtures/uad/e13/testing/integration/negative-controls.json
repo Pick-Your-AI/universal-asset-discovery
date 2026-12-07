@@ -1,0 +1,164 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e13.testing.integration",
+  "contract_version": "1.0.0",
+  "issue": 1039,
+  "work_item": "UAD-E13-WP21-T01-ST01",
+  "parent_work_item": "UAD-E13-WP21-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E13-WP21-T01-ST01 (#1039): harness invariant-removal controls, authority split-brain controls, spec drift and gap-pin sensitivity controls, adapter visibility controls, anti-enumeration controls, and bearer-token refusals.",
+  "controls": [
+    {
+      "control_id": "NC-INT-001-POLICY-STEP-REMOVED-LEAKS-TENANT",
+      "category": "two_tenant_journey",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Removing the gateway policy check lets tenant B owner read tenant A devices with HTTP 200.",
+      "old_snippet": "        if boundaries.match_route(method, path) is not None:\n",
+      "new_snippet": "        if False:\n",
+      "journey": "two-tenant-journey",
+      "target_step": "b-asks-for-a-devices",
+      "expected_mutant": {
+        "status": 200
+      }
+    },
+    {
+      "control_id": "NC-INT-002-RESPONSE-CHECK-REMOVED-HIDES-ERROR-SHAPE",
+      "category": "invalid_receipt_replay",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Removing the OpenAPI error-shape response check hides the non-RFC-9457 legacy error envelope on replay-after-revoke.",
+      "old_snippet": "        if response.status < 400:\n            return \"checked\"\n",
+      "new_snippet": "        return \"checked\"\n",
+      "journey": "invalid-receipt-replay",
+      "target_step": "replay-after-revoke",
+      "expected_mutant": {
+        "spec": "checked"
+      }
+    },
+    {
+      "control_id": "NC-INT-003-LEAVE-ONE-AUTHORITY-ONLY-SPLIT-BRAIN",
+      "category": "leave",
+      "synthetic": true,
+      "kind": "harness_config",
+      "description": "Propagating leave only to the E13-05 membership store allows stale reads (200) and triggers membership_authority_agreement divergence.",
+      "journey": "leave",
+      "propagate_leave_to": ["membership"],
+      "target_step": "member-reads-after-leaving",
+      "expected_mutant": {
+        "status": 200,
+        "authority_disagreement": true
+      }
+    },
+    {
+      "control_id": "NC-INT-004-REVOKE-IDENTITY-ONLY-SPLIT-BRAIN",
+      "category": "revoke",
+      "synthetic": true,
+      "kind": "harness_config",
+      "description": "Propagating revocation only to the identity store triggers credential_authority_agreement divergence.",
+      "journey": "revoke",
+      "propagate_revoke_to": ["identity"],
+      "target_step": "ingest-after-revoke",
+      "expected_mutant": {
+        "authority_disagreement": true,
+        "step_differs_from_expected": false
+      }
+    },
+    {
+      "control_id": "NC-INT-005-REVOKE-POLICY-ONLY-WRONG-LAYER",
+      "category": "revoke",
+      "synthetic": true,
+      "kind": "harness_config",
+      "description": "Propagating revocation only to the policy store triggers credential_authority_agreement divergence and causes denial from policy (403) instead of identity (401).",
+      "journey": "revoke",
+      "propagate_revoke_to": ["policy"],
+      "target_step": "ingest-after-revoke",
+      "expected_mutant": {
+        "authority_disagreement": true,
+        "step_differs_from_expected": true,
+        "status": 403
+      }
+    },
+    {
+      "control_id": "NC-INT-006-SPEC-SCOPE-DRIFT-DETECTED",
+      "category": "scope_drift",
+      "synthetic": true,
+      "kind": "spec_mutation",
+      "description": "Changing the OpenAPI security scope on GET /api/v1/tenants/{tenant_id}/devices from tenant:read to tenant:admin is flagged by policy_spec_drift().",
+      "spec_path": "/api/v1/tenants/{tenant_id}/devices",
+      "spec_method": "get",
+      "mutated_security": [{"uadBearer": ["tenant:admin"]}],
+      "expected_finding_substring": "/devices"
+    },
+    {
+      "control_id": "NC-INT-007-EXTRA-OPERATION-BREAKS-GAP-PIN",
+      "category": "two_tenant_journey",
+      "synthetic": true,
+      "kind": "extra_request",
+      "description": "Exercising an unpinned spec operation removes it from spec_operations_not_exercised and breaks equality with expected_gaps.",
+      "actor": "owner_a",
+      "method": "GET",
+      "path": "/api/v1/software/catalog/products",
+      "expected_status": 200,
+      "removed_gap_entry": "GET /api/v1/software/catalog/products"
+    },
+    {
+      "control_id": "NC-INT-008-PRINCIPAL-ADAPTER-DISABLED-BLOCKS-ADMIN",
+      "category": "scope_drift",
+      "synthetic": true,
+      "kind": "adapter_disabled",
+      "description": "Disabling the principal_id_to_member_id adapter causes E13-07 enrollment issuance with a real E13-02 token to fail with 403 UAD_AUTH_FORBIDDEN.",
+      "journey": "two-tenant-journey",
+      "step_index": 0,
+      "expected_mutant": {
+        "status": 403,
+        "code": "UAD_AUTH_FORBIDDEN",
+        "adapters": []
+      }
+    },
+    {
+      "control_id": "NC-INT-009-RECEIPT-OFFSET-TIMESTAMP-REJECTED",
+      "category": "invalid_receipt_replay",
+      "synthetic": true,
+      "kind": "receipt_contract_check",
+      "description": "Raw #854 receipt timestamps using +00:00 instead of Z are rejected by E13-08 ObservationReadStore.",
+      "journey": "two-tenant-journey",
+      "replace_from": "Z",
+      "replace_to": "+00:00",
+      "expected_exception": "ObservationContractError"
+    },
+    {
+      "control_id": "NC-INT-010-CROSS-TENANT-AND-UNKNOWN-RECEIPT-INDISTINGUISHABLE",
+      "category": "two_tenant_journey",
+      "synthetic": true,
+      "kind": "indistinguishable_404",
+      "description": "Reading tenant A's receipt under tenant B's path and reading an unknown receipt UUID under tenant B's path produce identical 404 UAD_RESOURCE_NOT_FOUND status and code without leaking existence.",
+      "journey": "two-tenant-journey",
+      "foreign_step": "b-reads-a-receipt-under-b-path",
+      "unknown_step": "b-reads-unknown-receipt",
+      "expected": {
+        "status": 404,
+        "code": "UAD_RESOURCE_NOT_FOUND",
+        "title": "Resource not found",
+        "type": "urn:uad:problem:UAD_RESOURCE_NOT_FOUND"
+      }
+    },
+    {
+      "control_id": "NC-INT-011-MALFORMED-AND-EXPIRED-BEARER-REFUSED",
+      "category": "scope_drift",
+      "synthetic": true,
+      "kind": "token_refusal",
+      "description": "Malformed bearer tokens and expired user tokens after clock advance are both refused at identity resolution with 401 UAD_AUTH_UNAUTHENTICATED without reaching policy or services.",
+      "malformed_token": "synthetic-malformed-bearer-token-example",
+      "advance_seconds": 635,
+      "expected": {
+        "status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "policy": "skipped",
+        "expired_identity": "denied:token_expired"
+      }
+    }
+  ]
+}

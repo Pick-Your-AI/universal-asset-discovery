@@ -39,3 +39,11 @@ All change-validation jobs in [`.github/workflows/validate.yml`](../../.github/w
 - Source payload lineage and explicit unverified fields are checked whenever shared schemas or collectors change.
 - Changes to `collectors/boinc/*` or `collectors/foldingathome/*` require passive-discovery / compute-opt-in checks (`compute_opt_in_check_required = True`).
 - All offline tests and snapshots use synthetic fixtures only; live hosted GitHub Actions runner execution is out of scope for offline verification.
+
+## 5. ST01 Trigger and Permission Boundary Matrix (`UAD-E17-WP02-T01-ST01`)
+
+- **Sub-issue:** [#1302](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1302)
+- **ST01 fixture block:** `st01_trigger_and_permission_boundaries` in [`event-snapshots.json`](../../infrastructure/unprivileged-change-validation-jobs/event-snapshots.json)
+- **ST01 contract test suite:** [`test_e17_wp02_st01_ci_trigger_and_permission_boundaries.py`](../../tests/contracts/test_e17_wp02_st01_ci_trigger_and_permission_boundaries.py)
+
+The ST01 verification suite exercises the three snapshotted event decisions (`pr`, `trusted_tag`, `docs_only`), additive positive build-matrix cases across all three PostgreSQL collections (`user_data`, `hardware_catalog`, `software_catalog`), and fail-closed negative controls for untrusted triggers, fork tag spoofing, write/credential escalations, unpinned or third-party actions, and path traversal without modifying `.github/workflows/validate.yml` or running hosted GitHub Actions jobs.

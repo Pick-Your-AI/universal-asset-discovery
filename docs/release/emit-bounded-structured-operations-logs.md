@@ -5,6 +5,7 @@
 - **Emitter & validator:** [`ops/observability/e17_wp13_emit_bounded_structured_operations_logs.py`](../../ops/observability/e17_wp13_emit_bounded_structured_operations_logs.py)
 - **Synthetic fixtures:** [`tests/fixtures/observability/e17-wp13-operations-logs.json`](../../tests/fixtures/observability/e17-wp13-operations-logs.json)
 - **Contract tests:** [`tests/contracts/test_e17_wp13_emit_bounded_structured_operations_logs.py`](../../tests/contracts/test_e17_wp13_emit_bounded_structured_operations_logs.py)
+- **ST01 contract tests (`#1313`):** [`tests/contracts/test_e17_wp13_st01_separate_diagnostics_from_restricted_l.py`](../../tests/contracts/test_e17_wp13_st01_separate_diagnostics_from_restricted_l.py)
 
 ## 1. Architectural Invariants
 
@@ -18,6 +19,7 @@
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp13_emit_bounded_structured_operations_logs.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp13_st01_separate_diagnostics_from_restricted_l.py
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 python3 -B /tmp/uad-preflight-audit.py <worktree> <base_sha>

@@ -2,7 +2,7 @@
 
 - **Issue:** [#1214](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1214) (Parent: `UAD-E16-WP12` / [#1198](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1198); Subtasks: `UAD-E16-WP12-T01-ST01` / [#1237](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1237), `UAD-E16-WP12-T01-ST02` / [#1238](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1238))
 - **Fixture:** [`tests/fixtures/security/audit.json`](../../tests/fixtures/security/audit.json) (synthetic only, zero secrets, credentials, or real serials)
-- **Contract implementation & tests:** [`e16_wp12_specify_security_audit_records_and_protected_acc.py`](e16_wp12_specify_security_audit_records_and_protected_acc.py), [`test_e16_wp12_specify_security_audit_records_and_protected_acc.py`](test_e16_wp12_specify_security_audit_records_and_protected_acc.py)
+- **Contract implementation & tests:** [`e16_wp12_specify_security_audit_records_and_protected_acc.py`](e16_wp12_specify_security_audit_records_and_protected_acc.py), [`test_e16_wp12_specify_security_audit_records_and_protected_acc.py`](test_e16_wp12_specify_security_audit_records_and_protected_acc.py) · ST01 contract suite: [`test_e16_wp12_st01_define_audit_contract.py`](../../tests/contracts/test_e16_wp12_st01_define_audit_contract.py)
 - **Grounding:** [Three independent collections](../architecture/three-collections.md), [Security architecture](architecture.md), [Authentication](authentication.md), [Authorization](authorization.md), [Tenant isolation](tenant-isolation.md), [Consent](consent.md), [E14-14 retention policy](../architecture/contracts/e14-14-retention-policy.md), [E15-17 admin interface](../architecture/contracts/e15-17-admin-interface.md)
 
 ## 1. Architectural Invariants and Three-Collection Isolation
@@ -105,12 +105,12 @@ Only the write-only emitter service role (`audit_writer_service`) may append eve
 
 ## 5. Doc-Sync Guarantee
 
-`docs/security/test_e16_wp12_specify_security_audit_records_and_protected_acc.py` parses both marker-delimited tables (`event-catalog` in §3 and `role-permissions` in §4) and asserts exact alignment with `tests/fixtures/security/audit.json`.
+`docs/security/test_e16_wp12_specify_security_audit_records_and_protected_acc.py` and `tests/contracts/test_e16_wp12_st01_define_audit_contract.py` parse both marker-delimited tables (`event-catalog` in §3 and `role-permissions` in §4) and assert exact alignment with `tests/fixtures/security/audit.json`, including `st01_contract_cases` and `st01_negative_controls`.
 
 ## 6. Verification
 
 ```text
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp12_specify_security_audit_records_and_protected_acc.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp12_st01_define_audit_contract.py docs/security/test_e16_wp12_specify_security_audit_records_and_protected_acc.py
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check main...HEAD

@@ -1,0 +1,451 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E17-WP09-T01-ST01",
+  "parent_work_item": "UAD-E17-WP09-T01",
+  "issue": 1309,
+  "parent_issue": 1286,
+  "synthetic_only": true,
+  "non_production": true,
+  "contains_real_pii_or_serials": false,
+  "compute_participation_opt_in": false,
+  "deliverable_dir": "migrations/checks/",
+  "staged_reader_versions": {
+    "1": {
+      "api_version": "1.0.0",
+      "role": "old_reader",
+      "required_column": "label",
+      "expected_query": "SELECT device_id, tenant_id, label FROM user_data.device_labels"
+    },
+    "2": {
+      "api_version": "1.1.0",
+      "role": "new_reader",
+      "required_column": "display_name",
+      "expected_query": "SELECT device_id, tenant_id, display_name FROM user_data.device_labels"
+    }
+  },
+  "staged_transitions": [
+    {
+      "case_id": "n_minus_1_baseline_0001",
+      "release_id": "0001",
+      "phase": "expand",
+      "active_readers": [1],
+      "expected_supported_readers": [1],
+      "expected_failing_readers": [2],
+      "expected_columns": ["device_id", "tenant_id", "label"],
+      "expected_row_count": 3,
+      "expected_applied_releases": ["0001"]
+    },
+    {
+      "case_id": "expand_overlap_window_0002",
+      "release_id": "0002",
+      "phase": "expand",
+      "active_readers": [1],
+      "expected_supported_readers": [1, 2],
+      "expected_failing_readers": [],
+      "expected_columns": ["device_id", "tenant_id", "label", "display_name"],
+      "expected_row_count": 3,
+      "expected_applied_releases": ["0001", "0002"],
+      "expected_tenant_counts": {
+        "00000000-0000-4000-8000-00000000000a": 2,
+        "00000000-0000-4000-8000-00000000000b": 1
+      },
+      "expected_sql_markers": [
+        "SET LOCAL lock_timeout = '5s';",
+        "SET LOCAL ROLE uad_migrator;",
+        "ADD COLUMN display_name",
+        "SET LOCAL ROLE uad_app_reader;",
+        "reader_1_ok",
+        "reader_2_ok",
+        "public.uad_migration_ledger"
+      ]
+    },
+    {
+      "case_id": "overlap_idempotent_repeat_0002",
+      "release_id": "0002",
+      "phase": "expand",
+      "active_readers": [1, 2],
+      "expected_planned_steps": 0,
+      "expected_ledger_delta": 0,
+      "expected_applied_releases": ["0001", "0002"]
+    },
+    {
+      "case_id": "contract_retired_old_reader_0003",
+      "release_id": "0003",
+      "phase": "contract",
+      "active_readers": [2],
+      "requires_approval": true,
+      "held_lock_duration_ms": 5000,
+      "lock_timeout_ms": 5000,
+      "expected_supported_readers": [2],
+      "expected_failing_readers": [1],
+      "expected_columns": ["device_id", "tenant_id", "display_name"],
+      "expected_archive_table": "user_data__archive_0003_device_labels_label",
+      "expected_archive_rows": 3,
+      "expected_applied_releases": ["0001", "0002", "0003"],
+      "expected_sql_markers": [
+        "SET LOCAL lock_timeout = '5s';",
+        "archive_0003_device_labels_label",
+        "DROP COLUMN label",
+        "SET LOCAL ROLE uad_app_reader;",
+        "reader_2_ok",
+        "public.uad_migration_ledger"
+      ],
+      "forbidden_sql_markers": [
+        "reader_1_ok"
+      ]
+    },
+    {
+      "case_id": "rollback_contract_to_overlap_0003_to_0002",
+      "target_release_id": "0002",
+      "action": "down",
+      "active_readers": [2],
+      "expected_supported_readers": [1, 2],
+      "expected_failing_readers": [],
+      "expected_columns": ["device_id", "tenant_id", "display_name", "label"],
+      "expected_row_count": 3,
+      "expected_applied_releases": ["0001", "0002"]
+    },
+    {
+      "case_id": "rollback_expand_to_baseline_0002_to_0001",
+      "target_release_id": "0001",
+      "action": "down",
+      "active_readers": [1],
+      "expected_supported_readers": [1],
+      "expected_failing_readers": [2],
+      "expected_columns": ["device_id", "tenant_id", "label"],
+      "expected_row_count": 3,
+      "expected_applied_releases": ["0001"]
+    }
+  ],
+  "synthetic_overlap_observations": [
+    {
+      "envelope_id": "6a0b8f3e-2c1d-4e5f-8a9b-0c1d2e3f0101",
+      "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5101",
+      "tenant_id": "00000000-0000-4000-8000-00000000000a",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-st01-overlap-probe",
+      "observed_at": "2026-01-01T01:00:00Z",
+      "ingested_at": "2026-01-01T01:00:01Z",
+      "collector_version": "fixture-1",
+      "schema_version": "1.0.0",
+      "raw_value": {
+        "label": "Example CPU A",
+        "logical_cpus": 8,
+        "synthetic_overlap_attr": "example-overlap-v2"
+      },
+      "normalized_value": {
+        "kind": "cpu",
+        "product_display": "Example CPU A",
+        "logical_processors": 8
+      },
+      "payload_sha256": "de882a59ab216fe019ac8ba94bbb9afcb2f7cd4cec306148840f342a19d48ab1",
+      "catalog_id": null,
+      "match_confidence": null,
+      "quality": {
+        "state": "partial",
+        "reasons": ["physical_core_count_unknown", "unknown_source_fields_preserved"]
+      }
+    }
+  ],
+  "held_lock_and_interruption_cases": [
+    {
+      "case_id": "expand_0002_held_lock_timeout",
+      "start_applied": ["0001"],
+      "target_release": "0002",
+      "active_readers": [1],
+      "use_valid_approval": false,
+      "held_lock_duration_ms": 5001,
+      "lock_timeout_ms": 5000,
+      "inject_interruption": false,
+      "expected_error": "LockTimeoutError",
+      "expected_error_code": "LOCK_TIMEOUT_EXCEEDED",
+      "expected_applied_after": ["0001"],
+      "expected_absent_columns": ["display_name"],
+      "expected_present_columns": ["label"],
+      "expected_working_readers": [1],
+      "expected_failing_readers": [2]
+    },
+    {
+      "case_id": "contract_0003_held_lock_timeout",
+      "start_applied": ["0001", "0002"],
+      "target_release": "0003",
+      "active_readers": [2],
+      "use_valid_approval": true,
+      "held_lock_duration_ms": 5001,
+      "lock_timeout_ms": 5000,
+      "inject_interruption": false,
+      "expected_error": "LockTimeoutError",
+      "expected_error_code": "LOCK_TIMEOUT_EXCEEDED",
+      "expected_applied_after": ["0001", "0002"],
+      "expected_absent_columns": [],
+      "expected_present_columns": ["label", "display_name"],
+      "expected_absent_table": "user_data__archive_0003_device_labels_label",
+      "expected_working_readers": [1, 2],
+      "expected_failing_readers": []
+    },
+    {
+      "case_id": "contract_0003_lock_timeout_below_min_bound",
+      "start_applied": ["0001", "0002"],
+      "target_release": "0003",
+      "active_readers": [2],
+      "use_valid_approval": true,
+      "held_lock_duration_ms": 0,
+      "lock_timeout_ms": 99,
+      "inject_interruption": false,
+      "expected_error": "LockTimeoutError",
+      "expected_error_code": "LOCK_TIMEOUT_EXCEEDED",
+      "expected_applied_after": ["0001", "0002"],
+      "expected_absent_columns": [],
+      "expected_present_columns": ["label", "display_name"],
+      "expected_absent_table": "user_data__archive_0003_device_labels_label",
+      "expected_working_readers": [1, 2],
+      "expected_failing_readers": []
+    },
+    {
+      "case_id": "contract_0003_lock_timeout_above_max_bound",
+      "start_applied": ["0001", "0002"],
+      "target_release": "0003",
+      "active_readers": [2],
+      "use_valid_approval": true,
+      "held_lock_duration_ms": 0,
+      "lock_timeout_ms": 30001,
+      "inject_interruption": false,
+      "expected_error": "LockTimeoutError",
+      "expected_error_code": "LOCK_TIMEOUT_EXCEEDED",
+      "expected_applied_after": ["0001", "0002"],
+      "expected_absent_columns": [],
+      "expected_present_columns": ["label", "display_name"],
+      "expected_absent_table": "user_data__archive_0003_device_labels_label",
+      "expected_working_readers": [1, 2],
+      "expected_failing_readers": []
+    },
+    {
+      "case_id": "expand_0002_interrupted_ddl",
+      "start_applied": ["0001"],
+      "target_release": "0002",
+      "active_readers": [1],
+      "use_valid_approval": false,
+      "held_lock_duration_ms": 0,
+      "lock_timeout_ms": 5000,
+      "inject_interruption": true,
+      "expected_error": "TransactionInterruptedError",
+      "expected_error_code": "TRANSACTION_INTERRUPTED",
+      "expected_applied_after": ["0001"],
+      "expected_absent_columns": ["display_name"],
+      "expected_present_columns": ["label"],
+      "expected_working_readers": [1],
+      "expected_failing_readers": [2]
+    },
+    {
+      "case_id": "contract_0003_interrupted_ddl",
+      "start_applied": ["0001", "0002"],
+      "target_release": "0003",
+      "active_readers": [2],
+      "use_valid_approval": true,
+      "held_lock_duration_ms": 0,
+      "lock_timeout_ms": 5000,
+      "inject_interruption": true,
+      "expected_error": "TransactionInterruptedError",
+      "expected_error_code": "TRANSACTION_INTERRUPTED",
+      "expected_applied_after": ["0001", "0002"],
+      "expected_absent_columns": [],
+      "expected_present_columns": ["label", "display_name"],
+      "expected_absent_table": "user_data__archive_0003_device_labels_label",
+      "expected_working_readers": [1, 2],
+      "expected_failing_readers": []
+    }
+  ],
+  "compatibility_negative_controls": [
+    {
+      "case_id": "contract_0003_blocked_while_old_reader_1_active_alone",
+      "kind": "plan_upgrade",
+      "applied": ["0001", "0002"],
+      "target": "0003",
+      "active_readers": [1],
+      "use_valid_approval": true,
+      "expected_error": "CompatibilityGateError",
+      "expected_error_code": "COMPATIBILITY_GATE_REFUSED",
+      "expected_match": "breaks active readers \\[1\\]"
+    },
+    {
+      "case_id": "contract_0003_blocked_while_both_readers_active",
+      "kind": "plan_upgrade",
+      "applied": ["0001", "0002"],
+      "target": "0003",
+      "active_readers": [1, 2],
+      "use_valid_approval": true,
+      "expected_error": "CompatibilityGateError",
+      "expected_error_code": "COMPATIBILITY_GATE_REFUSED",
+      "expected_match": "breaks active readers \\[1\\]"
+    },
+    {
+      "case_id": "contract_0003_blocked_without_approval",
+      "kind": "plan_upgrade",
+      "applied": ["0001", "0002"],
+      "target": "0003",
+      "active_readers": [2],
+      "use_valid_approval": false,
+      "approvals": [],
+      "expected_error": "CompatibilityGateError",
+      "expected_error_code": "COMPATIBILITY_GATE_REFUSED",
+      "expected_match": "approve with up:0003:"
+    },
+    {
+      "case_id": "contract_0003_blocked_with_stale_approval",
+      "kind": "plan_upgrade",
+      "applied": ["0001", "0002"],
+      "target": "0003",
+      "active_readers": [2],
+      "use_valid_approval": false,
+      "approvals": ["up:0003:0000000000000000"],
+      "expected_error": "CompatibilityGateError",
+      "expected_error_code": "COMPATIBILITY_GATE_REFUSED",
+      "expected_match": "approve with up:0003:"
+    },
+    {
+      "case_id": "baseline_0001_blocked_when_new_reader_2_active",
+      "kind": "plan_upgrade",
+      "applied": [],
+      "target": "0001",
+      "active_readers": [2],
+      "use_valid_approval": false,
+      "expected_error": "CompatibilityGateError",
+      "expected_error_code": "COMPATIBILITY_GATE_REFUSED",
+      "expected_match": "breaks active readers \\[2\\]"
+    },
+    {
+      "case_id": "rollback_0002_to_0001_blocked_while_new_reader_2_active",
+      "kind": "plan_rollback",
+      "applied": ["0001", "0002"],
+      "target": "0001",
+      "active_readers": [1, 2],
+      "use_valid_approval": false,
+      "expected_error": "CompatibilityGateError",
+      "expected_error_code": "COMPATIBILITY_GATE_REFUSED",
+      "expected_match": "breaks active readers \\[2\\]"
+    },
+    {
+      "case_id": "unknown_reader_version_rejected",
+      "kind": "query_reader",
+      "reader_version": 99,
+      "expected_error": "CompatibilityGateError",
+      "expected_error_code": "COMPATIBILITY_GATE_REFUSED",
+      "expected_match": "unknown reader version 99"
+    },
+    {
+      "case_id": "lease_contention_blocks_concurrent_runner",
+      "kind": "lease_contention",
+      "holder_a": "synthetic-runner-a",
+      "holder_b": "synthetic-runner-b",
+      "target_release": "0002",
+      "expected_error": "LeaseContentionError",
+      "expected_error_code": "SINGLE_RUN_LEASE_HELD",
+      "expected_match": "synthetic-runner-a"
+    },
+    {
+      "case_id": "non_migrator_role_rejected",
+      "kind": "role_separation",
+      "role": "uad_app_reader",
+      "target_release": "0003",
+      "expected_error": "RoleSeparationError",
+      "expected_error_code": "ROLE_SEPARATION_VIOLATION",
+      "expected_match": "uad_migrator"
+    }
+  ],
+  "invalid_release_fixture_negative_controls": [
+    {
+      "case_id": "expand_drops_previous_reader",
+      "dir_name": "0004_drops_reader_v1",
+      "manifest": {
+        "phase": "expand",
+        "readers": [1],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "sql_files": {
+        "up": "SELECT 1;"
+      },
+      "expected_match": "preserve previous readers"
+    },
+    {
+      "case_id": "expand_marked_destructive",
+      "dir_name": "0004_destructive_expand",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": true},
+        "down": {"destructive": false}
+      },
+      "sql_files": {
+        "up": "SELECT 1;",
+        "up_archive": "SELECT 1;"
+      },
+      "expected_match": "cannot be destructive"
+    },
+    {
+      "case_id": "contract_missing_archive",
+      "dir_name": "0004_contract_no_archive",
+      "manifest": {
+        "phase": "contract",
+        "readers": [2],
+        "up": {"destructive": true},
+        "down": {"destructive": false}
+      },
+      "sql_files": {
+        "up": "SELECT 1;"
+      },
+      "expected_match": "requires up_archive.sql"
+    },
+    {
+      "case_id": "release_unknown_reader_id",
+      "dir_name": "0004_unknown_reader",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2, 99],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "sql_files": {
+        "up": "SELECT 1;"
+      },
+      "expected_match": "subset of readers.json"
+    }
+  ],
+  "multi_step_custom_expand_contract_chain": {
+    "extra_reader": {
+      "version": 3,
+      "api_version": "1.2.0",
+      "query": "SELECT device_id, tenant_id, preferred_name FROM user_data.device_labels"
+    },
+    "releases": [
+      {
+        "dir_name": "0004_preferred_name_expand",
+        "manifest": {
+          "phase": "expand",
+          "readers": [2, 3],
+          "up": {"destructive": false},
+          "down": {"destructive": false}
+        },
+        "sql_files": {
+          "up": "ALTER TABLE user_data.device_labels ADD COLUMN preferred_name text;\nUPDATE user_data.device_labels SET preferred_name = display_name WHERE preferred_name IS NULL;\nALTER TABLE user_data.device_labels ALTER COLUMN preferred_name SET NOT NULL;",
+          "down": "ALTER TABLE user_data.device_labels DROP COLUMN preferred_name;"
+        }
+      },
+      {
+        "dir_name": "0005_drop_display_name_contract",
+        "manifest": {
+          "phase": "contract",
+          "readers": [3],
+          "up": {"destructive": true},
+          "down": {"destructive": false}
+        },
+        "sql_files": {
+          "up_archive": "CREATE TABLE IF NOT EXISTS user_data.archive_0005_device_labels_display_name AS SELECT device_id, tenant_id, display_name, now() AS archived_at FROM user_data.device_labels;",
+          "up": "ALTER TABLE user_data.device_labels DROP COLUMN display_name;",
+          "down": "ALTER TABLE user_data.device_labels ADD COLUMN display_name text;"
+        }
+      }
+    ]
+  }
+}

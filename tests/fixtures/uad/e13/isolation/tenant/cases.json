@@ -1,0 +1,465 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e13.isolation.tenant",
+  "contract_version": "1.0.0",
+  "issue": 1037,
+  "work_item": "UAD-E13-WP20-T01-ST01",
+  "parent_work_item": "UAD-E13-WP20-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic E13-20 tenant isolation fixtures for UAD-E13-WP20-T01-ST01 (#1037). Covers two-tenant same-UUID isolation, scope provenance, transaction reset, pooled connection context reset, background job scope capture, and bounded exports. Strictly synthetic IDs and payloads.",
+  "request_id": "synthetic-req-e13-wp20-st01-0001",
+  "tenants": {
+    "tenant_alpha": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_beta": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "tenant_gamma": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+  },
+  "shared_object_id": "cafebabe-0000-4000-8000-000000009979",
+  "tenant_unique_objects": {
+    "alpha_only": "cafebabe-0000-4000-8000-000000009980",
+    "alpha_page_two": "cafebabe-0000-4000-8000-000000009982",
+    "beta_only": "cafebabe-0000-4000-8000-000000009981"
+  },
+  "export_bounds": {
+    "default_max_rows": 1000,
+    "hard_row_cap": 10000
+  },
+  "job_bounds": {
+    "default_max_payload_bytes": 262144
+  },
+  "error_catalog": {
+    "tenant_scope_missing": {
+      "code": "UAD_INTERNAL",
+      "http_status": 500
+    },
+    "invalid_tenant_scope": {
+      "code": "UAD_INTERNAL",
+      "http_status": 500
+    },
+    "tenant_override_rejected": {
+      "code": "UAD_AUTH_TENANT_MISMATCH",
+      "http_status": 403
+    },
+    "pooled_context_leak": {
+      "code": "UAD_INTERNAL",
+      "http_status": 500
+    },
+    "export_bound_exceeded": {
+      "code": "UAD_REQ_INVALID_FORMAT",
+      "http_status": 400
+    }
+  },
+  "rows": [
+    {
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "object_id": "cafebabe-0000-4000-8000-000000009979",
+      "kind": "device",
+      "label": "synthetic-row-tenant-alpha-shared",
+      "source_id": "5e000001-0000-4000-8000-000000000001",
+      "source_record_id": "synthetic-rec-alpha-shared",
+      "_ordinal": 0
+    },
+    {
+      "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "object_id": "cafebabe-0000-4000-8000-000000009979",
+      "kind": "device",
+      "label": "synthetic-row-tenant-beta-shared",
+      "source_id": "5e000002-0000-4000-8000-000000000002",
+      "source_record_id": "synthetic-rec-beta-shared",
+      "_ordinal": 1
+    },
+    {
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "object_id": "cafebabe-0000-4000-8000-000000009980",
+      "kind": "observation",
+      "label": "synthetic-row-tenant-alpha-unique",
+      "source_id": "5e000001-0000-4000-8000-000000000001",
+      "source_record_id": "synthetic-rec-alpha-unique",
+      "_ordinal": 2
+    },
+    {
+      "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "object_id": "cafebabe-0000-4000-8000-000000009981",
+      "kind": "observation",
+      "label": "synthetic-row-tenant-beta-unique",
+      "source_id": "5e000002-0000-4000-8000-000000000002",
+      "source_record_id": "synthetic-rec-beta-unique",
+      "_ordinal": 3
+    },
+    {
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "object_id": "cafebabe-0000-4000-8000-000000009982",
+      "kind": "installation",
+      "label": "synthetic-row-tenant-alpha-page2",
+      "source_id": "5e000001-0000-4000-8000-000000000001",
+      "source_record_id": "synthetic-rec-alpha-page2",
+      "_ordinal": 4
+    }
+  ],
+  "cases": [
+    {
+      "name": "scope-from-interactive-user-principal",
+      "category": "scope_provenance",
+      "synthetic": true,
+      "op": "build_scope",
+      "principal_kind": "interactive_user",
+      "tenant_ref": "tenant_alpha",
+      "expected": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "verified_principal",
+        "immutable": true
+      }
+    },
+    {
+      "name": "scope-from-collector-service-principal",
+      "category": "scope_provenance",
+      "synthetic": true,
+      "op": "build_scope",
+      "principal_kind": "collector_service",
+      "tenant_ref": "tenant_beta",
+      "expected": {
+        "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "source": "verified_principal",
+        "immutable": true
+      }
+    },
+    {
+      "name": "client-tenant-absent-tolerated",
+      "category": "scope_provenance",
+      "synthetic": true,
+      "op": "assert_client_match",
+      "tenant_ref": "tenant_alpha",
+      "client_value": null,
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "client-tenant-equal-tolerated",
+      "category": "scope_provenance",
+      "synthetic": true,
+      "op": "assert_client_match",
+      "tenant_ref": "tenant_alpha",
+      "client_value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "two-tenant-same-uuid-returns-alpha-row-only",
+      "category": "two_tenant_same_uuid",
+      "synthetic": true,
+      "op": "query",
+      "tenant_ref": "tenant_alpha",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979"
+      },
+      "expected": {
+        "row_count": 1,
+        "tenant_ids": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"],
+        "labels": ["synthetic-row-tenant-alpha-shared"]
+      }
+    },
+    {
+      "name": "two-tenant-same-uuid-returns-beta-row-only",
+      "category": "two_tenant_same_uuid",
+      "synthetic": true,
+      "op": "query",
+      "tenant_ref": "tenant_beta",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979"
+      },
+      "expected": {
+        "row_count": 1,
+        "tenant_ids": ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"],
+        "labels": ["synthetic-row-tenant-beta-shared"]
+      }
+    },
+    {
+      "name": "unique-object-invisible-across-tenants",
+      "category": "two_tenant_same_uuid",
+      "synthetic": true,
+      "op": "query",
+      "tenant_ref": "tenant_alpha",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009981"
+      },
+      "expected": {
+        "row_count": 0,
+        "tenant_ids": [],
+        "labels": []
+      }
+    },
+    {
+      "name": "empty-tenant-same-uuid-returns-zero-rows",
+      "category": "two_tenant_same_uuid",
+      "synthetic": true,
+      "op": "query",
+      "tenant_ref": "tenant_gamma",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979"
+      },
+      "expected": {
+        "row_count": 0,
+        "tenant_ids": [],
+        "labels": []
+      }
+    },
+    {
+      "name": "query-matching-client-tenant-filter-tolerated",
+      "category": "two_tenant_same_uuid",
+      "synthetic": true,
+      "op": "query",
+      "tenant_ref": "tenant_alpha",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      },
+      "expected": {
+        "row_count": 1,
+        "tenant_ids": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"],
+        "labels": ["synthetic-row-tenant-alpha-shared"]
+      }
+    },
+    {
+      "name": "query-null-client-tenant-filter-enforces-bound-scope",
+      "category": "two_tenant_same_uuid",
+      "synthetic": true,
+      "op": "query",
+      "tenant_ref": "tenant_beta",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979",
+        "tenant_id": null
+      },
+      "expected": {
+        "row_count": 1,
+        "tenant_ids": ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"],
+        "labels": ["synthetic-row-tenant-beta-shared"]
+      }
+    },
+    {
+      "name": "transaction-commit-resets-scope-for-next-tenant",
+      "category": "transaction_lifecycle",
+      "synthetic": true,
+      "op": "transaction_sequence",
+      "steps": [
+        {
+          "action": "begin",
+          "tenant_ref": "tenant_alpha"
+        },
+        {
+          "action": "statement",
+          "sql_hint": "SELECT object_id FROM user_data.devices"
+        },
+        {
+          "action": "commit"
+        },
+        {
+          "action": "begin",
+          "tenant_ref": "tenant_beta"
+        },
+        {
+          "action": "statement",
+          "sql_hint": "SELECT object_id FROM user_data.devices"
+        },
+        {
+          "action": "rollback"
+        }
+      ],
+      "expected": {
+        "statement_markers": [
+          "SELECT object_id FROM user_data.devices /* tenant=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa */",
+          "SELECT object_id FROM user_data.devices /* tenant=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb */"
+        ],
+        "post_reset_scope": null
+      }
+    },
+    {
+      "name": "pooled-connection-release-enables-isolated-next-tenant-lease",
+      "category": "pooled_connection_reset",
+      "synthetic": true,
+      "op": "pooled_sequence",
+      "steps": [
+        {
+          "action": "lease",
+          "tenant_ref": "tenant_alpha"
+        },
+        {
+          "action": "execute",
+          "plan": {
+            "object_id": "cafebabe-0000-4000-8000-000000009979"
+          }
+        },
+        {
+          "action": "release"
+        },
+        {
+          "action": "lease",
+          "tenant_ref": "tenant_beta"
+        },
+        {
+          "action": "execute",
+          "plan": {
+            "object_id": "cafebabe-0000-4000-8000-000000009979"
+          }
+        },
+        {
+          "action": "execute",
+          "plan": {
+            "object_id": "cafebabe-0000-4000-8000-000000009980"
+          }
+        },
+        {
+          "action": "release"
+        }
+      ],
+      "expected": {
+        "execution_labels": [
+          ["synthetic-row-tenant-alpha-shared"],
+          ["synthetic-row-tenant-beta-shared"],
+          []
+        ],
+        "final_scope": null
+      }
+    },
+    {
+      "name": "job-captures-alpha-scope-and-runs-isolated",
+      "category": "background_jobs",
+      "synthetic": true,
+      "op": "job_enqueue_and_run",
+      "tenant_ref": "tenant_alpha",
+      "job_id": "job-synthetic-alpha-01",
+      "job_spec": {
+        "query_plan": {
+          "object_id": "cafebabe-0000-4000-8000-000000009979"
+        },
+        "payload": {
+          "action": "synthetic-reconcile",
+          "target": "shared-uuid"
+        }
+      },
+      "expected": {
+        "captured_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "row_count": 1,
+        "labels": ["synthetic-row-tenant-alpha-shared"]
+      }
+    },
+    {
+      "name": "job-captures-beta-scope-and-runs-isolated",
+      "category": "background_jobs",
+      "synthetic": true,
+      "op": "job_enqueue_and_run",
+      "tenant_ref": "tenant_beta",
+      "job_id": "job-synthetic-beta-01",
+      "job_spec": {
+        "query_plan": {
+          "object_id": "cafebabe-0000-4000-8000-000000009979"
+        },
+        "payload": {
+          "action": "synthetic-reconcile",
+          "target": "shared-uuid"
+        }
+      },
+      "expected": {
+        "captured_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "row_count": 1,
+        "labels": ["synthetic-row-tenant-beta-shared"]
+      }
+    },
+    {
+      "name": "job-exact-max-payload-bytes-accepted",
+      "category": "background_jobs",
+      "synthetic": true,
+      "op": "job_payload_boundary",
+      "tenant_ref": "tenant_alpha",
+      "job_id": "job-synthetic-boundary-01",
+      "payload_target_bytes": 262144,
+      "expected": {
+        "accepted": true,
+        "captured_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "export-paginated-alpha-stays-within-tenant",
+      "category": "bounded_exports",
+      "synthetic": true,
+      "op": "export_walk",
+      "tenant_ref": "tenant_alpha",
+      "page_size": 2,
+      "client_tenant_id": null,
+      "expected": {
+        "pages": [
+          {
+            "labels": [
+              "synthetic-row-tenant-alpha-shared",
+              "synthetic-row-tenant-alpha-unique"
+            ],
+            "has_next_cursor": true
+          },
+          {
+            "labels": ["synthetic-row-tenant-alpha-page2"],
+            "has_next_cursor": false
+          }
+        ],
+        "tenant_ids": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"]
+      }
+    },
+    {
+      "name": "export-paginated-beta-stays-within-tenant",
+      "category": "bounded_exports",
+      "synthetic": true,
+      "op": "export_walk",
+      "tenant_ref": "tenant_beta",
+      "page_size": 1,
+      "client_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "expected": {
+        "pages": [
+          {
+            "labels": ["synthetic-row-tenant-beta-shared"],
+            "has_next_cursor": true
+          },
+          {
+            "labels": ["synthetic-row-tenant-beta-unique"],
+            "has_next_cursor": false
+          }
+        ],
+        "tenant_ids": ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]
+      }
+    },
+    {
+      "name": "export-empty-tenant-returns-zero-rows",
+      "category": "bounded_exports",
+      "synthetic": true,
+      "op": "export_walk",
+      "tenant_ref": "tenant_gamma",
+      "page_size": 10,
+      "client_tenant_id": null,
+      "expected": {
+        "pages": [
+          {
+            "labels": [],
+            "has_next_cursor": false
+          }
+        ],
+        "tenant_ids": []
+      }
+    },
+    {
+      "name": "export-hard-row-cap-boundary-accepted",
+      "category": "bounded_exports",
+      "synthetic": true,
+      "op": "export_plan",
+      "tenant_ref": "tenant_alpha",
+      "page_size": 10000,
+      "cursor": null,
+      "client_tenant_id": null,
+      "expected": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "page_size": 10000,
+        "cursor": null,
+        "bounded": true
+      }
+    }
+  ]
+}

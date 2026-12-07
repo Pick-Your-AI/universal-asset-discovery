@@ -1,0 +1,366 @@
+{
+  "contract": "uad.e14.restore.procedure",
+  "contract_version": "1.0.0",
+  "issue": 1103,
+  "work_item": "UAD-E14-WP16-T01-ST01",
+  "parent_work_item": "UAD-E14-WP16-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP16-T01-ST01 (#1103): corrupt archive, isolated target guardrails, missing pre/post-load migrations, schema/row count drift, integrity checks, role mapping drift, reconciliation failures, recovery target violations, receipt binding, PostgresTarget adapter behavior, and fail-closed module mutations. Secret-like samples use symbolic SAMPLE:* markers built only at runtime.",
+  "controls": [
+    {
+      "control_id": "NC-RP-001",
+      "kind": "plan_validation",
+      "scenario": "missing_required_plan_key",
+      "omitted_key": "post_load_objects",
+      "expect": {
+        "failed_gate": "manifest_valid",
+        "problem_substring": "plan lacks post_load_objects",
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-002",
+      "kind": "plan_validation",
+      "scenario": "non_positive_rto",
+      "recovery_targets": {
+        "rto_seconds": 0,
+        "rpo_seconds": 86400
+      },
+      "expect": {
+        "failed_gate": "manifest_valid",
+        "problem_substring": "recovery_targets.rto_seconds must be a positive number",
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-003",
+      "kind": "plan_validation",
+      "scenario": "negative_rpo",
+      "recovery_targets": {
+        "rto_seconds": 120,
+        "rpo_seconds": -10
+      },
+      "expect": {
+        "failed_gate": "manifest_valid",
+        "problem_substring": "recovery_targets.rpo_seconds must be a positive number",
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-004",
+      "kind": "plan_validation",
+      "scenario": "wrong_expected_schemas",
+      "expected_schemas": [
+        "user_data",
+        "hardware_catalog",
+        "software_catalog",
+        "public"
+      ],
+      "expect": {
+        "failed_gate": "manifest_valid",
+        "problem_substring": "expected_schemas must be ['user_data', 'hardware_catalog', 'software_catalog']",
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-005",
+      "kind": "manifest_validation",
+      "scenario": "secret_in_manifest",
+      "sample_kind": "secret_field",
+      "expect": {
+        "failed_gate": "manifest_valid",
+        "problem_substring": "secret:",
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-006",
+      "kind": "manifest_validation",
+      "scenario": "missing_snapshot_at",
+      "recovery_point": {},
+      "expect": {
+        "failed_gate": "manifest_valid",
+        "problem_substring": "recovery_point.snapshot_at",
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-007",
+      "kind": "corrupt_archive",
+      "scenario": "truncated_archive",
+      "truncate_bytes": 64,
+      "expect": {
+        "failed_gate": "artifact_checksum",
+        "problem_substrings": [
+          "artifact size",
+          "artifact sha256 mismatch"
+        ],
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-008",
+      "kind": "corrupt_archive",
+      "scenario": "bit_flipped_archive",
+      "flip_offset": 32,
+      "expect": {
+        "failed_gate": "artifact_checksum",
+        "problem_substrings": [
+          "artifact sha256 mismatch"
+        ],
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-009",
+      "kind": "isolated_target",
+      "scenario": "production_environment_refused",
+      "target_name": "uad_restore_test_synthetic_env",
+      "environment": "production",
+      "expect": {
+        "failed_gate": "isolated_target",
+        "problem_substring": "refused: only local_test targets named uad_restore_test_* may be restored into",
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-010",
+      "kind": "isolated_target",
+      "scenario": "invalid_target_names_refused",
+      "bad_names": [
+        "uad",
+        "uad_prod",
+        "uad_restore_test_",
+        "uad_restore_test_UPPER",
+        "uad_restore_test-dash"
+      ],
+      "environment": "local_test",
+      "expect": {
+        "failed_gate": "isolated_target",
+        "problem_substring": "refused: only local_test targets named uad_restore_test_* may be restored into"
+      }
+    },
+    {
+      "control_id": "NC-RP-011",
+      "kind": "missing_migration",
+      "scenario": "missing_pre_load_extension",
+      "omit_extension": "plpgsql",
+      "expect": {
+        "failed_gate": "prerequisites_pre_load",
+        "problem_substring": "missing extension: plpgsql",
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-012",
+      "kind": "missing_migration",
+      "scenario": "missing_multiple_pre_load_roles",
+      "omit_roles": [
+        "uad_backup_reader",
+        "uad_migrator"
+      ],
+      "expect": {
+        "failed_gate": "prerequisites_pre_load",
+        "problems": [
+          "missing role: uad_backup_reader",
+          "missing role: uad_migrator"
+        ],
+        "table_count": 0
+      }
+    },
+    {
+      "control_id": "NC-RP-013",
+      "kind": "missing_migration",
+      "scenario": "missing_post_load_event_trigger",
+      "post_load_objects": [],
+      "expect": {
+        "failed_gate": "prerequisites_post_load",
+        "problem_substring": "missing post-load migration object: event_trigger:hardware_catalog_no_unit_columns"
+      }
+    },
+    {
+      "control_id": "NC-RP-014",
+      "kind": "load_failure",
+      "scenario": "non_utf8_archive_with_matching_checksum",
+      "expect": {
+        "failed_gate": "load",
+        "problem_substring": "UnicodeDecodeError:"
+      }
+    },
+    {
+      "control_id": "NC-RP-015",
+      "kind": "post_load_gate",
+      "scenario": "unexpected_extra_table_in_schema",
+      "sql": "CREATE TABLE user_data__extra_synthetic (id TEXT);",
+      "expect": {
+        "failed_gate": "schema_counts",
+        "problem_substring": "user_data: 2 tables restored, manifest has 1"
+      }
+    },
+    {
+      "control_id": "NC-RP-016",
+      "kind": "post_load_gate",
+      "scenario": "extra_row_inserted_after_load",
+      "sql": "INSERT INTO hardware_catalog__products VALUES ('products-99', 'synthetic-extra-row');",
+      "expect": {
+        "failed_gate": "schema_counts",
+        "problem_substring": "hardware_catalog.products: 6 rows restored, manifest has 5"
+      }
+    },
+    {
+      "control_id": "NC-RP-017",
+      "kind": "post_load_gate",
+      "scenario": "sqlite_integrity_check_failure",
+      "integrity_problem": "sqlite integrity_check: synthetic page corruption on page 3",
+      "expect": {
+        "failed_gate": "integrity",
+        "problem_substring": "sqlite integrity_check: synthetic page corruption"
+      }
+    },
+    {
+      "control_id": "NC-RP-018",
+      "kind": "post_load_gate",
+      "scenario": "unlisted_table_digest_at_integrity",
+      "extra_digest_table": "user_data.rogue_synthetic",
+      "expect": {
+        "failed_gate": "integrity",
+        "problem_substring": "user_data.rogue_synthetic: not in the manifest"
+      }
+    },
+    {
+      "control_id": "NC-RP-019",
+      "kind": "post_load_gate",
+      "scenario": "plan_missing_expected_grants",
+      "expect": {
+        "failed_gate": "role_mappings",
+        "problem_substring": "plan has no expected_grants to compare role mappings with"
+      }
+    },
+    {
+      "control_id": "NC-RP-020",
+      "kind": "post_load_gate",
+      "scenario": "missing_expected_grant",
+      "omit_grant": [
+        "uad_tenant_reader",
+        "user_data.devices",
+        "SELECT"
+      ],
+      "expect": {
+        "failed_gate": "role_mappings",
+        "problem_substring": "missing grant uad_tenant_reader user_data.devices SELECT"
+      }
+    },
+    {
+      "control_id": "NC-RP-021",
+      "kind": "post_load_gate",
+      "scenario": "tombstoned_record_not_deleted",
+      "expect": {
+        "failed_gate": "reconciliation",
+        "problem_substrings": [
+          "removed record still present: devices-0",
+          "removed record still present: devices-2"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-RP-022",
+      "kind": "post_load_gate",
+      "scenario": "recovery_point_in_future",
+      "drill_started_at": "2026-01-31T23:59:00+00:00",
+      "expect": {
+        "failed_gate": "recovery_targets",
+        "problem_substring": "recovery point is in the future"
+      }
+    },
+    {
+      "control_id": "NC-RP-023",
+      "kind": "post_load_gate",
+      "scenario": "crashing_pre_load_check_fails_closed",
+      "crash_method": "roles",
+      "error_message": "synthetic role lookup failure",
+      "expect": {
+        "failed_gate": "prerequisites_pre_load",
+        "problem_substring": "RuntimeError: synthetic role lookup failure"
+      }
+    },
+    {
+      "control_id": "NC-RP-024",
+      "kind": "receipt_validation",
+      "scenario": "receipt_manifest_hash_mismatch",
+      "expect": {
+        "problem_substring": "manifest_sha256 differs"
+      }
+    },
+    {
+      "control_id": "NC-RP-025",
+      "kind": "receipt_validation",
+      "scenario": "receipt_promotable_with_failed_check",
+      "expect": {
+        "problem_substring": "cannot be promotable"
+      }
+    },
+    {
+      "control_id": "NC-RP-026",
+      "kind": "receipt_validation",
+      "scenario": "receipt_empty_checks",
+      "expect": {
+        "problem_substring": "a receipt needs checks"
+      }
+    },
+    {
+      "control_id": "NC-RP-027",
+      "kind": "receipt_validation",
+      "scenario": "receipt_with_secret_field",
+      "expect": {
+        "problem_substring": "secret:"
+      }
+    },
+    {
+      "control_id": "NC-RP-028",
+      "kind": "postgres_target_adapter",
+      "scenario": "unvalidated_constraint_detected",
+      "constraint_row": "user_data.raw_envelopes chk_raw_envelopes_synthetic",
+      "expect": {
+        "problem_substring": "constraint not validated: user_data.raw_envelopes chk_raw_envelopes_synthetic"
+      }
+    },
+    {
+      "control_id": "NC-RP-029",
+      "kind": "module_mutation",
+      "old_snippet": "failed = failed or bool(problems)",
+      "new_snippet": "failed = False",
+      "expect": {
+        "broken_invariant": "fail_closed_gate_stop"
+      }
+    },
+    {
+      "control_id": "NC-RP-030",
+      "kind": "module_mutation",
+      "old_snippet": "TARGET_NAME = re.compile(r\"^uad_restore_test_[a-z0-9_]+$\")",
+      "new_snippet": "TARGET_NAME = re.compile(r\"^.+$\")",
+      "expect": {
+        "broken_invariant": "isolated_target_name_guard"
+      }
+    },
+    {
+      "control_id": "NC-RP-031",
+      "kind": "module_mutation",
+      "old_snippet": "gate(\"artifact_checksum\", lambda: backup.verify_artifact(manifest, data))",
+      "new_snippet": "gate(\"artifact_checksum\", lambda: [])",
+      "expect": {
+        "broken_invariant": "corrupt_archive_gate"
+      }
+    },
+    {
+      "control_id": "NC-RP-032",
+      "kind": "module_mutation",
+      "old_snippet": "if rpo < 0:",
+      "new_snippet": "if False and rpo < 0:",
+      "expect": {
+        "broken_invariant": "future_recovery_point_rejected"
+      }
+    }
+  ]
+}

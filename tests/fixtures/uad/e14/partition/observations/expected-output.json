@@ -1,0 +1,270 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e14.partition.observations",
+  "contract_version": "1.0.0",
+  "issue": 1057,
+  "work_item": "UAD-E14-WP09-T01-ST01",
+  "parent_work_item": "UAD-E14-WP09-T01",
+  "parent_issue": 1022,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic expected outputs for UAD-E14-WP09-T01-ST01 (#1057) covering ephemeral partition rollover, late events, policy parity, and detach dry run.",
+  "ephemeral_partition_rollover": {
+    "synthetic": true,
+    "initial_rollover": {
+      "from": "2026-01-01T00:00:00+00:00",
+      "through": "2026-04-01T00:00:00+00:00",
+      "expect_created": [
+        "observation_history_m2026_01",
+        "observation_history_m2026_02",
+        "observation_history_m2026_03",
+        "observation_history_m2026_04"
+      ],
+      "expect_idempotent_rerun": [],
+      "partition_bounds_utc": {
+        "observation_history_m2026_01": {
+          "from": "2026-01-01T00:00:00+00:00",
+          "to": "2026-02-01T00:00:00+00:00"
+        },
+        "observation_history_m2026_02": {
+          "from": "2026-02-01T00:00:00+00:00",
+          "to": "2026-03-01T00:00:00+00:00"
+        },
+        "observation_history_m2026_03": {
+          "from": "2026-03-01T00:00:00+00:00",
+          "to": "2026-04-01T00:00:00+00:00"
+        },
+        "observation_history_m2026_04": {
+          "from": "2026-04-01T00:00:00+00:00",
+          "to": "2026-05-01T00:00:00+00:00"
+        }
+      }
+    },
+    "late_rollover_june": {
+      "row_label": "jun-before-rollover",
+      "ingested_at": "2026-06-15T10:00:01+00:00",
+      "expect_created": [
+        "observation_history_m2026_06"
+      ],
+      "after_rollover_partition": "observation_history_m2026_06",
+      "expected_late": false
+    },
+    "month_boundary_labels": {
+      "jan-last-second": "observation_history_m2026_01",
+      "feb-first-instant": "observation_history_m2026_02"
+    },
+    "expected_row_placements": [
+      {
+        "label": "jan-early",
+        "tenant": "tenant_a",
+        "partition": "observation_history_m2026_01",
+        "late": false
+      },
+      {
+        "label": "jan-last-second",
+        "tenant": "tenant_a",
+        "partition": "observation_history_m2026_01",
+        "late": false
+      },
+      {
+        "label": "feb-first-instant",
+        "tenant": "tenant_a",
+        "partition": "observation_history_m2026_02",
+        "late": false
+      },
+      {
+        "label": "feb-mid",
+        "tenant": "tenant_a",
+        "partition": "observation_history_m2026_02",
+        "late": false
+      },
+      {
+        "label": "feb-no-time",
+        "tenant": "tenant_a",
+        "partition": "observation_history_m2026_02",
+        "late": true
+      },
+      {
+        "label": "mar-late-event",
+        "tenant": "tenant_a",
+        "partition": "observation_history_m2026_03",
+        "late": true
+      },
+      {
+        "label": "mar-clock-ahead",
+        "tenant": "tenant_a",
+        "partition": "observation_history_m2026_03",
+        "late": true
+      },
+      {
+        "label": "mar-normal",
+        "tenant": "tenant_a",
+        "partition": "observation_history_m2026_03",
+        "late": false
+      },
+      {
+        "label": "b-feb",
+        "tenant": "tenant_b",
+        "partition": "observation_history_m2026_02",
+        "late": false
+      },
+      {
+        "label": "jun-before-rollover",
+        "tenant": "tenant_a",
+        "partition": "observation_history_m2026_06",
+        "late": false
+      }
+    ]
+  },
+  "late_event": {
+    "synthetic": true,
+    "rule": {
+      "null_observed_at_is_late": true,
+      "max_ingest_lag_days": 7,
+      "max_clock_ahead_days": 1
+    },
+    "scenario_late_labels": [
+      "feb-no-time",
+      "mar-late-event",
+      "mar-clock-ahead"
+    ],
+    "boundary_cases": [
+      {
+        "label": "synthetic-exactly-7d-lag",
+        "observed_at": "2026-02-01T00:00:00+00:00",
+        "ingested_at": "2026-02-08T00:00:00+00:00",
+        "expected_partition": "observation_history_m2026_02",
+        "expected_late": false
+      },
+      {
+        "label": "synthetic-over-7d-lag-by-1s",
+        "observed_at": "2026-02-01T00:00:00+00:00",
+        "ingested_at": "2026-02-08T00:00:01+00:00",
+        "expected_partition": "observation_history_m2026_02",
+        "expected_late": true
+      },
+      {
+        "label": "synthetic-exactly-1d-ahead",
+        "observed_at": "2026-02-11T00:00:00+00:00",
+        "ingested_at": "2026-02-10T00:00:00+00:00",
+        "expected_partition": "observation_history_m2026_02",
+        "expected_late": false
+      },
+      {
+        "label": "synthetic-over-1d-ahead-by-1s",
+        "observed_at": "2026-02-11T00:00:01+00:00",
+        "ingested_at": "2026-02-10T00:00:00+00:00",
+        "expected_partition": "observation_history_m2026_02",
+        "expected_late": true
+      }
+    ],
+    "pruning": [
+      {
+        "name": "ingest-window-february",
+        "query": "ingested",
+        "expect_partitions": [
+          "observation_history_m2026_02"
+        ]
+      },
+      {
+        "name": "observed-window-january",
+        "query": "observed",
+        "expect_partitions": [
+          "observation_history_m2026_01",
+          "observation_history_m2026_02"
+        ],
+        "late_branch_index_parent": "observation_history_monthly_late_idx",
+        "late_branch_forbids_seq_scan": true
+      }
+    ],
+    "observed_windows": [
+      {
+        "from": "2026-01-01T00:00:00+00:00",
+        "to": "2026-02-01T00:00:00+00:00",
+        "expect": [
+          "jan-early",
+          "mar-late-event",
+          "jan-last-second",
+          "feb-first-instant"
+        ]
+      },
+      {
+        "from": "2026-03-01T00:00:00+00:00",
+        "to": "2026-04-01T00:00:00+00:00",
+        "expect": [
+          "mar-normal",
+          "mar-clock-ahead"
+        ]
+      }
+    ]
+  },
+  "policy_parity": {
+    "synthetic": true,
+    "parent_table": "user_data.observation_history_monthly",
+    "rls_enabled": true,
+    "rls_forced": true,
+    "policy_name": "tenant_isolation",
+    "policy_expression": "(tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid)",
+    "parent_grants": {
+      "uad_ingest_writer": [
+        "INSERT"
+      ],
+      "uad_tenant_reader": [
+        "SELECT"
+      ]
+    },
+    "partition_grants": {},
+    "expected_partitions": [
+      "observation_history_m2026_01",
+      "observation_history_m2026_02",
+      "observation_history_m2026_03",
+      "observation_history_m2026_04"
+    ],
+    "tenant_readback_counts_after_june_rollover": {
+      "tenant_a": 9,
+      "tenant_b": 1
+    },
+    "detached_partition_post_state": {
+      "partition": "observation_history_m2026_01",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "grants": {}
+    }
+  },
+  "detach_dry_run": {
+    "synthetic": true,
+    "clock": "2026-04-20T00:00:00+00:00",
+    "ttl_days": 60,
+    "hold": "feb-mid",
+    "hold_placed_at": "2026-04-01T00:00:00+00:00",
+    "expect": {
+      "observation_history_m2026_01": {
+        "detachable": true,
+        "reason": "all rows expired",
+        "rows": 2
+      },
+      "observation_history_m2026_02": {
+        "detachable": false,
+        "reason": "legal hold",
+        "rows": 4
+      },
+      "observation_history_m2026_03": {
+        "detachable": false,
+        "reason": "rows within retention",
+        "rows": 3
+      },
+      "observation_history_m2026_04": {
+        "detachable": false,
+        "reason": "partition range not closed",
+        "rows": 0
+      }
+    },
+    "real_detach": {
+      "partition": "observation_history_m2026_01",
+      "parent_rows_before_feb_after_detach": 0,
+      "detached_rls_enabled": true,
+      "detached_rls_forced": true
+    }
+  }
+}

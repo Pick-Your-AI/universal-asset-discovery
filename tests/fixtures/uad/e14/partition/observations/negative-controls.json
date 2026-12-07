@@ -1,0 +1,354 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e14.partition.observations",
+  "contract_version": "1.0.0",
+  "issue": 1057,
+  "work_item": "UAD-E14-WP09-T01-ST01",
+  "parent_work_item": "UAD-E14-WP09-T01",
+  "parent_issue": 1022,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP09-T01-ST01 (#1057): missing-partition and out-of-bounds rollover refusals, unpruned/missing-late-branch queries, direct partition read denial and unpoliced RLS leak, retention fail-closed controls, append-only/revision trigger refusals, and static DDL/rollback mutation detections.",
+  "controls": [
+    {
+      "control_id": "NC-PART-001-MISSING-PARTITION-NO-DEFAULT",
+      "category": "ephemeral_partition_rollover",
+      "synthetic": true,
+      "kind": "missing_partition_insert",
+      "description": "Inserting jun-before-rollover before observation_history_m2026_06 exists fails closed because there is no DEFAULT partition.",
+      "row_label": "jun-before-rollover",
+      "ingested_at": "2026-06-15T10:00:01+00:00",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "23514",
+        "message": "no partition of relation"
+      }
+    },
+    {
+      "control_id": "NC-PART-002-ROLLOVER-BEFORE-2020-REFUSED",
+      "category": "ephemeral_partition_rollover",
+      "synthetic": true,
+      "kind": "rollover_bounds",
+      "description": "ensure_observation_history_partitions refuses months prior to 2020-01-01.",
+      "p_from": "2019-12-01T00:00:00+00:00",
+      "p_through": "2020-01-01T00:00:00+00:00",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "22023",
+        "message": "outside 2020-01"
+      }
+    },
+    {
+      "control_id": "NC-PART-003-ROLLOVER-BEYOND-TWO-MONTHS-REFUSED",
+      "category": "ephemeral_partition_rollover",
+      "synthetic": true,
+      "kind": "rollover_bounds",
+      "description": "ensure_observation_history_partitions refuses months more than 2 months ahead of now().",
+      "p_from": "2026-01-01T00:00:00+00:00",
+      "p_through_offset_months_from_now": 3,
+      "expected": {
+        "accepted": false,
+        "sqlstate": "22023",
+        "message": "outside 2020-01 .. now + 2 months"
+      }
+    },
+    {
+      "control_id": "NC-PART-004-ROLLOVER-INVERTED-RANGE-REFUSED",
+      "category": "ephemeral_partition_rollover",
+      "synthetic": true,
+      "kind": "rollover_bounds",
+      "description": "ensure_observation_history_partitions refuses p_through earlier than p_from.",
+      "p_from": "2026-03-01T00:00:00+00:00",
+      "p_through": "2026-02-01T00:00:00+00:00",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "22023",
+        "message": "outside 2020-01"
+      }
+    },
+    {
+      "control_id": "NC-PART-005-ROLLOVER-PUBLIC-EXECUTE-DENIED",
+      "category": "ephemeral_partition_rollover",
+      "synthetic": true,
+      "kind": "role_execute_denial",
+      "description": "Unprivileged roles (PUBLIC, uad_tenant_reader, uad_ingest_writer) are denied EXECUTE on ensure_observation_history_partitions.",
+      "roles": [
+        "PUBLIC",
+        "uad_tenant_reader",
+        "uad_ingest_writer"
+      ],
+      "expected": {
+        "accepted": false,
+        "sqlstate": "42501",
+        "message": "permission denied"
+      }
+    },
+    {
+      "control_id": "NC-PART-006-OMITTING-LATE-BRANCH-MISSES-LATE-EVENT",
+      "category": "late_event",
+      "synthetic": true,
+      "kind": "window_query_control",
+      "description": "Querying observed_at in 2026-01 with only the pruned ingested_at branch omits mar-late-event (observed Jan 5, ingested Mar 10).",
+      "from": "2026-01-01T00:00:00+00:00",
+      "to": "2026-02-01T00:00:00+00:00",
+      "expected": {
+        "returned_labels": [
+          "jan-early",
+          "jan-last-second",
+          "feb-first-instant"
+        ],
+        "missing_label": "mar-late-event"
+      }
+    },
+    {
+      "control_id": "NC-PART-007-OMITTING-INGEST-BOUND-SCANS-ALL-PARTITIONS",
+      "category": "late_event",
+      "synthetic": true,
+      "kind": "pruning_control",
+      "description": "Removing the derived ingested_at bound from the non-late branch forces PostgreSQL to scan every attached partition rather than pruning to m2026_01 and m2026_02.",
+      "from": "2026-01-01T00:00:00+00:00",
+      "to": "2026-02-01T00:00:00+00:00",
+      "expected": {
+        "pruning_ok": false,
+        "scanned_partitions": [
+          "observation_history_m2026_01",
+          "observation_history_m2026_02",
+          "observation_history_m2026_03",
+          "observation_history_m2026_04",
+          "observation_history_m2026_06"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-PART-008-NULL-OBSERVED-AT-EXCLUDED-FROM-WINDOWS",
+      "category": "late_event",
+      "synthetic": true,
+      "kind": "window_query_control",
+      "description": "feb-no-time has observed_at = NULL (late = true) and is excluded from all observed-time windows.",
+      "row_label": "feb-no-time",
+      "from": "2026-02-01T00:00:00+00:00",
+      "to": "2026-03-01T00:00:00+00:00",
+      "expected": {
+        "returned_labels": [],
+        "excluded_label": "feb-no-time"
+      }
+    },
+    {
+      "control_id": "NC-PART-009-DIRECT-PARTITION-READ-DENIED",
+      "category": "policy_parity",
+      "synthetic": true,
+      "kind": "role_select_denial",
+      "description": "uad_tenant_reader has SELECT only on the parent table and is denied direct SELECT on any child partition.",
+      "role": "uad_tenant_reader",
+      "target": "user_data.observation_history_m2026_02",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "42501",
+        "message": "permission denied"
+      }
+    },
+    {
+      "control_id": "NC-PART-010-PARTITION-WITHOUT-RLS-LEAKS-TENANT-ROW",
+      "category": "policy_parity",
+      "synthetic": true,
+      "kind": "unpoliced_partition_leak",
+      "description": "A manually attached partition observation_history_m2026_05 without its own RLS + with direct SELECT grant leaks tenant_b's row to tenant_a and fails policy_parity().",
+      "partition": "observation_history_m2026_05",
+      "probe_label": "b-may-probe",
+      "expected": {
+        "leaked_rows_to_tenant_a": 1,
+        "policy_parity_problem_substring": "policy differs from parent"
+      }
+    },
+    {
+      "control_id": "NC-PART-011-UNSET-TENANT-SESSION-FAIL-CLOSED",
+      "category": "policy_parity",
+      "synthetic": true,
+      "kind": "rls_unset_session",
+      "description": "Querying user_data.observation_history_monthly with empty or unset uad.tenant_id returns 0 rows.",
+      "role": "uad_tenant_reader",
+      "tenant_setting": "",
+      "expected": {
+        "returned_rows": 0
+      }
+    },
+    {
+      "control_id": "NC-PART-012-DETACH-DRY-RUN-MISSING-POLICY-FAIL-CLOSED",
+      "category": "detach_dry_run",
+      "synthetic": true,
+      "kind": "retention_fail_closed",
+      "description": "RetentionEngine.decide fails closed with PolicyError when a tenant has no explicit TenantPolicy.",
+      "expected": {
+        "exception": "PolicyError",
+        "message": "no retention policy for tenant"
+      }
+    },
+    {
+      "control_id": "NC-PART-013-DETACH-DRY-RUN-NAIVE-CLOCK-FAIL-CLOSED",
+      "category": "detach_dry_run",
+      "synthetic": true,
+      "kind": "retention_fail_closed",
+      "description": "VirtualClock rejects naive datetimes without timezone info.",
+      "naive_timestamp": "2026-04-20T00:00:00",
+      "expected": {
+        "exception": "PolicyError",
+        "message": "naive datetime"
+      }
+    },
+    {
+      "control_id": "NC-PART-014-DETACH-DRY-RUN-DOES-NOT-MUTATE-OR-DETACH-ACTIVE",
+      "category": "detach_dry_run",
+      "synthetic": true,
+      "kind": "dry_run_immutability",
+      "description": "detach_dry_run() leaves every partition attached and marks held, within-retention, and unclosed partitions as non-detachable.",
+      "non_detachable_partitions": {
+        "observation_history_m2026_02": "legal hold",
+        "observation_history_m2026_03": "rows within retention",
+        "observation_history_m2026_04": "partition range not closed"
+      },
+      "expected": {
+        "attached_partition_count_unchanged": true
+      }
+    },
+    {
+      "control_id": "NC-PART-015-APPEND-ONLY-REWRITE-AND-TRUNCATE-REFUSED",
+      "category": "append_only",
+      "synthetic": true,
+      "kind": "append_only_denial",
+      "description": "UPDATE, DELETE, and TRUNCATE are refused on both the parent table and every monthly partition.",
+      "operations": [
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE"
+      ],
+      "expected": {
+        "accepted": false,
+        "sqlstate": "42501",
+        "message": "append-only"
+      }
+    },
+    {
+      "control_id": "NC-PART-016-REVISION-TRIGGER-INVARIANTS",
+      "category": "revision_integrity",
+      "synthetic": true,
+      "kind": "revision_trigger_violation",
+      "description": "The BEFORE INSERT revision trigger enforces cross-partition uniqueness and supersession lineage.",
+      "subcases": [
+        {
+          "name": "duplicate-revision-key",
+          "sqlstate": "23505",
+          "message": "observation_history_monthly_revision_key"
+        },
+        {
+          "name": "duplicate-history-id",
+          "sqlstate": "23505",
+          "message": "observation_history_monthly_history_key"
+        },
+        {
+          "name": "missing-superseded-row",
+          "sqlstate": "23503",
+          "message": "does not exist in this tenant"
+        },
+        {
+          "name": "supersede-different-source-attribute-device",
+          "sqlstate": "23514",
+          "message": "same source record, attribute and device"
+        },
+        {
+          "name": "non-sequential-revision-or-earlier-ingest",
+          "sqlstate": "23514",
+          "message": "does not follow revision"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-PART-017-STATIC-DDL-AND-FIXTURE-MUTATIONS",
+      "category": "static_ddl_mutation",
+      "synthetic": true,
+      "kind": "check_static_mutation",
+      "description": "Mutating partition_observations.sql, partition_observations_rollback.sql, or scenario.json must be caught by verify_db_partition_observations.check_static().",
+      "mutations": [
+        {
+          "id": "partition-by-observed-at",
+          "target": "forward_sql",
+          "old": ") PARTITION BY RANGE (ingested_at);",
+          "new": ") PARTITION BY RANGE (observed_at);",
+          "expected_problem": "range partitioning on ingested_at"
+        },
+        {
+          "id": "add-default-partition",
+          "target": "forward_sql_append",
+          "append": "\nCREATE TABLE user_data.observation_history_rest PARTITION OF user_data.observation_history_monthly DEFAULT;\n",
+          "expected_problem": "no DEFAULT partition"
+        },
+        {
+          "id": "drop-partition-forced-rls",
+          "target": "forward_sql",
+          "old": "            EXECUTE format('ALTER TABLE user_data.%I FORCE ROW LEVEL SECURITY', part);\n",
+          "new": "",
+          "expected_problem": "partition forced RLS"
+        },
+        {
+          "id": "drop-partition-policy",
+          "target": "forward_sql",
+          "old": "CREATE POLICY tenant_isolation ON user_data.%I",
+          "new": "CREATE POLICY other_policy ON user_data.%I",
+          "expected_problem": "partition policy"
+        },
+        {
+          "id": "drop-partition-revoke",
+          "target": "forward_sql",
+          "old": "            EXECUTE format('REVOKE ALL ON user_data.%I FROM PUBLIC', part);\n",
+          "new": "",
+          "expected_problem": "partition grants revoked"
+        },
+        {
+          "id": "drop-partition-truncate-guard",
+          "target": "forward_sql",
+          "old": "BEFORE TRUNCATE ON user_data.%I",
+          "new": "AFTER INSERT ON user_data.%I",
+          "expected_problem": "partition truncate guard"
+        },
+        {
+          "id": "drop-pruned-ingest-bound",
+          "target": "forward_sql",
+          "old": "ingested_at >= p_from - interval '1 day' AND ingested_at < p_to + interval '7 days'",
+          "new": "TRUE",
+          "expected_problem": "pruned branch bound"
+        },
+        {
+          "id": "drop-late-branch-predicate",
+          "target": "forward_sql",
+          "old": "    UNION ALL\n    SELECT * FROM user_data.observation_history_monthly\n     WHERE tenant_id = p_tenant AND device_id = p_device AND late\n",
+          "new": "    UNION ALL\n    SELECT * FROM user_data.observation_history_monthly\n     WHERE tenant_id = p_tenant AND device_id = p_device\n",
+          "expected_problem": "late branch"
+        },
+        {
+          "id": "grant-update-on-parent",
+          "target": "forward_sql_append",
+          "append": "\nGRANT UPDATE ON user_data.observation_history_monthly TO uad_tenant_reader;\n",
+          "expected_problem": "no UPDATE, DELETE or ALL grants"
+        },
+        {
+          "id": "grant-select-on-partition",
+          "target": "forward_sql_append",
+          "append": "\nGRANT SELECT ON user_data.observation_history_m2026_01 TO uad_tenant_reader;\n",
+          "expected_problem": "partitions must not get grants"
+        },
+        {
+          "id": "rollback-missing-detached-cleanup",
+          "target": "rollback_sql",
+          "old": "observation_history_m[0-9]{4}_[0-9]{2}$",
+          "new": "never_matches",
+          "expected_problem": "rollback lacks"
+        },
+        {
+          "id": "fixture-not-synthetic",
+          "target": "scenario_synthetic_false",
+          "expected_problem": "not labelled synthetic"
+        }
+      ]
+    }
+  ]
+}

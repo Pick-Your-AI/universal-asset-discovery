@@ -1,0 +1,332 @@
+{
+  "contract": "uad.e14.backup.strategy",
+  "contract_version": "1.0.0",
+  "issue": 1101,
+  "work_item": "UAD-E14-WP15-T01-ST01",
+  "parent_issue": 1082,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "note": "Additional synthetic negative controls for UAD-E14-WP15-T01-ST01 complementing cases.json. Secret-shaped samples and SAMPLE_FIELD names are expanded at runtime in Python so no secret material is committed.",
+  "dump_target_controls": [
+    {
+      "name": "non-local-prod-env",
+      "database": "uad_backup_test_x",
+      "environment": "production",
+      "expect": "refused"
+    },
+    {
+      "name": "non-local-staging-env",
+      "database": "uad_backup_test_x",
+      "environment": "staging",
+      "expect": "refused"
+    },
+    {
+      "name": "non-test-db-name-uad",
+      "database": "uad",
+      "environment": "local_test",
+      "expect": "refused"
+    },
+    {
+      "name": "non-test-db-name-postgres",
+      "database": "postgres",
+      "environment": "local_test",
+      "expect": "refused"
+    },
+    {
+      "name": "non-test-db-empty-suffix",
+      "database": "uad_backup_test_",
+      "environment": "local_test",
+      "expect": "refused"
+    },
+    {
+      "name": "non-test-db-uppercase",
+      "database": "uad_backup_test_PROD",
+      "environment": "local_test",
+      "expect": "refused"
+    },
+    {
+      "name": "non-test-db-hyphen",
+      "database": "uad_backup_test_bad-name",
+      "environment": "local_test",
+      "expect": "refused"
+    }
+  ],
+  "checksum_controls": [
+    {
+      "name": "artifact-single-byte-flip",
+      "kind": "artifact_byte_flip",
+      "offset": 10,
+      "xor": 1,
+      "expect_problems": [
+        "artifact sha256 mismatch"
+      ]
+    },
+    {
+      "name": "artifact-size-appended-byte",
+      "kind": "artifact_append",
+      "suffix": "\n",
+      "expect_substrings": [
+        "artifact size",
+        "artifact sha256 mismatch"
+      ]
+    },
+    {
+      "name": "artifact-size-truncated",
+      "kind": "artifact_truncate",
+      "trim_bytes": 16,
+      "expect_substrings": [
+        "artifact size",
+        "artifact sha256 mismatch"
+      ]
+    },
+    {
+      "name": "table-user-data-tamper",
+      "kind": "table_sql_tamper",
+      "sql": "UPDATE user_data__devices SET tenant_id = 'synthetic-tampered' WHERE device_id = 'devices-0'",
+      "expect_problems": [
+        "user_data.devices: sha256 mismatch after restore"
+      ]
+    },
+    {
+      "name": "table-hw-catalog-tamper",
+      "kind": "table_sql_tamper",
+      "sql": "UPDATE hardware_catalog__products SET title = 'synthetic-tampered' WHERE product_id = 'products-0'",
+      "expect_problems": [
+        "hardware_catalog.products: sha256 mismatch after restore"
+      ]
+    },
+    {
+      "name": "table-sw-catalog-tamper",
+      "kind": "table_sql_tamper",
+      "sql": "UPDATE software_catalog__software_products SET name = 'synthetic-tampered' WHERE product_id = 'software_products-0'",
+      "expect_problems": [
+        "software_catalog.software_products: sha256 mismatch after restore"
+      ]
+    },
+    {
+      "name": "table-missing-after-restore",
+      "kind": "table_drop",
+      "table_sql_name": "software_catalog__software_products",
+      "expect_problems": [
+        "software_catalog.software_products: missing after restore"
+      ]
+    },
+    {
+      "name": "table-extra-not-in-manifest",
+      "kind": "table_extra",
+      "sql": "CREATE TABLE user_data__extra (id TEXT PRIMARY KEY); INSERT INTO user_data__extra VALUES ('synthetic-1');",
+      "expect_problems": [
+        "user_data.extra: not in the manifest"
+      ]
+    }
+  ],
+  "encryption_controls": [
+    {
+      "name": "local-test-no-reason",
+      "set": {
+        "/environment": "local_test",
+        "/encryption": {
+          "encrypted": false
+        }
+      },
+      "expect": "needs a reason"
+    },
+    {
+      "name": "local-test-unenc-with-kms",
+      "set": {
+        "/environment": "local_test",
+        "/encryption": {
+          "encrypted": false,
+          "reason": "synthetic",
+          "kms": {
+            "key_ref": "kms://synthetic-kms/k",
+            "key_version": "1"
+          }
+        }
+      },
+      "expect": "carries no key references"
+    },
+    {
+      "name": "staging-unencrypted",
+      "set": {
+        "/environment": "staging",
+        "/encryption": {
+          "encrypted": false,
+          "reason": "synthetic"
+        }
+      },
+      "expect": "staging backups must be encrypted"
+    },
+    {
+      "name": "encryption-not-object",
+      "set": {
+        "/encryption": "aes-256-gcm"
+      },
+      "expect": "encryption must be an object"
+    },
+    {
+      "name": "missing-kms-object",
+      "set": {
+        "/encryption/kms": null
+      },
+      "expect": "kms reference is required"
+    },
+    {
+      "name": "invalid-wrapped-key-ref",
+      "set": {
+        "/encryption/kms/wrapped_key_ref": "plain-ref-not-uri"
+      },
+      "expect": "wrapped_key_ref must be a reference"
+    },
+    {
+      "name": "unexpected-kms-field",
+      "set": {
+        "/encryption/kms/extra_meta": "synthetic"
+      },
+      "expect": "unexpected kms fields"
+    },
+    {
+      "name": "bad-ciphertext-sha256",
+      "set": {
+        "/encryption/ciphertext_sha256": "not-a-sha256"
+      },
+      "expect": "ciphertext_sha256 is required"
+    },
+    {
+      "name": "invalid-kms-scheme",
+      "set": {
+        "/encryption/kms/key_ref": "s3://synthetic-bucket/key"
+      },
+      "expect": "never key material"
+    },
+    {
+      "name": "unknown-env-value",
+      "set": {
+        "/environment": "dev"
+      },
+      "expect": "environment must be one of"
+    }
+  ],
+  "manifest_structure_controls": [
+    {
+      "name": "missing-required-field",
+      "delete": [
+        "/encryption"
+      ],
+      "expect": "missing fields"
+    },
+    {
+      "name": "bad-manifest-version",
+      "set": {
+        "/manifest_version": "2.0.0"
+      },
+      "expect": "manifest_version must be 1.0.0"
+    },
+    {
+      "name": "invalid-backup-method",
+      "set": {
+        "/method": "snapshot_copy"
+      },
+      "expect": "method must be"
+    },
+    {
+      "name": "logical-dump-no-snapshot",
+      "set": {
+        "/method": "logical_dump",
+        "/recovery_point": {}
+      },
+      "expect": "needs recovery_point.snapshot_at"
+    },
+    {
+      "name": "base-backup-bad-lsn",
+      "set": {
+        "/recovery_point/start_lsn": "invalid-lsn"
+      },
+      "expect": "start_lsn and stop_lsn"
+    },
+    {
+      "name": "empty-coverage-tables",
+      "set": {
+        "/coverage/tables": []
+      },
+      "expect": "coverage.tables must list every table"
+    },
+    {
+      "name": "missing-table-sha256",
+      "set": {
+        "/coverage/tables/0/sha256": "bad"
+      },
+      "expect": "sha256 required"
+    },
+    {
+      "name": "bad-artifact-bytes-type",
+      "set": {
+        "/artifact/bytes": "4096"
+      },
+      "expect": "artifact needs sha256 and bytes"
+    }
+  ],
+  "receipt_and_hygiene_controls": [
+    {
+      "name": "receipt-wrong-manifest",
+      "kind": "receipt_wrong_manifest",
+      "backup_id": "uad-backup-synthetic-other",
+      "expect": "does not belong"
+    },
+    {
+      "name": "receipt-forged-promotable",
+      "kind": "receipt_forged_promotable",
+      "expect": "cannot be promotable"
+    },
+    {
+      "name": "receipt-empty-checks",
+      "kind": "receipt_empty_checks",
+      "expect": "a receipt needs checks"
+    },
+    {
+      "name": "receipt-failed-check",
+      "kind": "receipt_failed_check",
+      "check_name": "artifact_sha256",
+      "problems": [
+        "artifact sha256 mismatch"
+      ],
+      "expect_promotable": false
+    },
+    {
+      "name": "receipt-leaked-dsn",
+      "kind": "receipt_secret_scan",
+      "pointer": "/note",
+      "sample": "SAMPLE:dsn",
+      "expect": "connection string with a password"
+    },
+    {
+      "name": "receipt-leaked-pem",
+      "kind": "receipt_secret_scan",
+      "pointer": "/note",
+      "sample": "SAMPLE:pem",
+      "expect": "PEM key block"
+    },
+    {
+      "name": "manifest-leaked-aws-key",
+      "kind": "manifest_secret_scan",
+      "pointer": "/note",
+      "sample": "SAMPLE:aws_key_id",
+      "expect": "cloud access key id"
+    },
+    {
+      "name": "manifest-leaked-opaque",
+      "kind": "manifest_secret_scan",
+      "pointer": "/note",
+      "sample": "SAMPLE:opaque_key",
+      "expect": "long opaque string"
+    },
+    {
+      "name": "manifest-nested-key-field",
+      "kind": "manifest_secret_scan",
+      "pointer": "/coverage/tables/0/SAMPLE_FIELD",
+      "sample": "SAMPLE:word",
+      "expect": "secret-like field name"
+    }
+  ]
+}

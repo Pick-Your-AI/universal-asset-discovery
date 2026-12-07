@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 983,
+  "work_item": "UAD-E13-WP06-T01-ST01",
+  "parent_work_item": "UAD-E13-WP06-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E13-WP06-T01-ST01 (#983): UUID ownership rebind refusal, cross-tenant/tampered/expired cursor rejection, invalid page limits, missing observed_at non-coercion, deleted enrollment exclusion, and canonical no-raw-payload enforcement.",
+  "controls": [
+    {
+      "control_id": "NC-DEV-001-UUID-OWNERSHIP-REBIND-REFUSED",
+      "category": "same_display_name",
+      "synthetic": true,
+      "description": "Enrolling a device UUID already bound to tenant_alpha under tenant_beta (active or deleted) is refused with UAD_REQ_DEVICE_UUID_REBOUND and never moves ownership silently.",
+      "operation": "uuid_rebind_refused",
+      "attempts": [
+        {
+          "enrollment_id": "synthetic-rebind-01",
+          "tenant": "tenant_beta",
+          "device_key": "alpha_online_laptop",
+          "display_name": "workstation-laptop",
+          "status": "enrolled"
+        },
+        {
+          "enrollment_id": "synthetic-rebind-02",
+          "tenant": "tenant_beta",
+          "device_key": "alpha_unobserved_laptop",
+          "display_name": "workstation-laptop",
+          "status": "enrolled"
+        },
+        {
+          "enrollment_id": "synthetic-rebind-03",
+          "tenant": "tenant_beta",
+          "device_key": "alpha_deleted_node",
+          "display_name": "deleted-laptop",
+          "status": "enrolled"
+        }
+      ],
+      "expected": {
+        "must_deny": true,
+        "error_type": "ContractValidationError",
+        "code": "UAD_REQ_DEVICE_UUID_REBOUND"
+      }
+    },
+    {
+      "control_id": "NC-DEV-002-CROSS-TENANT-CURSOR-REPLAY",
+      "category": "two_tenant_device_lists",
+      "synthetic": true,
+      "description": "A pagination cursor issued for tenant_alpha fails closed with UAD_REQ_INVALID_CURSOR when presented to tenant_beta or tenant_empty.",
+      "operation": "cross_tenant_cursor_replay",
+      "source_tenant": "tenant_alpha",
+      "target_tenants": ["tenant_beta", "tenant_empty"],
+      "limit": 2,
+      "expected": {
+        "must_deny": true,
+        "error_type": "ContractValidationError",
+        "code": "UAD_REQ_INVALID_CURSOR"
+      }
+    },
+    {
+      "control_id": "NC-DEV-003-CROSS-RESOURCE-AND-SHARED-PLANE-CURSOR",
+      "category": "two_tenant_device_lists",
+      "synthetic": true,
+      "description": "A devices cursor fails decoding when presented to another resource name or to the shared catalog plane (tenant_id=None).",
+      "operation": "cross_resource_cursor_replay",
+      "source_tenant": "tenant_alpha",
+      "limit": 2,
+      "wrong_resources": ["enrollments", "observations", "hardware_catalog"],
+      "expected": {
+        "must_deny": true,
+        "error_type": "ContractValidationError",
+        "code": "UAD_REQ_INVALID_CURSOR"
+      }
+    },
+    {
+      "control_id": "NC-DEV-004-TAMPERED-AND-MALFORMED-CURSOR",
+      "category": "two_tenant_device_lists",
+      "synthetic": true,
+      "description": "Malformed cursors, signature-tampered cursors, payload-tampered cursors, and wrong-secret cursors fail closed with UAD_REQ_INVALID_CURSOR.",
+      "operation": "tampered_cursor_rejected",
+      "source_tenant": "tenant_alpha",
+      "limit": 2,
+      "malformed_cursors": [
+        "invalid-synthetic-cursor",
+        "not-two-parts.with.dots",
+        "bad!base64.bad!sig",
+        ""
+      ],
+      "wrong_secret": "synthetic-test-wrong-devices-cursor-key-32",
+      "expected": {
+        "must_deny": true,
+        "error_type": "ContractValidationError",
+        "code": "UAD_REQ_INVALID_CURSOR"
+      }
+    },
+    {
+      "control_id": "NC-DEV-005-EXPIRED-AND-FUTURE-CURSOR",
+      "category": "stale_device",
+      "synthetic": true,
+      "description": "A cursor replayed past DEFAULT_CURSOR_TTL_SECONDS or issued further in the future than MAX_CLOCK_SKEW_SECONDS fails closed with UAD_REQ_INVALID_CURSOR.",
+      "operation": "cursor_ttl_and_skew_rejected",
+      "source_tenant": "tenant_alpha",
+      "limit": 2,
+      "ttl_overrun_seconds": 301,
+      "future_skew_seconds": 61,
+      "expected": {
+        "must_deny": true,
+        "error_type": "ContractValidationError",
+        "code": "UAD_REQ_INVALID_CURSOR"
+      }
+    },
+    {
+      "control_id": "NC-DEV-006-INVALID-PAGE-LIMITS",
+      "category": "two_tenant_device_lists",
+      "synthetic": true,
+      "description": "Page limits below 1 or above MAX_PAGE_LIMIT (200) fail closed with UAD_REQ_INVALID_LIMIT.",
+      "operation": "invalid_page_limits",
+      "tenant": "tenant_alpha",
+      "invalid_limits": [0, -1, 201, 1000],
+      "expected": {
+        "must_deny": true,
+        "error_type": "ContractValidationError",
+        "code": "UAD_REQ_INVALID_LIMIT"
+      }
+    },
+    {
+      "control_id": "NC-DEV-007-MISSING-OBSERVED-AT-NEVER-COPIED-FROM-INGESTED-AT",
+      "category": "stale_device",
+      "synthetic": true,
+      "description": "An observation missing observed_at (null or empty) must stay unobserved and never copy ingested_at into last_observed_at.",
+      "operation": "missing_observed_at_stays_unobserved",
+      "tenant": "tenant_alpha",
+      "device_key": "alpha_ingested_only",
+      "expected": {
+        "must_deny": true,
+        "required_status": "unobserved",
+        "forbidden_statuses": ["online", "offline"],
+        "last_observed_at": null
+      }
+    },
+    {
+      "control_id": "NC-DEV-008-DELETED-AND-INACTIVE-ENROLLMENTS-EXCLUDED",
+      "category": "deleted_enrollment",
+      "synthetic": true,
+      "description": "Deleted, revoked, and expired enrollments remain excluded across both full and paginated lists even with fresh observations; deleting an unknown enrollment_id is a safe no-op.",
+      "operation": "inactive_enrollments_never_listed",
+      "unknown_enrollment_id": "synthetic-enr-does-not-exist",
+      "checks": [
+        {
+          "tenant": "tenant_alpha",
+          "excluded_device_keys": ["alpha_deleted_node", "alpha_revoked_node", "alpha_expired_node"]
+        },
+        {
+          "tenant": "tenant_beta",
+          "excluded_device_keys": ["beta_deleted_node"]
+        }
+      ],
+      "expected": {
+        "must_deny": true,
+        "excluded_from_items": true
+      }
+    },
+    {
+      "control_id": "NC-DEV-009-CANONICAL-NO-RAW-PAYLOAD-HYGIENE",
+      "category": "deleted_enrollment",
+      "synthetic": true,
+      "description": "Served DeviceSummary items contain only canonical read fields and never leak raw_payload, credentials, or serial_number keys.",
+      "operation": "no_raw_payload_or_forbidden_keys",
+      "tenants": ["tenant_alpha", "tenant_beta"],
+      "allowed_item_keys": [
+        "device_id",
+        "tenant_id",
+        "display_name",
+        "enrollment_id",
+        "status",
+        "last_observation",
+        "last_observed_at",
+        "last_ingested_at"
+      ],
+      "forbidden_nested_keys": [
+        "raw_payload",
+        "serial_number",
+        "secret",
+        "token",
+        "password",
+        "private_key"
+      ],
+      "expected": {
+        "must_deny": true
+      }
+    }
+  ]
+}

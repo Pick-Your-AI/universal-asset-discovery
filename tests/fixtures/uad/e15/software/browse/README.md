@@ -1,0 +1,16 @@
+# E15-07 Synthetic Software Catalog Browser Fixtures (`UAD-E15-WP07-T01-ST01`)
+
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E15-WP07-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP07-T01-ST01.md) (#1121), enforcing `docs/architecture/contracts/e15-07-software-browse.md` against `apps/dashboard/software/browse/software_browse_model.py` and `apps/dashboard/software/browse/software_browse_routes.py`.
+
+## Files
+
+- `fixtures.json`: Synthetic E15-07 browse fixture conforming strictly to `software_browse_model.load_fixture()` (`FIXTURE_FIELDS`) and referencing the E13-10 synthetic catalog fixture (`services/api/catalog/software/fixtures.json`), including `routes`, `query_states`, `states`, `cards`, and `dataset_cases`.
+- `cases.json`: Self-contained synthetic E13-10 catalog dataset and E15-07 browse scenarios with explicit expected outputs covering:
+  - **Duplicate publisher names**: two distinct publishers (`uad-sw-pub:synthetic-publisher-alpha`, `uad-sw-pub:synthetic-publisher-beta`) sharing the display name `"Synthetic Studio"` stay separated by `publisher_id` across product list and product detail cards;
+  - **Missing license**: releases with zero license claims (`license_claims: []`) explicitly render `license_summary.state: "unknown"`, `license_summary.unknown: true`, `license_summary.incompatible: false`, and an explicit caveat without inventing an SPDX expression, alongside `NOASSERTION`, `unresolved`, `conflicting`, and `resolved` claims;
+  - **Platform mismatch**: `deb` packages declared on `macos` and `rpm` packages declared on `windows` are explicitly flagged (`platform_ecosystem_mismatch: true`) on both release and package cards, while `platform_filter` annotates compatibility (`any` matches every platform) without dropping rows and `package_type` filters rows while reporting `filtered_out_packages`;
+  - **Editions, releases, and package ecosystems**: editions (channels), releases (including the same raw version string `"3.2.0"` across two editions with `same_version_in_multiple_editions: true`), and package ecosystems (`deb`, `rpm`, `pep440`, `semver`, `opaque`) stay strictly separated with `version.coerced: false`;
+  - **URL-safe routing, shared-plane isolation, and WCAG 2.2 AA semantics**: opaque `swp_`/`swr_`/`pkg_` SHA-256 handles, route-specific `platform`/`package_type` query canonicalization, shell-memory pagination (`pagination.in_url: false`), boundary states (`loading`, `slow`, `ready`, `empty`, `denied`, `error`), `counts: "catalog_only"` with zero installation counts or unit data, and full WCAG 2.2 AA / keyboard semantics.
+- `negative-controls.json`: Synthetic negative controls verifying fail-closed rejection of private URL values and malformed routes, shared-plane tenant context and private/unknown/wrong-route query parameters, unit/install/serial/private key and installation count leaks, license flag mismatches, missing evidence, unsafe announcement messages, and invalid fixture payloads.
+
+All publishers, products, editions, releases, packages, PURLs, license claims, UUIDs, and tokens are strictly synthetic placeholders (`"synthetic": true`, `"contains_real_pii_or_serials": false`).

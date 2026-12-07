@@ -1,0 +1,248 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 1113,
+  "work_item": "UAD-E15-WP03-T01-ST01",
+  "parent_work_item": "UAD-E15-WP03-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E15-WP03-T01-ST01 (#1113): stale/mismatched/tampered/cross-tenant cursors, cross-tenant records, revoked/unscoped access denial, conflicting non-coercion, unsafe URLs, malformed payloads, and passive-only privacy boundaries.",
+  "controls": [
+    {
+      "control_id": "NC-INV-001-STALE-CURSOR-FAIL-CLOSED",
+      "category": "stale_cursor",
+      "synthetic": true,
+      "description": "An expired cursor fails closed with zero items leaked, assertive ARIA alert, and recoverable=true.",
+      "operation": "stale_cursor_rejected",
+      "tenant": "tenant_a",
+      "page_size": 2,
+      "cursor_ttl_seconds": 60,
+      "ttl_overrun_seconds": 61,
+      "expected": {
+        "must_deny": true,
+        "state": "error",
+        "items": [],
+        "code": "stale_cursor",
+        "recoverable": true,
+        "reset_to_first_page": true,
+        "aria_live": "assertive"
+      }
+    },
+    {
+      "control_id": "NC-INV-002-QUERY-MISMATCH-CURSOR",
+      "category": "stale_cursor",
+      "synthetic": true,
+      "description": "A cursor bound to one query (sort/order/filter/q/page_size) fails closed when replayed with any modified query parameter.",
+      "operation": "query_mismatch_cursor_rejected",
+      "tenant": "tenant_a",
+      "page_size": 2,
+      "mismatched_queries": [
+        {"sort": "platform", "page_size": 2},
+        {"order": "desc", "page_size": 2},
+        {"filter": "platform:macos", "page_size": 2},
+        {"q": "Alpha", "page_size": 2},
+        {"page_size": 3}
+      ],
+      "expected": {
+        "must_deny": true,
+        "state": "error",
+        "items": [],
+        "code": "query_mismatch_cursor",
+        "recoverable": true
+      }
+    },
+    {
+      "control_id": "NC-INV-003-TAMPERED-AND-MALFORMED-CURSOR",
+      "category": "stale_cursor",
+      "synthetic": true,
+      "description": "Tampered signatures, malformed tokens, and cursors signed by another secret fail closed with zero rows.",
+      "operation": "tampered_cursor_rejected",
+      "tenant": "tenant_a",
+      "page_size": 2,
+      "malformed_cursors": [
+        "not-a-valid-cursor",
+        "bad.token.parts",
+        ""
+      ],
+      "wrong_secret": "synthetic-wrong-test-cursor-secret-02",
+      "expected": {
+        "must_deny": true,
+        "state": "error",
+        "items": [],
+        "code": "invalid_cursor",
+        "recoverable": true,
+        "selection_status": "none"
+      }
+    },
+    {
+      "control_id": "NC-INV-004-CROSS-TENANT-CURSOR-REPLAY",
+      "category": "cross_tenant_navigation",
+      "synthetic": true,
+      "description": "A cursor issued for tenant_a fails closed with non-recoverable cross_tenant_cursor when replayed against tenant_b.",
+      "operation": "cross_tenant_cursor_rejected",
+      "source_tenant": "tenant_a",
+      "target_tenant": "tenant_b",
+      "page_size": 2,
+      "expected": {
+        "must_deny": true,
+        "state": "error",
+        "items": [],
+        "code": "cross_tenant_cursor",
+        "recoverable": false,
+        "selection_status": "cleared_invalid_cursor"
+      }
+    },
+    {
+      "control_id": "NC-INV-005-CROSS-TENANT-RECORD-IN-PAYLOAD",
+      "category": "cross_tenant_navigation",
+      "synthetic": true,
+      "description": "A device record owned by tenant_b embedded inside tenant_a payload raises DeviceInventorySecurityError before rendering any row.",
+      "operation": "cross_tenant_record_rejected",
+      "tenant": "tenant_a",
+      "patch": [["devices", 0, "tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]],
+      "expected": {
+        "must_deny": true,
+        "error_type": "DeviceInventorySecurityError",
+        "code": "cross_tenant_record"
+      }
+    },
+    {
+      "control_id": "NC-INV-006-ACCESS-DENIED-MEMBERSHIP-AND-SCOPE",
+      "category": "cross_tenant_navigation",
+      "synthetic": true,
+      "description": "Revoked, expired, missing, mismatched membership, or missing tenant:read scope denies access with zero items.",
+      "operation": "access_denied_variants",
+      "tenant": "tenant_a",
+      "variants": [
+        {
+          "id": "revoked-membership",
+          "scopes": ["tenant:read"],
+          "patch": [["membership", "status", "revoked"]],
+          "expected_code": "membership_revoked"
+        },
+        {
+          "id": "expired-membership",
+          "scopes": ["tenant:read"],
+          "patch": [["membership", "status", "expired"]],
+          "expected_code": "membership_expired"
+        },
+        {
+          "id": "missing-membership",
+          "scopes": ["tenant:read"],
+          "patch": [["membership", "status", "missing"]],
+          "expected_code": "membership_missing"
+        },
+        {
+          "id": "membership-tenant-mismatch",
+          "scopes": ["tenant:read"],
+          "patch": [["membership", "tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]],
+          "expected_code": "tenant_mismatch"
+        },
+        {
+          "id": "missing-tenant-read-scope",
+          "scopes": [],
+          "patch": [],
+          "expected_code": "missing_scope"
+        }
+      ],
+      "expected": {
+        "must_deny": true,
+        "access": "denied",
+        "state": "denied",
+        "items": []
+      }
+    },
+    {
+      "control_id": "NC-INV-007-CONFLICTING-NON-COERCION",
+      "category": "two_sources",
+      "synthetic": true,
+      "description": "Disagreeing non-null values from fleet and osquery must never coerce to first or newest; display_value must stay null.",
+      "operation": "conflicting_non_coercion",
+      "tenant": "tenant_a",
+      "device_name": "Example Beta Workstation",
+      "field": "os_version",
+      "expected": {
+        "must_deny": true,
+        "provenance_status": "conflicting",
+        "field_status": "conflicting",
+        "display_value": null,
+        "forbidden_coerced_values": ["26.0", "25.4"],
+        "source_values": {"fleet": "26.0", "osquery": "25.4"}
+      }
+    },
+    {
+      "control_id": "NC-INV-008-UNSAFE-URLS-AND-PRIVATE-IDENTIFIERS",
+      "category": "empty_filters",
+      "synthetic": true,
+      "description": "URLs carrying tenant/device UUIDs, cursors, selection keys, serials, MACs, emails, unknown sort/filter fields, or invalid bounds fail closed.",
+      "operation": "unsafe_urls_rejected",
+      "urls": [
+        {"url": "/inventory/devices?tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "code": "forbidden_query_key"},
+        {"url": "/inventory/devices?device_id=11111111-1111-4111-8111-111111111101", "code": "forbidden_query_key"},
+        {"url": "/inventory/devices?cursor=synthetic-opaque-token", "code": "forbidden_query_key"},
+        {"url": "/inventory/devices?selected_key=dev_0123456789abcdef0123456789abcde1", "code": "forbidden_query_key"},
+        {"url": "/inventory/devices?q=serial:EXAMPLE-01", "code": "private_query_value"},
+        {"url": "/inventory/devices?q=02:00:00:00:00:01", "code": "private_query_value"},
+        {"url": "/inventory/devices?q=user@example.com", "code": "private_query_value"},
+        {"url": "/inventory/devices?q=11111111-1111-4111-8111-111111111101", "code": "private_query_value"},
+        {"url": "/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/inventory", "code": "private_value_in_url"},
+        {"url": "/inventory/devices?sort=serial_number", "code": "invalid_sort"},
+        {"url": "/inventory/devices?filter=serial:EXAMPLE", "code": "private_query_value"},
+        {"url": "/inventory/devices?filter=hostname:example", "code": "invalid_filter"},
+        {"url": "/inventory/devices?filter=platform:macos&filter=status:online", "code": "duplicate_query_key"},
+        {"url": "/inventory/devices?q=", "code": "empty_query_value"},
+        {"url": "/inventory/devices?page_size=201", "code": "invalid_page_size"},
+        {"url": "/inventory/devices?page_size=0", "code": "invalid_page_size"},
+        {"url": "/inventory/devices/../secrets", "code": "invalid_path"},
+        {"url": "https://example.com/inventory/devices", "code": "invalid_path"}
+      ],
+      "expected": {
+        "must_deny": true,
+        "error_type": "DeviceInventoryContractError"
+      }
+    },
+    {
+      "control_id": "NC-INV-009-MALFORMED-PAYLOADS-AND-NON-SYNTHETIC-FIXTURE",
+      "category": "two_sources",
+      "synthetic": true,
+      "description": "Malformed payload enums, undeclared sources, raw serial fact fields, unsupported non-null values, evidenced revisions missing labels, and non-synthetic fixtures fail closed.",
+      "operation": "malformed_payloads_rejected",
+      "tenant": "tenant_a",
+      "patches": [
+        [["membership", "status", "pending"]],
+        [["sources", {}]],
+        [["devices", 0, "management_status", "admin"]],
+        [["devices", 0, "observation_status", "sleeping"]],
+        [["devices", 0, "compute_opt_in", "forced"]],
+        [["devices", 0, "facts", "raw_serial", []]],
+        [["devices", 0, "facts", "os_version", 0, "source", "undeclared"]],
+        [["devices", 0, "facts", "os_version", 0, "status", "unsupported"]],
+        [["devices", 0, "revision", "label", null]]
+      ],
+      "expected": {
+        "must_deny": true,
+        "error_type": "DeviceInventoryContractError",
+        "non_synthetic_fixture_error": "invalid_fixture"
+      }
+    },
+    {
+      "control_id": "NC-INV-010-PASSIVE-ONLY-AND-NO-PRIVATE-OUTPUT",
+      "category": "two_sources",
+      "synthetic": true,
+      "description": "Rendered inventory never emits action keys, private keys, tenant UUIDs, or device UUIDs.",
+      "operation": "passive_only_and_private_output_guard",
+      "tenants": ["tenant_a", "tenant_b"],
+      "expected": {
+        "must_deny": true,
+        "capabilities": {
+          "read_only": true,
+          "passive_discovery": true,
+          "compute_opt_in_required": true,
+          "actions": []
+        },
+        "forbidden_action_keys": ["mdm_command", "command", "execute", "install", "remove", "lock", "wipe", "dispatch_compute"]
+      }
+    }
+  ]
+}

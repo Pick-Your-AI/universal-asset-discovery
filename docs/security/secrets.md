@@ -5,7 +5,7 @@
 - **Subtasks:** [#1235](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1235) (`UAD-E16-WP11-T01-ST01` — define lifecycle and custody), [#1236](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1236) (`UAD-E16-WP11-T01-ST02` — verify failure and redaction)
 - **Fixture:** `tests/fixtures/security/secrets.json` (synthetic only; fabricated placeholder sentinels and zero real key material)
 - **Implementation & verifier:** `docs/security/e16_wp11_specify_secret_issuance_storage_and_rotation.py`
-- **Test suite:** `docs/security/test_e16_wp11_specify_secret_issuance_storage_and_rotation.py`
+- **Test suite:** `docs/security/test_e16_wp11_specify_secret_issuance_storage_and_rotation.py` · ST01 contract suite: `tests/contracts/test_e16_wp11_st01_define_lifecycle_and_custody.py`
 - **Grounding:** [Three independent collections](../architecture/three-collections.md), [Security architecture](architecture.md), [Enrollment and identity lifecycle](authentication.md), [Action-by-role authorization](authorization.md), [At-rest encryption](encryption-rest.md), [Encryption in transit](encryption-transit.md), [Threat model](threat-model.md)
 
 ## 1. Core Secret Management Invariants
@@ -51,7 +51,8 @@ Strict rules enforced by `lint_environment_separation`:
 
 1. **No production references in non-production environments.** Any `local_test` or `staging` configuration or collector enrollment template referencing `secretref://production/...` is rejected (`shared_production_credential_forbidden`).
 2. **No shared issuer or KMS accounts across `production` and non-production.** Any test or collector enrollment config claiming a production issuer/KMS account is rejected (`shared_production_credential_forbidden`).
-3. **No cross-environment reference reuse.** No identical `secret_ref` URI may appear across two different environments.
+3. **No cross-environment reference reuse.** No identical `secret_ref` URI may appear across two different environments, and `production` configurations may never reference `local-test` or `staging` secret references (`shared_production_credential_forbidden`).
+4. **No non-production cross-namespace leakage.** `local_test` and `staging` configurations may not reference each other's `secretref://` namespaces (`environment_mismatch`) or malformed URIs (`invalid_secret_ref`).
 
 ## 4. Rotation, Overlap Grace, and Revocation Rules
 
@@ -84,7 +85,7 @@ Every failure in secret resolution, environment separation linting, or report/te
 The tables in §2 (`<!-- BEGIN secret-classes -->`) and §5 (`<!-- BEGIN reason-codes -->`) are normative and verified for exact parity against `tests/fixtures/security/secrets.json` by `docs/security/test_e16_wp11_specify_secret_issuance_storage_and_rotation.py`.
 
 ```text
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp11_specify_secret_issuance_storage_and_rotation.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp11_specify_secret_issuance_storage_and_rotation.py tests/contracts/test_e16_wp11_st01_define_lifecycle_and_custody.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check main...HEAD
 python3 -B /tmp/uad-preflight-audit.py <worktree> main

@@ -1,0 +1,570 @@
+{
+  "contract": "uad.e12.architecture.pipeline",
+  "contract_doc": "docs/architecture/contracts/e12-01-architecture-pipeline.md",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP01-T01-ST01",
+  "issue": 871,
+  "parent_issue": 853,
+  "synthetic": true,
+  "note": "SYNTHETIC TEST FIXTURE ONLY: positive ingestion scenarios (dual-source, idempotency, conflict preservation, unresolved fields) and negative controls (auth/size/schema rejections and passive-only workload boundary violations).",
+  "context": {
+    "tenant_id": "00000000-0000-4000-8000-000000000e12",
+    "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "other_device_id": "00000000-0000-4000-8000-000000000d02",
+    "credentials": [
+      {
+        "credential_id": "synthetic-cred-active-01",
+        "tenant_id": "00000000-0000-4000-8000-000000000e12",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "revoked": false
+      },
+      {
+        "credential_id": "synthetic-cred-revoked-01",
+        "tenant_id": "00000000-0000-4000-8000-000000000e12",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "revoked": true
+      }
+    ],
+    "sources": [
+      {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "namespace": "boinc",
+        "allowlist": ["label", "logical_cpus"],
+        "passive": true
+      },
+      {
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "namespace": "fah",
+        "allowlist": ["label", "threads"],
+        "passive": true
+      }
+    ],
+    "envelopes": {
+      "boinc": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-boinc-cpu-observation",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "schema_version": "1.0.0",
+        "collector_version": "synthetic-fixture-1.0",
+        "raw_value": {
+          "label": "Example Synthetic CPU A",
+          "logical_cpus": 8
+        },
+        "normalized_value": {
+          "kind": "cpu",
+          "product_display": "Example Synthetic CPU A",
+          "logical_processors": 8
+        },
+        "catalog_id": null,
+        "match_confidence": null,
+        "quality": {
+          "state": "partial",
+          "reasons": ["physical_core_count_unknown"]
+        }
+      },
+      "fah": {
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "source_record_id": "synthetic-fah-cpu-observation",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observation_id": "ca3bf710-9480-4307-96f6-50ce4ef9b5b0",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:02Z",
+        "schema_version": "1.0.0",
+        "collector_version": "synthetic-fixture-1.0",
+        "raw_value": {
+          "label": "Example Synthetic CPU A",
+          "threads": 8
+        },
+        "normalized_value": {
+          "kind": "cpu",
+          "product_display": "Example Synthetic CPU A",
+          "logical_processors": 8
+        },
+        "catalog_id": null,
+        "match_confidence": null,
+        "quality": {
+          "state": "partial",
+          "reasons": ["physical_core_count_unknown"]
+        }
+      }
+    }
+  },
+  "positive_cases": [
+    {
+      "name": "dual-source-consistent-lineage",
+      "synthetic": true,
+      "submissions": [
+        {
+          "credential_id": "synthetic-cred-active-01",
+          "template": "boinc"
+        },
+        {
+          "credential_id": "synthetic-cred-active-01",
+          "template": "fah"
+        }
+      ],
+      "expect": {
+        "receipt_statuses": ["stored", "stored"],
+        "raw_count": 2,
+        "queue_published_count": 2,
+        "queue_message_kind": "observation",
+        "queue_forbids_raw_value": true,
+        "observations_count": 2,
+        "projection_count": 1,
+        "projection_observation_count": 2,
+        "projection_state": "consistent",
+        "outbox_states": ["published", "published"],
+        "namespaces": ["boinc", "fah"],
+        "preserved_tenant_id": "00000000-0000-4000-8000-000000000e12",
+        "preserved_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"
+      }
+    },
+    {
+      "name": "identical-resubmission-idempotent",
+      "synthetic": true,
+      "submissions": [
+        {
+          "credential_id": "synthetic-cred-active-01",
+          "template": "boinc"
+        },
+        {
+          "credential_id": "synthetic-cred-active-01",
+          "template": "boinc"
+        }
+      ],
+      "expect": {
+        "receipt_statuses": ["stored", "duplicate"],
+        "same_envelope_id": true,
+        "raw_count": 1,
+        "queue_published_count": 1,
+        "observations_count": 1,
+        "projection_count": 1,
+        "projection_observation_count": 1,
+        "projection_state": "consistent"
+      }
+    },
+    {
+      "name": "changed-payload-same-source-record-conflict-preserved",
+      "synthetic": true,
+      "submissions": [
+        {
+          "credential_id": "synthetic-cred-active-01",
+          "template": "boinc"
+        },
+        {
+          "credential_id": "synthetic-cred-active-01",
+          "template": "boinc",
+          "overrides": {
+            "observation_id": "22222222-2222-4222-8222-222222222222",
+            "raw_value": {
+              "label": "Example Synthetic CPU A",
+              "logical_cpus": 16
+            },
+            "normalized_value": {
+              "kind": "cpu",
+              "product_display": "Example Synthetic CPU A",
+              "logical_processors": 16
+            }
+          }
+        }
+      ],
+      "expect": {
+        "receipt_statuses": ["stored", "conflict_preserved"],
+        "same_envelope_id": false,
+        "raw_count": 2,
+        "second_revision": 2,
+        "second_conflict": true,
+        "second_supersedes_first": true,
+        "observations_count": 2,
+        "projection_count": 1,
+        "projection_observation_count": 2,
+        "projection_state": "consistent"
+      }
+    },
+    {
+      "name": "disagreeing-sources-both-kept-conflicting",
+      "synthetic": true,
+      "submissions": [
+        {
+          "credential_id": "synthetic-cred-active-01",
+          "template": "boinc"
+        },
+        {
+          "credential_id": "synthetic-cred-active-01",
+          "template": "fah",
+          "overrides": {
+            "raw_value": {
+              "label": "Example Synthetic CPU A",
+              "threads": 16
+            },
+            "normalized_value": {
+              "kind": "cpu",
+              "product_display": "Example Synthetic CPU A",
+              "logical_processors": 16
+            }
+          }
+        }
+      ],
+      "expect": {
+        "receipt_statuses": ["stored", "stored"],
+        "raw_count": 2,
+        "observations_count": 2,
+        "projection_count": 1,
+        "projection_observation_count": 2,
+        "projection_state": "conflicting"
+      }
+    },
+    {
+      "name": "missing-raw-field-stays-explicitly-unresolved",
+      "synthetic": true,
+      "submissions": [
+        {
+          "credential_id": "synthetic-cred-active-01",
+          "template": "boinc",
+          "overrides": {
+            "raw_value": {
+              "label": "Example Synthetic CPU A"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "receipt_statuses": ["stored"],
+        "raw_count": 1,
+        "observations_count": 1,
+        "expected_unresolved": ["logical_processors"],
+        "expected_null_normalized_keys": ["logical_processors"]
+      }
+    }
+  ],
+  "negative_controls": [
+    {
+      "name": "neg-revoked-credential",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-revoked-01",
+      "template": "boinc",
+      "expect": {
+        "exception": "Rejected",
+        "stage": "receive",
+        "reason_contains": "revoked",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-unknown-credential",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-unknown-01",
+      "template": "boinc",
+      "expect": {
+        "exception": "Rejected",
+        "stage": "receive",
+        "reason_contains": "unknown",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-oversized-envelope",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "raw_payload_mode": "oversized_bytes",
+      "oversize_delta_bytes": 1,
+      "expect": {
+        "exception": "Rejected",
+        "stage": "receive",
+        "reason_contains": "262144",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-invalid-json-bytes",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "raw_payload_mode": "literal_text",
+      "raw_payload_text": "{not-valid-synthetic-json",
+      "expect": {
+        "exception": "Rejected",
+        "stage": "receive",
+        "reason_contains": "not JSON",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-non-object-json",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "raw_payload_mode": "literal_text",
+      "raw_payload_text": "[1, 2]",
+      "expect": {
+        "exception": "Rejected",
+        "stage": "receive",
+        "reason_contains": "JSON object",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-device-id-mismatch",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "device_id": "00000000-0000-4000-8000-000000000d02"
+      },
+      "expect": {
+        "exception": "Rejected",
+        "stage": "validate_seal",
+        "reason_contains": "device_id",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-unsupported-schema-version",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "schema_version": "2.0.0"
+      },
+      "expect": {
+        "exception": "Rejected",
+        "stage": "validate_seal",
+        "reason_contains": "schema_version",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-unregistered-source-id",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "source_id": "00000000-0000-4000-8000-0000000000ff"
+      },
+      "expect": {
+        "exception": "Rejected",
+        "stage": "validate_seal",
+        "reason_contains": "not registered",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-non-uuid-observation-id",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "observation_id": "SYNTHETIC-NOT-A-UUID"
+      },
+      "expect": {
+        "exception": "Rejected",
+        "stage": "validate_seal",
+        "reason_contains": "lowercase UUID",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-empty-source-record-id",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "source_record_id": ""
+      },
+      "expect": {
+        "exception": "Rejected",
+        "stage": "validate_seal",
+        "reason_contains": "source_record_id",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-tenant-id-in-envelope-body-rejected",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "tenant_id": "00000000-0000-4000-8000-000000000e12"
+      },
+      "expect": {
+        "exception": "Rejected",
+        "stage": "validate_seal",
+        "reason_contains": "unexpected ['tenant_id']",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-disallowed-raw-value-key-before-digest",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "raw_value": {
+          "label": "Example Synthetic CPU A",
+          "serial_number": "SYNTHETIC-TEST-SERIAL-0001"
+        }
+      },
+      "expect": {
+        "exception": "Rejected",
+        "stage": "validate_seal",
+        "reason_contains": "allowlist",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-raw-value-not-object",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "raw_value": ["synthetic-not-an-object"]
+      },
+      "expect": {
+        "exception": "Rejected",
+        "stage": "validate_seal",
+        "reason_contains": "raw_value must be an object",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-passive-boundary-top-level-workload-key",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "raw_value": {
+          "label": "Example Synthetic CPU A",
+          "logical_cpus": 8,
+          "start_workload": true
+        }
+      },
+      "expect": {
+        "exception": "PassiveBoundaryViolation",
+        "stage": "validate_seal",
+        "reason_contains": "workload keys",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-passive-boundary-nested-workload-key-raw",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "raw_value": {
+          "label": {
+            "command": "synthetic-blocked"
+          },
+          "logical_cpus": 8
+        }
+      },
+      "expect": {
+        "exception": "PassiveBoundaryViolation",
+        "stage": "validate_seal",
+        "reason_contains": "workload keys",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-passive-boundary-nested-workload-key-normalized",
+      "synthetic": true,
+      "kind": "submit",
+      "credential_id": "synthetic-cred-active-01",
+      "template": "boinc",
+      "overrides": {
+        "normalized_value": {
+          "kind": "cpu",
+          "nested": [
+            {
+              "enable_compute": true
+            }
+          ]
+        }
+      },
+      "expect": {
+        "exception": "PassiveBoundaryViolation",
+        "stage": "validate_seal",
+        "reason_contains": "workload keys",
+        "raw_count": 0,
+        "outbox_count": 0
+      }
+    },
+    {
+      "name": "neg-non-passive-source-registration",
+      "synthetic": true,
+      "kind": "register_source",
+      "source": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "namespace": "boinc",
+        "allowlist": ["label"],
+        "passive": false
+      },
+      "expect": {
+        "exception": "PassiveBoundaryViolation",
+        "stage": "receive",
+        "reason_contains": "not passive"
+      }
+    },
+    {
+      "name": "neg-unknown-namespace-registration",
+      "synthetic": true,
+      "kind": "register_source",
+      "source": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "namespace": "synthetic_unknown_namespace",
+        "allowlist": ["label"],
+        "passive": true
+      },
+      "expect": {
+        "exception": "Rejected",
+        "stage": "receive",
+        "reason_contains": "no normalizer"
+      }
+    },
+    {
+      "name": "neg-non-observation-queue-message",
+      "synthetic": true,
+      "kind": "consume_message",
+      "message": {
+        "kind": "start_workload",
+        "envelope_id": "synthetic-envelope-id"
+      },
+      "expect": {
+        "exception": "PassiveBoundaryViolation",
+        "stage": "normalize",
+        "reason_contains": "unexpected message kind"
+      }
+    }
+  ]
+}

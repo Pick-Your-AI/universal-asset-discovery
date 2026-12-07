@@ -1,0 +1,533 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E17-WP12-T01-ST01",
+  "issue_number": 1312,
+  "parent_work_item": "UAD-E17-WP12-T01",
+  "parent_issue_number": 1289,
+  "epic_work_item": "UAD-E17-WP12",
+  "epic_issue_number": 1268,
+  "deliverables": [
+    "deploy/dashboard/rollout.yaml",
+    "deploy/dashboard/e17_wp12_publish_a_configuration_bound_static_dashboard_m.py",
+    "docs/release/publish-a-configuration-bound-static-dashboard-m.md"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "collections_boundary": {
+    "required_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_confined_to": "user_data",
+    "tenant_data_bundled": false,
+    "passive_discovery_only": true,
+    "compute_opt_in_required": true
+  },
+  "expected_cache_policies": {
+    "index_html": "no-cache, no-store, must-revalidate",
+    "runtime_config_json": "no-store, max-age=0",
+    "manifest_json": "no-cache, must-revalidate",
+    "hashed_assets": "public, max-age=31536000, immutable"
+  },
+  "public_runtime_config_cases": [
+    {
+      "case_id": "st01_pos_public_config_dev_release_a",
+      "kind": "positive",
+      "environment": "dev",
+      "release_id": "release-a",
+      "candidate_id": "cand-a",
+      "api_compat_range": ">=1.0.0 <1.2.0",
+      "expected_api_base_url": "http://127.0.0.1:8080",
+      "excluded_overlay_fields": [
+        "database_url",
+        "secret_refs",
+        "default_tenant_id",
+        "tenant_defaults",
+        "timeouts",
+        "tls"
+      ],
+      "expected_valid": true
+    },
+    {
+      "case_id": "st01_pos_public_config_staging_release_a",
+      "kind": "positive",
+      "environment": "staging",
+      "release_id": "release-a",
+      "candidate_id": "cand-a",
+      "api_compat_range": ">=1.0.0 <1.2.0",
+      "expected_api_base_url": "https://api.staging.uad.example",
+      "excluded_overlay_fields": [
+        "database_url",
+        "secret_refs",
+        "default_tenant_id",
+        "tenant_defaults",
+        "timeouts",
+        "tls"
+      ],
+      "expected_valid": true
+    },
+    {
+      "case_id": "st01_pos_public_config_production_release_b",
+      "kind": "positive",
+      "environment": "production",
+      "release_id": "release-b",
+      "candidate_id": "cand-b",
+      "api_compat_range": ">=1.1.0 <2.0.0",
+      "expected_api_base_url": "https://api.prod.uad.example",
+      "excluded_overlay_fields": [
+        "database_url",
+        "secret_refs",
+        "default_tenant_id",
+        "tenant_defaults",
+        "timeouts",
+        "tls"
+      ],
+      "expected_valid": true
+    },
+    {
+      "case_id": "st01_neg_config_forbidden_tenant_id",
+      "kind": "negative_control",
+      "mutation_type": "inject_key",
+      "key": "tenant_id",
+      "value": "synthetic-tenant-example",
+      "expected_error_code": "invalid_public_runtime_config"
+    },
+    {
+      "case_id": "st01_neg_config_forbidden_device_id",
+      "kind": "negative_control",
+      "mutation_type": "inject_key",
+      "key": "device_id",
+      "value": "synthetic-device-example",
+      "expected_error_code": "invalid_public_runtime_config"
+    },
+    {
+      "case_id": "st01_neg_config_forbidden_serial_number",
+      "kind": "negative_control",
+      "mutation_type": "inject_key",
+      "key": "serial_number",
+      "value": "SYNTHETIC-SERIAL-TEST-0001",
+      "expected_error_code": "invalid_public_runtime_config"
+    },
+    {
+      "case_id": "st01_neg_config_forbidden_database_url",
+      "kind": "negative_control",
+      "mutation_type": "inject_key",
+      "key": "database_url",
+      "value": "postgresql+tls://db.example.invalid:5432/uad_test",
+      "expected_error_code": "seeded_secret_marker_detected"
+    },
+    {
+      "case_id": "st01_neg_config_forbidden_secret_refs",
+      "kind": "negative_control",
+      "mutation_type": "inject_key",
+      "key": "secret_refs",
+      "value": {
+        "api_signing_key_ref": "secretref://test/signing-key/dummy-placeholder#v1"
+      },
+      "expected_error_code": "seeded_secret_marker_detected"
+    },
+    {
+      "case_id": "st01_neg_config_forbidden_api_key",
+      "kind": "negative_control",
+      "mutation_type": "inject_key",
+      "key": "api_key",
+      "value": "fake-api-key-placeholder-test",
+      "expected_error_code": "invalid_public_runtime_config"
+    },
+    {
+      "case_id": "st01_neg_config_nested_raw_payload_in_feature_flags",
+      "kind": "negative_control",
+      "mutation_type": "nested_feature_flag_key",
+      "key": "raw_payload",
+      "value": "synthetic-raw-value-test",
+      "expected_error_code": "invalid_public_runtime_config"
+    },
+    {
+      "case_id": "st01_neg_config_uuid_in_public_field",
+      "kind": "negative_control",
+      "mutation_type": "replace_field",
+      "key": "candidate_id",
+      "value": "00000000-0000-4000-8000-000000000001",
+      "expected_error_code": "invalid_public_runtime_config"
+    },
+    {
+      "case_id": "st01_neg_config_email_in_public_field",
+      "kind": "negative_control",
+      "mutation_type": "replace_field",
+      "key": "environment",
+      "value": "synthetic-operator@example.invalid",
+      "expected_error_code": "invalid_public_runtime_config"
+    },
+    {
+      "case_id": "st01_neg_config_passive_discovery_disabled",
+      "kind": "negative_control",
+      "mutation_type": "replace_field",
+      "key": "passive_discovery_only",
+      "value": false,
+      "expected_error_code": "invalid_public_runtime_config"
+    },
+    {
+      "case_id": "st01_neg_config_compute_opt_in_disabled",
+      "kind": "negative_control",
+      "mutation_type": "replace_field",
+      "key": "compute_opt_in_required",
+      "value": false,
+      "expected_error_code": "invalid_public_runtime_config"
+    },
+    {
+      "case_id": "st01_neg_config_collapsed_collections_mode",
+      "kind": "negative_control",
+      "mutation_type": "replace_field",
+      "key": "collections_mode",
+      "value": {
+        "user_data_schema": "user_data",
+        "hardware_catalog_schema": "user_data",
+        "software_catalog_schema": "software_catalog"
+      },
+      "expected_error_code": "invalid_public_runtime_config"
+    }
+  ],
+  "api_compatibility_cases": [
+    {
+      "case_id": "st01_pos_compat_release_a_min",
+      "kind": "positive",
+      "api_version": "1.0.0",
+      "api_compat_range": ">=1.0.0 <1.2.0",
+      "expected_compatible": true,
+      "expected_status": "ok"
+    },
+    {
+      "case_id": "st01_pos_compat_release_a_minor",
+      "kind": "positive",
+      "api_version": "1.1.0",
+      "api_compat_range": ">=1.0.0 <1.2.0",
+      "expected_compatible": true,
+      "expected_status": "ok"
+    },
+    {
+      "case_id": "st01_pos_compat_release_b_upper_patch",
+      "kind": "positive",
+      "api_version": "1.9.4",
+      "api_compat_range": ">=1.1.0 <2.0.0",
+      "expected_compatible": true,
+      "expected_status": "ok"
+    },
+    {
+      "case_id": "st01_neg_compat_sunset_version",
+      "kind": "negative_control",
+      "api_version": "0.9.0",
+      "api_compat_range": ">=1.0.0 <1.2.0",
+      "expected_compatible": false,
+      "expected_status": "incompatible_api_version",
+      "expected_http_status": 426,
+      "expected_action": "render_incompatible_fallback"
+    },
+    {
+      "case_id": "st01_neg_compat_upper_bound_excluded",
+      "kind": "negative_control",
+      "api_version": "1.2.0",
+      "api_compat_range": ">=1.0.0 <1.2.0",
+      "expected_compatible": false,
+      "expected_status": "incompatible_api_version",
+      "expected_http_status": 426,
+      "expected_action": "render_incompatible_fallback"
+    },
+    {
+      "case_id": "st01_neg_compat_major_bump_excluded",
+      "kind": "negative_control",
+      "api_version": "2.0.0",
+      "api_compat_range": ">=1.1.0 <2.0.0",
+      "expected_compatible": false,
+      "expected_status": "incompatible_api_version",
+      "expected_http_status": 426,
+      "expected_action": "render_incompatible_fallback"
+    },
+    {
+      "case_id": "st01_neg_compat_leading_zero_semver",
+      "kind": "negative_control",
+      "api_version": "01.1.0",
+      "api_compat_range": ">=1.0.0 <1.2.0",
+      "expected_compatible": false,
+      "expected_status": "incompatible_api_version",
+      "expected_http_status": 426,
+      "expected_action": "render_incompatible_fallback"
+    },
+    {
+      "case_id": "st01_neg_compat_unknown_token",
+      "kind": "negative_control",
+      "api_version": "unknown",
+      "api_compat_range": ">=1.0.0 <1.2.0",
+      "expected_compatible": false,
+      "expected_status": "incompatible_api_version",
+      "expected_http_status": 426,
+      "expected_action": "render_incompatible_fallback"
+    },
+    {
+      "case_id": "st01_neg_compat_missing_null",
+      "kind": "negative_control",
+      "api_version": null,
+      "api_compat_range": ">=1.0.0 <1.2.0",
+      "expected_compatible": false,
+      "expected_status": "incompatible_api_version",
+      "expected_http_status": 426,
+      "expected_action": "render_incompatible_fallback"
+    }
+  ],
+  "manifest_and_bundle_negative_controls": [
+    {
+      "case_id": "st01_neg_rollout_wrong_route_preview",
+      "kind": "negative_control",
+      "scope": "rollout_yaml",
+      "mutation": "replace_first",
+      "target": "/preview/cand-a/",
+      "replacement": "/preview/cand-b/",
+      "expected_error_code": "wrong_route_asset"
+    },
+    {
+      "case_id": "st01_neg_rollout_seeded_secret_marker_comment",
+      "kind": "negative_control",
+      "scope": "rollout_yaml",
+      "mutation": "append_line",
+      "value": "# SEEDED_SECRET_MARKER_SYNTHETIC_TEST",
+      "expected_error_code": "seeded_secret_marker_detected"
+    },
+    {
+      "case_id": "st01_neg_rollout_uad_test_secret_marker",
+      "kind": "negative_control",
+      "scope": "rollout_yaml",
+      "mutation": "append_line",
+      "value": "# uad_test_secret_marker_example",
+      "expected_error_code": "seeded_secret_marker_detected"
+    },
+    {
+      "case_id": "st01_neg_bundle_wrong_route_asset_manifest",
+      "kind": "negative_control",
+      "scope": "bundle",
+      "mutation": "cross_candidate_asset_path",
+      "release_key": "release-a",
+      "other_candidate_id": "cand-b",
+      "expected_error_code": "wrong_route_asset"
+    },
+    {
+      "case_id": "st01_neg_bundle_wrong_route_script_in_index",
+      "kind": "negative_control",
+      "scope": "bundle",
+      "mutation": "cross_candidate_index_script",
+      "release_key": "release-a",
+      "other_candidate_id": "cand-b",
+      "expected_error_code": "wrong_route_asset"
+    },
+    {
+      "case_id": "st01_neg_bundle_wrong_route_scope_in_manifest",
+      "kind": "negative_control",
+      "scope": "bundle",
+      "mutation": "wrong_route_scope",
+      "release_key": "release-b",
+      "other_candidate_id": "cand-a",
+      "expected_error_code": "wrong_route_asset"
+    },
+    {
+      "case_id": "st01_neg_bundle_seeded_secret_marker_runtime_config",
+      "kind": "negative_control",
+      "scope": "bundle",
+      "mutation": "inject_marker_runtime_config",
+      "release_key": "release-a",
+      "marker": "SEEDED_SECRET_MARKER_CONFIG_TEST",
+      "expected_error_code": "seeded_secret_marker_detected"
+    },
+    {
+      "case_id": "st01_neg_bundle_seeded_secret_marker_js_chunk",
+      "kind": "negative_control",
+      "scope": "bundle",
+      "mutation": "inject_marker_js_chunk",
+      "release_key": "release-b",
+      "marker": "INJECTED_SECRET_MARKER_CHUNK_EXAMPLE",
+      "expected_error_code": "seeded_secret_marker_detected"
+    },
+    {
+      "case_id": "st01_neg_bundle_seeded_secret_marker_index_html",
+      "kind": "negative_control",
+      "scope": "bundle",
+      "mutation": "inject_marker_index_html",
+      "release_key": "release-a",
+      "marker": "uad-test-secret-marker-html-example",
+      "expected_error_code": "seeded_secret_marker_detected"
+    },
+    {
+      "case_id": "st01_neg_bundle_content_hash_mismatch_css",
+      "kind": "negative_control",
+      "scope": "bundle",
+      "mutation": "tamper_css_chunk",
+      "release_key": "release-b",
+      "expected_error_code": "content_hash_mismatch"
+    },
+    {
+      "case_id": "st01_neg_bundle_content_hash_mismatch_config",
+      "kind": "negative_control",
+      "scope": "bundle",
+      "mutation": "tamper_runtime_config",
+      "release_key": "release-a",
+      "expected_error_code": "content_hash_mismatch"
+    },
+    {
+      "case_id": "st01_neg_bundle_missing_chunk_on_disk",
+      "kind": "negative_control",
+      "scope": "bundle",
+      "mutation": "delete_vendor_chunk",
+      "release_key": "release-a",
+      "expected_error_code": "missing_chunk"
+    }
+  ],
+  "disposable_server_cases": [
+    {
+      "case_id": "st01_pos_server_preview_route_cand_a",
+      "kind": "positive",
+      "scenario": "serve_preview_release",
+      "candidate_id": "cand-a",
+      "release_id": "release-a",
+      "expected_status": 200,
+      "expected_html_cache_control": "no-cache, no-store, must-revalidate",
+      "expected_asset_cache_control": "public, max-age=31536000, immutable",
+      "expected_config_cache_control": "no-store, max-age=0",
+      "expected_manifest_cache_control": "no-cache, must-revalidate"
+    },
+    {
+      "case_id": "st01_pos_server_preview_route_cand_b",
+      "kind": "positive",
+      "scenario": "serve_preview_release",
+      "candidate_id": "cand-b",
+      "release_id": "release-b",
+      "expected_status": 200,
+      "expected_html_cache_control": "no-cache, no-store, must-revalidate",
+      "expected_asset_cache_control": "public, max-age=31536000, immutable",
+      "expected_config_cache_control": "no-store, max-age=0",
+      "expected_manifest_cache_control": "no-cache, must-revalidate"
+    },
+    {
+      "case_id": "st01_pos_server_deep_link_catalog_software",
+      "kind": "positive",
+      "scenario": "serve_deep_link",
+      "path": "/preview/cand-b/catalog/software?sort=publisher&order=asc",
+      "expected_status": 200,
+      "expected_release_id": "release-b",
+      "expected_cache_control": "no-cache, no-store, must-revalidate"
+    },
+    {
+      "case_id": "st01_neg_server_missing_declared_chunk",
+      "kind": "negative_control",
+      "scenario": "missing_declared_chunk",
+      "candidate_id": "cand-b",
+      "asset_key": "vendor.js",
+      "expected_status": 404,
+      "expected_cache_control": "no-store",
+      "expected_error": "missing_chunk"
+    },
+    {
+      "case_id": "st01_neg_server_unknown_chunk_no_html_fallback",
+      "kind": "negative_control",
+      "scenario": "unknown_chunk",
+      "path": "/assets/missingchunk.000000000000.js",
+      "expected_status": 404,
+      "expected_cache_control": "no-store",
+      "expected_error": "missing_chunk"
+    },
+    {
+      "case_id": "st01_neg_server_stale_index_cross_release",
+      "kind": "negative_control",
+      "scenario": "stale_index_cross_release",
+      "active_release": "release-b",
+      "stale_release": "release-a",
+      "active_api_version": "1.1.0",
+      "expected_status": 409,
+      "expected_cache_control": "no-store",
+      "expected_reason": "stale_index_mismatch",
+      "expected_expose_assets": false,
+      "expected_reload_required": true
+    },
+    {
+      "case_id": "st01_neg_server_stale_index_config_hash_drift",
+      "kind": "negative_control",
+      "scenario": "stale_index_config_drift",
+      "active_release": "release-b",
+      "active_api_version": "1.1.0",
+      "expected_status": 409,
+      "expected_cache_control": "no-store",
+      "expected_reason": "stale_index_mismatch",
+      "expected_expose_assets": false,
+      "expected_reload_required": true
+    },
+    {
+      "case_id": "st01_neg_server_incompatible_api_version",
+      "kind": "negative_control",
+      "scenario": "incompatible_api_check",
+      "path": "/preview/cand-a/compat-check?api_version=1.2.0",
+      "expected_status": 426,
+      "expected_cache_control": "no-store",
+      "expected_reason": "incompatible_api_version",
+      "expected_expose_assets": false,
+      "expected_reload_required": true
+    },
+    {
+      "case_id": "st01_neg_server_injected_marker_js_chunk",
+      "kind": "negative_control",
+      "scenario": "injected_marker_chunk",
+      "candidate_id": "cand-a",
+      "asset_key": "app.js",
+      "marker": "INJECTED_SECRET_MARKER_SERVER_TEST",
+      "expected_status": 403,
+      "expected_cache_control": "no-store",
+      "expected_error": "seeded_secret_marker_detected"
+    },
+    {
+      "case_id": "st01_neg_server_injected_marker_runtime_config",
+      "kind": "negative_control",
+      "scenario": "injected_marker_runtime_config",
+      "candidate_id": "cand-a",
+      "marker": "SEEDED_SECRET_MARKER_CONFIG_EXAMPLE",
+      "expected_status": 403,
+      "expected_cache_control": "no-store",
+      "expected_error": "seeded_secret_marker_detected"
+    },
+    {
+      "case_id": "st01_neg_server_injected_marker_index_html",
+      "kind": "negative_control",
+      "scenario": "injected_marker_index_html",
+      "candidate_id": "cand-b",
+      "marker": "uad-test-secret-marker-dom-example",
+      "expected_status": 403,
+      "expected_cache_control": "no-store",
+      "expected_error": "seeded_secret_marker_detected"
+    },
+    {
+      "case_id": "st01_neg_server_wrong_route_cross_candidate_asset",
+      "kind": "negative_control",
+      "scenario": "wrong_route_asset",
+      "request_candidate_id": "cand-b",
+      "source_candidate_id": "cand-a",
+      "asset_key": "app.js",
+      "expected_status": 409,
+      "expected_cache_control": "no-store",
+      "expected_error": "wrong_route_asset"
+    },
+    {
+      "case_id": "st01_neg_server_tampered_chunk_hash_mismatch",
+      "kind": "negative_control",
+      "scenario": "tampered_chunk_bytes",
+      "candidate_id": "cand-a",
+      "asset_key": "styles.css",
+      "expected_status": 500,
+      "expected_cache_control": "no-store",
+      "expected_error": "content_hash_mismatch"
+    },
+    {
+      "case_id": "st01_neg_server_forbidden_private_query_param",
+      "kind": "negative_control",
+      "scenario": "forbidden_query_param",
+      "path": "/inventory/devices?serial_number=SYNTHETIC-TEST-ONLY",
+      "expected_status": 400,
+      "expected_cache_control": "no-store",
+      "expected_error": "forbidden_private_query_param"
+    }
+  ]
+}

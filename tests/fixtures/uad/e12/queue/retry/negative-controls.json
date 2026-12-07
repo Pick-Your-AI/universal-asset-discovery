@@ -1,0 +1,117 @@
+{
+  "contract": "uad.e12.queue.retry.negative_controls",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP13-T01-ST01",
+  "issue": 927,
+  "parent_issue": 905,
+  "synthetic": true,
+  "description": "Synthetic negative controls enforcing invalid policy rejection, busy-loop guard enforcement, zero silent drops, zero retries on permanent errors, and immutable identity across retries.",
+  "controls": [
+    {
+      "control_id": "NC-POLICY-ZERO-ATTEMPTS",
+      "category": "invalid_policy",
+      "synthetic": true,
+      "policy": {"max_attempts": 0, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "expected_exception": "RetryPolicyError",
+      "expected_message_substring": "max_attempts"
+    },
+    {
+      "control_id": "NC-POLICY-NEGATIVE-ATTEMPTS",
+      "category": "invalid_policy",
+      "synthetic": true,
+      "policy": {"max_attempts": -2, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "expected_exception": "RetryPolicyError",
+      "expected_message_substring": "max_attempts"
+    },
+    {
+      "control_id": "NC-POLICY-ZERO-BASE-SECONDS",
+      "category": "invalid_policy",
+      "synthetic": true,
+      "policy": {"max_attempts": 5, "base_seconds": 0.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "expected_exception": "RetryPolicyError",
+      "expected_message_substring": "backoff"
+    },
+    {
+      "control_id": "NC-POLICY-NEGATIVE-BASE-SECONDS",
+      "category": "invalid_policy",
+      "synthetic": true,
+      "policy": {"max_attempts": 5, "base_seconds": -1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "expected_exception": "RetryPolicyError",
+      "expected_message_substring": "backoff"
+    },
+    {
+      "control_id": "NC-POLICY-CAP-BELOW-BASE",
+      "category": "invalid_policy",
+      "synthetic": true,
+      "policy": {"max_attempts": 5, "base_seconds": 5.0, "max_backoff_seconds": 2.0, "jitter_fraction": 0.25},
+      "expected_exception": "RetryPolicyError",
+      "expected_message_substring": "backoff"
+    },
+    {
+      "control_id": "NC-POLICY-NEGATIVE-JITTER",
+      "category": "invalid_policy",
+      "synthetic": true,
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": -0.1},
+      "expected_exception": "RetryPolicyError",
+      "expected_message_substring": "jitter_fraction"
+    },
+    {
+      "control_id": "NC-POLICY-JITTER-ABOVE-ONE",
+      "category": "invalid_policy",
+      "synthetic": true,
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 1.05},
+      "expected_exception": "RetryPolicyError",
+      "expected_message_substring": "jitter_fraction"
+    },
+    {
+      "control_id": "NC-BUSY-LOOP-SIMULATED-ATTEMPT-GUARD",
+      "category": "busy_loop_guard",
+      "synthetic": true,
+      "policy": {"max_attempts": 10, "base_seconds": 0.5, "max_backoff_seconds": 4.0, "jitter_fraction": 0.0},
+      "max_simulated_attempts": 3,
+      "failure": {"code": "temporary_unavailable", "detail": "synthetic persistent outage"},
+      "expected_exception": "RetryPolicyError",
+      "expected_message_substring": "simulated attempt guard"
+    },
+    {
+      "control_id": "NC-NO-RETRY-ON-PERMANENT-SECRET-PRESENT",
+      "category": "no_retry_permanent",
+      "synthetic": true,
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "failure": {"code": "secret_present", "detail": "synthetic placeholder secret key marker"},
+      "expected_action": "dead_letter",
+      "expected_reason": "permanent_failure",
+      "expected_attempts": 1,
+      "expected_delays": [],
+      "must_not_retry": true,
+      "must_not_drop": true
+    },
+    {
+      "control_id": "NC-NO-RETRY-ON-PERMANENT-EXCEPTION",
+      "category": "no_retry_permanent",
+      "synthetic": true,
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "exception_type": "ValueError",
+      "detail": "synthetic invalid normalized schema",
+      "expected_action": "dead_letter",
+      "expected_reason": "permanent_failure",
+      "expected_attempts": 1,
+      "expected_delays": [],
+      "must_not_retry": true,
+      "must_not_drop": true
+    },
+    {
+      "control_id": "NC-NO-SILENT-DROP-ON-EXHAUSTION",
+      "category": "no_silent_drop",
+      "synthetic": true,
+      "policy": {"max_attempts": 3, "base_seconds": 1.0, "max_backoff_seconds": 8.0, "jitter_fraction": 0.25},
+      "failure": {"code": "connection_error", "detail": "synthetic continuous connection failure"},
+      "expected_action": "dead_letter",
+      "expected_reason": "budget_exhausted",
+      "expected_attempts": 3,
+      "expected_delay_count": 2,
+      "must_not_retry": false,
+      "must_not_drop": true
+    }
+  ]
+}

@@ -1,0 +1,407 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 1169,
+  "work_item": "UAD-E15-WP15-T01-ST01",
+  "parent_work_item": "UAD-E15-WP15-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for E15-15 grid sorting (UAD-E15-WP15-T01-ST01, #1169): URL/query rejections, fail-closed cursor rejections, three-collections isolation, stale/out-of-order response fencing, and record/fixture validation.",
+  "controls": [
+    {
+      "control_id": "NC-SRT-001-URL-AND-QUERY-REJECTIONS",
+      "category": "url_and_query_validation",
+      "synthetic": true,
+      "description": "Rejects unallowlisted sort fields, invalid directions, cursor/tenant keys in URLs, private values, duplicate/unknown keys, invalid page_size, over-length inputs, and unsafe routes.",
+      "query_cases": [
+        {
+          "case_id": "unknown-sort-field-serial-number",
+          "resource": "inventory_devices",
+          "input_query": "sort=serial_number&order=asc",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "unknown_sort_field"
+        },
+        {
+          "case_id": "unknown-sort-field-on-catalog-hardware",
+          "resource": "catalog_hardware",
+          "input_query": "sort=device_id&order=asc",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "unknown_sort_field"
+        },
+        {
+          "case_id": "invalid-sort-order",
+          "resource": "inventory_devices",
+          "input_query": "sort=display_name&order=sideways",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "invalid_sort_order"
+        },
+        {
+          "case_id": "cursor-in-url-forbidden",
+          "resource": "inventory_devices",
+          "input_query": "sort=display_name&cursor=opaque-example-cursor",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "private_key_forbidden"
+        },
+        {
+          "case_id": "tenant-id-in-url-forbidden",
+          "resource": "inventory_devices",
+          "input_query": "sort=display_name&tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "private_key_forbidden"
+        },
+        {
+          "case_id": "device-id-in-url-forbidden",
+          "resource": "catalog_hardware",
+          "input_query": "sort=display_name&device_id=example-dev-01",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "private_key_forbidden"
+        },
+        {
+          "case_id": "uuid-in-sort-value",
+          "resource": "inventory_devices",
+          "input_query": "sort=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "private-prefix-in-q",
+          "resource": "inventory_devices",
+          "input_query": "sort=display_name&q=serial:example-01",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "opaque-handle-in-q",
+          "resource": "inventory_devices",
+          "input_query": "sort=display_name&q=dev_0123456789abcdef0123456789abcdef",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "empty-sort-value",
+          "resource": "inventory_devices",
+          "input_query": "sort=",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "empty_query_value"
+        },
+        {
+          "case_id": "duplicate-order-key",
+          "resource": "inventory_devices",
+          "input_query": "sort=display_name&order=asc&order=desc",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "duplicate_query_key"
+        },
+        {
+          "case_id": "unknown-query-key",
+          "resource": "inventory_devices",
+          "input_query": "sort=display_name&unexpected=1",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "unknown_query_key"
+        },
+        {
+          "case_id": "page-size-zero",
+          "resource": "inventory_devices",
+          "input_query": "sort=display_name&page_size=0",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "invalid_page_size"
+        },
+        {
+          "case_id": "page-size-above-max",
+          "resource": "inventory_devices",
+          "input_query": "sort=display_name&page_size=201",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "invalid_page_size"
+        },
+        {
+          "case_id": "page-size-non-numeric",
+          "resource": "inventory_devices",
+          "input_query": "sort=display_name&page_size=ten",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "invalid_page_size"
+        },
+        {
+          "case_id": "control-char-in-q",
+          "resource": "inventory_devices",
+          "input_query": {"sort": "display_name", "q": "synthetic\u0007node"},
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "control_character"
+        },
+        {
+          "case_id": "value-too-long",
+          "resource": "inventory_devices",
+          "input_query": {
+            "sort": "display_name",
+            "q": "synthetic-oversized-query-token-000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "query_value_too_long"
+        },
+        {
+          "case_id": "unknown-resource",
+          "resource": "nonexistent_resource",
+          "input_query": "sort=display_name",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "unknown_resource"
+        }
+      ],
+      "url_cases": [
+        {
+          "case_id": "path-traversal",
+          "url": "/inventory/../etc/passwd",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "path_traversal"
+        },
+        {
+          "case_id": "external-https-url",
+          "url": "https://example.invalid/inventory/devices?sort=display_name",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "invalid_url"
+        },
+        {
+          "case_id": "url-with-fragment",
+          "url": "/inventory/devices#sort=display_name",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "invalid_url"
+        },
+        {
+          "case_id": "opaque-handle-in-path",
+          "url": "/inventory/devices/dev_0123456789abcdef0123456789abcdef",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "unknown-route",
+          "url": "/unknown/route?sort=display_name",
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "unknown_route"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-SRT-002-CURSOR-FAIL-CLOSED",
+      "category": "cursor_validation",
+      "synthetic": true,
+      "description": "Rejects expired, direction-mismatched, column-mismatched, tampered, and cross-tenant cursors fail-closed with zero leaked rows and assertive alert-region announcements.",
+      "cases": [
+        {
+          "case_id": "stale-expired-cursor",
+          "kind": "expired",
+          "query": "sort=display_name&order=asc&page_size=2",
+          "now_offset": 3600,
+          "expected_state": "error",
+          "expected_error_code": "UAD_REQ_INVALID_CURSOR",
+          "expected_reason": "stale_cursor",
+          "expected_recoverable": true,
+          "expected_politeness": "assertive"
+        },
+        {
+          "case_id": "direction-mismatch-cursor",
+          "kind": "direction_mismatch",
+          "query": "sort=display_name&order=desc&page_size=2",
+          "now_offset": 0,
+          "expected_state": "error",
+          "expected_error_code": "UAD_REQ_INVALID_CURSOR",
+          "expected_reason": "sort_mismatch_cursor",
+          "expected_recoverable": true,
+          "expected_politeness": "assertive"
+        },
+        {
+          "case_id": "column-mismatch-cursor",
+          "kind": "column_mismatch",
+          "query": "sort=observed_at&order=desc&page_size=2",
+          "now_offset": 0,
+          "expected_state": "error",
+          "expected_error_code": "UAD_REQ_INVALID_CURSOR",
+          "expected_reason": "sort_mismatch_cursor",
+          "expected_recoverable": true,
+          "expected_politeness": "assertive"
+        },
+        {
+          "case_id": "tampered-signature-cursor",
+          "kind": "tampered",
+          "query": "sort=display_name&order=asc&page_size=2",
+          "now_offset": 0,
+          "expected_state": "error",
+          "expected_error_code": "UAD_REQ_INVALID_CURSOR",
+          "expected_reason": "invalid_cursor",
+          "expected_recoverable": true,
+          "expected_politeness": "assertive"
+        },
+        {
+          "case_id": "cross-tenant-cursor",
+          "kind": "cross_tenant",
+          "query": "sort=display_name&order=asc&page_size=2",
+          "now_offset": 0,
+          "expected_state": "error",
+          "expected_error_code": "UAD_REQ_INVALID_CURSOR",
+          "expected_reason": "cross_tenant_cursor",
+          "expected_recoverable": false,
+          "expected_politeness": "assertive"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-SRT-003-THREE-COLLECTIONS-ISOLATION",
+      "category": "plane_isolation",
+      "synthetic": true,
+      "description": "Enforces three-collections boundaries: rejects cross-tenant records, invalid tenant context, tenant context on shared catalog, and unit/serial fields in shared catalog.",
+      "cases": [
+        {
+          "case_id": "cross-tenant-record-in-private-plane",
+          "kind": "cross_tenant_record",
+          "resource": "inventory_devices",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "cross_tenant_record"
+        },
+        {
+          "case_id": "invalid-tenant-context-in-private-plane",
+          "kind": "invalid_tenant_context",
+          "resource": "inventory_devices",
+          "tenant_id": "not-a-valid-uuid",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "tenant_context_invalid"
+        },
+        {
+          "case_id": "tenant-context-on-shared-catalog-hardware",
+          "kind": "tenant_on_shared_catalog",
+          "resource": "catalog_hardware",
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "tenant_context_on_shared_catalog"
+        },
+        {
+          "case_id": "membership-on-shared-catalog-software",
+          "kind": "membership_on_shared_catalog",
+          "resource": "catalog_software",
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "tenant_context_on_shared_catalog"
+        },
+        {
+          "case_id": "unit-tenant-id-in-catalog-hardware",
+          "kind": "unit_field_in_shared_catalog",
+          "resource": "catalog_hardware",
+          "injected_field": "tenant_id",
+          "injected_value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "unit_record_in_shared_catalog"
+        },
+        {
+          "case_id": "unit-serial-number-in-catalog-software",
+          "kind": "unit_field_in_shared_catalog",
+          "resource": "catalog_software",
+          "injected_field": "serial_number",
+          "injected_value": "EXAMPLE-SYNTHETIC-SERIAL-01",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "unit_record_in_shared_catalog"
+        },
+        {
+          "case_id": "unit-device-id-in-catalog-hardware",
+          "kind": "unit_field_in_shared_catalog",
+          "resource": "catalog_hardware",
+          "injected_field": "device_id",
+          "injected_value": "example-dev-01",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "unit_record_in_shared_catalog"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-SRT-004-STALE-AND-MALFORMED-RESPONSES",
+      "category": "concurrency_fencing",
+      "synthetic": true,
+      "description": "Discards late, mismatched, or prior-tenant sort responses without mutating active grid state, and handles malformed response items fail-closed.",
+      "cases": [
+        {
+          "case_id": "superseded-request-seq-discarded",
+          "kind": "stale_seq",
+          "expected_disposition": "discarded_stale_sort_response",
+          "expected_reason": "superseded_or_cancelled",
+          "expected_state": "loading"
+        },
+        {
+          "case_id": "mismatched-order-in-response-discarded",
+          "kind": "wrong_order",
+          "expected_disposition": "discarded_stale_sort_response",
+          "expected_reason": "superseded_or_cancelled",
+          "expected_state": "loading"
+        },
+        {
+          "case_id": "foreign-tenant-in-response-discarded",
+          "kind": "wrong_tenant",
+          "expected_disposition": "discarded_prior_tenant",
+          "expected_reason": "tenant_id_mismatch",
+          "expected_state": "loading"
+        },
+        {
+          "case_id": "malformed-non-list-items",
+          "kind": "malformed_items",
+          "expected_state": "error",
+          "expected_error_code": "UAD_INTERNAL",
+          "expected_reason": "malformed_items"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-SRT-005-RECORD-AND-FIXTURE-VALIDATION",
+      "category": "record_and_fixture_validation",
+      "synthetic": true,
+      "description": "Rejects non-synthetic fixtures, missing/duplicate record IDs, non-explicit UTC timestamps, and unknown or ambiguous error mappings.",
+      "cases": [
+        {
+          "case_id": "non-synthetic-fixture-rejected",
+          "kind": "load_fixture",
+          "payload": {"synthetic": false, "datasets": {}},
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "non_synthetic_fixture"
+        },
+        {
+          "case_id": "missing-record-id-rejected",
+          "kind": "sort_records",
+          "resource": "catalog_hardware",
+          "records": [{"display_name": "Example Hardware", "category": "gpu", "vendor": "example-silicon", "revision_status": "unknown", "confidence": "unknown", "released_at": null}],
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "missing_record_id"
+        },
+        {
+          "case_id": "duplicate-record-id-rejected",
+          "kind": "sort_records",
+          "resource": "catalog_hardware",
+          "records": [
+            {"id": "example-hw-dup", "display_name": "Example Hardware A", "category": "gpu", "vendor": "example-silicon", "revision_status": "unknown", "confidence": "unknown", "released_at": null},
+            {"id": "example-hw-dup", "display_name": "Example Hardware B", "category": "gpu", "vendor": "example-silicon", "revision_status": "unknown", "confidence": "unknown", "released_at": null}
+          ],
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "duplicate_record_id"
+        },
+        {
+          "case_id": "naive-timestamp-without-offset-rejected",
+          "kind": "sort_records",
+          "resource": "catalog_hardware",
+          "records": [
+            {"id": "example-hw-bad-ts", "display_name": "Example Hardware", "category": "gpu", "vendor": "example-silicon", "revision_status": "evidenced", "confidence": "verified", "released_at": "2025-06-01T00:00:00"}
+          ],
+          "expected_exception": "QuerySortingValidationError",
+          "expected_code": "invalid_timestamp"
+        },
+        {
+          "case_id": "unknown-error-code-rejected",
+          "kind": "build_sort_grid_view_error",
+          "http_status": 503,
+          "error_code": "UAD_NONEXISTENT_CODE",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "unknown_error_code"
+        },
+        {
+          "case_id": "ambiguous-error-mapping-rejected",
+          "kind": "build_sort_grid_view_error",
+          "http_status": 200,
+          "error_code": "UAD_DEPENDENCY_UNAVAILABLE",
+          "expected_exception": "QuerySortingSecurityError",
+          "expected_code": "ambiguous_error_mapping"
+        }
+      ]
+    }
+  ]
+}

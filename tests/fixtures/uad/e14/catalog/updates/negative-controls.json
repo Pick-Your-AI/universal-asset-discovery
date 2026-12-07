@@ -1,0 +1,673 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e14.catalog.updates",
+  "contract_version": "1.0.0",
+  "issue": 1097,
+  "work_item": "UAD-E14-WP13-T01-ST01",
+  "parent_work_item": "UAD-E14-WP13-T01",
+  "parent_issue": 1026,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP13-T01-ST01 (#1097): conflicting patches, rejected updates, unit-data/provenance guards, append-only history protection, rollback invariance, DDL contract mutations, and parent T01 module mutations.",
+  "controls": [
+    {
+      "control_id": "NC-CATUPD-001-HW-CONFLICT-AGAINST-STAGED",
+      "category": "conflicting_patches",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "Applying an approved+verified hardware claim conflicts with an existing staged (not yet approved) claim for the same subject and assertion_version; both rows remain source-tagged.",
+      "plane": "hardware",
+      "pre_stage": [
+        {
+          "target": "product",
+          "target_id": "uad-hw-prod:updates-1",
+          "assertion": {"title": "Synthetic Staged Claim Alpha"},
+          "assertion_version": "10",
+          "verification_state": "verified",
+          "approve": false,
+          "provenance": {
+            "source_id": "synthetic-source-alpha",
+            "source_record_id": "nc-001-alpha",
+            "rights_basis": "synthetic",
+            "evidence_checksum": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "candidate": {
+        "target": "product",
+        "target_id": "uad-hw-prod:updates-1",
+        "assertion": {"title": "Synthetic Approved Claim Beta"},
+        "assertion_version": "10",
+        "verification_state": "verified",
+        "approve": true,
+        "provenance": {
+          "source_id": "synthetic-source-beta",
+          "source_record_id": "nc-001-beta",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "message_substring": "catalog_update_conflict: conflicting claim(s) from nc-001-alpha",
+        "candidate_state_after": "approved",
+        "competing_state_after": "staged",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-002-HW-CONFLICT-AGAINST-APPLIED",
+      "category": "conflicting_patches",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "Applying a competing claim for a subject and assertion_version that already has an applied claim fails closed with 23505 and leaves live product unchanged.",
+      "plane": "hardware",
+      "pre_stage": [
+        {
+          "target": "product",
+          "target_id": "uad-hw-prod:updates-1",
+          "assertion": {"title": "Synthetic Applied Title"},
+          "assertion_version": "11",
+          "verification_state": "verified",
+          "approve": true,
+          "apply": true,
+          "provenance": {
+            "source_id": "synthetic-source-one",
+            "source_record_id": "nc-002-first",
+            "rights_basis": "synthetic",
+            "evidence_checksum": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      ],
+      "candidate": {
+        "target": "product",
+        "target_id": "uad-hw-prod:updates-1",
+        "assertion": {"title": "Synthetic Competing Title"},
+        "assertion_version": "11",
+        "verification_state": "verified",
+        "approve": true,
+        "provenance": {
+          "source_id": "synthetic-source-two",
+          "source_record_id": "nc-002-second",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "message_substring": "catalog_update_conflict: conflicting claim(s) from nc-002-first",
+        "candidate_state_after": "approved",
+        "competing_state_after": "applied",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-003-SW-CONFLICT-DIFFERENT-FIELD",
+      "category": "conflicting_patches",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "Competing software claim on the same product and assertion_version altering publisher instead of product_name fails closed (23505).",
+      "plane": "software",
+      "pre_stage": [
+        {
+          "target": "product",
+          "target_id": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401026",
+          "assertion": {"product_name": "SearchProduct v2"},
+          "assertion_version": "12",
+          "verification_state": "verified",
+          "approve": true,
+          "apply": true,
+          "provenance": {
+            "source_id": "synthetic-sw-primary",
+            "source_record_id": "nc-003-primary",
+            "rights_basis": "synthetic",
+            "evidence_checksum": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          }
+        }
+      ],
+      "candidate": {
+        "target": "product",
+        "target_id": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401026",
+        "assertion": {"publisher": "Competing Synthetic Publisher"},
+        "assertion_version": "12",
+        "verification_state": "verified",
+        "approve": true,
+        "provenance": {
+          "source_id": "synthetic-sw-secondary",
+          "source_record_id": "nc-003-secondary",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "message_substring": "catalog_update_conflict: conflicting claim(s) from nc-003-primary",
+        "candidate_state_after": "approved",
+        "competing_state_after": "applied",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-004-HW-REJECTED-NOT-APPROVED",
+      "category": "rejected_update",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "Calling apply_update on a staged hardware update without approve_update fails with 23514 (not approved).",
+      "plane": "hardware",
+      "pre_stage": [],
+      "candidate": {
+        "target": "product",
+        "target_id": "uad-hw-prod:updates-1",
+        "assertion": {"title": "Unapproved Synthetic Title"},
+        "assertion_version": "13",
+        "verification_state": "verified",
+        "approve": false,
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-004-unapproved",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:0101010101010101010101010101010101010101010101010101010101010101"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "message_substring": "not approved",
+        "candidate_state_after": "staged",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-005-HW-REJECTED-STATE-CANNOT-APPLY",
+      "category": "rejected_update",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "A row explicitly marked update_state='rejected' cannot be promoted by apply_update (23514).",
+      "plane": "hardware",
+      "pre_stage": [],
+      "candidate": {
+        "target": "product",
+        "target_id": "uad-hw-prod:updates-1",
+        "assertion": {"title": "Explicitly Rejected Synthetic Title"},
+        "assertion_version": "14",
+        "verification_state": "verified",
+        "initial_update_state": "rejected",
+        "approve": false,
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-005-rejected-state",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:0202020202020202020202020202020202020202020202020202020202020202"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "message_substring": "is not approved (state rejected)",
+        "candidate_state_after": "rejected",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-006-SW-REJECTED-UNVERIFIED",
+      "category": "rejected_update",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "An approved software update with verification_state='unverified' fails closed with 23514 (not verified).",
+      "plane": "software",
+      "pre_stage": [],
+      "candidate": {
+        "target": "product",
+        "target_id": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401026",
+        "assertion": {"product_name": "Unverified Software Name"},
+        "assertion_version": "15",
+        "verification_state": "unverified",
+        "approve": true,
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-006-sw-unverified",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:0303030303030303030303030303030303030303030303030303030303030303"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "message_substring": "not verified",
+        "candidate_state_after": "approved",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-007-HW-REJECTED-UNKNOWN-VERIFICATION",
+      "category": "rejected_update",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "An approved hardware update with verification_state='unknown' fails closed with 23514 (not verified).",
+      "plane": "hardware",
+      "pre_stage": [],
+      "candidate": {
+        "target": "product",
+        "target_id": "uad-hw-prod:updates-1",
+        "assertion": {"title": "Unknown Verification Title"},
+        "assertion_version": "16",
+        "verification_state": "unknown",
+        "approve": true,
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-007-unknown-verification",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:0404040404040404040404040404040404040404040404040404040404040404"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "message_substring": "not verified",
+        "candidate_state_after": "approved",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-008-HW-UNSUPPORTED-ASSERTION-KEY",
+      "category": "rejected_update",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "Hardware product assertions only accept 'title'; an assertion with 'publisher' is refused (23514).",
+      "plane": "hardware",
+      "pre_stage": [],
+      "candidate": {
+        "target": "product",
+        "target_id": "uad-hw-prod:updates-1",
+        "assertion": {"publisher": "Disallowed Hardware Key"},
+        "assertion_version": "17",
+        "verification_state": "verified",
+        "approve": true,
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-008-hw-bad-key",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:0505050505050505050505050505050505050505050505050505050505050505"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "message_substring": "unsupported assertion key publisher for hardware products",
+        "candidate_state_after": "approved",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-009-SW-UNSUPPORTED-ASSERTION-KEY",
+      "category": "rejected_update",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "Software product assertions only accept 'product_name', 'publisher', and 'family'; 'title' is refused (23514).",
+      "plane": "software",
+      "pre_stage": [],
+      "candidate": {
+        "target": "product",
+        "target_id": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401026",
+        "assertion": {"title": "Disallowed Software Key"},
+        "assertion_version": "18",
+        "verification_state": "verified",
+        "approve": true,
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-009-sw-bad-key",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:0606060606060606060606060606060606060606060606060606060606060606"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "message_substring": "unsupported assertion key title for software products",
+        "candidate_state_after": "approved",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-010-NEW-SUBJECT-NULL-TARGET-REFUSED",
+      "category": "rejected_update",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "Attempting to promote an update with target_id NULL is refused as out of scope for this release (23514).",
+      "plane": "hardware",
+      "pre_stage": [],
+      "candidate": {
+        "target": "product",
+        "target_id": null,
+        "assertion": {"title": "New Subject Out Of Scope"},
+        "assertion_version": "19",
+        "verification_state": "verified",
+        "approve": true,
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-010-null-target",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "message_substring": "new-subject promotion is out of scope",
+        "candidate_state_after": "approved",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-011-UNKNOWN-PRODUCT-FK-REFUSED",
+      "category": "rejected_update",
+      "kind": "promotion_rejection",
+      "synthetic": true,
+      "description": "Promoting an update for a non-existent product_id fails with foreign_key_violation (23503).",
+      "plane": "hardware",
+      "pre_stage": [],
+      "candidate": {
+        "target": "product",
+        "target_id": "uad-hw-prod:synthetic-missing-999",
+        "assertion": {"title": "Missing Subject Title"},
+        "assertion_version": "20",
+        "verification_state": "verified",
+        "approve": true,
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-011-missing-subject",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:0808080808080808080808080808080808080808080808080808080808080808"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23503",
+        "message_substring": "unknown product",
+        "candidate_state_after": "approved",
+        "applied_count_delta": 0
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-012-APPROVE-NON-STAGED-REFUSED",
+      "category": "rejected_update",
+      "kind": "approve_rejection",
+      "synthetic": true,
+      "description": "Calling approve_update twice on the same update (already approved) fails with 23514 (is not staged).",
+      "plane": "software",
+      "candidate": {
+        "target": "product",
+        "target_id": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401026",
+        "assertion": {"product_name": "Double Approve Check"},
+        "assertion_version": "21",
+        "verification_state": "verified",
+        "initial_update_state": "approved",
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-012-double-approve",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:0909090909090909090909090909090909090909090909090909090909090909"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "message_substring": "is not staged"
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-013-UNIT-KEY-SERIAL-NUMBER",
+      "category": "unit_data_and_provenance",
+      "kind": "staging_constraint_violation",
+      "synthetic": true,
+      "description": "Staging an assertion with nested serial_number violates staged_updates_no_unit_data (23514).",
+      "plane": "hardware",
+      "row": {
+        "target": "product",
+        "target_id": "uad-hw-prod:updates-1",
+        "assertion": {
+          "title": "Synthetic Title",
+          "nested": {
+            "serial_number": "SYNTHETIC-UNIT-0001"
+          }
+        },
+        "assertion_version": "22",
+        "verification_state": "verified",
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-013-serial",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:1010101010101010101010101010101010101010101010101010101010101010"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "staged_updates_no_unit_data"
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-014-UNIT-KEY-TENANT-DEVICE-RAW",
+      "category": "unit_data_and_provenance",
+      "kind": "staging_constraint_violation",
+      "synthetic": true,
+      "description": "Staging a software assertion carrying tenant_id, device_id, raw_payload, or raw_value violates staged_updates_no_unit_data (23514).",
+      "plane": "software",
+      "row": {
+        "target": "product",
+        "target_id": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401026",
+        "assertion": {
+          "product_name": "Synthetic Software",
+          "context": {
+            "tenant_id": "00000000-0000-4000-8000-109700000001",
+            "device_id": "00000000-0000-4000-8000-109700000002",
+            "raw_payload": {"synthetic": true}
+          }
+        },
+        "assertion_version": "23",
+        "verification_state": "verified",
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-014-unit-keys",
+          "rights_basis": "synthetic",
+          "evidence_checksum": "sha256:1212121212121212121212121212121212121212121212121212121212121212"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "staged_updates_no_unit_data"
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-015-MISSING-PROVENANCE-CHECKSUM",
+      "category": "unit_data_and_provenance",
+      "kind": "staging_constraint_violation",
+      "synthetic": true,
+      "description": "Staging an assertion whose provenance lacks evidence_checksum violates staged_updates_provenance_fields (23514).",
+      "plane": "hardware",
+      "row": {
+        "target": "product",
+        "target_id": "uad-hw-prod:updates-1",
+        "assertion": {"title": "Missing Checksum Title"},
+        "assertion_version": "24",
+        "verification_state": "verified",
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-015-no-checksum",
+          "rights_basis": "synthetic"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "staged_updates_provenance_fields"
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-016-INVALID-RIGHTS-BASIS",
+      "category": "unit_data_and_provenance",
+      "kind": "staging_constraint_violation",
+      "synthetic": true,
+      "description": "Staging an assertion with rights_basis='not_cleared' violates staged_updates_provenance_fields (23514).",
+      "plane": "software",
+      "row": {
+        "target": "product",
+        "target_id": "7b1c9a4f-3d2e-4f60-9b0c-1d2e3f401026",
+        "assertion": {"product_name": "Uncleared Rights"},
+        "assertion_version": "25",
+        "verification_state": "verified",
+        "provenance": {
+          "source_id": "synthetic-source",
+          "source_record_id": "nc-016-bad-rights",
+          "rights_basis": "not_cleared",
+          "evidence_checksum": "sha256:1313131313131313131313131313131313131313131313131313131313131313"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "staged_updates_provenance_fields"
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-017-APPLIED-UPDATES-UPDATE-REFUSED",
+      "category": "rollback_and_immutability",
+      "kind": "append_only_violation",
+      "synthetic": true,
+      "description": "Updating an existing row in hardware_catalog.applied_updates is refused by applied_updates_append_only trigger (42501).",
+      "plane": "hardware",
+      "operation": "UPDATE",
+      "expect": {
+        "ok": false,
+        "sqlstate": "42501",
+        "message_substring": "hardware_catalog.applied_updates is append-only: UPDATE refused"
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-018-APPLIED-UPDATES-DELETE-REFUSED",
+      "category": "rollback_and_immutability",
+      "kind": "append_only_violation",
+      "synthetic": true,
+      "description": "Deleting an existing row in software_catalog.applied_updates is refused by applied_updates_append_only trigger (42501).",
+      "plane": "software",
+      "operation": "DELETE",
+      "expect": {
+        "ok": false,
+        "sqlstate": "42501",
+        "message_substring": "software_catalog.applied_updates is append-only: DELETE refused"
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-019-FAILED-APPLY-ROLLBACK-PRESERVES-CATALOG",
+      "category": "rollback_and_immutability",
+      "kind": "rollback_invariance",
+      "synthetic": true,
+      "description": "A rejected or conflicting apply_update rolls back atomically so live catalog rows, evidence arrays, and applied_updates history remain identical before and after.",
+      "plane": "hardware",
+      "expect": {
+        "ok": false,
+        "catalog_unchanged": true,
+        "applied_history_unchanged": true
+      }
+    },
+    {
+      "control_id": "NC-CATUPD-020-DDL-MISSING-CONFLICT-CHECK",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing catalog_update_conflict from forward DDL is flagged by verify_db_catalog_updates.check_static.",
+      "target": "forward",
+      "old_snippet": "catalog_update_conflict",
+      "new_snippet": "catalog_update_resolved",
+      "replace_all": true,
+      "expected_problem_substring": "fail-closed conflict check missing"
+    },
+    {
+      "control_id": "NC-CATUPD-021-DDL-MISSING-UNIT-DATA-CHECK",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing staged_updates_no_unit_data from forward DDL is flagged by verify_db_catalog_updates.check_static.",
+      "target": "forward",
+      "old_snippet": "staged_updates_no_unit_data",
+      "new_snippet": "staged_updates_unit_data_allowed",
+      "replace_all": true,
+      "expected_problem_substring": "missing staged_updates_no_unit_data"
+    },
+    {
+      "control_id": "NC-CATUPD-022-DDL-REFERENCES-USER-DATA",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Introducing a user_data reference into forward DDL is flagged by verify_db_catalog_updates.check_static.",
+      "target": "forward",
+      "old_snippet": "GRANT SELECT, INSERT, UPDATE ON hardware_catalog.staged_updates TO uad_hw_catalog_writer;",
+      "new_snippet": "GRANT SELECT, INSERT, UPDATE ON hardware_catalog.staged_updates TO uad_hw_catalog_writer;\n-- user_data leak check\nSELECT 1 FROM user_data.tenants;",
+      "replace_all": false,
+      "expected_problem_substring": "staging DDL must not reference user_data"
+    },
+    {
+      "control_id": "NC-CATUPD-023-DDL-MISSING-APPEND-ONLY-TRIGGER",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing BEFORE UPDATE OR DELETE ON software_catalog.applied_updates is flagged by verify_db_catalog_updates.check_static.",
+      "target": "forward",
+      "old_snippet": "BEFORE UPDATE OR DELETE ON software_catalog.applied_updates",
+      "new_snippet": "AFTER INSERT ON software_catalog.applied_updates",
+      "replace_all": false,
+      "expected_problem_substring": "applied_updates history in software_catalog is not append-only"
+    },
+    {
+      "control_id": "NC-CATUPD-024-DDL-PUBLIC-EXECUTE-ALLOWED",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing REVOKE EXECUTE ON FUNCTION hardware_catalog.apply_update(uuid) FROM PUBLIC is flagged by verify_db_catalog_updates.check_static.",
+      "target": "forward",
+      "old_snippet": "REVOKE EXECUTE ON FUNCTION hardware_catalog.apply_update(uuid) FROM PUBLIC;",
+      "new_snippet": "-- public execute accidentally left open",
+      "replace_all": false,
+      "expected_problem_substring": "apply_update in hardware_catalog must be revoked from PUBLIC"
+    },
+    {
+      "control_id": "NC-CATUPD-025-ROLLBACK-MISSING-STAGED-TABLE",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Omitting DROP TABLE IF EXISTS hardware_catalog.staged_updates CASCADE from rollback DDL is flagged by verify_db_catalog_updates.check_static.",
+      "target": "rollback",
+      "old_snippet": "DROP TABLE IF EXISTS hardware_catalog.staged_updates CASCADE;",
+      "new_snippet": "-- missing staged_updates drop",
+      "replace_all": false,
+      "expected_problem_substring": "rollback does not drop hardware_catalog.staged_updates"
+    },
+    {
+      "control_id": "NC-CATUPD-026-ROLLBACK-MISSING-APPLY-FUNCTION",
+      "category": "ddl_mutation",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Omitting DROP FUNCTION IF EXISTS software_catalog.apply_update(uuid) from rollback DDL is flagged by verify_db_catalog_updates.check_static.",
+      "target": "rollback",
+      "old_snippet": "DROP FUNCTION IF EXISTS software_catalog.apply_update(uuid);",
+      "new_snippet": "-- missing apply_update drop",
+      "replace_all": false,
+      "expected_problem_substring": "rollback does not drop software_catalog.apply_update"
+    },
+    {
+      "control_id": "NC-CATUPD-027-MODULE-BYPASSES-CONFLICT-DETECTION",
+      "category": "module_mutation",
+      "kind": "module_mutation",
+      "synthetic": true,
+      "description": "Mutating verify_db_catalog_updates.py to ignore missing catalog_update_conflict misses NC-CATUPD-020-DDL-MISSING-CONFLICT-CHECK.",
+      "paired_ddl_control": "NC-CATUPD-020-DDL-MISSING-CONFLICT-CHECK",
+      "old_snippet": "    if \"catalog_update_conflict\" not in statements:\n        problems.append(\"fail-closed conflict check missing\")",
+      "new_snippet": "    if False and \"catalog_update_conflict\" not in statements:\n        problems.append(\"fail-closed conflict check missing\")"
+    }
+  ]
+}

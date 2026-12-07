@@ -44,7 +44,56 @@ The boundary table in §2 is normative. `test_security_tenant_isolation.py` pars
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages pytest -p no:cacheprovider -q docs/security/test_security_tenant_isolation.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages pytest -p no:cacheprovider -q tests/contracts/test_e16_wp05_st01_describe_tenant_bound_database_access.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check main...HEAD
 python3 /tmp/uad-preflight-audit.py <worktree> main
 ```
+
+## 7. Tenant-bound database access (`UAD-E16-WP05-T01-ST01`)
+
+- **Sub-issue:** [#1191](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1191)
+- **SQL and role definitions:** [storage DDL](../../database/architecture/storage/storage.sql), [access matrix](../../database/architecture/storage/access_matrix.json), [E14-01 storage contract](../architecture/contracts/e14-01-architecture-storage.md)
+- **ST01 fixture block:** `database_access` in `tests/fixtures/security/tenant-isolation.json`
+- **ST01 contract test suite:** `tests/contracts/test_e16_wp05_st01_describe_tenant_bound_database_access.py`
+
+### 7.1 Trusted tenant context
+
+- Every database-facing `TenantScope` is constructed exclusively via `TenantScope.from_principal(principal)` from the verified identity principal (`SCOPE_SOURCE = "verified_principal"`). Client headers, path parameters, query parameters, request bodies, and `job_spec` tenant fields are never trusted sources of scope; any mismatched client value is rejected via `assert_client_tenant_matches` with `UAD_AUTH_TENANT_MISMATCH` (`tenant_override_rejected`).
+- Inside a database transaction (`TenantTransaction`), the application binds the trusted tenant UUID strictly for the current transaction via `SELECT set_config('uad.tenant_id', '<tenant_uuid>', true)` (`SET LOCAL`). The context clears automatically on `commit()` and `rollback()`, so any statement issued outside an active tenant-bound transaction fails closed with `tenant_scope_missing`.
+- Connection pools (`PooledConnectionContext`) must reset session state (`release()` / `DISCARD ALL`) before returning a connection to the pool; leasing a connection that still holds a prior tenant scope fails closed with `pooled_context_leak`.
+
+### 7.2 SQL policy expectations
+
+- Every `user_data` relation (`user_data.tenants`, `user_data.devices`, `user_data.raw_envelopes`, `user_data.observations`, and partitioned/child `user_data` tables) enforces both `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY`.
+- Every `user_data` row-level security policy uses the identical predicate for reads and writes:
+  ```sql
+  USING      (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid)
+  ```
+- Runtime traffic uses non-owner, least-privilege application roles (`uad_tenant_reader`, `uad_ingest_writer`, `uad_raw_envelope_reader`) with neither `SUPERUSER` nor `BYPASSRLS`. The schema owner `uad_migrator` (`BYPASSRLS`) runs migrations/backfills only and never serves tenant traffic.
+- `hardware_catalog` and `software_catalog` carry no `tenant_id` column or unit identifiers and remain readable without tenant scoping.
+
+### 7.3 Missing-context and cross-tenant behavior
+
+- When `uad.tenant_id` is unset (`NULL`) or reset to empty string (`''`), `NULLIF(current_setting('uad.tenant_id', true), '')::uuid` evaluates to `NULL`. Because `tenant_id = NULL` is never true in SQL, `SELECT` against `user_data` produces **0 rows**, and `INSERT`, `UPDATE`, and `DELETE` fail closed with **0 mutated rows** (`WITH CHECK` / `tenant_scope_missing`).
+- Malformed (non-UUID) tenant context values fail closed (`invalid_tenant_scope`) and never cast into a valid tenant filter.
+- Cross-tenant writes (`INSERT` with another `tenant_id`, or `UPDATE`/`DELETE` targeting another tenant's rows) fail `WITH CHECK` / `assert_client_tenant_matches` (`UAD_AUTH_TENANT_MISMATCH`, **0 mutated rows**).
+
+### 7.4 App-role read row-count contract
+
+The table below mirrors `database_access.app_role_read_cases` in `tests/fixtures/security/tenant-isolation.json`:
+
+<!-- BEGIN app-role-read-counts -->
+| Case ID | App Role | Context | Same-Tenant Rows | Other-Tenant Rows | Total Visible Rows | Decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| app_role_read_tenant_a_all_rows | uad_tenant_reader | tenant_a | 2 | 0 | 2 | allowed |
+| app_role_read_tenant_b_all_rows | uad_tenant_reader | tenant_b | 2 | 0 | 2 | allowed |
+| app_role_read_shared_keys_tenant_a | uad_tenant_reader | tenant_a | 1 | 0 | 1 | allowed |
+| app_role_read_shared_keys_tenant_b | uad_tenant_reader | tenant_b | 1 | 0 | 1 | allowed |
+| app_role_read_missing_context_null | uad_tenant_reader | no_scope (NULL) | 0 | 0 | 0 | denied |
+| app_role_read_missing_context_empty_string | uad_tenant_reader | no_scope (empty) | 0 | 0 | 0 | denied |
+| app_role_read_malformed_context_rejected | uad_tenant_reader | malformed | 0 | 0 | 0 | denied |
+| app_role_read_client_override_rejected | uad_tenant_reader | tenant_a + override | 0 | 0 | 0 | denied |
+| app_role_read_catalog_tenant_free_without_scope | uad_tenant_reader | no_scope (catalog) | 0 | 0 | 2 | allowed |
+<!-- END app-role-read-counts -->

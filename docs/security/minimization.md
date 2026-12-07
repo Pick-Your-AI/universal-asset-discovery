@@ -136,7 +136,38 @@ The marker-delimited tables in §3 and §4 are normative. `test_e16_wp06_publish
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp06_st01_classify_source_fields.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check 1c6eba208ef7a62c03b391759d035cb3876d229a...HEAD
-python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b100-1160 1c6eba208ef7a62c03b391759d035cb3876d229a
+python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b200b-1225 1c6eba208ef7a62c03b391759d035cb3876d229a
 ```
+
+## 7. Source field classification by adapter (`UAD-E16-WP06-T01-ST01`)
+
+- **Sub-issue:** [#1225](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1225) (`UAD-E16-WP06-T01-ST01`: Classify source fields)
+- **Fixture block:** `source_field_classification` in [`tests/fixtures/security/minimization.json`](../../tests/fixtures/security/minimization.json)
+- **ST01 contract test suite:** [`tests/contracts/test_e16_wp06_st01_classify_source_fields.py`](../../tests/contracts/test_e16_wp06_st01_classify_source_fields.py)
+
+### 7.1 Required, optional, and prohibited inputs by adapter
+
+Each passive discovery adapter enforces a deny-by-default classification boundary over incoming source payloads before writing to `user_data`:
+
+- **Required adapter fields** must be present; omitting any required field fails closed (`decision: rejected`, `reason: missing_required_field`).
+- **Optional adapter fields** may be omitted without failing ingestion; when present, they pass into `normalized_value.claims` under `unverified: true` and `compute_participation: false`.
+- **Prohibited inputs** (PII, unit serials, credentials/tracking IDs, and host network details) are never admitted into `normalized_value.claims` or `raw_digest` and are rejected with an explicit `prohibited_*` reason (`audit_logs` retention class).
+- **Unknown or cross-adapter fields** are never passed through silently; they are rejected with `unknown_field_not_allowlisted`.
+
+The summary table below mirrors `source_field_classification.adapters` in `tests/fixtures/security/minimization.json`:
+
+<!-- BEGIN adapter-classification-summary -->
+| Adapter | Required Fields | Optional Fields | Prohibited Fields | Lineage Envelope Fields |
+| --- | --- | --- | --- | --- |
+| boinc | os_name, p_vendor, p_model, p_ncpus | os_version, p_features, p_fpops, p_iops, p_calculated, m_nbytes, d_total, coprocs | username, user_name, account_id, email, unit_serial, serial_number, host_cpid, cpid, auth_token, hostname, domain_name, ip_addr, mac_address | tenant_id, device_id, observation_id, source_id, source_record_id, observed_at, ingested_at, collector_version, schema_version, raw_digest, normalized_value |
+| foldingathome | info.version, info.cpus | info.gpus, info.os, info.arch, connected, paused, units_summary | username, user_name, donor, donor_name, account_id, email, unit_serial, serial_number, cpid, passkey, auth_token, hostname, mac_address | tenant_id, device_id, observation_id, source_id, source_record_id, observed_at, ingested_at, collector_version, schema_version, raw_digest, normalized_value |
+<!-- END adapter-classification-summary -->
+
+### 7.2 Source lineage retention and duplicate-name disambiguation
+
+- Both `boinc` and `foldingathome` records preserve full envelope source lineage (`tenant_id`, `device_id`, `observation_id`, `source_id`, `source_record_id`, `observed_at`, `ingested_at`, `collector_version`, `schema_version`, and `raw_digest` computed solely over approved claims) inside `user_data` while stripping unnecessary identifiers (`host_cpid`, `cpid`, `passkey`, `auth_token`, `donor`, `donor_name`, `username`, `user_name`, `account_id`, `email`, `unit_serial`, `serial_number`, `hostname`, `domain_name`, `ip_addr`, `mac_address`).
+- Fabricated records carrying duplicate product or host names (`p_model`, `info.gpus[*].description`) across differing `source_id` values—whether across adapters (`boinc` vs `foldingathome`) or across independent sources within the same adapter—retain distinct `source_id`, `source_record_id`, `observation_id`, and `raw_digest` provenance without collapsing lineage or leaking stripped identifiers.
+- Passive discovery claims remain explicitly `unverified: true` with `compute_participation: false`; shared `hardware_catalog` and `software_catalog` tables remain isolated from unit-specific `user_data` records.

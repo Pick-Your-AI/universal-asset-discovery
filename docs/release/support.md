@@ -8,6 +8,7 @@
 - **Architecture & Security:** [docs/architecture/three-collections.md](../architecture/three-collections.md) · [docs/security/consent.md](../security/consent.md) · [docs/security/retention.md](../security/retention.md) · [docs/security/incident-response.md](../security/incident-response.md)
 - **Receipt fixture:** [tests/fixtures/release/e20-wp13/receipt.json](../../tests/fixtures/release/e20-wp13/receipt.json)
 - **Evaluator & contract tests:** [tests/contracts/e20_wp13_and_verify_support_triage_and_intake_checklist.py](../../tests/contracts/e20_wp13_and_verify_support_triage_and_intake_checklist.py) · [tests/contracts/test_e20_wp13_and_verify_support_triage_and_intake_checklist.py](../../tests/contracts/test_e20_wp13_and_verify_support_triage_and_intake_checklist.py)
+- **ST01 contract tests (`#1509`):** [tests/contracts/test_e20_wp13_st01_support_triage_and_intake_checklist.py](../../tests/contracts/test_e20_wp13_st01_support_triage_and_intake_checklist.py)
 
 > [!IMPORTANT]
 > This runbook and `tests/fixtures/release/e20-wp13/receipt.json` use **disposable synthetic evidence only**.
@@ -37,8 +38,8 @@ Every check in `tests/fixtures/release/e20-wp13/receipt.json` carries both `expe
 | `tests/fixtures/observations/dual-source.json` | `sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6` |
 | `docs/architecture/three-collections.md` | `sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6` |
 | `docs/security/consent.md` | `sha256:3a836567028534e832c664696685b2a9c76f2825a0a90fea29f654275b1d0e58` |
-| `docs/security/retention.md` | `sha256:085ecf1b09e15f8f7d43dc45f56ae08fb9ab0f3ad456dd29d258aa3e147288a8` |
-| `docs/security/incident-response.md` | `sha256:1db5b60af4fd9c9d3f5b831a14baa2dc3fc28e142d76a394a8a2d8336f84f2d8` |
+| `docs/security/retention.md` | `sha256:d2f4842e4ece49d21504977addff298830a9b06842afe980042b10f7ba567d5c` |
+| `docs/security/incident-response.md` | `sha256:4afdf828b8f52f4273731ddf647cc32d4b1f700bb976168317f6722796590b59` |
 
 Verified evaluator hash pinned in `receipt.json`:
 - `tests/contracts/e20_wp13_and_verify_support_triage_and_intake_checklist.py`: `sha256:0807c03dcdad8a749278af24f60536cd45180f3aa4ed1797af288da9604dbe9d`

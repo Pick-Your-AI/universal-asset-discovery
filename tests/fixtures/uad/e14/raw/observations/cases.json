@@ -1,0 +1,282 @@
+{
+  "contract": "uad.e14.raw.observations",
+  "contract_version": "1.0.0",
+  "issue": 1063,
+  "work_item": "UAD-E14-WP12-T01-ST01",
+  "parent_work_item": "UAD-E14-WP12-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic offline fixtures and expected outcomes for UAD-E14-WP12-T01-ST01 covering byte-roundtrip, source/time/version preservation, dual-source isolation, idempotent replay, boundary payloads, object-store backend compatibility, and redaction lifecycle.",
+  "ids": {
+    "tenant_a": "00000000-0000-4000-8000-10630000000a",
+    "tenant_b": "00000000-0000-4000-8000-10630000000b",
+    "device_1": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "source_boinc": "b418a908-a91a-4e19-aea9-6313375a8a53",
+    "source_fah": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+    "unknown_source": "00000000-0000-4000-8000-1063000000ff"
+  },
+  "synthetic_key_material": {
+    "key_id": "synthetic-test-key-k1",
+    "note": "Deterministic 32-byte synthetic test key pattern (0x00..0x1f) for InsecureTestCipher only; never use in production.",
+    "byte_range_len": 32
+  },
+  "allowlists": {
+    "b418a908-a91a-4e19-aea9-6313375a8a53": ["label", "logical_cpus"],
+    "cd62f310-20d0-4ade-8835-5ad9a3d13a7e": ["label", "threads"]
+  },
+  "grants": {
+    "grant_a": {
+      "grant_id": "synthetic-grant-a",
+      "tenant_id": "00000000-0000-4000-8000-10630000000a",
+      "purpose": "replay"
+    },
+    "grant_b": {
+      "grant_id": "synthetic-grant-b",
+      "tenant_id": "00000000-0000-4000-8000-10630000000b",
+      "purpose": "replay"
+    }
+  },
+  "cases": [
+    {
+      "name": "byte-roundtrip-unusual-formatting-non-ascii",
+      "category": "byte_roundtrip",
+      "synthetic": true,
+      "description": "Exact raw bytes with non-canonical spacing, key ordering, newline, and UTF-8 en-dash survive seal/open without canonicalization.",
+      "binding": {
+        "tenant_id": "00000000-0000-4000-8000-10630000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-boinc-unusual-bytes-001",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "collector_version": "fixture-1",
+        "schema_version": "1.0.0"
+      },
+      "payload_base64": "eyAibG9naWNhbF9jcHVzIjo4LAogICJsYWJlbCIgOiAiRXhhbXBsZSBDUFUgQSDigJMgc3ludGhldGljIiB9",
+      "payload_size": 63,
+      "payload_sha256": "d105d71c18acb1bd8da7ed0fcfe03b3b6f3006790774f1484c466f5ffc82a278",
+      "grant": "grant_a",
+      "storage_backend": "postgres_inline",
+      "max_payload_bytes": 1048576,
+      "expect": {
+        "ok": true,
+        "byte_identical": true,
+        "ciphertext_differs_from_plaintext": true,
+        "payload_size": 63,
+        "payload_sha256": "d105d71c18acb1bd8da7ed0fcfe03b3b6f3006790774f1484c466f5ffc82a278",
+        "content_type": "application/json",
+        "storage_backend": "postgres_inline",
+        "read_log_count": 1,
+        "read_log_excludes_payload": true
+      }
+    },
+    {
+      "name": "byte-roundtrip-canonical-boinc-with-offset-timestamps",
+      "category": "byte_roundtrip",
+      "synthetic": true,
+      "description": "Canonical synthetic BOINC observation with explicit +02:00 / +00:00 timezone offsets preserves source, timestamps, and collector/schema versions.",
+      "binding": {
+        "tenant_id": "00000000-0000-4000-8000-10630000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-boinc-cpu-observation",
+        "observed_at": "2026-01-01T02:00:00+02:00",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "collector_version": "fixture-1",
+        "schema_version": "1.0.0"
+      },
+      "payload_base64": "eyJsYWJlbCI6ICJFeGFtcGxlIENQVSBBIiwgImxvZ2ljYWxfY3B1cyI6IDh9",
+      "payload_size": 45,
+      "payload_sha256": "9784d06cb5e16ef67631ad0723e81aa46503f63510a2224512847d6d000b9d95",
+      "grant": "grant_a",
+      "storage_backend": "postgres_inline",
+      "max_payload_bytes": 1048576,
+      "expect": {
+        "ok": true,
+        "byte_identical": true,
+        "ciphertext_differs_from_plaintext": true,
+        "payload_size": 45,
+        "payload_sha256": "9784d06cb5e16ef67631ad0723e81aa46503f63510a2224512847d6d000b9d95",
+        "content_type": "application/json",
+        "storage_backend": "postgres_inline",
+        "read_log_count": 1,
+        "read_log_excludes_payload": true
+      }
+    },
+    {
+      "name": "byte-roundtrip-dual-source-separate-envelopes",
+      "category": "byte_roundtrip",
+      "synthetic": true,
+      "description": "Two independent synthetic sources (BOINC and FAH) reporting on the same device preserve separate sealed envelopes without overwriting.",
+      "records": [
+        {
+          "binding": {
+            "tenant_id": "00000000-0000-4000-8000-10630000000a",
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+            "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+            "source_record_id": "synthetic-boinc-cpu-observation",
+            "observed_at": "2026-01-01T00:00:00Z",
+            "ingested_at": "2026-01-01T00:00:01Z",
+            "collector_version": "fixture-1",
+            "schema_version": "1.0.0"
+          },
+          "payload_base64": "eyJsYWJlbCI6ICJFeGFtcGxlIENQVSBBIiwgImxvZ2ljYWxfY3B1cyI6IDh9",
+          "payload_size": 45,
+          "payload_sha256": "9784d06cb5e16ef67631ad0723e81aa46503f63510a2224512847d6d000b9d95"
+        },
+        {
+          "binding": {
+            "tenant_id": "00000000-0000-4000-8000-10630000000a",
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+            "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+            "source_record_id": "synthetic-fah-cpu-observation",
+            "observed_at": "2026-01-01T00:00:00Z",
+            "ingested_at": "2026-01-01T00:00:02Z",
+            "collector_version": "fixture-1",
+            "schema_version": "1.0.0"
+          },
+          "payload_base64": "eyJsYWJlbCI6ICJFeGFtcGxlIENQVSBBIiwgInRocmVhZHMiOiA4fQ==",
+          "payload_size": 40,
+          "payload_sha256": "7c2e8bdc8d6548ea7111758ee1d9377a394d8898bdaf85e5b9defcbd6d8c15df"
+        }
+      ],
+      "grant": "grant_a",
+      "storage_backend": "postgres_inline",
+      "max_payload_bytes": 1048576,
+      "expect": {
+        "ok": true,
+        "envelope_count": 2,
+        "distinct_envelope_ids": true,
+        "byte_identical": true,
+        "read_log_count": 2
+      }
+    },
+    {
+      "name": "byte-roundtrip-exact-max-boundary",
+      "category": "byte_roundtrip",
+      "synthetic": true,
+      "description": "A payload whose byte length equals max_payload_bytes exactly (64 bytes under a 64-byte cap) is accepted and round-trips cleanly.",
+      "binding": {
+        "tenant_id": "00000000-0000-4000-8000-10630000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-boundary-64-bytes",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "collector_version": "fixture-1",
+        "schema_version": "1.0.0"
+      },
+      "payload_base64": "eyJsYWJlbCI6Inh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHgifQ==",
+      "payload_size": 64,
+      "payload_sha256": "623910121ae49e34ab03c8bea19d888733049f3d75411f313b1568d8e3341457",
+      "grant": "grant_a",
+      "storage_backend": "postgres_inline",
+      "max_payload_bytes": 64,
+      "expect": {
+        "ok": true,
+        "byte_identical": true,
+        "ciphertext_differs_from_plaintext": true,
+        "payload_size": 64,
+        "payload_sha256": "623910121ae49e34ab03c8bea19d888733049f3d75411f313b1568d8e3341457",
+        "content_type": "application/json",
+        "storage_backend": "postgres_inline",
+        "read_log_count": 1,
+        "read_log_excludes_payload": true
+      }
+    },
+    {
+      "name": "byte-roundtrip-idempotent-replay",
+      "category": "byte_roundtrip",
+      "synthetic": true,
+      "description": "Re-appending the same (tenant_id, source_id, source_record_id) with identical binding and payload bytes returns the existing sealed envelope.",
+      "binding": {
+        "tenant_id": "00000000-0000-4000-8000-10630000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-idempotent-001",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "collector_version": "fixture-1",
+        "schema_version": "1.0.0"
+      },
+      "payload_base64": "eyJsYWJlbCI6ICJFeGFtcGxlIENQVSBBIiwgImxvZ2ljYWxfY3B1cyI6IDh9",
+      "payload_size": 45,
+      "payload_sha256": "9784d06cb5e16ef67631ad0723e81aa46503f63510a2224512847d6d000b9d95",
+      "grant": "grant_a",
+      "storage_backend": "postgres_inline",
+      "max_payload_bytes": 1048576,
+      "repeat_append": true,
+      "expect": {
+        "ok": true,
+        "same_envelope_instance": true,
+        "envelope_count": 1,
+        "byte_identical": true
+      }
+    },
+    {
+      "name": "byte-roundtrip-object-store-backend",
+      "category": "byte_roundtrip",
+      "synthetic": true,
+      "description": "An object_store BlobStore adapter stores ciphertext under a synthetic object_uri and round-trips the exact plaintext bytes.",
+      "binding": {
+        "tenant_id": "00000000-0000-4000-8000-10630000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-object-store-001",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "collector_version": "fixture-1",
+        "schema_version": "1.0.0"
+      },
+      "payload_base64": "eyAibG9naWNhbF9jcHVzIjo4LAogICJsYWJlbCIgOiAiRXhhbXBsZSBDUFUgQSDigJMgc3ludGhldGljIiB9",
+      "payload_size": 63,
+      "payload_sha256": "d105d71c18acb1bd8da7ed0fcfe03b3b6f3006790774f1484c466f5ffc82a278",
+      "grant": "grant_a",
+      "storage_backend": "object_store",
+      "max_payload_bytes": 1048576,
+      "expect": {
+        "ok": true,
+        "byte_identical": true,
+        "ciphertext_differs_from_plaintext": true,
+        "locator_prefix": "object://synthetic-raw-observations/",
+        "storage_backend": "object_store",
+        "read_log_count": 1,
+        "read_log_excludes_payload": true
+      }
+    },
+    {
+      "name": "redaction-lifecycle-preserves-lineage-and-invokes-hooks",
+      "category": "redaction_lifecycle",
+      "synthetic": true,
+      "description": "Redaction removes stored ciphertext, retains metadata/digest lineage, triggers registered redaction_hooks once, and prevents subsequent reads.",
+      "binding": {
+        "tenant_id": "00000000-0000-4000-8000-10630000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-redaction-001",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "ingested_at": "2026-01-01T00:00:01Z",
+        "collector_version": "fixture-1",
+        "schema_version": "1.0.0"
+      },
+      "payload_base64": "eyJsYWJlbCI6ICJFeGFtcGxlIENQVSBBIiwgImxvZ2ljYWxfY3B1cyI6IDh9",
+      "payload_size": 45,
+      "payload_sha256": "9784d06cb5e16ef67631ad0723e81aa46503f63510a2224512847d6d000b9d95",
+      "grant": "grant_a",
+      "storage_backend": "postgres_inline",
+      "max_payload_bytes": 1048576,
+      "redaction_reason": "synthetic retention:raw_data ttl",
+      "expect": {
+        "ok": true,
+        "pre_redact_byte_identical": true,
+        "blob_deleted": true,
+        "locator_after_redact": null,
+        "lineage_preserved": true,
+        "hook_call_count": 1,
+        "idempotent_second_redact": true,
+        "post_redact_read_error": "Redacted"
+      }
+    }
+  ]
+}

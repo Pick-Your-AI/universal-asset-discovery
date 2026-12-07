@@ -3,7 +3,7 @@
 - **Issue:** [#1212](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1212) (parent [#1196](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1196), subtasks [#1233](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1233) / `ST01`, [#1234](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1234) / `ST02`)
 - **Fixture:** `tests/fixtures/security/encryption-transit.json` (synthetic only; zero committed private keys or certificates)
 - **Implementation & verifier:** `docs/security/e16_wp10_require_authenticated_encrypted_network_transpor.py` (reusing `packages/uad_transport/transport.py` primitives)
-- **Test suite:** `docs/security/test_e16_wp10_require_authenticated_encrypted_network_transpor.py`
+- **Test suite:** `docs/security/test_e16_wp10_require_authenticated_encrypted_network_transpor.py` · ST01 contract suite: `tests/contracts/test_e16_wp10_st01_specify_transport_profiles.py`
 - **Aligned with:** [Three independent collections](../architecture/three-collections.md), [Security architecture](architecture.md), [Threat model](threat-model.md), [Secure transport contract](../planning/e03/transport.md)
 
 ## 1. Purpose and fail-closed baseline
@@ -44,6 +44,23 @@ Every declared endpoint in `tests/fixtures/security/encryption-transit.json` (`e
 - **PostgreSQL `user_data` link** (`interface_user_data_ingest_write`, `role_collector_ingest` / `role_user_api`) -> `profile_service_db_userdata_mtls`
 - **PostgreSQL catalog link** (`interface_match_lookup`, `interface_catalog_promote`) -> `profile_service_db_catalog_mtls`
 - **Operational management & release gate links** (`interface_release_gate`, `interface_ops_maintenance`) -> `profile_ops_management_mtls`
+
+<!-- BEGIN endpoint-matrix -->
+| Endpoint ID | Kind | Caller Role | Interface & Target | Declared Profile / Exception | Insecure Fallback Allowed |
+| --- | --- | --- | --- | --- | --- |
+| `ep_collector_ingest_submit` | `remote_collector_submit` | `role_collector_client` | `interface_ingest_submit` (`ingest.synthetic.uad.invalid:8443/v1/observations/ingest`) | `profile_collector_ingest_mtls` | `false` |
+| `ep_collector_enroll` | `remote_collector_enroll` | `role_collector_client` | `interface_enroll_device` (`enroll.synthetic.uad.invalid:8443/v1/enroll`) | `profile_collector_enroll_tls` | `false` |
+| `ep_remote_health_liveness` | `remote_health_check` | `role_collector_client` | `interface_api_health` (`health.synthetic.uad.invalid:8443/healthz`) | `profile_remote_health_tls` | `false` |
+| `ep_remote_health_readiness` | `remote_health_check` | `role_release_ops` | `interface_api_health` (`health.synthetic.uad.invalid:8443/readyz`) | `profile_remote_health_tls` | `false` |
+| `ep_user_api_devices` | `remote_user_api` | `role_user_api` | `interface_user_lifecycle` (`api.synthetic.uad.invalid:8443/v1/user-data/devices`) | `profile_user_api_tls` | `false` |
+| `ep_db_userdata_ingest` | `service_database_link` | `role_collector_ingest` | `interface_user_data_ingest_write` (`pg-userdata.internal.synthetic.uad.invalid:5432/user_data`) | `profile_service_db_userdata_mtls` | `false` |
+| `ep_db_catalog_lookup` | `service_database_link` | `role_normalization_matcher` | `interface_match_lookup` (`pg-catalog.internal.synthetic.uad.invalid:5432/hardware_catalog,software_catalog`) | `profile_service_db_catalog_mtls` | `false` |
+| `ep_db_catalog_promote` | `service_database_link` | `role_catalog_maintainer` | `interface_catalog_promote` (`pg-catalog.internal.synthetic.uad.invalid:5432/hardware_catalog,software_catalog`) | `profile_service_db_catalog_mtls` | `false` |
+| `ep_ops_release_gate` | `operational_management_link` | `role_release_ops` | `interface_release_gate` (`ops.internal.synthetic.uad.invalid:9443/ops/release-gate`) | `profile_ops_management_mtls` | `false` |
+| `ep_ops_maintenance_control` | `operational_management_link` | `operator` | `interface_ops_maintenance` (`ops.internal.synthetic.uad.invalid:9443/ops/maintenance`) | `profile_ops_management_mtls` | `false` |
+| `ep_local_dev_compose_pg` | `local_exception` | `role_dev_local` | `interface_local_dev_compose` (`127.0.0.1:54329/uad_dev`) | `exception_local_dev_compose_loopback` | `false` |
+| `ep_local_boinc_passive_probe` | `local_exception` | `role_collector_client` | `interface_local_passive_probe` (`127.0.0.1:31416/gui_rpc`) | `exception_local_passive_source_ipc` | `false` |
+<!-- END endpoint-matrix -->
 
 `lint_endpoint_matrix` validates any generated endpoint matrix and rejects:
 
@@ -88,12 +105,13 @@ Non-TLS transport is strictly prohibited across any remote or routable network i
 
 ## 6. Doc-sync guarantee and verification
 
-The transport profile table in Section 2 is normative; `test_e16_wp10_require_authenticated_encrypted_network_transpor.py` parses the `<!-- BEGIN transport-profiles -->` table and verifies exact parity with `tests/fixtures/security/encryption-transit.json`.
+The transport profile table in Section 2 is normative; `test_e16_wp10_require_authenticated_encrypted_network_transpor.py` parses the `<!-- BEGIN transport-profiles -->` table and verifies exact parity with `tests/fixtures/security/encryption-transit.json`, and `tests/contracts/test_e16_wp10_st01_specify_transport_profiles.py` verifies both `<!-- BEGIN transport-profiles -->` and `<!-- BEGIN endpoint-matrix -->` parity alongside generated endpoint-matrix linting.
 
 All loopback TLS 1.3 and mTLS tests generate ephemeral synthetic CA, server, wrong-host, expired, not-yet-valid, and renewal certificates inside `pytest`'s `tmp_path` using the `openssl` CLI. Zero `.pem`, `.key`, `.pfx`, or `.p12` files are committed to the repository.
 
 ```text
 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/
+PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp10_st01_specify_transport_profiles.py
 python3 -B scripts/validation/validate_artifacts.py
 python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b100-1212 1c6eba208ef7a62c03b391759d035cb3876d229a
 ```

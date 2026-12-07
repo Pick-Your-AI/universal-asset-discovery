@@ -1,0 +1,656 @@
+{
+  "contract": "uad.e14.recovery.exercise",
+  "contract_version": "1.0.0",
+  "issue": 1105,
+  "work_item": "UAD-E14-WP17-T01-ST01",
+  "parent_work_item": "UAD-E14-WP17-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP17-T01-ST01 covering decision-tree precedence and unknown metrics, rollback-authority enforcement and decision validation, exercise-receipt fail-closed validation and secret scanning, and offline local SQLite lost-node simulation isolation and archive-gap controls. Zero failover on real systems.",
+  "controls": [
+    {
+      "control_id": "NC-DR-001-MANIFEST-INVALID-BEFORE-ALL-OTHER-FAILURES",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "manifest_valid failure decides backup_unusable before unsafe_target, schema_drift, integrity_failure, reconciliation_incomplete, rpo_breach, and rto_breach.",
+      "incident": {
+        "incident_id": "nc-dr-001",
+        "kind": "corrupt_backup",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [
+          "manifest_valid",
+          "isolated_target",
+          "prerequisites_post_load",
+          "integrity"
+        ],
+        "measured_rto_seconds": 5000,
+        "recovery_point": "2026-01-31T00:00:00+00:00",
+        "reconciled": false
+      },
+      "wal": null,
+      "expect": {
+        "disposition": "restore_from_previous_backup",
+        "rule": "backup_unusable",
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority",
+        "path": [
+          ["backup_unusable", "matched"]
+        ]
+      }
+    },
+    {
+      "control_id": "NC-DR-002-UNSAFE-TARGET-BEFORE-SCHEMA-DRIFT",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "isolated_target failure decides stop_unsafe_target before schema_drift and rto_breach.",
+      "incident": {
+        "incident_id": "nc-dr-002",
+        "kind": "unsafe_target",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [
+          "isolated_target",
+          "prerequisites_pre_load"
+        ],
+        "measured_rto_seconds": 2500,
+        "recovery_point": "2026-02-01T02:30:00+00:00",
+        "reconciled": true
+      },
+      "wal": null,
+      "expect": {
+        "disposition": "stop_unsafe_target",
+        "rule": "unsafe_target",
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority",
+        "path": [
+          ["backup_unusable", "passed"],
+          ["unsafe_target", "matched"]
+        ]
+      }
+    },
+    {
+      "control_id": "NC-DR-003-PRE-LOAD-PREREQUISITES-TRIGGERS-SCHEMA-DRIFT",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "prerequisites_pre_load failure triggers schema_drift and apply_migrations_and_redrill.",
+      "incident": {
+        "incident_id": "nc-dr-003",
+        "kind": "schema_drift",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [
+          "prerequisites_pre_load"
+        ],
+        "measured_rto_seconds": 300,
+        "recovery_point": "2026-02-01T02:30:00+00:00",
+        "reconciled": true
+      },
+      "wal": null,
+      "expect": {
+        "disposition": "apply_migrations_and_redrill",
+        "rule": "schema_drift",
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority"
+      }
+    },
+    {
+      "control_id": "NC-DR-004-SCHEMA-COUNTS-TRIGGERS-SCHEMA-DRIFT",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "schema_counts gate failure triggers schema_drift and apply_migrations_and_redrill.",
+      "incident": {
+        "incident_id": "nc-dr-004",
+        "kind": "schema_drift",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [
+          "schema_counts"
+        ],
+        "measured_rto_seconds": 300,
+        "recovery_point": "2026-02-01T02:30:00+00:00",
+        "reconciled": true
+      },
+      "wal": null,
+      "expect": {
+        "disposition": "apply_migrations_and_redrill",
+        "rule": "schema_drift",
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority"
+      }
+    },
+    {
+      "control_id": "NC-DR-005-ROLE-MAPPINGS-TRIGGERS-SCHEMA-DRIFT",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "role_mappings gate failure triggers schema_drift and apply_migrations_and_redrill.",
+      "incident": {
+        "incident_id": "nc-dr-005",
+        "kind": "schema_drift",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [
+          "role_mappings"
+        ],
+        "measured_rto_seconds": 300,
+        "recovery_point": "2026-02-01T02:30:00+00:00",
+        "reconciled": true
+      },
+      "wal": null,
+      "expect": {
+        "disposition": "apply_migrations_and_redrill",
+        "rule": "schema_drift",
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority"
+      }
+    },
+    {
+      "control_id": "NC-DR-006-LOAD-GATE-FAILURE-TRIGGERS-INTEGRITY-FAILURE",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "load gate failure triggers integrity_failure and restore_from_previous_backup.",
+      "incident": {
+        "incident_id": "nc-dr-006",
+        "kind": "integrity",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [
+          "load"
+        ],
+        "measured_rto_seconds": null,
+        "recovery_point": "2026-02-01T02:30:00+00:00",
+        "reconciled": true
+      },
+      "wal": null,
+      "expect": {
+        "disposition": "restore_from_previous_backup",
+        "rule": "integrity_failure",
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority"
+      }
+    },
+    {
+      "control_id": "NC-DR-007-UNKNOWN-RPO-ESCALATES-RPO-BREACH",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "Missing recovery_point (and no WAL achieved_point) yields measured_rpo_seconds=None and escalates as rpo_breach.",
+      "incident": {
+        "incident_id": "nc-dr-007",
+        "kind": "rpo_breach",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [],
+        "measured_rto_seconds": 300,
+        "recovery_point": null,
+        "reconciled": true
+      },
+      "wal": null,
+      "expect": {
+        "disposition": "escalate_rpo_breach",
+        "rule": "rpo_breach",
+        "measured_rpo_seconds": null,
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority"
+      }
+    },
+    {
+      "control_id": "NC-DR-008-UNKNOWN-RTO-ESCALATES-RTO-BREACH",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "Missing measured_rto_seconds yields None and escalates as rto_breach.",
+      "incident": {
+        "incident_id": "nc-dr-008",
+        "kind": "rto_breach",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [],
+        "measured_rto_seconds": null,
+        "recovery_point": "2026-02-01T02:30:00+00:00",
+        "reconciled": true
+      },
+      "wal": null,
+      "expect": {
+        "disposition": "escalate_rto_breach",
+        "rule": "rto_breach",
+        "measured_rto_seconds": null,
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority"
+      }
+    },
+    {
+      "control_id": "NC-DR-009-WAL-INCOMPLETE-WITH-UNKNOWN-POINT",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "Incomplete WAL with null achieved_point and null recovery_point yields measured_rpo_seconds=None and matches wal_gap_beyond_rpo.",
+      "incident": {
+        "incident_id": "nc-dr-009",
+        "kind": "partial_wal",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [],
+        "measured_rto_seconds": 300,
+        "recovery_point": null,
+        "reconciled": true
+      },
+      "wal": {
+        "complete": false,
+        "achieved_point": null
+      },
+      "expect": {
+        "disposition": "escalate_rpo_breach",
+        "rule": "wal_gap_beyond_rpo",
+        "measured_rpo_seconds": null,
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority"
+      }
+    },
+    {
+      "control_id": "NC-DR-010-NOT-RUN-GATES-DO-NOT-MASK-REAL-FAILURE",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "Gates marked with NOT_RUN sentinel are ignored so earlier schema_drift rules do not shadow reconciliation_incomplete.",
+      "incident": {
+        "incident_id": "nc-dr-010",
+        "kind": "legal_hold_lost",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [
+          "reconciliation"
+        ],
+        "not_run_gates": [
+          "schema_counts",
+          "role_mappings",
+          "recovery_targets"
+        ],
+        "measured_rto_seconds": 300,
+        "recovery_point": "2026-02-01T02:30:00+00:00",
+        "reconciled": true
+      },
+      "wal": null,
+      "expect": {
+        "disposition": "hold_until_reconciled",
+        "rule": "reconciliation_incomplete",
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority"
+      }
+    },
+    {
+      "control_id": "NC-DR-011-DRILL-RECOVERY-TARGETS-GATE-IGNORED-VS-INCIDENT-TARGETS",
+      "category": "decision_precedence_and_edge_cases",
+      "kind": "decision_tree",
+      "synthetic": true,
+      "description": "A failing recovery_targets gate in the #1083 drill does not block eligibility when the incident's own requested RPO/RTO are satisfied.",
+      "incident": {
+        "incident_id": "nc-dr-011",
+        "kind": "lost_node",
+        "occurred_at": "2026-02-01T03:00:00+00:00",
+        "requested_rto_seconds": 900,
+        "requested_rpo_seconds": 3600,
+        "rollback_target": "snapshot://synthetic/primary-pre-incident",
+        "operator": "synthetic-operator-1"
+      },
+      "report": {
+        "failing_gates": [
+          "recovery_targets"
+        ],
+        "measured_rto_seconds": 300,
+        "recovery_point": "2026-02-01T02:30:00+00:00",
+        "reconciled": true
+      },
+      "wal": null,
+      "expect": {
+        "disposition": "eligible_pending_approval",
+        "rule": "all_checks_passed",
+        "promotion_blocked": true,
+        "requires_approval_from": "rollback_authority"
+      }
+    },
+    {
+      "control_id": "NC-DR-012-SELF-APPROVAL-REFUSED",
+      "category": "rollback_authority_controls",
+      "kind": "approval_and_validation",
+      "synthetic": true,
+      "description": "An operator cannot approve their own eligible recovery even when holding the rollback_authority role.",
+      "scenario": "self_approval",
+      "approver": "synthetic-operator-1",
+      "approver_role": "rollback_authority",
+      "operator": "synthetic-operator-1",
+      "expect": {
+        "exception": "PermissionError",
+        "message_substring": "own recovery",
+        "promotion_blocked": true
+      }
+    },
+    {
+      "control_id": "NC-DR-013-NON-AUTHORITY-ROLE-APPROVAL-REFUSED",
+      "category": "rollback_authority_controls",
+      "kind": "approval_and_validation",
+      "synthetic": true,
+      "description": "A distinct user without the rollback_authority role cannot approve an eligible recovery.",
+      "scenario": "wrong_role",
+      "approver": "synthetic-sre-2",
+      "approver_role": "operator",
+      "operator": "synthetic-operator-1",
+      "expect": {
+        "exception": "PermissionError",
+        "message_substring": "only the rollback authority",
+        "promotion_blocked": true
+      }
+    },
+    {
+      "control_id": "NC-DR-014-MISSING-ROLLBACK-TARGET-REFUSED",
+      "category": "rollback_authority_controls",
+      "kind": "approval_and_validation",
+      "synthetic": true,
+      "description": "A decision without a retained rollback target fails validate_decision() and cannot be approved.",
+      "scenario": "missing_rollback_target",
+      "approver": "synthetic-owner-1",
+      "approver_role": "rollback_authority",
+      "operator": "synthetic-operator-1",
+      "rollback_target": null,
+      "expect": {
+        "validation_substring": "no rollback target retained",
+        "exception": "PermissionError",
+        "message_substring": "no retained rollback target",
+        "promotion_blocked": true
+      }
+    },
+    {
+      "control_id": "NC-DR-015-BLOCKED-DISPOSITIONS-CANNOT-BE-APPROVED",
+      "category": "rollback_authority_controls",
+      "kind": "approval_and_validation",
+      "synthetic": true,
+      "description": "All six non-eligible dispositions refuse approval even by a distinct rollback_authority.",
+      "scenario": "blocked_dispositions",
+      "approver": "synthetic-owner-1",
+      "approver_role": "rollback_authority",
+      "operator": "synthetic-operator-1",
+      "expect": {
+        "exception": "PermissionError",
+        "message_substring": "blocks promotion",
+        "promotion_blocked": true
+      }
+    },
+    {
+      "control_id": "NC-DR-016-FORGED-DECISION-VALIDATION-FAILS",
+      "category": "rollback_authority_controls",
+      "kind": "approval_and_validation",
+      "synthetic": true,
+      "description": "validate_decision() rejects unknown disposition, wrong requires_approval_from, or unblocked promotion with null approval.",
+      "scenario": "forged_decision_fields",
+      "mutations": [
+        {
+          "field": "disposition",
+          "value": "promote_immediately",
+          "expect_substring": "unknown disposition"
+        },
+        {
+          "field": "requires_approval_from",
+          "value": "operator",
+          "expect_substring": "rollback authority"
+        },
+        {
+          "field": "promotion_blocked",
+          "value": false,
+          "expect_substring": "without an approval"
+        }
+      ],
+      "expect": {
+        "all_rejected": true
+      }
+    },
+    {
+      "control_id": "NC-DR-017-RECEIPT-NO-REAL-FAILOVER-MUST-BE-TRUE",
+      "category": "exercise_receipt_controls",
+      "kind": "receipt_validation",
+      "synthetic": true,
+      "description": "validate_exercise_receipt() rejects receipts where no_real_failover is false, null, string 'true', or omitted.",
+      "scenario": "invalid_no_real_failover",
+      "bad_values": [false, null, "true", "__OMIT__"],
+      "expect": {
+        "message_substring": "no_real_failover"
+      }
+    },
+    {
+      "control_id": "NC-DR-018-RECEIPT-UNBLOCKED-WITHOUT-APPROVAL-REJECTED",
+      "category": "exercise_receipt_controls",
+      "kind": "receipt_validation",
+      "synthetic": true,
+      "description": "validate_exercise_receipt() rejects a receipt claiming promotion_blocked=false with approval=null.",
+      "scenario": "forged_unblocked_promotion",
+      "expect": {
+        "message_substring": "without an approval"
+      }
+    },
+    {
+      "control_id": "NC-DR-019-RECEIPT-DRILL-DIGEST-MISMATCH-REJECTED",
+      "category": "exercise_receipt_controls",
+      "kind": "receipt_validation",
+      "synthetic": true,
+      "description": "validate_exercise_receipt() rejects a receipt whose drill_receipt_sha256 does not match the provided drill_receipt.",
+      "scenario": "drill_receipt_mismatch",
+      "expect": {
+        "message_substring": "not bound"
+      }
+    },
+    {
+      "control_id": "NC-DR-020-RECEIPT-MISSING-ROLLBACK-TARGET-REJECTED",
+      "category": "exercise_receipt_controls",
+      "kind": "receipt_validation",
+      "synthetic": true,
+      "description": "validate_exercise_receipt() rejects receipts with missing or empty rollback.retain.",
+      "scenario": "missing_rollback_retain",
+      "expect": {
+        "message_substring": "no rollback target retained"
+      }
+    },
+    {
+      "control_id": "NC-DR-021-RECEIPT-MISSING-COMPARISON-KEYS-REJECTED",
+      "category": "exercise_receipt_controls",
+      "kind": "receipt_validation",
+      "synthetic": true,
+      "description": "validate_exercise_receipt() rejects receipts omitting any requested/measured RPO/RTO comparison key.",
+      "scenario": "missing_comparison_keys",
+      "required_keys": [
+        "requested_rto_seconds",
+        "measured_rto_seconds",
+        "requested_rpo_seconds",
+        "measured_rpo_seconds"
+      ],
+      "expect": {
+        "message_prefix": "comparison lacks "
+      }
+    },
+    {
+      "control_id": "NC-DR-022-RECEIPT-SECRET-FIELD-NAME-REJECTED",
+      "category": "exercise_receipt_controls",
+      "kind": "receipt_validation",
+      "synthetic": true,
+      "description": "validate_exercise_receipt() rejects receipts containing secret-like field names via the #1082 secret scanner.",
+      "scenario": "secret_field_name",
+      "synthetic_field_name": "synthetic_secret_placeholder",
+      "synthetic_field_value": "synthetic-example-placeholder",
+      "expect": {
+        "message_substring": "secret-like field name"
+      }
+    },
+    {
+      "control_id": "NC-DR-023-RECEIPT-CONNECTION-STRING-REJECTED",
+      "category": "exercise_receipt_controls",
+      "kind": "receipt_validation",
+      "synthetic": true,
+      "description": "validate_exercise_receipt() rejects credentialed PostgreSQL connection strings in receipt fields.",
+      "scenario": "secret_connection_string",
+      "expect": {
+        "message_substring": "connection string"
+      }
+    },
+    {
+      "control_id": "NC-DR-024-RECEIPT-OPAQUE-KEY-MATERIAL-REJECTED",
+      "category": "exercise_receipt_controls",
+      "kind": "receipt_validation",
+      "synthetic": true,
+      "description": "validate_exercise_receipt() rejects long opaque key-like strings on non-digest fields.",
+      "scenario": "secret_opaque_string",
+      "synthetic_field_name": "note",
+      "synthetic_opaque_value": "synthetic_example_opaque_placeholder_token_0001",
+      "expect": {
+        "message_substring": "long opaque string"
+      }
+    },
+    {
+      "control_id": "NC-DR-025-SIMULATION-UNSAFE-NON-TEST-TARGET-NAME",
+      "category": "offline_simulation_and_isolation",
+      "kind": "simulation_control",
+      "synthetic": true,
+      "description": "Lost-node restore into a target not named uad_restore_test_* fails isolated_target and decides stop_unsafe_target.",
+      "scenario": "unsafe_target_name",
+      "target_name": "uad_prod_primary",
+      "target_environment": "local_test",
+      "expect": {
+        "failed_gate": "isolated_target",
+        "disposition": "stop_unsafe_target",
+        "rule": "unsafe_target",
+        "promotion_blocked": true
+      }
+    },
+    {
+      "control_id": "NC-DR-026-SIMULATION-UNSAFE-NON-LOCAL-ENVIRONMENT",
+      "category": "offline_simulation_and_isolation",
+      "kind": "simulation_control",
+      "synthetic": true,
+      "description": "Lost-node restore into a non-local_test environment fails isolated_target and decides stop_unsafe_target.",
+      "scenario": "unsafe_target_environment",
+      "target_name": "uad_restore_test_env",
+      "target_environment": "production",
+      "expect": {
+        "failed_gate": "isolated_target",
+        "disposition": "stop_unsafe_target",
+        "rule": "unsafe_target",
+        "promotion_blocked": true
+      }
+    },
+    {
+      "control_id": "NC-DR-027-SIMULATION-UNSAFE-NON-EMPTY-TARGET",
+      "category": "offline_simulation_and_isolation",
+      "kind": "simulation_control",
+      "synthetic": true,
+      "description": "Lost-node restore into a non-empty SQLite target fails isolated_target and decides stop_unsafe_target.",
+      "scenario": "unsafe_non_empty_target",
+      "target_name": "uad_restore_test_nonempty",
+      "target_environment": "local_test",
+      "expect": {
+        "failed_gate": "isolated_target",
+        "disposition": "stop_unsafe_target",
+        "rule": "unsafe_target",
+        "promotion_blocked": true
+      }
+    },
+    {
+      "control_id": "NC-DR-028-SIMULATION-MISSING-FIRST-SEGMENT-HALTS-REPLAY",
+      "category": "offline_simulation_and_isolation",
+      "kind": "simulation_control",
+      "synthetic": true,
+      "description": "If archived segment 1 is missing (only segments 2 and 3 archived), replay stops immediately with applied=[], measured_rpo_seconds=4200, and escalates wal_gap_beyond_rpo.",
+      "scenario": "missing_first_segment",
+      "archive_seqs": [2, 3],
+      "expect": {
+        "wal_complete": false,
+        "applied": [],
+        "disposition": "escalate_rpo_breach",
+        "rule": "wal_gap_beyond_rpo",
+        "measured_rpo_seconds": 4200,
+        "promotion_blocked": true
+      }
+    },
+    {
+      "control_id": "NC-DR-029-SIMULATION-CORRUPT-MANIFEST-FAILS-BACKUP-UNUSABLE",
+      "category": "offline_simulation_and_isolation",
+      "kind": "simulation_control",
+      "synthetic": true,
+      "description": "A manifest with non-platform_backups retention_class fails manifest_valid, marks downstream gates NOT_RUN, and decides restore_from_previous_backup.",
+      "scenario": "invalid_manifest_retention_class",
+      "expect": {
+        "failed_gate": "manifest_valid",
+        "disposition": "restore_from_previous_backup",
+        "rule": "backup_unusable",
+        "promotion_blocked": true
+      }
+    },
+    {
+      "control_id": "NC-DR-030-SIMULATION-MISSING-POST-LOAD-TRIGGERS-SCHEMA-DRIFT",
+      "category": "offline_simulation_and_isolation",
+      "kind": "simulation_control",
+      "synthetic": true,
+      "description": "A target missing post_load_objects fails prerequisites_post_load and decides apply_migrations_and_redrill (schema_drift).",
+      "scenario": "missing_post_load_objects",
+      "expect": {
+        "failed_gate": "prerequisites_post_load",
+        "disposition": "apply_migrations_and_redrill",
+        "rule": "schema_drift",
+        "promotion_blocked": true
+      }
+    }
+  ]
+}

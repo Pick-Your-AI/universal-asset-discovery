@@ -1,0 +1,555 @@
+{
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contract": "uad.e15.history.hardware",
+  "issue": 1127,
+  "work_item": "UAD-E15-WP10-T01-ST01",
+  "parent_work_item": "UAD-E15-WP10-T01",
+  "description": "Synthetic negative controls for E15-10 hardware observation history (UAD-E15-WP10-T01-ST01, #1127). Covers URL-safe routing security rejections, route/query contract errors, fail-closed payload/supersession/product_match/evidence validation errors, fixture loader errors, denial privacy invariants, expired-evidence redaction invariants, and passive-only invariants.",
+  "controls": [
+    {
+      "id": "route-rejects-device-uuid",
+      "synthetic": true,
+      "category": "route_security",
+      "description": "UUID-shaped device identifier in route path must raise HardwareHistorySecurityError.",
+      "path": "/devices/15941709-aeca-49bd-bad5-7bda6f21a620/history/hardware",
+      "expected_error": "HardwareHistorySecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-tenant-uuid",
+      "synthetic": true,
+      "category": "route_security",
+      "description": "Tenant UUID in route path must raise HardwareHistorySecurityError.",
+      "path": "/devices/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/history/hardware",
+      "expected_error": "HardwareHistorySecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-mac-address",
+      "synthetic": true,
+      "category": "route_security",
+      "description": "MAC address in route path must raise HardwareHistorySecurityError.",
+      "path": "/devices/02:00:00:00:00:01/history/hardware",
+      "expected_error": "HardwareHistorySecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-email",
+      "synthetic": true,
+      "category": "route_security",
+      "description": "Email-shaped identifier in route path must raise HardwareHistorySecurityError.",
+      "path": "/devices/synthetic.user@example.com/history/hardware",
+      "expected_error": "HardwareHistorySecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-private-query-tenant-id",
+      "synthetic": true,
+      "category": "route_security",
+      "description": "Query string carrying tenant_id must raise HardwareHistorySecurityError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/hardware?tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_error": "HardwareHistorySecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-private-query-device-id",
+      "synthetic": true,
+      "category": "route_security",
+      "description": "Query string carrying device_id must raise HardwareHistorySecurityError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/hardware?device_id=synthetic-dev-1",
+      "expected_error": "HardwareHistorySecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-private-query-serial",
+      "synthetic": true,
+      "category": "route_security",
+      "description": "Query string carrying serial must raise HardwareHistorySecurityError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/hardware?serial=EXAMPLE-SERIAL-0001",
+      "expected_error": "HardwareHistorySecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-uuid-in-allowed-query-value",
+      "synthetic": true,
+      "category": "route_security",
+      "description": "Private UUID value placed inside allowed attribute query parameter raises HardwareHistorySecurityError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/hardware?attribute=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_error": "HardwareHistorySecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-unknown-query-key",
+      "synthetic": true,
+      "category": "route_contract",
+      "description": "Unsupported query key tab=raw raises non-security HardwareHistoryContractError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/hardware?tab=raw",
+      "expected_error": "HardwareHistoryContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-unsupported-attribute-filter",
+      "synthetic": true,
+      "category": "route_contract",
+      "description": "Disallowed attribute filter serial_number raises HardwareHistoryContractError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/hardware?attribute=serial_number",
+      "expected_error": "HardwareHistoryContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-invalid-late-only",
+      "synthetic": true,
+      "category": "route_contract",
+      "description": "Non-boolean late_only value raises HardwareHistoryContractError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/hardware?late_only=maybe",
+      "expected_error": "HardwareHistoryContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-duplicate-query-key",
+      "synthetic": true,
+      "category": "route_contract",
+      "description": "Duplicate attribute query key raises HardwareHistoryContractError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/hardware?attribute=cpu.cores&attribute=gpu.model",
+      "expected_error": "HardwareHistoryContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-path-traversal",
+      "synthetic": true,
+      "category": "route_contract",
+      "description": "Path traversal segment raises HardwareHistoryContractError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/../secrets",
+      "expected_error": "HardwareHistoryContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-wrong-history-route",
+      "synthetic": true,
+      "category": "route_contract",
+      "description": "Software history route is rejected by hardware history parser.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/software",
+      "expected_error": "HardwareHistoryContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-non-opaque-handle",
+      "synthetic": true,
+      "category": "route_contract",
+      "description": "Non-opaque selection handle raises HardwareHistoryContractError.",
+      "path": "/devices/EXAMPLE-HANDLE-0001/history/hardware",
+      "expected_error": "HardwareHistoryContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-url-scheme",
+      "synthetic": true,
+      "category": "route_contract",
+      "description": "Full URL with scheme instead of path raises HardwareHistoryContractError.",
+      "path": "https://example.invalid/devices/dev_0123456789abcdef0123456789abcdef/history/hardware",
+      "expected_error": "HardwareHistoryContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-fragment",
+      "synthetic": true,
+      "category": "route_contract",
+      "description": "Route containing URL fragment raises HardwareHistoryContractError.",
+      "path": "/devices/dev_0123456789abcdef0123456789abcdef/history/hardware#timeline",
+      "expected_error": "HardwareHistoryContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "payload-unsupported-membership-status",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Unsupported membership status pending fails closed.",
+      "operation": "patch",
+      "patch": [["membership", "status", "pending"]],
+      "expected_error": "DeviceDetailsContractError"
+    },
+    {
+      "id": "payload-empty-sources",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Empty device.sources map fails closed.",
+      "operation": "patch",
+      "patch": [["device", "sources", {}]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-too-many-sources",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "More than MAX_SOURCES (10) declared sources fails closed.",
+      "operation": "add_many_sources",
+      "count": 11,
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-unknown-device-field",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Extra unknown field on device object fails closed.",
+      "operation": "patch",
+      "patch": [["device", "extra", true]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-undeclared-record-source",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Record referencing an undeclared source fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "source", "undeclared"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-unsupported-attribute",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Unsupported hardware attribute fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "attribute", "unknown.attr"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-naive-observed-at",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Naive observed_at timestamp without explicit offset fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "observed_at", "2026-03-01T10:00:00"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-invalid-calendar-observed-at",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Invalid calendar date 2026-02-30 fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "observed_at", "2026-02-30T10:00:00Z"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-date-only-ingested-at",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Date-only ingested_at fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "ingested_at", "2026-03-01"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-unsupported-record-status",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Unsupported record status guessed fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "status", "guessed"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-unsupported-with-non-null-value",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Record with status=unsupported and non-null value fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "status", "unsupported"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-non-scalar-value",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Nested object value fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "value", {"nested": 1}]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-duplicate-history-id",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Duplicate history_id across records fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 1, "history_id", "h1"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-duplicate-revision-key",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Duplicate (source, source_record_id, attribute, revision) key fails closed.",
+      "operation": "patch",
+      "patch": [
+        ["device", "records", 1, "attribute", "cpu.cores"],
+        ["device", "records", 1, "source", "fleet"],
+        ["device", "records", 1, "source_record_id", "fleet-rec-1"],
+        ["device", "records", 1, "revision", 1]
+      ],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-revision-1-supersedes",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Revision 1 record naming supersedes_history_id fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 1, "supersedes_history_id", "h1"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-revision-2-missing-supersedes",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Revision 2 record with null supersedes_history_id fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "revision", 2]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-supersession-unknown-target",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Correction targeting non-existent history_id fails closed.",
+      "operation": "patch_correction",
+      "patch": [["device", "records", 2, "supersedes_history_id", "h_missing"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-supersession-cross-attribute",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Correction targeting a different source/attribute record fails closed.",
+      "operation": "patch_correction",
+      "patch": [["device", "records", 2, "supersedes_history_id", "h2"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-supersession-revision-jump",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Skipping from revision 1 to revision 3 fails closed.",
+      "operation": "patch_correction",
+      "patch": [["device", "records", 2, "revision", 3]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-supersession-ingested-earlier",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Correction ingested earlier than the superseded record fails closed.",
+      "operation": "patch_correction",
+      "patch": [["device", "records", 2, "ingested_at", "2026-03-01T09:00:00Z"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-evidenced-revision-null-label",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Evidenced revision with null revision_label fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "product_match", "revision_label", null]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-unknown-revision-guessed-label",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Unknown revision status with non-null revision_label (guessing) fails closed.",
+      "operation": "patch",
+      "patch": [["device", "records", 0, "product_match", "revision_status", "unknown"]],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-unmatched-with-product-id",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Unmatched product_match carrying a product_id fails closed.",
+      "operation": "patch",
+      "patch": [
+        ["device", "records", 0, "product_match", "status", "unmatched"],
+        ["device", "records", 0, "product_match", "revision_status", "unknown"],
+        ["device", "records", 0, "product_match", "revision_id", null],
+        ["device", "records", 0, "product_match", "revision_label", null]
+      ],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-unresolved-without-candidates",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Unresolved product_match with neither candidates nor product_id fails closed.",
+      "operation": "patch",
+      "patch": [
+        ["device", "records", 0, "product_match", "status", "unresolved"],
+        ["device", "records", 0, "product_match", "product_id", null],
+        ["device", "records", 0, "product_match", "revision_status", "unresolved"],
+        ["device", "records", 0, "product_match", "revision_id", null],
+        ["device", "records", 0, "product_match", "revision_label", null],
+        ["device", "records", 0, "product_match", "candidates", []]
+      ],
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-negative-late-threshold",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Negative late_threshold_seconds fails closed.",
+      "operation": "build_kwargs",
+      "late_threshold_seconds": -1,
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-naive-as-of",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "Naive as_of timestamp without explicit UTC offset fails closed.",
+      "operation": "build_kwargs",
+      "as_of": "2026-03-01T11:00:00",
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "payload-too-many-records",
+      "synthetic": true,
+      "category": "payload_validation",
+      "description": "More than MAX_RECORDS (500) records fails closed.",
+      "operation": "add_many_records",
+      "count": 501,
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "fixture-non-synthetic",
+      "synthetic": true,
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixture where synthetic is not true.",
+      "fixture_payload": {
+        "synthetic": false,
+        "tenants": {},
+        "now": "2026-03-10T00:00:00Z",
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "cases": [{"id": "example", "patch": [], "expected": {}}],
+        "routes": [{"id": "r1"}],
+        "states": [{"id": "s1"}]
+      },
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "fixture-missing-cases-key",
+      "synthetic": true,
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixture missing required cases key.",
+      "fixture_payload": {
+        "synthetic": true,
+        "tenants": {},
+        "now": "2026-03-10T00:00:00Z",
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "routes": [{"id": "r1"}],
+        "states": [{"id": "s1"}]
+      },
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "fixture-empty-cases",
+      "synthetic": true,
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixture with empty cases list.",
+      "fixture_payload": {
+        "synthetic": true,
+        "tenants": {},
+        "now": "2026-03-10T00:00:00Z",
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "cases": [],
+        "routes": [{"id": "r1"}],
+        "states": [{"id": "s1"}]
+      },
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "fixture-duplicate-case-id",
+      "synthetic": true,
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixtures with duplicate case ids.",
+      "fixture_payload": {
+        "synthetic": true,
+        "tenants": {},
+        "now": "2026-03-10T00:00:00Z",
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "cases": [
+          {"id": "dup-case", "patch": [], "expected": {}},
+          {"id": "dup-case", "patch": [], "expected": {}}
+        ],
+        "routes": [{"id": "r1"}],
+        "states": [{"id": "s1"}]
+      },
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "fixture-invalid-json",
+      "synthetic": true,
+      "category": "fixture_validation",
+      "description": "load_fixture rejects malformed JSON text.",
+      "raw_text": "{not valid json",
+      "expected_error": "HardwareHistoryContractError"
+    },
+    {
+      "id": "denial-no-stale-content-or-tenant-ids",
+      "synthetic": true,
+      "category": "denial_privacy_invariant",
+      "description": "Denied timeline views omit timeline payload, stale values, raw refs, source record IDs, and tenant UUIDs.",
+      "denied_case_ids": [
+        "revoked-membership",
+        "revoked-membership-with-anomalous-records",
+        "expired-membership",
+        "missing-membership",
+        "tenant-mismatch",
+        "selection-mismatch"
+      ],
+      "forbidden_substrings": [
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "17179869184",
+        "ref_synthetic_h1",
+        "ref_synthetic_h2",
+        "fleet-rec-1",
+        "osquery-rec-1"
+      ]
+    },
+    {
+      "id": "expired-evidence-raw-ref-withheld",
+      "synthetic": true,
+      "category": "expired_evidence_redaction_invariant",
+      "description": "Expired evidence cases withhold raw_ref_id while preserving lineage and never leaking the raw token.",
+      "expired_case_ids": [
+        "expired-evidence",
+        "expired-evidence-exact-boundary",
+        "combined-late-unknown-rev-expired-unresolved"
+      ],
+      "history_id": "h1",
+      "withheld_token": "ref_synthetic_h1"
+    },
+    {
+      "id": "passive-only-no-imperative-actions",
+      "synthetic": true,
+      "category": "passive_only_invariant",
+      "description": "Rendered documents advertise passive_only=true, read_only=true, compute_opt_in_required=true with actions=[] and zero imperative device-control keys.",
+      "forbidden_keys": [
+        "command",
+        "execute",
+        "install",
+        "remove",
+        "lock",
+        "wipe",
+        "start_compute",
+        "mdm_command"
+      ]
+    }
+  ]
+}

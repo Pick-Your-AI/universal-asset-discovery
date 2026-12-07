@@ -1,0 +1,154 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.ingest-observability-metrics",
+  "contract_version": "1.0.0",
+  "issue": 939,
+  "work_item": "UAD-E12-WP19-T01-ST01",
+  "parent_work_item": "UAD-E12-WP19-T01",
+  "parent_issue": 911,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "controls": [
+    {
+      "control_id": "NC-OBS-001-FORBIDDEN-AND-UNKNOWN-LABEL-KEYS",
+      "category": "forbidden_labels",
+      "synthetic": true,
+      "description": "Every per-device, tenant, receipt, record, hostname, serial, user, or email label key and any unknown label key must be refused with MetricsError.",
+      "operation": "forbidden_label_keys",
+      "keys": [
+        "device_id",
+        "device_uuid",
+        "tenant_id",
+        "receipt_id",
+        "envelope_id",
+        "source_record_id",
+        "source_id",
+        "observation_id",
+        "hostname",
+        "serial",
+        "user_id",
+        "email",
+        "synthetic_arbitrary_tag"
+      ],
+      "expected": {
+        "must_raise": "MetricsError",
+        "message_contains": "not allowed"
+      }
+    },
+    {
+      "control_id": "NC-OBS-002-UNKNOWN-STAGE-AND-OUTCOME-REFUSED",
+      "category": "closed_label_sets",
+      "synthetic": true,
+      "description": "Unknown stage or outcome values are never coerced to 'other' and must raise MetricsError.",
+      "operation": "unknown_stage_or_outcome",
+      "bad_stages": ["synthetic_stage", "ingest_unknown", ""],
+      "bad_outcomes": ["synthetic_outcome", "dropped_silently", ""],
+      "expected": {
+        "must_raise": "MetricsError",
+        "message_contains": "not in its closed set"
+      }
+    },
+    {
+      "control_id": "NC-OBS-003-SERIES-CAP-256-OVERFLOW",
+      "category": "bounded_cardinality",
+      "synthetic": true,
+      "description": "Exceeding MAX_SERIES (256) with valid closed-set combinations refuses new series creation, increments series_overflow, and never exceeds 256 exported series.",
+      "operation": "series_cap_overflow",
+      "trace_key": "fake-synthetic-trace-key-nc-03",
+      "expected": {
+        "max_series": 256,
+        "min_series_overflow": 1,
+        "existing_series_still_increment": true,
+        "exporter_problems": []
+      }
+    },
+    {
+      "control_id": "NC-OBS-004-UNSCRUBBED-SPAN-DETECTED",
+      "category": "scrubbed_errors",
+      "synthetic": true,
+      "description": "InProcessExporter.validate() must flag spans containing unredacted UUIDs, emails, IPv4 addresses, 32+ hex digests, or unredacted secrets.",
+      "operation": "unscrubbed_span_patterns",
+      "payloads": [
+        "unit 5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b failed",
+        "contact synthetic.person@example.invalid failed",
+        "timeout connecting to 198.51.100.77",
+        "bad payload sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "auth error password=fake-unredacted-pass",
+        "auth error token=fake-unredacted-token",
+        "auth error secret=fake-unredacted-secret"
+      ],
+      "expected": {
+        "must_report_problem": true,
+        "problem_substring": "identifying pattern"
+      }
+    },
+    {
+      "control_id": "NC-OBS-005-DISALLOWED-SPAN-ATTRIBUTE",
+      "category": "protected_traces",
+      "synthetic": true,
+      "description": "InProcessExporter.validate() must report any span attribute outside the allowlist (stage, outcome, source_namespace, duration_seconds, error_class, error).",
+      "operation": "disallowed_span_attribute",
+      "extra_attributes": {
+        "receipt_id": "uad-receipt-v1/synthetic-leak",
+        "device_id": "synthetic-device-placeholder"
+      },
+      "expected": {
+        "must_report_problem": true,
+        "problem_substring": "span attributes outside the allowlist"
+      }
+    },
+    {
+      "control_id": "NC-OBS-006-IDENTIFYING-OR-OUTSIDE-SET-METRIC-LABEL",
+      "category": "bounded_cardinality",
+      "synthetic": true,
+      "description": "InProcessExporter.validate() must flag metric labels outside closed sets or containing identifying patterns.",
+      "operation": "tampered_metric_labels",
+      "tampered_labels": [
+        {"stage": "synthetic.person@example.invalid"},
+        {"device_id": "11111111-2222-4333-8444-555555555555"},
+        {"stage": "receive", "outcome": "synthetic_unlisted_outcome"}
+      ],
+      "expected": {
+        "must_report_problem": true
+      }
+    },
+    {
+      "control_id": "NC-OBS-007-OVERSIZED-SNAPSHOT-SERIES-REPORTED",
+      "category": "bounded_cardinality",
+      "synthetic": true,
+      "description": "InProcessExporter.validate() must reject a snapshot containing more than MAX_SERIES (256) series.",
+      "operation": "oversized_snapshot",
+      "series_count": 257,
+      "expected": {
+        "must_report_problem": true,
+        "problem_substring": "exceed the bound 256"
+      }
+    },
+    {
+      "control_id": "NC-OBS-008-DISABLED-SCRUBBING-FAILS-FIXTURE",
+      "category": "scrubbed_errors",
+      "synthetic": true,
+      "description": "Disabling scrub() causes run_fixture() on cases.json to report error scrubbing mismatch.",
+      "operation": "disabled_scrubbing",
+      "expected": {
+        "failure_substring": "st01-validation-auth-retry-and-dead-letter-scrubbing"
+      }
+    },
+    {
+      "control_id": "NC-OBS-009-RECEIPT-ID-NEVER-EXPORTED-AND-KEY-SCOPED",
+      "category": "protected_traces",
+      "synthetic": true,
+      "description": "Raw receipt IDs never appear anywhere in exported snapshots; trace IDs are 24-hex HMACs scoped to the process trace key.",
+      "operation": "receipt_isolation",
+      "receipt_id": "uad-receipt-v1/synthetic-secret-receipt-9999",
+      "trace_key_a": "fake-synthetic-key-alpha",
+      "trace_key_b": "fake-synthetic-key-beta",
+      "expected": {
+        "trace_id_hex_length": 24,
+        "distinct_keys_produce_distinct_trace_ids": true,
+        "receipt_absent_from_snapshot": true
+      }
+    }
+  ]
+}

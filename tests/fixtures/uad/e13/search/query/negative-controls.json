@@ -1,0 +1,183 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e13.search.query",
+  "contract_version": "1.0.0",
+  "issue": 995,
+  "work_item": "UAD-E13-WP12-T01-ST01",
+  "parent_work_item": "UAD-E13-WP12-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for E13-12 Search APIs (UAD-E13-WP12-T01-ST01, #995).",
+  "controls": [
+    {
+      "control_id": "NC-SRCH-001-CROSS-TENANT-COUNT-AND-LABEL-ISOLATION",
+      "category": "tenant_access",
+      "synthetic": true,
+      "description": "Tenant B inventory records must not affect Tenant A search results, totals, or ambiguity, and Tenant A searching Tenant B labels must return empty results with zero forbidden substrings.",
+      "operation": "cross_tenant_isolation",
+      "baseline_case_id": "shared-term-inventory-plane-tenant-a",
+      "isolated_case_id": "tenant-a-never-sees-tenant-b-label",
+      "expected": {
+        "http_status": 200,
+        "total": 0,
+        "ambiguous": false,
+        "forbidden_substrings": [
+          "b2222222-2222-4222-8222-222222222222",
+          "d2b00001-2222-4222-8222-222222222222",
+          "e2b00001-2222-4222-8222-222222222222",
+          "Synthetic Tenant B Aurora",
+          "Orbit on Synthetic Tenant B"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-SRCH-002-PLANE-AND-UNIT-FIELD-LOAD-REJECTION",
+      "category": "synthetic_shared_term",
+      "synthetic": true,
+      "description": "SearchIndex must reject catalog records containing unit fields, inventory records missing tenant_id, wrong-plane record types, and unsearchable fields; RequestContext must reject tenant_id on shared_catalog.",
+      "operation": "index_and_context_rejection",
+      "unit_fields": [
+        "tenant_id",
+        "device_id",
+        "device_uuid",
+        "hostname",
+        "serial_number",
+        "mac_address",
+        "local_username",
+        "ip_address"
+      ],
+      "invalid_catalog_type": "device",
+      "invalid_inventory_type": "hardware_product",
+      "unsearchable_catalog_field": "secret_note",
+      "unsearchable_inventory_field": "vendor",
+      "expected": {
+        "raises": "ValueError"
+      }
+    },
+    {
+      "control_id": "NC-SRCH-003-COLLECTOR-PER-TYPE-AUTHORIZATION",
+      "category": "tenant_access",
+      "synthetic": true,
+      "description": "Collector principals on private_user_device may search device records only, never installation records, and explicit type:installation queries must fail closed with 403 UAD_AUTH_FORBIDDEN.",
+      "operation": "collector_type_scoping",
+      "collector_case_id": "tenant-collector-gets-devices-not-installations",
+      "forbidden_type_case_id": "tenant-collector-type-installation-forbidden",
+      "expected": {
+        "allowed_types": ["device"],
+        "forbidden_type": "installation",
+        "denied_status": 403,
+        "denied_code": "UAD_AUTH_FORBIDDEN"
+      }
+    },
+    {
+      "control_id": "NC-SRCH-004-NO-QUERY-ECHO-AND-PROJECTION-ALLOWLIST",
+      "category": "plane_and_syntax",
+      "synthetic": true,
+      "description": "Refusal problem documents must be valid RFC 9457 envelopes without echoing sensitive/rejected query text or internal record IDs, and 200 results must carry exact projection keys without tenant_id or extra fields.",
+      "operation": "projection_and_refusal_isolation",
+      "allowed_result_keys": [
+        "type",
+        "plane",
+        "id",
+        "display_name",
+        "matched_fields",
+        "match",
+        "score"
+      ],
+      "forbidden_result_keys": [
+        "tenant_id",
+        "fields",
+        "_normalized",
+        "serial_number",
+        "hostname"
+      ],
+      "refusal_case_id": "syntax-wildcard",
+      "forbidden_echo_tokens": [
+        "nimb*",
+        "uad-hw-prod:nimbus-gpu"
+      ],
+      "expected": {
+        "problem_media_type": "application/problem+json",
+        "json_media_type": "application/json"
+      }
+    },
+    {
+      "control_id": "NC-SRCH-005-NFKC-AND-RAW-CAP-BOUNDS",
+      "category": "plane_and_syntax",
+      "synthetic": true,
+      "description": "Length bounds apply after NFKC normalization (a ligature expanding past 200 chars is refused) while oversized raw inputs (>800 chars) are refused before unicodedata.normalize is invoked.",
+      "operation": "nfkc_and_raw_cap_bounds",
+      "ligature_char": "ﬃ",
+      "oversized_raw_length": 1000000,
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "query_too_long"
+      }
+    },
+    {
+      "control_id": "NC-SRCH-006-REFERENCE-MODULE-MUTATIONS",
+      "category": "ambiguous_query",
+      "synthetic": true,
+      "description": "Removing any single safety rule in search_query.py causes the corresponding synthetic fixture case to diverge from its expected outcome.",
+      "operation": "module_mutation_controls",
+      "mutations": [
+        {
+          "name": "drop-tenant-filter",
+          "old": "        candidates = [r for r in candidates if r[\"tenant_id\"] == tenant_id]   # before matching: no counts leak\n",
+          "new": "        pass\n",
+          "case_id": "tenant-a-never-sees-tenant-b-label"
+        },
+        {
+          "name": "drop-length-bound",
+          "old": "    if len(text) > MAX_QUERY_LENGTH:\n",
+          "new": "    if False:\n",
+          "case_id": "bounds-query-too-long"
+        },
+        {
+          "name": "drop-boolean-check",
+          "old": "    if _BOOLEAN.search(outside_quotes):\n",
+          "new": "    if False:\n",
+          "case_id": "syntax-boolean-and"
+        },
+        {
+          "name": "drop-forbidden-chars-check",
+          "old": "        if char in outside_quotes:\n",
+          "new": "        if False:\n",
+          "case_id": "syntax-wildcard"
+        },
+        {
+          "name": "drop-qualifier-check",
+          "old": "        if qualifier is not None and qualifier not in QUALIFIERS[plane]:\n",
+          "new": "        if False:\n",
+          "case_id": "syntax-unknown-qualifier"
+        },
+        {
+          "name": "drop-plane-type-check",
+          "old": "            if value.replace(\" \", \"_\") not in TYPES[plane]:\n",
+          "new": "            if False:\n",
+          "case_id": "plane-inventory-type-on-catalog-refused"
+        },
+        {
+          "name": "suppress-ambiguity-flag",
+          "old": "            \"ambiguous\": len(tied) > 1,",
+          "new": "            \"ambiguous\": False,",
+          "case_id": "ambiguous-exact-name-across-types"
+        },
+        {
+          "name": "drop-term-count-bound",
+          "old": "    if len(terms) > MAX_TERMS:\n",
+          "new": "    if False:\n",
+          "case_id": "bounds-too-many-terms"
+        },
+        {
+          "name": "bypass-per-type-authorization",
+          "old": "    allowed_types = tuple(t for t in TYPES[plane] if decisions[t].allowed)\n",
+          "new": "    allowed_types = tuple(TYPES[plane])\n",
+          "case_id": "tenant-collector-gets-devices-not-installations"
+        }
+      ]
+    }
+  ]
+}

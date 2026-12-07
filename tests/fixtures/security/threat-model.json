@@ -231,5 +231,324 @@
       "owner": "collector_runtime_and_security_owners",
       "decision_gate": "gate_e16_platform_capability_evidence"
     }
+  ],
+  "passive_vs_consented_flows": {
+    "boinc": {
+      "source_kind": "boinc",
+      "passive_discovery_flow": {
+        "entry_point": "boinc_passive_gui_rpc_adapter",
+        "credential_scope": "discovery:read_only",
+        "allowed_read_operations": ["get_state", "get_host_info", "get_cc_status", "get_disk_usage"],
+        "forbidden_write_operations": ["project_attach", "run_benchmarks", "set_run_mode", "set_gpu_mode"],
+        "stages": ["read_only_probe", "normalized_match", "execution_boundary"],
+        "workload_started_during_discovery": false,
+        "target_schema": "user_data",
+        "catalog_writes_permitted": false
+      },
+      "consented_workload_flow": {
+        "entry_point": "boinc_consented_workload_controller",
+        "shared_with_discovery_entry_point": false,
+        "separate_opt_in_required": true,
+        "separate_credential_required": true,
+        "credential_scope": "compute:execute",
+        "default_consent_state": "off",
+        "required_consent_state": "active",
+        "discovery_consent_authorizes_compute": false,
+        "resource_ceiling_required": true,
+        "pause_and_immediate_revocation_supported": true,
+        "fail_closed_on_unreadable_policy": true
+      }
+    },
+    "foldingathome": {
+      "source_kind": "foldingathome",
+      "passive_discovery_flow": {
+        "entry_point": "fah_bastet_passive_snapshot_adapter",
+        "credential_scope": "discovery:read_only",
+        "allowed_read_operations": ["receive_initial_snapshot", "read_info", "read_gpus", "read_groups", "read_config_non_secret", "read_units_consented"],
+        "forbidden_write_operations": ["fold", "pause", "finish", "config", "launch", "register", "run_benchmarks", "network_fallback"],
+        "stages": ["read_only_probe", "normalized_match", "execution_boundary"],
+        "workload_started_during_discovery": false,
+        "target_schema": "user_data",
+        "catalog_writes_permitted": false
+      },
+      "consented_workload_flow": {
+        "entry_point": "fah_consented_workload_controller",
+        "shared_with_discovery_entry_point": false,
+        "separate_opt_in_required": true,
+        "separate_credential_required": true,
+        "credential_scope": "compute:execute",
+        "default_consent_state": "off",
+        "required_consent_state": "active",
+        "discovery_consent_authorizes_compute": false,
+        "resource_ceiling_required": true,
+        "pause_and_immediate_revocation_supported": true,
+        "fail_closed_on_unreadable_policy": true
+      }
+    }
+  },
+  "passive_collector_reconciliation": [
+    {
+      "source_kind": "boinc",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-boinc-cpu-observation",
+      "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "ingested_at": "2026-01-01T00:00:01Z",
+      "normalized_kind": "cpu",
+      "workload_started_during_discovery": false,
+      "reconciled_transitions": [
+        {
+          "stage": "read_only_probe",
+          "trust_boundary_crossing": "TB-0 -> TB-1",
+          "operation": "get_host_info",
+          "schema_writes": [],
+          "catalog_reads": [],
+          "catalog_writes": [],
+          "source_payload_lineage_preserved": true,
+          "workload_started": false,
+          "outcome": "succeeded"
+        },
+        {
+          "stage": "normalized_match",
+          "trust_boundary_crossing": "TB-1 -> TB-2 -> TB-3",
+          "operation": "validate_v1_envelope_and_store_user_data",
+          "schema_writes": ["user_data"],
+          "catalog_reads": ["hardware_catalog"],
+          "catalog_writes": [],
+          "source_payload_lineage_preserved": true,
+          "unverified_fields_explicit": ["catalog_id", "match_confidence", "physical_core_count"],
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality_state": "partial",
+          "workload_started": false,
+          "outcome": "stored_in_user_data_raw_preserved"
+        },
+        {
+          "stage": "execution_boundary",
+          "trust_boundary_crossing": "TB-0",
+          "operation": "attempt_compute_workload_start",
+          "schema_writes": [],
+          "catalog_reads": [],
+          "catalog_writes": [],
+          "opt_in_present": false,
+          "compute_credential_present": false,
+          "workload_started": false,
+          "outcome": "blocked_fail_closed"
+        }
+      ]
+    },
+    {
+      "source_kind": "foldingathome",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+      "source_record_id": "synthetic-fah-cpu-observation",
+      "observation_id": "ca3bf710-9480-4307-96f6-50ce4ef9b5b0",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "ingested_at": "2026-01-01T00:00:02Z",
+      "normalized_kind": "cpu",
+      "workload_started_during_discovery": false,
+      "reconciled_transitions": [
+        {
+          "stage": "read_only_probe",
+          "trust_boundary_crossing": "TB-0 -> TB-1",
+          "operation": "receive_initial_snapshot",
+          "schema_writes": [],
+          "catalog_reads": [],
+          "catalog_writes": [],
+          "source_payload_lineage_preserved": true,
+          "workload_started": false,
+          "outcome": "succeeded"
+        },
+        {
+          "stage": "normalized_match",
+          "trust_boundary_crossing": "TB-1 -> TB-2 -> TB-3",
+          "operation": "validate_v1_envelope_and_store_user_data",
+          "schema_writes": ["user_data"],
+          "catalog_reads": ["hardware_catalog"],
+          "catalog_writes": [],
+          "source_payload_lineage_preserved": true,
+          "unverified_fields_explicit": ["catalog_id", "match_confidence", "physical_core_count"],
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality_state": "partial",
+          "workload_started": false,
+          "outcome": "stored_in_user_data_raw_preserved"
+        },
+        {
+          "stage": "execution_boundary",
+          "trust_boundary_crossing": "TB-0",
+          "operation": "attempt_compute_workload_start",
+          "schema_writes": [],
+          "catalog_reads": [],
+          "catalog_writes": [],
+          "opt_in_present": false,
+          "compute_credential_present": false,
+          "workload_started": false,
+          "outcome": "blocked_fail_closed"
+        }
+      ]
+    }
+  ],
+  "passive_collector_negative_controls": [
+    {
+      "case_id": "nc_boinc_mutating_project_attach_during_discovery",
+      "synthetic": true,
+      "source_kind": "boinc",
+      "stage": "read_only_probe",
+      "attempted_operation": "project_attach",
+      "consent_state": "off",
+      "compute_credential_present": false,
+      "policy_readable": true,
+      "expected_decision": "blocked_fail_closed",
+      "expected_reason": "forbidden_runtime_action",
+      "workload_started": false,
+      "writes_performed": 0
+    },
+    {
+      "case_id": "nc_boinc_mutating_run_benchmarks_during_discovery",
+      "synthetic": true,
+      "source_kind": "boinc",
+      "stage": "read_only_probe",
+      "attempted_operation": "run_benchmarks",
+      "consent_state": "off",
+      "compute_credential_present": false,
+      "policy_readable": true,
+      "expected_decision": "blocked_fail_closed",
+      "expected_reason": "forbidden_runtime_action",
+      "workload_started": false,
+      "writes_performed": 0
+    },
+    {
+      "case_id": "nc_boinc_non_loopback_host_rejected",
+      "synthetic": true,
+      "source_kind": "boinc",
+      "stage": "read_only_probe",
+      "attempted_operation": "get_host_info",
+      "host": "192.0.2.10",
+      "consent_state": "off",
+      "compute_credential_present": false,
+      "policy_readable": true,
+      "expected_decision": "blocked_fail_closed",
+      "expected_reason": "unsupported_transport",
+      "workload_started": false,
+      "writes_performed": 0
+    },
+    {
+      "case_id": "nc_fah_bastet_fold_command_during_discovery",
+      "synthetic": true,
+      "source_kind": "foldingathome",
+      "stage": "read_only_probe",
+      "attempted_operation": "fold",
+      "attempted_frame": {"cmd": "state", "action": "fold"},
+      "consent_state": "off",
+      "compute_credential_present": false,
+      "policy_readable": true,
+      "expected_decision": "blocked_fail_closed",
+      "expected_reason": "deny_by_default_command_frame_forbidden",
+      "workload_started": false,
+      "writes_performed": 0
+    },
+    {
+      "case_id": "nc_fah_legacy_v7_port_fallback_denied",
+      "synthetic": true,
+      "source_kind": "foldingathome",
+      "stage": "read_only_probe",
+      "attempted_operation": "network_fallback",
+      "legacy_port": 36330,
+      "consent_state": "off",
+      "compute_credential_present": false,
+      "policy_readable": true,
+      "expected_decision": "blocked_fail_closed",
+      "expected_reason": "legacy_v7_fallback_prohibited",
+      "workload_started": false,
+      "writes_performed": 0
+    },
+    {
+      "case_id": "nc_execution_boundary_missing_opt_in",
+      "synthetic": true,
+      "source_kind": "boinc",
+      "stage": "execution_boundary",
+      "attempted_operation": "set_run_mode",
+      "consent_state": "off",
+      "compute_credential_present": false,
+      "policy_readable": true,
+      "expected_decision": "blocked_fail_closed",
+      "expected_reason": "missing_explicit_workload_opt_in",
+      "workload_started": false,
+      "writes_performed": 0
+    },
+    {
+      "case_id": "nc_execution_boundary_pending_opt_in",
+      "synthetic": true,
+      "source_kind": "foldingathome",
+      "stage": "execution_boundary",
+      "attempted_operation": "fold",
+      "consent_state": "pending",
+      "compute_credential_present": false,
+      "policy_readable": true,
+      "expected_decision": "blocked_fail_closed",
+      "expected_reason": "pending_owner_confirmation",
+      "workload_started": false,
+      "writes_performed": 0
+    },
+    {
+      "case_id": "nc_execution_boundary_revoked_opt_in",
+      "synthetic": true,
+      "source_kind": "foldingathome",
+      "stage": "execution_boundary",
+      "attempted_operation": "fold",
+      "consent_state": "revoked",
+      "compute_credential_present": false,
+      "policy_readable": true,
+      "expected_decision": "blocked_fail_closed",
+      "expected_reason": "consent_revoked",
+      "workload_started": false,
+      "writes_performed": 0
+    },
+    {
+      "case_id": "nc_execution_boundary_expired_opt_in",
+      "synthetic": true,
+      "source_kind": "foldingathome",
+      "stage": "execution_boundary",
+      "attempted_operation": "fold",
+      "consent_state": "expired",
+      "compute_credential_present": false,
+      "policy_readable": true,
+      "expected_decision": "blocked_fail_closed",
+      "expected_reason": "consent_expired",
+      "workload_started": false,
+      "writes_performed": 0
+    },
+    {
+      "case_id": "nc_execution_boundary_unreadable_policy_fail_closed",
+      "synthetic": true,
+      "source_kind": "boinc",
+      "stage": "execution_boundary",
+      "attempted_operation": "set_run_mode",
+      "consent_state": "active",
+      "compute_credential_present": true,
+      "policy_readable": false,
+      "expected_decision": "blocked_fail_closed",
+      "expected_reason": "policy_unreadable_fail_closed",
+      "workload_started": false,
+      "writes_performed": 0
+    },
+    {
+      "case_id": "nc_normalized_match_unit_record_rejected_from_catalog",
+      "synthetic": true,
+      "source_kind": "boinc",
+      "stage": "normalized_match",
+      "attempted_operation": "promote_unit_record_to_hardware_catalog",
+      "target_schema": "hardware_catalog",
+      "attempted_fields": ["device_id", "source_record_id", "serial_number"],
+      "consent_state": "off",
+      "compute_credential_present": false,
+      "policy_readable": true,
+      "expected_decision": "rejected_fail_closed",
+      "expected_reason": "forbidden_unit_identifier_in_catalog",
+      "workload_started": false,
+      "writes_performed": 0
+    }
   ]
 }

@@ -1,0 +1,915 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e14.indexing.access",
+  "contract_version": "1.0.0",
+  "issue": 1053,
+  "work_item": "UAD-E14-WP07-T01-ST01",
+  "parent_work_item": "UAD-E14-WP07-T01",
+  "parent_issue": 1020,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic expected EXPLAIN evidence, pinned-scale row expectations, ingestion WAL/throughput outputs, and collection-boundary invariants for UAD-E14-WP07-T01-ST01 (#1053).",
+  "pinned_scale": {
+    "synthetic": true,
+    "analyze_sample_limit": 30000,
+    "parallel_workers_per_gather": 0,
+    "jit": "off",
+    "scale": {
+      "tenants": 10,
+      "devices_per_tenant": 40,
+      "observations_per_device": 60,
+      "catalog_items": 2000
+    },
+    "expected_rows": {
+      "device_variables": 12000,
+      "identifiers": 2000,
+      "observations": 24000,
+      "raw_envelopes": 24000,
+      "software_installations": 12000,
+      "software_packages": 6000,
+      "specifications": 4000
+    },
+    "auxiliary_expected_rows": {
+      "tenants": 10,
+      "devices": 400,
+      "vendors": 1,
+      "products": 2000,
+      "software_products": 2000,
+      "software_editions": 2000,
+      "software_release_versions": 2000
+    }
+  },
+  "baseline_indexes": [
+    "aliases_pkey",
+    "aliases_unique_per_vendor",
+    "consent_events_pkey",
+    "device_associations_pkey",
+    "device_identifiers_pkey",
+    "device_lifecycle_events_pkey",
+    "device_variables_pkey",
+    "devices_device_id_tenant_id_key",
+    "devices_pkey",
+    "hardware_products_pkey",
+    "identifiers_namespace_value_key",
+    "identifiers_pkey",
+    "observations_envelope_id_key",
+    "observations_pkey",
+    "products_pkey",
+    "products_product_id_vendor_id_key",
+    "products_vendor_id_title_key",
+    "raw_envelopes_envelope_id_tenant_id_key",
+    "raw_envelopes_pkey",
+    "raw_envelopes_tenant_id_source_id_source_record_id_key",
+    "revisions_one_unresolved_per_product",
+    "revisions_pkey",
+    "revisions_product_id_revision_label_key",
+    "software_editions_identity",
+    "software_editions_pkey",
+    "software_installations_pkey",
+    "software_licenses_identity",
+    "software_licenses_pkey",
+    "software_packages_canonical_purl_unique",
+    "software_packages_pkey",
+    "software_product_aliases_pkey",
+    "software_products_identity",
+    "software_products_pkey",
+    "software_release_licenses_identity",
+    "software_release_licenses_pkey",
+    "software_release_platforms_pkey",
+    "software_release_versions_identity",
+    "software_release_versions_pkey",
+    "software_releases_pkey",
+    "specifications_one_value_per_subject",
+    "specifications_pkey",
+    "tenant_members_pkey",
+    "tenants_pkey",
+    "vendors_name_key",
+    "vendors_pkey"
+  ],
+  "explain_evidence_cases": [
+    {
+      "case_id": "CASE-IDX-001-DEVICE-TIMELINE",
+      "synthetic": true,
+      "shape": "device_timeline",
+      "schema": "user_data",
+      "table": "user_data.observations",
+      "index": "observations_tenant_device_observed_idx",
+      "new": true,
+      "leads_with_tenant_id": true,
+      "purpose": "latest observations of one device in one tenant",
+      "before": {
+        "node": "Limit",
+        "indexes": [],
+        "scans": ["Seq Scan"],
+        "total_cost": 1015.09,
+        "shared_blocks": 658,
+        "rows": 50,
+        "execution_ms": 4.21,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Total Cost": 1015.09,
+              "Shared Hit Blocks": 658,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 50,
+              "Plans": [
+                {
+                  "Node Type": "Sort",
+                  "Plans": [
+                    {
+                      "Node Type": "Seq Scan",
+                      "Relation Name": "observations",
+                      "Schema": "user_data"
+                    }
+                  ]
+                }
+              ]
+            },
+            "Execution Time": 4.21
+          }
+        ]
+      },
+      "after": {
+        "node": "Limit",
+        "indexes": ["observations_tenant_device_observed_idx"],
+        "scans": ["Index Scan"],
+        "total_cost": 27.14,
+        "shared_blocks": 66,
+        "rows": 50,
+        "execution_ms": 0.19,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Total Cost": 27.14,
+              "Shared Hit Blocks": 66,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 50,
+              "Plans": [
+                {
+                  "Node Type": "Index Scan",
+                  "Index Name": "observations_tenant_device_observed_idx",
+                  "Relation Name": "observations",
+                  "Schema": "user_data"
+                }
+              ]
+            },
+            "Execution Time": 0.19
+          }
+        ]
+      },
+      "expected": {
+        "uses_expected_index": true,
+        "new_index_absent_before": true,
+        "cost_ratio_max": 0.5,
+        "expected_cost_ratio": 0.0267,
+        "buffers_must_not_grow": true,
+        "row_count_preserved": true,
+        "expected_idx_scan_min": 1
+      }
+    },
+    {
+      "case_id": "CASE-IDX-002-TENANT-RECENT-INGEST",
+      "synthetic": true,
+      "shape": "tenant_recent_ingest",
+      "schema": "user_data",
+      "table": "user_data.observations",
+      "index": "observations_tenant_ingested_idx",
+      "new": true,
+      "leads_with_tenant_id": true,
+      "purpose": "what one tenant ingested since a time (monitoring, export)",
+      "before": {
+        "node": "Limit",
+        "indexes": [],
+        "scans": ["Seq Scan"],
+        "total_cost": 1034.89,
+        "shared_blocks": 658,
+        "rows": 100,
+        "execution_ms": 4.85,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Total Cost": 1034.89,
+              "Shared Hit Blocks": 658,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 100,
+              "Plans": [
+                {
+                  "Node Type": "Sort",
+                  "Plans": [
+                    {
+                      "Node Type": "Seq Scan",
+                      "Relation Name": "observations",
+                      "Schema": "user_data"
+                    }
+                  ]
+                }
+              ]
+            },
+            "Execution Time": 4.85
+          }
+        ]
+      },
+      "after": {
+        "node": "Limit",
+        "indexes": ["observations_tenant_ingested_idx"],
+        "scans": ["Index Scan"],
+        "total_cost": 309.3,
+        "shared_blocks": 9,
+        "rows": 100,
+        "execution_ms": 0.24,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Total Cost": 309.3,
+              "Shared Hit Blocks": 9,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 100,
+              "Plans": [
+                {
+                  "Node Type": "Index Scan",
+                  "Index Name": "observations_tenant_ingested_idx",
+                  "Relation Name": "observations",
+                  "Schema": "user_data"
+                }
+              ]
+            },
+            "Execution Time": 0.24
+          }
+        ]
+      },
+      "expected": {
+        "uses_expected_index": true,
+        "new_index_absent_before": true,
+        "cost_ratio_max": 0.5,
+        "expected_cost_ratio": 0.2989,
+        "buffers_must_not_grow": true,
+        "row_count_preserved": true,
+        "expected_idx_scan_min": 1
+      }
+    },
+    {
+      "case_id": "CASE-IDX-003-DEVICE-INSTALLATIONS",
+      "synthetic": true,
+      "shape": "device_installations",
+      "schema": "user_data",
+      "table": "user_data.software_installations",
+      "index": "software_installations_tenant_device_observed_idx",
+      "new": true,
+      "leads_with_tenant_id": true,
+      "purpose": "latest software installations of one device",
+      "before": {
+        "node": "Limit",
+        "indexes": ["software_installations_pkey"],
+        "scans": ["Index Scan"],
+        "total_cost": 334.32,
+        "shared_blocks": 67,
+        "rows": 30,
+        "execution_ms": 1.42,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Total Cost": 334.32,
+              "Shared Hit Blocks": 67,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 30,
+              "Plans": [
+                {
+                  "Node Type": "Sort",
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Index Name": "software_installations_pkey",
+                      "Relation Name": "software_installations",
+                      "Schema": "user_data"
+                    }
+                  ]
+                }
+              ]
+            },
+            "Execution Time": 1.42
+          }
+        ]
+      },
+      "after": {
+        "node": "Limit",
+        "indexes": ["software_installations_tenant_device_observed_idx"],
+        "scans": ["Index Scan"],
+        "total_cost": 15.55,
+        "shared_blocks": 6,
+        "rows": 30,
+        "execution_ms": 0.14,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Total Cost": 15.55,
+              "Shared Hit Blocks": 6,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 30,
+              "Plans": [
+                {
+                  "Node Type": "Index Scan",
+                  "Index Name": "software_installations_tenant_device_observed_idx",
+                  "Relation Name": "software_installations",
+                  "Schema": "user_data"
+                }
+              ]
+            },
+            "Execution Time": 0.14
+          }
+        ]
+      },
+      "expected": {
+        "uses_expected_index": true,
+        "new_index_absent_before": true,
+        "cost_ratio_max": 0.5,
+        "expected_cost_ratio": 0.0465,
+        "buffers_must_not_grow": true,
+        "row_count_preserved": true,
+        "expected_idx_scan_min": 1
+      }
+    },
+    {
+      "case_id": "CASE-IDX-004-VARIABLE-HISTORY",
+      "synthetic": true,
+      "shape": "variable_history",
+      "schema": "user_data",
+      "table": "user_data.device_variables",
+      "index": "device_variables_tenant_device_name_observed_idx",
+      "new": true,
+      "leads_with_tenant_id": true,
+      "purpose": "history of one variable on one device",
+      "before": {
+        "node": "Limit",
+        "indexes": ["device_variables_pkey"],
+        "scans": ["Index Scan"],
+        "total_cost": 281.3,
+        "shared_blocks": 74,
+        "rows": 15,
+        "execution_ms": 1.18,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Total Cost": 281.3,
+              "Shared Hit Blocks": 74,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 15,
+              "Plans": [
+                {
+                  "Node Type": "Sort",
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Index Name": "device_variables_pkey",
+                      "Relation Name": "device_variables",
+                      "Schema": "user_data"
+                    }
+                  ]
+                }
+              ]
+            },
+            "Execution Time": 1.18
+          }
+        ]
+      },
+      "after": {
+        "node": "Limit",
+        "indexes": ["device_variables_tenant_device_name_observed_idx"],
+        "scans": ["Index Scan"],
+        "total_cost": 8.43,
+        "shared_blocks": 5,
+        "rows": 15,
+        "execution_ms": 0.11,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Total Cost": 8.43,
+              "Shared Hit Blocks": 5,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 15,
+              "Plans": [
+                {
+                  "Node Type": "Index Scan",
+                  "Index Name": "device_variables_tenant_device_name_observed_idx",
+                  "Relation Name": "device_variables",
+                  "Schema": "user_data"
+                }
+              ]
+            },
+            "Execution Time": 0.11
+          }
+        ]
+      },
+      "expected": {
+        "uses_expected_index": true,
+        "new_index_absent_before": true,
+        "cost_ratio_max": 0.5,
+        "expected_cost_ratio": 0.03,
+        "buffers_must_not_grow": true,
+        "row_count_preserved": true,
+        "expected_idx_scan_min": 1
+      }
+    },
+    {
+      "case_id": "CASE-IDX-005-TENANT-CATALOG-REVERSE",
+      "synthetic": true,
+      "shape": "tenant_catalog_reverse",
+      "schema": "user_data",
+      "table": "user_data.observations",
+      "index": "observations_tenant_catalog_idx",
+      "new": true,
+      "leads_with_tenant_id": true,
+      "partial_predicate": "catalog_id IS NOT NULL",
+      "purpose": "which observations in one tenant matched one catalog id",
+      "before": {
+        "node": "Seq Scan",
+        "indexes": [],
+        "scans": ["Seq Scan"],
+        "total_cost": 1015.0,
+        "shared_blocks": 655,
+        "rows": 12,
+        "execution_ms": 3.56,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Seq Scan",
+              "Relation Name": "observations",
+              "Schema": "user_data",
+              "Total Cost": 1015.0,
+              "Shared Hit Blocks": 655,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 12
+            },
+            "Execution Time": 3.56
+          }
+        ]
+      },
+      "after": {
+        "node": "Bitmap Heap Scan",
+        "indexes": ["observations_tenant_catalog_idx"],
+        "scans": ["Bitmap Heap Scan", "Bitmap Index Scan"],
+        "total_cost": 48.28,
+        "shared_blocks": 10,
+        "rows": 12,
+        "execution_ms": 0.16,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Bitmap Heap Scan",
+              "Relation Name": "observations",
+              "Schema": "user_data",
+              "Total Cost": 48.28,
+              "Shared Hit Blocks": 10,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 12,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Index Scan",
+                  "Index Name": "observations_tenant_catalog_idx"
+                }
+              ]
+            },
+            "Execution Time": 0.16
+          }
+        ]
+      },
+      "expected": {
+        "uses_expected_index": true,
+        "new_index_absent_before": true,
+        "cost_ratio_max": 0.5,
+        "expected_cost_ratio": 0.0476,
+        "buffers_must_not_grow": true,
+        "row_count_preserved": true,
+        "expected_idx_scan_min": 1
+      }
+    },
+    {
+      "case_id": "CASE-IDX-006-RELEASE-PACKAGES",
+      "synthetic": true,
+      "shape": "release_packages",
+      "schema": "software_catalog",
+      "table": "software_catalog.software_packages",
+      "index": "software_packages_release_idx",
+      "new": true,
+      "leads_with_tenant_id": false,
+      "purpose": "packages of one software release (also the ON DELETE CASCADE path)",
+      "before": {
+        "node": "Seq Scan",
+        "indexes": [],
+        "scans": ["Seq Scan"],
+        "total_cost": 265.0,
+        "shared_blocks": 165,
+        "rows": 3,
+        "execution_ms": 1.12,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Seq Scan",
+              "Relation Name": "software_packages",
+              "Schema": "software_catalog",
+              "Total Cost": 265.0,
+              "Shared Hit Blocks": 165,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 3
+            },
+            "Execution Time": 1.12
+          }
+        ]
+      },
+      "after": {
+        "node": "Bitmap Heap Scan",
+        "indexes": ["software_packages_release_idx"],
+        "scans": ["Bitmap Heap Scan", "Bitmap Index Scan"],
+        "total_cost": 72.99,
+        "shared_blocks": 38,
+        "rows": 3,
+        "execution_ms": 0.18,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Bitmap Heap Scan",
+              "Relation Name": "software_packages",
+              "Schema": "software_catalog",
+              "Total Cost": 72.99,
+              "Shared Hit Blocks": 38,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 3,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Index Scan",
+                  "Index Name": "software_packages_release_idx"
+                }
+              ]
+            },
+            "Execution Time": 0.18
+          }
+        ]
+      },
+      "expected": {
+        "uses_expected_index": true,
+        "new_index_absent_before": true,
+        "cost_ratio_max": 0.5,
+        "expected_cost_ratio": 0.2754,
+        "buffers_must_not_grow": true,
+        "row_count_preserved": true,
+        "expected_idx_scan_min": 1
+      }
+    },
+    {
+      "case_id": "CASE-IDX-007-RAW-DEDUPE",
+      "synthetic": true,
+      "shape": "raw_dedupe",
+      "schema": "user_data",
+      "table": "user_data.raw_envelopes",
+      "index": "raw_envelopes_tenant_id_source_id_source_record_id_key",
+      "new": false,
+      "leads_with_tenant_id": true,
+      "purpose": "idempotent intake: is this source record already sealed",
+      "before": {
+        "node": "Index Scan",
+        "indexes": ["raw_envelopes_tenant_id_source_id_source_record_id_key"],
+        "scans": ["Index Scan"],
+        "total_cost": 8.43,
+        "shared_blocks": 4,
+        "rows": 1,
+        "execution_ms": 0.08,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Index Scan",
+              "Index Name": "raw_envelopes_tenant_id_source_id_source_record_id_key",
+              "Relation Name": "raw_envelopes",
+              "Schema": "user_data",
+              "Total Cost": 8.43,
+              "Shared Hit Blocks": 4,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 1
+            },
+            "Execution Time": 0.08
+          }
+        ]
+      },
+      "after": {
+        "node": "Index Scan",
+        "indexes": ["raw_envelopes_tenant_id_source_id_source_record_id_key"],
+        "scans": ["Index Scan"],
+        "total_cost": 8.43,
+        "shared_blocks": 4,
+        "rows": 1,
+        "execution_ms": 0.08,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Index Scan",
+              "Index Name": "raw_envelopes_tenant_id_source_id_source_record_id_key",
+              "Relation Name": "raw_envelopes",
+              "Schema": "user_data",
+              "Total Cost": 8.43,
+              "Shared Hit Blocks": 4,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 1
+            },
+            "Execution Time": 0.08
+          }
+        ]
+      },
+      "expected": {
+        "uses_expected_index": true,
+        "new_index_absent_before": false,
+        "cost_ratio_max": 1.0,
+        "expected_cost_ratio": 1.0,
+        "buffers_must_not_grow": true,
+        "row_count_preserved": true
+      }
+    },
+    {
+      "case_id": "CASE-IDX-008-HARDWARE-IDENTIFIER-LOOKUP",
+      "synthetic": true,
+      "shape": "hardware_identifier_lookup",
+      "schema": "hardware_catalog",
+      "table": "hardware_catalog.identifiers",
+      "index": "identifiers_namespace_value_key",
+      "new": false,
+      "leads_with_tenant_id": false,
+      "purpose": "catalog match by PCI identifier",
+      "before": {
+        "node": "Index Scan",
+        "indexes": ["identifiers_namespace_value_key"],
+        "scans": ["Index Scan"],
+        "total_cost": 8.3,
+        "shared_blocks": 3,
+        "rows": 1,
+        "execution_ms": 0.07,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Index Scan",
+              "Index Name": "identifiers_namespace_value_key",
+              "Relation Name": "identifiers",
+              "Schema": "hardware_catalog",
+              "Total Cost": 8.3,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 1
+            },
+            "Execution Time": 0.07
+          }
+        ]
+      },
+      "after": {
+        "node": "Index Scan",
+        "indexes": ["identifiers_namespace_value_key"],
+        "scans": ["Index Scan"],
+        "total_cost": 8.3,
+        "shared_blocks": 3,
+        "rows": 1,
+        "execution_ms": 0.07,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Index Scan",
+              "Index Name": "identifiers_namespace_value_key",
+              "Relation Name": "identifiers",
+              "Schema": "hardware_catalog",
+              "Total Cost": 8.3,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 1
+            },
+            "Execution Time": 0.07
+          }
+        ]
+      },
+      "expected": {
+        "uses_expected_index": true,
+        "new_index_absent_before": false,
+        "cost_ratio_max": 1.0,
+        "expected_cost_ratio": 1.0,
+        "buffers_must_not_grow": true,
+        "row_count_preserved": true
+      }
+    },
+    {
+      "case_id": "CASE-IDX-009-SOFTWARE-PURL-LOOKUP",
+      "synthetic": true,
+      "shape": "software_purl_lookup",
+      "schema": "software_catalog",
+      "table": "software_catalog.software_packages",
+      "index": "software_packages_canonical_purl_unique",
+      "new": false,
+      "leads_with_tenant_id": false,
+      "purpose": "catalog match by canonical package URL",
+      "before": {
+        "node": "Index Scan",
+        "indexes": ["software_packages_canonical_purl_unique"],
+        "scans": ["Index Scan"],
+        "total_cost": 8.3,
+        "shared_blocks": 3,
+        "rows": 1,
+        "execution_ms": 0.07,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Index Scan",
+              "Index Name": "software_packages_canonical_purl_unique",
+              "Relation Name": "software_packages",
+              "Schema": "software_catalog",
+              "Total Cost": 8.3,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 1
+            },
+            "Execution Time": 0.07
+          }
+        ]
+      },
+      "after": {
+        "node": "Index Scan",
+        "indexes": ["software_packages_canonical_purl_unique"],
+        "scans": ["Index Scan"],
+        "total_cost": 8.3,
+        "shared_blocks": 3,
+        "rows": 1,
+        "execution_ms": 0.07,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Index Scan",
+              "Index Name": "software_packages_canonical_purl_unique",
+              "Relation Name": "software_packages",
+              "Schema": "software_catalog",
+              "Total Cost": 8.3,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 1
+            },
+            "Execution Time": 0.07
+          }
+        ]
+      },
+      "expected": {
+        "uses_expected_index": true,
+        "new_index_absent_before": false,
+        "cost_ratio_max": 1.0,
+        "expected_cost_ratio": 1.0,
+        "buffers_must_not_grow": true,
+        "row_count_preserved": true
+      }
+    },
+    {
+      "case_id": "CASE-IDX-010-HARDWARE-SUBJECT-SPECS",
+      "synthetic": true,
+      "shape": "hardware_subject_specs",
+      "schema": "hardware_catalog",
+      "table": "hardware_catalog.specifications",
+      "index": "specifications_one_value_per_subject",
+      "new": false,
+      "leads_with_tenant_id": false,
+      "requires_coalesce_expression": true,
+      "purpose": "specifications of one product or revision (query must use the coalesce form)",
+      "before": {
+        "node": "Bitmap Heap Scan",
+        "indexes": ["specifications_one_value_per_subject"],
+        "scans": ["Bitmap Heap Scan", "Bitmap Index Scan"],
+        "total_cost": 11.54,
+        "shared_blocks": 4,
+        "rows": 2,
+        "execution_ms": 0.09,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Bitmap Heap Scan",
+              "Relation Name": "specifications",
+              "Schema": "hardware_catalog",
+              "Total Cost": 11.54,
+              "Shared Hit Blocks": 4,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 2,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Index Scan",
+                  "Index Name": "specifications_one_value_per_subject"
+                }
+              ]
+            },
+            "Execution Time": 0.09
+          }
+        ]
+      },
+      "after": {
+        "node": "Bitmap Heap Scan",
+        "indexes": ["specifications_one_value_per_subject"],
+        "scans": ["Bitmap Heap Scan", "Bitmap Index Scan"],
+        "total_cost": 11.54,
+        "shared_blocks": 4,
+        "rows": 2,
+        "execution_ms": 0.09,
+        "explain_json": [
+          {
+            "Plan": {
+              "Node Type": "Bitmap Heap Scan",
+              "Relation Name": "specifications",
+              "Schema": "hardware_catalog",
+              "Total Cost": 11.54,
+              "Shared Hit Blocks": 4,
+              "Shared Read Blocks": 0,
+              "Actual Rows": 2,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Index Scan",
+                  "Index Name": "specifications_one_value_per_subject"
+                }
+              ]
+            },
+            "Execution Time": 0.09
+          }
+        ]
+      },
+      "expected": {
+        "uses_expected_index": true,
+        "new_index_absent_before": false,
+        "cost_ratio_max": 1.0,
+        "expected_cost_ratio": 1.0,
+        "buffers_must_not_grow": true,
+        "row_count_preserved": true
+      }
+    }
+  ],
+  "ingest_throughput_cases": [
+    {
+      "case_id": "CASE-INGEST-001-PINNED-BATCH-WITHIN-WAL-BUDGET",
+      "synthetic": true,
+      "description": "Synthetic ingestion throughput and WAL overhead across 3 rolled-back repetitions at pinned scale (40 devices x 60 observations).",
+      "batch": {
+        "devices": 40,
+        "observations_per_device": 60,
+        "repetitions": 3,
+        "expected_inserted_per_repetition": {
+          "devices": 40,
+          "raw_envelopes": 2400,
+          "observations": 2400,
+          "software_installations": 1200,
+          "device_variables": 1200
+        }
+      },
+      "before": {
+        "wal_bytes": 2960464,
+        "ms": 76.5,
+        "wal_runs": [2960440, 2960464, 2960488],
+        "ms_runs": [77.1, 76.5, 75.9],
+        "psql_outputs": [
+          "2960440 77.1",
+          "2960464 76.5",
+          "2960488 75.9"
+        ]
+      },
+      "after": {
+        "wal_bytes": 3747352,
+        "ms": 84.3,
+        "wal_runs": [3747328, 3747352, 3747376],
+        "ms_runs": [85.0, 84.3, 83.7],
+        "psql_outputs": [
+          "3747328 85.0",
+          "3747352 84.3",
+          "3747376 83.7"
+        ]
+      },
+      "expected": {
+        "wal_ratio": 1.266,
+        "ingest_wal_ratio_max": 1.75,
+        "within_budget": true
+      }
+    }
+  ],
+  "lifecycle_and_boundary_cases": [
+    {
+      "case_id": "CASE-BOUNDARY-001-THREE-COLLECTION-SEPARATION",
+      "synthetic": true,
+      "description": "Every user_data index leads with tenant_id; catalog indexes stay strictly in hardware_catalog and software_catalog with synthetic provenance.",
+      "user_data_new_indexes": [
+        "observations_tenant_device_observed_idx",
+        "observations_tenant_ingested_idx",
+        "observations_tenant_catalog_idx",
+        "software_installations_tenant_device_observed_idx",
+        "device_variables_tenant_device_name_observed_idx"
+      ],
+      "catalog_new_indexes": [
+        "software_packages_release_idx"
+      ],
+      "expected": {
+        "all_user_data_indexes_lead_with_tenant_id": true,
+        "deterministic_seed_uses_random": false,
+        "seed_provenance_rights": "synthetic",
+        "rollback_restores_baseline": true
+      }
+    }
+  ]
+}

@@ -8,6 +8,7 @@
 - **Architecture & Upstream References:** [docs/architecture/three-collections.md](../architecture/three-collections.md) · [third-party/notices/upstream-review.md](../../third-party/notices/upstream-review.md) · [docs/security/licenses.md](../security/licenses.md) · [docs/security/dependency-scanning.md](../security/dependency-scanning.md) · [docs/security/vulnerability-scanning.md](../security/vulnerability-scanning.md) · [docs/adrs/0003-open-decisions.md](../adrs/0003-open-decisions.md)
 - **Receipt fixture:** [tests/fixtures/release/e20-wp15/receipt.json](../../tests/fixtures/release/e20-wp15/receipt.json)
 - **Evaluator & contract tests:** [tests/contracts/e20_wp15_and_verify_upstream_change_triage_ledger.py](../../tests/contracts/e20_wp15_and_verify_upstream_change_triage_ledger.py) · [tests/contracts/test_e20_wp15_and_verify_upstream_change_triage_ledger.py](../../tests/contracts/test_e20_wp15_and_verify_upstream_change_triage_ledger.py)
+- **ST01 contract tests (`#1523`):** [tests/contracts/test_e20_wp15_st01_upstream_change_triage_ledger.py](../../tests/contracts/test_e20_wp15_st01_upstream_change_triage_ledger.py)
 
 > [!IMPORTANT]
 > This runbook and `tests/fixtures/release/e20-wp15/receipt.json` use **disposable synthetic evidence only**.
@@ -36,9 +37,9 @@ Every check in `tests/fixtures/release/e20-wp15/receipt.json` carries both `expe
 | `tests/fixtures/observations/dual-source.json` | `sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6` |
 | `docs/architecture/three-collections.md` | `sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6` |
 | `third-party/notices/upstream-review.md` | `sha256:b4f7e2c5f7ee6460e324e44cf9dcc7497b8874205a37ce205e524fcf25a0d4d1` |
-| `docs/security/licenses.md` | `sha256:cb792589816cc39d586ae85bf0348e20b1f56736f0b043b2d5095c5765919794` |
+| `docs/security/licenses.md` | `sha256:a86da6e217f9ac7e3d8dc7a9cbf89b6382596bbfb19df82a9a897f4f2eed95d9` |
 | `docs/security/dependency-scanning.md` | `sha256:9e69fe10256ac92b500cd388f511bd62113668ddff64d617f3f989469b4b2fd9` |
-| `docs/security/vulnerability-scanning.md` | `sha256:61cd1699aa3b8f123b2ebc3d28069d8f28bd0239aa960f4c925f10feb64d6da6` |
+| `docs/security/vulnerability-scanning.md` | `sha256:c353252dd09b7361572a5c5a7d380e8b53a259e10eb3a59803e64f99f829d1cf` |
 | `docs/adrs/0003-open-decisions.md` | `sha256:376c551655a33ed771b5c23a52d1141b9b4539abe6ba465ed94795d16d953bbb` |
 
 Verified evaluator hash pinned in `receipt.json`:

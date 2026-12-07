@@ -1,0 +1,314 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e13.versions.compat",
+  "contract_version": "1.0.0",
+  "issue": 1031,
+  "work_item": "UAD-E13-WP17-T01-ST01",
+  "parent_work_item": "UAD-E13-WP17-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic offline fixtures and expected outcomes for UAD-E13-WP17-T01-ST01 (#1031): golden prior and current payloads, known/sunset negotiation, additive field tolerance, enum extension, and sunset migration.",
+  "contract_spec": {
+    "contract_version": "1.0.0",
+    "latest_version": "1.1.0",
+    "known_versions": ["1.0.0", "1.1.0"],
+    "sunset_versions": ["0.9.0"],
+    "versions": {
+      "1.0.0": {
+        "fields": ["device_id", "device_name"],
+        "enums": {
+          "status": ["active", "stale"]
+        }
+      },
+      "1.1.0": {
+        "fields": ["device_id", "device_label", "device_name"],
+        "enums": {
+          "status": ["active", "deleted", "stale"]
+        }
+      }
+    },
+    "migrations": {
+      "0.9.0": {
+        "to": "1.0.0",
+        "field_map": {
+          "name": "device_name"
+        }
+      }
+    }
+  },
+  "payloads": {
+    "golden_prior_minimal": {
+      "device_id": "synthetic-device-001",
+      "device_name": "synthetic-workstation-01"
+    },
+    "golden_prior_active": {
+      "device_id": "synthetic-device-002",
+      "device_name": "synthetic-laptop-02",
+      "status": "active"
+    },
+    "golden_prior_stale": {
+      "device_id": "synthetic-device-003",
+      "device_name": "synthetic-server-03",
+      "status": "stale"
+    },
+    "golden_current_additive": {
+      "device_id": "synthetic-device-004",
+      "device_name": "synthetic-laptop-04",
+      "device_label": "synthetic-engineering-fleet",
+      "status": "active"
+    },
+    "golden_current_multi_additive": {
+      "device_id": "synthetic-device-005",
+      "device_name": "synthetic-tablet-05",
+      "device_label": "synthetic-lab-pool",
+      "owner_note": "synthetic-additive-note",
+      "asset_tier": "synthetic-tier-a",
+      "status": "stale"
+    },
+    "golden_current_enum_extension": {
+      "device_id": "synthetic-device-006",
+      "device_name": "synthetic-workstation-06",
+      "device_label": "synthetic-retired-pool",
+      "status": "deleted"
+    },
+    "golden_current_enum_extension_minimal": {
+      "device_id": "synthetic-device-007",
+      "device_name": "synthetic-node-07",
+      "status": "deleted"
+    },
+    "golden_sunset_0_9_0": {
+      "device_id": "synthetic-device-008",
+      "name": "synthetic-legacy-laptop-08"
+    },
+    "golden_sunset_0_9_0_with_status": {
+      "device_id": "synthetic-device-009",
+      "name": "synthetic-legacy-node-09",
+      "status": "active"
+    },
+    "golden_sunset_0_9_0_without_name": {
+      "device_id": "synthetic-device-010",
+      "device_name": "synthetic-already-renamed-10"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "VER-CASE-001-NEGOTIATE-PRIOR-1-0-0",
+      "category": "negotiation",
+      "synthetic": true,
+      "description": "Prior known contract version 1.0.0 negotiates cleanly.",
+      "operation": "negotiate",
+      "client_version": "1.0.0",
+      "expected": {
+        "status": "ok",
+        "negotiated_version": "1.0.0"
+      }
+    },
+    {
+      "case_id": "VER-CASE-002-NEGOTIATE-CURRENT-1-1-0",
+      "category": "negotiation",
+      "synthetic": true,
+      "description": "Current latest contract version 1.1.0 negotiates cleanly.",
+      "operation": "negotiate",
+      "client_version": "1.1.0",
+      "expected": {
+        "status": "ok",
+        "negotiated_version": "1.1.0"
+      }
+    },
+    {
+      "case_id": "VER-CASE-003-NEGOTIATE-SUNSET-0-9-0",
+      "category": "negotiation",
+      "synthetic": true,
+      "description": "Breaking sunset version 0.9.0 returns status=sunset with explicit migration to 1.0.0.",
+      "operation": "negotiate",
+      "client_version": "0.9.0",
+      "expected": {
+        "status": "sunset",
+        "negotiated_version": null,
+        "migration": {
+          "from": "0.9.0",
+          "to": "1.0.0",
+          "field_map": {
+            "name": "device_name"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "VER-CASE-004-GOLDEN-PRIOR-MINIMAL-ON-1-0-0",
+      "category": "golden_prior_payload",
+      "synthetic": true,
+      "description": "Golden prior 1.0.0 payload without optional status validates cleanly on 1.0.0.",
+      "operation": "validate",
+      "client_version": "1.0.0",
+      "payload": "golden_prior_minimal",
+      "expected": {
+        "status": "ok",
+        "ignored_additive_fields": []
+      }
+    },
+    {
+      "case_id": "VER-CASE-005-GOLDEN-PRIOR-ACTIVE-ON-1-0-0",
+      "category": "golden_prior_payload",
+      "synthetic": true,
+      "description": "Golden prior 1.0.0 payload with status=active validates cleanly on 1.0.0.",
+      "operation": "validate",
+      "client_version": "1.0.0",
+      "payload": "golden_prior_active",
+      "expected": {
+        "status": "ok",
+        "ignored_additive_fields": ["status"]
+      }
+    },
+    {
+      "case_id": "VER-CASE-006-GOLDEN-PRIOR-STALE-ON-1-0-0",
+      "category": "golden_prior_payload",
+      "synthetic": true,
+      "description": "Golden prior 1.0.0 payload with status=stale validates cleanly on 1.0.0.",
+      "operation": "validate",
+      "client_version": "1.0.0",
+      "payload": "golden_prior_stale",
+      "expected": {
+        "status": "ok",
+        "ignored_additive_fields": ["status"]
+      }
+    },
+    {
+      "case_id": "VER-CASE-007-GOLDEN-PRIOR-ACTIVE-ON-1-1-0",
+      "category": "golden_prior_payload",
+      "synthetic": true,
+      "description": "Golden prior 1.0.0 payload remains forward-compatible on current 1.1.0 contract.",
+      "operation": "validate",
+      "client_version": "1.1.0",
+      "payload": "golden_prior_active",
+      "expected": {
+        "status": "ok",
+        "ignored_additive_fields": ["status"]
+      }
+    },
+    {
+      "case_id": "VER-CASE-008-GOLDEN-CURRENT-ADDITIVE-ON-1-1-0",
+      "category": "golden_current_payload",
+      "synthetic": true,
+      "description": "Golden current 1.1.0 payload with device_label validates on 1.1.0 without ignoring device_label.",
+      "operation": "validate",
+      "client_version": "1.1.0",
+      "payload": "golden_current_additive",
+      "expected": {
+        "status": "ok",
+        "ignored_additive_fields": ["status"]
+      }
+    },
+    {
+      "case_id": "VER-CASE-009-GOLDEN-CURRENT-ADDITIVE-IGNORED-BY-PRIOR",
+      "category": "golden_current_payload",
+      "synthetic": true,
+      "description": "Additive device_label from 1.1.0 is reported in ignored_additive_fields for 1.0.0 client (backward compatible).",
+      "operation": "validate",
+      "client_version": "1.0.0",
+      "payload": "golden_current_additive",
+      "expected": {
+        "status": "ok",
+        "ignored_additive_fields": ["device_label", "status"]
+      }
+    },
+    {
+      "case_id": "VER-CASE-010-GOLDEN-CURRENT-MULTI-ADDITIVE-SORTED",
+      "category": "golden_current_payload",
+      "synthetic": true,
+      "description": "Multiple additive fields are returned deterministically sorted on prior 1.0.0 client.",
+      "operation": "validate",
+      "client_version": "1.0.0",
+      "payload": "golden_current_multi_additive",
+      "expected": {
+        "status": "ok",
+        "ignored_additive_fields": ["asset_tier", "device_label", "owner_note", "status"]
+      }
+    },
+    {
+      "case_id": "VER-CASE-011-ENUM-EXTENSION-ACCEPTED-ON-1-1-0",
+      "category": "enum_extension",
+      "synthetic": true,
+      "description": "Extended status=deleted enum value with additive device_label validates on 1.1.0.",
+      "operation": "validate",
+      "client_version": "1.1.0",
+      "payload": "golden_current_enum_extension",
+      "expected": {
+        "status": "ok",
+        "ignored_additive_fields": ["status"]
+      }
+    },
+    {
+      "case_id": "VER-CASE-012-ENUM-EXTENSION-MINIMAL-ACCEPTED-ON-1-1-0",
+      "category": "enum_extension",
+      "synthetic": true,
+      "description": "Extended status=deleted enum value without additive fields validates on 1.1.0.",
+      "operation": "validate",
+      "client_version": "1.1.0",
+      "payload": "golden_current_enum_extension_minimal",
+      "expected": {
+        "status": "ok",
+        "ignored_additive_fields": ["status"]
+      }
+    },
+    {
+      "case_id": "VER-CASE-013-MIGRATE-SUNSET-0-9-0-TO-1-0-0",
+      "category": "sunset_migration",
+      "synthetic": true,
+      "description": "Sunset 0.9.0 payload maps name -> device_name and targets 1.0.0.",
+      "operation": "migrate",
+      "from_version": "0.9.0",
+      "payload": "golden_sunset_0_9_0",
+      "expected": {
+        "status": "ok",
+        "migrated_to": "1.0.0",
+        "payload": {
+          "device_id": "synthetic-device-008",
+          "device_name": "synthetic-legacy-laptop-08"
+        }
+      }
+    },
+    {
+      "case_id": "VER-CASE-014-MIGRATE-SUNSET-0-9-0-THEN-VALIDATE-1-0-0",
+      "category": "sunset_migration",
+      "synthetic": true,
+      "description": "Migrated 0.9.0 payload with status=active passes subsequent validation on target 1.0.0.",
+      "operation": "migrate_then_validate",
+      "from_version": "0.9.0",
+      "payload": "golden_sunset_0_9_0_with_status",
+      "expected": {
+        "migrate": {
+          "status": "ok",
+          "migrated_to": "1.0.0",
+          "payload": {
+            "device_id": "synthetic-device-009",
+            "device_name": "synthetic-legacy-node-09",
+            "status": "active"
+          }
+        },
+        "validate": {
+          "status": "ok",
+          "ignored_additive_fields": ["status"]
+        }
+      }
+    },
+    {
+      "case_id": "VER-CASE-015-MIGRATE-SUNSET-0-9-0-NO-OLD-KEY",
+      "category": "sunset_migration",
+      "synthetic": true,
+      "description": "Migrating a 0.9.0 payload already using device_name preserves fields cleanly.",
+      "operation": "migrate",
+      "from_version": "0.9.0",
+      "payload": "golden_sunset_0_9_0_without_name",
+      "expected": {
+        "status": "ok",
+        "migrated_to": "1.0.0",
+        "payload": {
+          "device_id": "synthetic-device-010",
+          "device_name": "synthetic-already-renamed-10"
+        }
+      }
+    }
+  ]
+}

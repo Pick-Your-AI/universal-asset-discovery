@@ -211,6 +211,22 @@
       "expected_effective_state": "enabled",
       "expected_emitted_count": 4,
       "expected_inventory_collection_allowed": true
+    },
+    {
+      "case_id": "ctrl_default_unspecified_fails_closed_inventory_allowed",
+      "control_state": null,
+      "expected_effective_state": "disabled",
+      "expected_emitted_count": 0,
+      "expected_absence_representation": "omitted_when_disabled_zero_when_enabled_no_events",
+      "expected_inventory_collection_allowed": true
+    },
+    {
+      "case_id": "ctrl_unrecognized_state_fails_closed_inventory_allowed",
+      "control_state": "synthetic_unrecognized_mode",
+      "expected_effective_state": "disabled",
+      "expected_emitted_count": 0,
+      "expected_absence_representation": "omitted_when_disabled_zero_when_enabled_no_events",
+      "expected_inventory_collection_allowed": true
     }
   ],
   "label_and_payload_cases": [
@@ -379,6 +395,116 @@
         "cohort_size_bucket": "250+"
       },
       "expected": {"decision": "rejected", "reason": "cohort_bucket_mismatch"}
+    },
+    {
+      "case_id": "tel_positive_ingest_batches_valid",
+      "kind": "positive",
+      "counter": "uad_telemetry_ingest_batches_total",
+      "cohort_size": 60,
+      "value": 60,
+      "labels": {
+        "component": "ingest",
+        "outcome": "partial",
+        "window_interval": "300s",
+        "cohort_size_bucket": "50-249"
+      },
+      "expected": {"decision": "accepted", "reason": "ok"}
+    },
+    {
+      "case_id": "tel_positive_export_suppressed_valid",
+      "kind": "positive",
+      "counter": "uad_telemetry_export_suppressed_total",
+      "cohort_size": 25,
+      "value": 3,
+      "labels": {
+        "component": "exporter",
+        "outcome": "rejected",
+        "window_interval": "3600s"
+      },
+      "expected": {"decision": "accepted", "reason": "ok"}
+    },
+    {
+      "case_id": "tel_negative_invalid_latency_bucket_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_stage_latency_bucket",
+      "cohort_size": 120,
+      "value": 1,
+      "labels": {
+        "component": "ingest",
+        "latency_bucket": "le_999s",
+        "window_interval": "300s",
+        "cohort_size_bucket": "50-249"
+      },
+      "expected": {"decision": "rejected", "reason": "unsupported_label_value"}
+    },
+    {
+      "case_id": "tel_negative_unsupported_window_interval_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_ingest_batches_total",
+      "cohort_size": 25,
+      "value": 1,
+      "labels": {
+        "component": "ingest",
+        "outcome": "success",
+        "window_interval": "900s",
+        "cohort_size_bucket": "10-49"
+      },
+      "expected": {"decision": "rejected", "reason": "unsupported_label_value"}
+    },
+    {
+      "case_id": "tel_negative_missing_required_labels_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_collector_runs_total",
+      "cohort_size": 25,
+      "value": 1,
+      "labels": {
+        "component": "collector"
+      },
+      "expected": {"decision": "rejected", "reason": "missing_required_labels"}
+    },
+    {
+      "case_id": "tel_negative_invalid_negative_counter_value_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_collector_runs_total",
+      "cohort_size": 25,
+      "value": -5,
+      "labels": {
+        "component": "collector",
+        "platform_family": "linux",
+        "outcome": "success",
+        "window_interval": "300s",
+        "cohort_size_bucket": "10-49"
+      },
+      "expected": {"decision": "rejected", "reason": "invalid_counter_value"}
+    },
+    {
+      "case_id": "tel_negative_invalid_bool_counter_value_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_collector_runs_total",
+      "cohort_size": 25,
+      "value": true,
+      "labels": {
+        "component": "collector",
+        "platform_family": "linux",
+        "outcome": "success",
+        "window_interval": "300s",
+        "cohort_size_bucket": "10-49"
+      },
+      "expected": {"decision": "rejected", "reason": "invalid_counter_value"}
+    },
+    {
+      "case_id": "tel_negative_forbidden_bucket_on_suppressed_counter_rejected",
+      "kind": "negative",
+      "counter": "uad_telemetry_export_suppressed_total",
+      "cohort_size": 25,
+      "value": 1,
+      "labels": {
+        "component": "exporter",
+        "outcome": "rejected",
+        "window_interval": "3600s",
+        "latency_bucket": "le_0.1s"
+      },
+      "expected": {"decision": "rejected", "reason": "unsupported_label_key"}
     }
   ],
   "cardinality_flood_spec": {

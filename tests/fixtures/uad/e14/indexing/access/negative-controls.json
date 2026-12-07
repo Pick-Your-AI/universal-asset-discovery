@@ -1,0 +1,268 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e14.indexing.access",
+  "contract_version": "1.0.0",
+  "issue": 1053,
+  "work_item": "UAD-E14-WP07-T01-ST01",
+  "parent_work_item": "UAD-E14-WP07-T01",
+  "parent_issue": 1020,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP07-T01-ST01 (#1053): unjustified indexes, missing shape coverage, wrong target table, exceeded index/scale/cost/buffer/WAL budgets, incomplete rollback, zero-scan indexes, and plan regressions.",
+  "controls": [
+    {
+      "control_id": "NC-IDX-001-UNJUSTIFIED-INDEX-STATIC",
+      "category": "index_budget",
+      "kind": "static_sql_mutation",
+      "synthetic": true,
+      "description": "Adding an unjustified index (observations_collector_version_idx) not linked to any shape in shapes.json must be flagged by check_static.",
+      "target": "forward",
+      "mutation_mode": "append",
+      "snippet": "\nCREATE INDEX observations_collector_version_idx\n    ON user_data.observations (collector_version);\n",
+      "expected": {
+        "ok": false,
+        "problem_substring": "unjustified indexes ['observations_collector_version_idx']"
+      }
+    },
+    {
+      "control_id": "NC-IDX-002-UNJUSTIFIED-INDEX-LIVE-SCAN-AND-WAL",
+      "category": "unjustified_index_live",
+      "kind": "live_negative_control",
+      "synthetic": true,
+      "description": "Adding observations_collector_version_idx live is flagged as extra, receives 0 scans across all shapes, and increases ingest WAL from 3747352 to 3915448 bytes.",
+      "sql": "CREATE INDEX observations_collector_version_idx ON user_data.observations (collector_version);",
+      "index": "observations_collector_version_idx",
+      "schema": "user_data",
+      "ingest_with_unjustified_index": {
+        "wal_bytes": 3915448,
+        "ms": 88.1,
+        "psql_outputs": [
+          "3915424 88.6",
+          "3915448 88.1",
+          "3915472 87.6"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "flagged_indexes": ["observations_collector_version_idx"],
+        "scans": 0,
+        "wal_bytes_increases_above": 3747352,
+        "dropped_on_cleanup": true
+      }
+    },
+    {
+      "control_id": "NC-IDX-003-MISSING-JUSTIFIED-SHAPE-INDEX",
+      "category": "shape_coverage",
+      "kind": "static_sql_mutation",
+      "synthetic": true,
+      "description": "Removing software_packages_release_idx from indexes.sql must be flagged as a shape without its index.",
+      "target": "forward",
+      "mutation_mode": "replace",
+      "old_snippet": "CREATE INDEX software_packages_release_idx\n    ON software_catalog.software_packages (release_id);\n",
+      "new_snippet": "",
+      "expected": {
+        "ok": false,
+        "problem_substring": "shapes without their index ['software_packages_release_idx']"
+      }
+    },
+    {
+      "control_id": "NC-IDX-004-INDEX-ON-WRONG-TABLE",
+      "category": "shape_table_mismatch",
+      "kind": "static_sql_mutation",
+      "synthetic": true,
+      "description": "Creating device_variables_tenant_device_name_observed_idx on user_data.software_installations instead of user_data.device_variables must be flagged.",
+      "target": "forward",
+      "mutation_mode": "replace",
+      "old_snippet": "ON user_data.device_variables (tenant_id, device_id, name, observed_at DESC NULLS LAST)",
+      "new_snippet": "ON user_data.software_installations (tenant_id, device_id, observed_at)",
+      "expected": {
+        "ok": false,
+        "problem_substring": "not in the shape's query"
+      }
+    },
+    {
+      "control_id": "NC-IDX-005-INCOMPLETE-ROLLBACK",
+      "category": "rollback_completeness",
+      "kind": "static_sql_mutation",
+      "synthetic": true,
+      "description": "Omitting DROP INDEX IF EXISTS user_data.observations_tenant_catalog_idx from indexes_rollback.sql must be flagged.",
+      "target": "rollback",
+      "mutation_mode": "replace",
+      "old_snippet": "DROP INDEX IF EXISTS user_data.observations_tenant_catalog_idx;\n",
+      "new_snippet": "",
+      "expected": {
+        "ok": false,
+        "problem_substring": "rollback does not drop observations_tenant_catalog_idx"
+      }
+    },
+    {
+      "control_id": "NC-IDX-006-EXCEEDS-MAX-NEW-INDEXES-BUDGET",
+      "category": "index_budget",
+      "kind": "static_fixture_mutation",
+      "synthetic": true,
+      "description": "Lowering budgets.max_new_indexes from 6 to 5 while indexes.sql defines 6 indexes must fail check_static.",
+      "patch": {
+        "path": ["budgets", "max_new_indexes"],
+        "value": 5
+      },
+      "expected": {
+        "ok": false,
+        "problem_substring": "exceed the budget"
+      }
+    },
+    {
+      "control_id": "NC-IDX-007-EXCEEDS-ANALYZE-SAMPLE-SCALE",
+      "category": "pinned_scale",
+      "kind": "static_fixture_mutation",
+      "synthetic": true,
+      "description": "Increasing scale.observations_per_device to 100 (10 * 40 * 100 = 40,000 >= 30,000) violates full-table ANALYZE coverage.",
+      "patch": {
+        "path": ["scale", "observations_per_device"],
+        "value": 100
+      },
+      "expected": {
+        "ok": false,
+        "problem_substring": "30,000-row ANALYZE sample"
+      }
+    },
+    {
+      "control_id": "NC-IDX-008-UNRESOLVED-SHAPE-PARAMETER",
+      "category": "shape_parameter",
+      "kind": "static_fixture_mutation",
+      "synthetic": true,
+      "description": "Introducing an unresolved {missing_tenant_param} token into a shape query must be flagged by check_static.",
+      "patch": {
+        "path": ["shapes", 0, "sql"],
+        "value": "SELECT observation_id, observed_at FROM user_data.observations WHERE tenant_id = {missing_tenant_param}"
+      },
+      "expected": {
+        "ok": false,
+        "problem_substring": "unresolved parameter"
+      }
+    },
+    {
+      "control_id": "NC-IDX-009-MISSING-SYNTHETIC-LABEL",
+      "category": "synthetic_provenance",
+      "kind": "static_fixture_mutation",
+      "synthetic": true,
+      "description": "Setting synthetic to false on the fixture must fail check_static.",
+      "patch": {
+        "path": ["synthetic"],
+        "value": false
+      },
+      "expected": {
+        "ok": false,
+        "problem_substring": "fixture is not labelled synthetic"
+      }
+    },
+    {
+      "control_id": "NC-IDX-010-MISSING-REQUIRED-FIXTURE-SECTION",
+      "category": "fixture_schema",
+      "kind": "static_fixture_mutation",
+      "synthetic": true,
+      "description": "Removing ingest_batch from the fixture must fail check_static.",
+      "patch": {
+        "path": ["ingest_batch"],
+        "delete": true
+      },
+      "expected": {
+        "ok": false,
+        "problem_substring": "fixture lacks ingest_batch"
+      }
+    },
+    {
+      "control_id": "NC-IDX-011-COST-RATIO-EXCEEDS-BUDGET",
+      "category": "explain_budget",
+      "kind": "live_regression",
+      "synthetic": true,
+      "description": "If device_timeline AFTER total_cost is 600.0 vs BEFORE 1015.09 (ratio 0.591 > 0.5), run_live must reject.",
+      "mutation": {
+        "type": "explain_after",
+        "shape": "device_timeline",
+        "total_cost": 600.0
+      },
+      "expected": {
+        "ok": false,
+        "error_substring": "device_timeline: cost 600.0 > 0.5 x 1015.09"
+      }
+    },
+    {
+      "control_id": "NC-IDX-012-SHARED-BUFFERS-GREW",
+      "category": "explain_budget",
+      "kind": "live_regression",
+      "synthetic": true,
+      "description": "If release_packages AFTER shared_blocks grows from 165 to 200, run_live must reject buffer growth.",
+      "mutation": {
+        "type": "explain_after",
+        "shape": "release_packages",
+        "shared_hit_blocks": 200
+      },
+      "expected": {
+        "ok": false,
+        "error_substring": "release_packages: buffers grew 165 -> 200"
+      }
+    },
+    {
+      "control_id": "NC-IDX-013-INGEST-WAL-RATIO-EXCEEDS-BUDGET",
+      "category": "ingest_write_cost",
+      "kind": "live_regression",
+      "synthetic": true,
+      "description": "If ingest_after WAL reaches 5,500,000 bytes (ratio 1.858 > 1.75), run_live must reject.",
+      "mutation": {
+        "type": "ingest_after",
+        "wal_bytes": 5500000,
+        "ms": 112.0
+      },
+      "expected": {
+        "ok": false,
+        "error_substring": "ingest WAL ratio 1.858 > 1.75"
+      }
+    },
+    {
+      "control_id": "NC-IDX-014-NEW-INDEX-ZERO-SCANS",
+      "category": "index_usage",
+      "kind": "live_regression",
+      "synthetic": true,
+      "description": "If a created new index (observations_tenant_catalog_idx) reports idx_scan = 0, run_live must reject.",
+      "mutation": {
+        "type": "zero_scan",
+        "index": "observations_tenant_catalog_idx"
+      },
+      "expected": {
+        "ok": false,
+        "error_substring": "index observations_tenant_catalog_idx was never scanned"
+      }
+    },
+    {
+      "control_id": "NC-IDX-015-EXISTING-INDEX-BYPASSED-OR-ROW-MISMATCH",
+      "category": "existing_index_reuse",
+      "kind": "live_regression",
+      "synthetic": true,
+      "description": "If hardware_subject_specs falls back to Seq Scan instead of specifications_one_value_per_subject, run_live must reject.",
+      "mutation": {
+        "type": "bypass_existing_index",
+        "shape": "hardware_subject_specs"
+      },
+      "expected": {
+        "ok": false,
+        "error_substring": "hardware_subject_specs: AFTER plan does not use specifications_one_value_per_subject"
+      }
+    },
+    {
+      "control_id": "NC-IDX-016-NEW-INDEX-NOT-DROPPED-ON-ROLLBACK",
+      "category": "rollback_completeness",
+      "kind": "live_regression",
+      "synthetic": true,
+      "description": "If rollback fails to drop all new indexes and leaves baseline dirty, run_live must reject.",
+      "mutation": {
+        "type": "dirty_rollback",
+        "leftover_index": "software_packages_release_idx"
+      },
+      "expected": {
+        "ok": false,
+        "error_substring": "rollback left indexes behind"
+      }
+    }
+  ]
+}

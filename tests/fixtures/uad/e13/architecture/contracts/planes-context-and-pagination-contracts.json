@@ -1,0 +1,677 @@
+{
+  "contract": "uad.e13.architecture.contracts",
+  "contract_doc": "docs/architecture/contracts/e13-01-architecture-contracts.md",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E13-WP01-T01-ST01",
+  "issue": 941,
+  "parent_issue": 912,
+  "synthetic": true,
+  "note": "SYNTHETIC TEST FIXTURE ONLY: request contexts, private/shared plane isolation, read/write route boundaries, and opaque cursor pagination positive cases and negative controls.",
+  "identifiers": {
+    "request_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "device_a": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "device_b": "25941709-aeca-49bd-bad5-7bda6f21a621"
+  },
+  "request_context_cases": [
+    {
+      "name": "private-plane-full-context-case-insensitive",
+      "synthetic": true,
+      "plane": "private_user_device",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "headers": {
+        "x-request-id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "x-correlation-id": "corr-synthetic-0001",
+        "TraceParent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+      },
+      "expected": {
+        "valid": true,
+        "response_headers": {
+          "X-Request-Id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          "X-Correlation-Id": "corr-synthetic-0001"
+        }
+      }
+    },
+    {
+      "name": "shared-catalog-without-tenant",
+      "synthetic": true,
+      "plane": "shared_catalog",
+      "tenant_id": null,
+      "headers": {
+        "X-Request-Id": "req-shared-0001"
+      },
+      "expected": {
+        "valid": true,
+        "response_headers": {
+          "X-Request-Id": "req-shared-0001"
+        }
+      }
+    },
+    {
+      "name": "private-plane-missing-tenant",
+      "synthetic": true,
+      "plane": "private_user_device",
+      "tenant_id": null,
+      "headers": {
+        "X-Request-Id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+      },
+      "expected": {
+        "valid": false,
+        "error_code": "UAD_REQ_INVALID_FORMAT"
+      }
+    },
+    {
+      "name": "private-plane-uppercase-tenant-rejected",
+      "synthetic": true,
+      "plane": "private_user_device",
+      "tenant_id": "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+      "headers": {
+        "X-Request-Id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+      },
+      "expected": {
+        "valid": false,
+        "error_code": "UAD_REQ_INVALID_FORMAT"
+      }
+    },
+    {
+      "name": "shared-catalog-rejects-tenant-leak",
+      "synthetic": true,
+      "plane": "shared_catalog",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "headers": {
+        "X-Request-Id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+      },
+      "expected": {
+        "valid": false,
+        "error_code": "UAD_AUTH_TENANT_MISMATCH"
+      }
+    },
+    {
+      "name": "missing-request-id-header",
+      "synthetic": true,
+      "plane": "shared_catalog",
+      "tenant_id": null,
+      "headers": {},
+      "expected": {
+        "valid": false,
+        "error_code": "UAD_REQ_REQUEST_ID_REQUIRED"
+      }
+    },
+    {
+      "name": "malformed-request-id-characters",
+      "synthetic": true,
+      "plane": "private_user_device",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "headers": {
+        "X-Request-Id": "bad/req?id"
+      },
+      "expected": {
+        "valid": false,
+        "error_code": "UAD_REQ_INVALID_FORMAT"
+      }
+    },
+    {
+      "name": "malformed-correlation-id",
+      "synthetic": true,
+      "plane": "private_user_device",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "headers": {
+        "X-Request-Id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "X-Correlation-Id": "too-sht"
+      },
+      "expected": {
+        "valid": false,
+        "error_code": "UAD_REQ_INVALID_FORMAT"
+      }
+    },
+    {
+      "name": "traceparent-ff-version-rejected",
+      "synthetic": true,
+      "plane": "private_user_device",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "headers": {
+        "X-Request-Id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "traceparent": "ff-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+      },
+      "expected": {
+        "valid": false,
+        "error_code": "UAD_REQ_INVALID_FORMAT"
+      }
+    },
+    {
+      "name": "traceparent-zero-parent-id-rejected",
+      "synthetic": true,
+      "plane": "private_user_device",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "headers": {
+        "X-Request-Id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000000-01"
+      },
+      "expected": {
+        "valid": false,
+        "error_code": "UAD_REQ_INVALID_FORMAT"
+      }
+    }
+  ],
+  "route_boundary_cases": [
+    {
+      "name": "allow-interactive-get-devices",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["tenant:read"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/devices",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "read"}
+    },
+    {
+      "name": "allow-collector-get-devices",
+      "synthetic": true,
+      "principal_kind": "collector_service",
+      "scopes": ["tenant:read"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/devices",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "read"}
+    },
+    {
+      "name": "allow-interactive-post-devices",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["tenant:write"],
+      "method": "POST",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/devices",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "write"}
+    },
+    {
+      "name": "allow-interactive-get-observations",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["tenant:read"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/observations",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "read"}
+    },
+    {
+      "name": "allow-collector-post-observations-device-bound",
+      "synthetic": true,
+      "principal_kind": "collector_service",
+      "scopes": ["ingest:write"],
+      "method": "POST",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/observations",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "target_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "write"}
+    },
+    {
+      "name": "allow-interactive-get-installations",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["tenant:read"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/installations",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "read"}
+    },
+    {
+      "name": "allow-collector-post-installations-device-bound",
+      "synthetic": true,
+      "principal_kind": "collector_service",
+      "scopes": ["ingest:write"],
+      "method": "POST",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/installations",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "target_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "write"}
+    },
+    {
+      "name": "allow-interactive-get-consents",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["consent:read"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/consents",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "read"}
+    },
+    {
+      "name": "allow-interactive-post-consents",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["consent:write"],
+      "method": "POST",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/consents",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "write"}
+    },
+    {
+      "name": "allow-interactive-get-exports",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["privacy:export"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/exports",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "read"}
+    },
+    {
+      "name": "allow-interactive-post-exports",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["privacy:export"],
+      "method": "POST",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/exports",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "write"}
+    },
+    {
+      "name": "allow-interactive-get-deletions",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["privacy:export"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/deletions",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "read"}
+    },
+    {
+      "name": "allow-interactive-post-deletions",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["privacy:delete"],
+      "method": "POST",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/deletions",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": true, "code": null, "plane": "private_user_device", "action": "write"}
+    },
+    {
+      "name": "allow-collector-get-hardware-catalog",
+      "synthetic": true,
+      "principal_kind": "collector_service",
+      "scopes": ["catalog:read"],
+      "method": "GET",
+      "path": "/api/v1/hardware/catalog",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": null,
+      "expected": {"allowed": true, "code": null, "plane": "shared_catalog", "action": "read"}
+    },
+    {
+      "name": "allow-interactive-get-software-catalog",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["catalog:read"],
+      "method": "GET",
+      "path": "/api/v1/software/catalog",
+      "principal_tenant_id": null,
+      "context_tenant_id": null,
+      "expected": {"allowed": true, "code": null, "plane": "shared_catalog", "action": "read"}
+    },
+    {
+      "name": "deny-cross-tenant-principal-mismatch",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["tenant:read"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/devices",
+      "principal_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": false, "code": "UAD_AUTH_TENANT_MISMATCH"}
+    },
+    {
+      "name": "deny-shared-hardware-catalog-with-tenant-context",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["catalog:read"],
+      "method": "GET",
+      "path": "/api/v1/hardware/catalog",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": false, "code": "UAD_AUTH_TENANT_MISMATCH"}
+    },
+    {
+      "name": "deny-shared-software-catalog-write-post",
+      "synthetic": true,
+      "principal_kind": "collector_service",
+      "scopes": ["catalog:read"],
+      "method": "POST",
+      "path": "/api/v1/software/catalog",
+      "principal_tenant_id": null,
+      "context_tenant_id": null,
+      "expected": {"allowed": false, "code": "UAD_AUTH_FORBIDDEN"}
+    },
+    {
+      "name": "deny-collector-post-deletions",
+      "synthetic": true,
+      "principal_kind": "collector_service",
+      "scopes": ["privacy:delete"],
+      "method": "POST",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/deletions",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": false, "code": "UAD_AUTH_FORBIDDEN"}
+    },
+    {
+      "name": "deny-collector-get-exports",
+      "synthetic": true,
+      "principal_kind": "collector_service",
+      "scopes": ["privacy:export"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/exports",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": false, "code": "UAD_AUTH_FORBIDDEN"}
+    },
+    {
+      "name": "deny-interactive-post-installations",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["ingest:write"],
+      "method": "POST",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/installations",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "target_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "expected": {"allowed": false, "code": "UAD_AUTH_FORBIDDEN"}
+    },
+    {
+      "name": "deny-collector-missing-device-id",
+      "synthetic": true,
+      "principal_kind": "collector_service",
+      "scopes": ["ingest:write"],
+      "method": "POST",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/installations",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "device_id": null,
+      "target_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "expected": {"allowed": false, "code": "UAD_AUTH_FORBIDDEN"}
+    },
+    {
+      "name": "deny-disallowed-delete-on-devices-with-403-not-405",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["tenant:write"],
+      "method": "DELETE",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/devices",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": false, "code": "UAD_AUTH_FORBIDDEN"}
+    },
+    {
+      "name": "deny-unknown-route-with-404",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["tenant:read"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/compute-jobs",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": false, "code": "UAD_RESOURCE_NOT_FOUND"}
+    },
+    {
+      "name": "deny-path-traversal-dot-dot",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["tenant:read"],
+      "method": "GET",
+      "path": "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/../devices",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected": {"allowed": false, "code": "UAD_REQ_INVALID_FORMAT"}
+    },
+    {
+      "name": "deny-relative-path",
+      "synthetic": true,
+      "principal_kind": "interactive_user",
+      "scopes": ["catalog:read"],
+      "method": "GET",
+      "path": "api/v1/hardware/catalog",
+      "principal_tenant_id": null,
+      "context_tenant_id": null,
+      "expected": {"allowed": false, "code": "UAD_REQ_INVALID_FORMAT"}
+    }
+  ],
+  "pagination_cases": [
+    {
+      "name": "private-devices-prev-direction-within-ttl",
+      "synthetic": true,
+      "action": "roundtrip",
+      "position": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "last_key": "2026-01-01T00:00:00Z|15941709-aeca-49bd-bad5-7bda6f21a620",
+        "direction": "prev",
+        "issued_at": 1767225600
+      },
+      "decode": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "now": 1767225900
+      },
+      "expected": {"valid": true}
+    },
+    {
+      "name": "shared-software-catalog-within-clock-skew",
+      "synthetic": true,
+      "action": "roundtrip",
+      "position": {
+        "resource": "software_catalog",
+        "tenant_id": null,
+        "last_key": "synthetic-pkg-example-1.0",
+        "direction": "next",
+        "issued_at": 1767225630
+      },
+      "decode": {
+        "resource": "software_catalog",
+        "tenant_id": null,
+        "now": 1767225600
+      },
+      "expected": {"valid": true}
+    },
+    {
+      "name": "reject-shared-cursor-replayed-with-tenant",
+      "synthetic": true,
+      "action": "roundtrip",
+      "position": {
+        "resource": "hardware_catalog",
+        "tenant_id": null,
+        "last_key": "synthetic-hw-001",
+        "direction": "next",
+        "issued_at": 1767225600
+      },
+      "decode": {
+        "resource": "hardware_catalog",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "now": 1767225660
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    },
+    {
+      "name": "reject-private-cursor-cross-tenant-replay",
+      "synthetic": true,
+      "action": "roundtrip",
+      "position": {
+        "resource": "observations",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "last_key": "obs-synthetic-001",
+        "direction": "next",
+        "issued_at": 1767225600
+      },
+      "decode": {
+        "resource": "observations",
+        "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "now": 1767225660
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    },
+    {
+      "name": "reject-cursor-expired-past-300s-ttl",
+      "synthetic": true,
+      "action": "roundtrip",
+      "position": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "last_key": "dev-synthetic-001",
+        "direction": "next",
+        "issued_at": 1767225600
+      },
+      "decode": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "now": 1767225901
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    },
+    {
+      "name": "reject-cursor-future-issued-at-beyond-clock-skew",
+      "synthetic": true,
+      "action": "roundtrip",
+      "position": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "last_key": "dev-synthetic-001",
+        "direction": "next",
+        "issued_at": 1767225661
+      },
+      "decode": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "now": 1767225600
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    },
+    {
+      "name": "reject-wrong-signing-secret",
+      "synthetic": true,
+      "action": "wrong-secret",
+      "position": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "last_key": "dev-synthetic-002",
+        "direction": "next",
+        "issued_at": 1767225600
+      },
+      "decode": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "now": 1767225660
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    },
+    {
+      "name": "reject-page-number-shaped-signed-payload",
+      "synthetic": true,
+      "action": "sign-raw",
+      "raw_payload": {"page": 2, "limit": 50},
+      "decode": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "now": 1767225660
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    },
+    {
+      "name": "reject-unsupported-cursor-version",
+      "synthetic": true,
+      "action": "sign-raw",
+      "raw_payload": {
+        "version": 2,
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "last_key": "dev-synthetic-003",
+        "direction": "next",
+        "issued_at": 1767225600
+      },
+      "decode": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "now": 1767225660
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    },
+    {
+      "name": "reject-non-base64url-token",
+      "synthetic": true,
+      "action": "literal",
+      "token": "not+valid/base64url.sig==",
+      "decode": {
+        "resource": "devices",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "now": 1767225660
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    }
+  ],
+  "page_envelope_cases": [
+    {
+      "name": "valid-first-page",
+      "synthetic": true,
+      "document": {
+        "cursor": null,
+        "next_cursor": "synthetic-opaque-cursor-page-2",
+        "items": [{"device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"}]
+      },
+      "expected": {"valid": true}
+    },
+    {
+      "name": "valid-last-page",
+      "synthetic": true,
+      "document": {
+        "cursor": "synthetic-opaque-cursor-page-2",
+        "next_cursor": null,
+        "items": []
+      },
+      "expected": {"valid": true}
+    },
+    {
+      "name": "reject-non-advancing-cursor",
+      "synthetic": true,
+      "document": {
+        "cursor": "synthetic-opaque-cursor-page-2",
+        "next_cursor": "synthetic-opaque-cursor-page-2",
+        "items": [{"id": "row-1"}]
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    },
+    {
+      "name": "reject-extra-offset-field-in-page",
+      "synthetic": true,
+      "document": {
+        "cursor": null,
+        "next_cursor": null,
+        "items": [],
+        "offset": 0
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    },
+    {
+      "name": "reject-non-dict-item-in-page",
+      "synthetic": true,
+      "document": {
+        "cursor": null,
+        "next_cursor": null,
+        "items": ["not-an-object"]
+      },
+      "expected": {"valid": false, "error_code": "UAD_REQ_INVALID_CURSOR"}
+    }
+  ]
+}

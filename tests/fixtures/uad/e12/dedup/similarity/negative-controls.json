@@ -1,0 +1,208 @@
+{
+  "contract": "uad.ingest-dedup-similarity.negative_controls",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP08-T01-ST01",
+  "issue": 917,
+  "parent_issue": 860,
+  "synthetic": true,
+  "note": "Synthetic negative controls for UAD-E12-WP08-T01-ST01 (#917). Covers weakened-implementation mutations, invalid envelope/namespace rejections, and tamper/coercion boundaries.",
+  "mutation_controls": [
+    {
+      "control_id": "NC-MUT-DROP-SEMANTIC-DUPLICATE",
+      "synthetic": true,
+      "description": "Weakened implementation that drops semantic_duplicate records instead of preserving raw records must fail.",
+      "mutation": "drop_semantic_duplicate",
+      "affected_scenarios": [
+        "st01-repeated-timestamped-snapshots",
+        "st01-raw-formatting-differences-semantic-match"
+      ]
+    },
+    {
+      "control_id": "NC-MUT-COUNT-REBROADCAST",
+      "synthetic": true,
+      "description": "Weakened implementation that counts semantic_duplicate rebroadcasts as observations must fail.",
+      "mutation": "count_rebroadcast_as_observation",
+      "affected_scenarios": [
+        "st01-repeated-timestamped-snapshots",
+        "st01-raw-formatting-differences-semantic-match"
+      ]
+    },
+    {
+      "control_id": "NC-MUT-INFLATE-CORRELATED-CONFIDENCE",
+      "synthetic": true,
+      "description": "Weakened implementation that ignores upstream_groups and treats relayed sources as independent must fail.",
+      "mutation": "ignore_upstream_groups",
+      "affected_scenarios": [
+        "st01-corroboration-without-confidence-inflation"
+      ]
+    },
+    {
+      "control_id": "NC-MUT-COERCE-NULL-TIMESTAMP-REBROADCAST",
+      "synthetic": true,
+      "description": "Weakened implementation that treats null/unknown observed_at as a rebroadcast must fail.",
+      "mutation": "treat_null_observed_at_as_rebroadcast",
+      "affected_scenarios": [
+        "st01-unknown-observed-at-counts-as-observation"
+      ]
+    },
+    {
+      "control_id": "NC-MUT-OVERWRITE-DIVERGENT-PAYLOAD",
+      "synthetic": true,
+      "description": "Weakened implementation that overwrites the first record on divergent_payload instead of preserving variants must fail.",
+      "mutation": "overwrite_divergent_payload",
+      "affected_scenarios": [
+        "st01-divergent-payload-same-record"
+      ]
+    },
+    {
+      "control_id": "NC-MUT-COLLAPSE-TENANTS",
+      "synthetic": true,
+      "description": "Weakened implementation that drops tenant_id isolation when matching subjects must fail.",
+      "mutation": "ignore_tenant_isolation",
+      "affected_scenarios": [
+        "st01-tenant-and-subject-isolation"
+      ]
+    }
+  ],
+  "rejection_controls": [
+    {
+      "control_id": "NC-REJ-EMPTY-TENANT",
+      "synthetic": true,
+      "description": "Empty tenant_id must be rejected with IdempotencyError.",
+      "tenant": "",
+      "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-rej-01",
+      "payload": {
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+        "subject": "cpu.logical_processors",
+        "observed_at": "2026-03-01T00:00:00Z",
+        "normalized_value": 8,
+        "raw_value": {"logical_cpus": 8}
+      },
+      "expected_exception": "IdempotencyError"
+    },
+    {
+      "control_id": "NC-REJ-BLANK-SOURCE",
+      "synthetic": true,
+      "description": "Whitespace-only source_id must be rejected with IdempotencyError.",
+      "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+      "source": "   ",
+      "source_record_id": "synthetic-rej-02",
+      "payload": {
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+        "subject": "cpu.logical_processors",
+        "observed_at": "2026-03-01T00:00:00Z",
+        "normalized_value": 8,
+        "raw_value": {"logical_cpus": 8}
+      },
+      "expected_exception": "IdempotencyError"
+    },
+    {
+      "control_id": "NC-REJ-EMPTY-SOURCE-RECORD-ID",
+      "synthetic": true,
+      "description": "Empty source_record_id must be rejected with IdempotencyError.",
+      "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+      "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "",
+      "payload": {
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+        "subject": "cpu.logical_processors",
+        "observed_at": "2026-03-01T00:00:00Z",
+        "normalized_value": 8,
+        "raw_value": {"logical_cpus": 8}
+      },
+      "expected_exception": "IdempotencyError"
+    },
+    {
+      "control_id": "NC-REJ-NON-MAPPING-PAYLOAD",
+      "synthetic": true,
+      "description": "List payload instead of JSON object must be rejected with IdempotencyError.",
+      "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+      "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-rej-04",
+      "payload": ["not", "an", "object"],
+      "expected_exception": "IdempotencyError"
+    },
+    {
+      "control_id": "NC-REJ-MISSING-DEVICE-ID",
+      "synthetic": true,
+      "description": "Payload missing device_id must fail rather than store a corrupt record.",
+      "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+      "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-rej-05",
+      "payload": {
+        "subject": "cpu.logical_processors",
+        "observed_at": "2026-03-01T00:00:00Z",
+        "normalized_value": 8,
+        "raw_value": {"logical_cpus": 8}
+      },
+      "expected_exception": "KeyError"
+    },
+    {
+      "control_id": "NC-REJ-MISSING-SUBJECT",
+      "synthetic": true,
+      "description": "Payload missing subject must fail rather than store a corrupt record.",
+      "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+      "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-rej-06",
+      "payload": {
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+        "observed_at": "2026-03-01T00:00:00Z",
+        "normalized_value": 8,
+        "raw_value": {"logical_cpus": 8}
+      },
+      "expected_exception": "KeyError"
+    },
+    {
+      "control_id": "NC-REJ-MISSING-NORMALIZED-VALUE",
+      "synthetic": true,
+      "description": "Payload missing normalized_value must fail rather than silently coerce to null.",
+      "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+      "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-rej-07",
+      "payload": {
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+        "subject": "cpu.logical_processors",
+        "observed_at": "2026-03-01T00:00:00Z",
+        "raw_value": {"logical_cpus": 8}
+      },
+      "expected_exception": "KeyError"
+    }
+  ],
+  "integrity_controls": [
+    {
+      "control_id": "NC-INT-FORGED-IDEMPOTENCY-KEY-IGNORED",
+      "synthetic": true,
+      "description": "A client-supplied idempotency_key inside the payload cannot collide across tenants or sources.",
+      "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+      "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb917",
+      "source_a": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_b": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+      "source_record_id": "synthetic-forged-key-rec",
+      "forged_key": "uad-idem-v1/forged-tenant/0000000000000000",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+      "subject": "cpu.logical_processors",
+      "normalized_value": 8
+    },
+    {
+      "control_id": "NC-INT-CALLER-MUTATION-DOES-NOT-CORRUPT-STORE",
+      "synthetic": true,
+      "description": "Mutating the caller payload dictionary after ingest never mutates stored records or receipts.",
+      "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+      "source": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-caller-mut-01",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+      "subject": "cpu.logical_processors",
+      "normalized_value": 16
+    },
+    {
+      "control_id": "NC-INT-NO-FALSY-VALUE-COERCION",
+      "synthetic": true,
+      "description": "Falsy normalized values (null, false, 0, empty string) must never hash to the same value_digest.",
+      "tenant": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa917",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a917",
+      "subject": "gpu.feature_flag",
+      "values": [null, false, 0, ""]
+    }
+  ]
+}

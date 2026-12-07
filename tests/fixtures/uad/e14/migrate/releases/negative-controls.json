@@ -1,0 +1,555 @@
+{
+  "contract": "uad.e14.migrate.releases",
+  "contract_version": "1.0.0",
+  "issue": 1049,
+  "work_item": "UAD-E14-WP05-T01-ST01",
+  "parent_work_item": "UAD-E14-WP05-T01",
+  "parent_issue": 1018,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP05-T01-ST01 covering static release load rejections (ReleaseError), ledger and release drift refusals (DriftError), destructive/reader-window/forward-repair gate refusals (GateError), and role-separation or failing-step atomic rollbacks.",
+  "controls": [
+    {
+      "control_id": "NC-MIG-001-BAD-RELEASE-DIR-NAME",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "A release directory not matching NNNN_lowercase_name is rejected with ReleaseError.",
+      "dir_name": "Bad-Name",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "NNNN_lowercase_name"
+      }
+    },
+    {
+      "control_id": "NC-MIG-002-UNKNOWN-EXTRA-FILE",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "An unapproved file inside a release directory is rejected with ReleaseError.",
+      "dir_name": "0004_extra_file",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "SELECT 1;",
+        "extra.sql": "SELECT 2;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "unknown files"
+      }
+    },
+    {
+      "control_id": "NC-MIG-003-MISSING-UP-SQL",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "A release directory missing up.sql is rejected with ReleaseError.",
+      "dir_name": "0004_missing_up",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "down.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "needs manifest.json and up.sql"
+      }
+    },
+    {
+      "control_id": "NC-MIG-004-MISSING-MANIFEST",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "A release directory missing manifest.json is rejected with ReleaseError.",
+      "dir_name": "0004_missing_manifest",
+      "manifest": null,
+      "files": {
+        "up.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "needs manifest.json and up.sql"
+      }
+    },
+    {
+      "control_id": "NC-MIG-005-INVALID-PHASE",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "A phase other than expand or contract is rejected with ReleaseError.",
+      "dir_name": "0004_bad_phase",
+      "manifest": {
+        "phase": "backfill",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "phase must be expand or contract"
+      }
+    },
+    {
+      "control_id": "NC-MIG-006-EMPTY-READERS",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "An empty readers array is rejected with ReleaseError.",
+      "dir_name": "0004_empty_readers",
+      "manifest": {
+        "phase": "expand",
+        "readers": [],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "non-empty subset of readers.json"
+      }
+    },
+    {
+      "control_id": "NC-MIG-007-UNKNOWN-READER-VERSION",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "A reader version absent from readers.json is rejected with ReleaseError.",
+      "dir_name": "0004_unknown_reader",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2, 9],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "subset of readers.json"
+      }
+    },
+    {
+      "control_id": "NC-MIG-008-NON-BOOL-DESTRUCTIVE",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "Non-boolean destructive flag is rejected with ReleaseError.",
+      "dir_name": "0004_non_bool_destructive",
+      "manifest": {
+        "phase": "contract",
+        "readers": [2],
+        "up": {"destructive": "yes"},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "up.destructive must be true or false"
+      }
+    },
+    {
+      "control_id": "NC-MIG-009-DESTRUCTIVE-UP-WITHOUT-ARCHIVE",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "A contract release with destructive up but no up_archive.sql is rejected with ReleaseError.",
+      "dir_name": "0004_no_up_archive",
+      "manifest": {
+        "phase": "contract",
+        "readers": [2],
+        "up": {"destructive": true},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "ALTER TABLE user_data.device_labels DROP COLUMN display_name;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "needs up_archive.sql"
+      }
+    },
+    {
+      "control_id": "NC-MIG-010-DESTRUCTIVE-DOWN-WITHOUT-ARCHIVE",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "A release with destructive down but no down_archive.sql is rejected with ReleaseError.",
+      "dir_name": "0004_no_down_archive",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": true}
+      },
+      "files": {
+        "up.sql": "SELECT 1;",
+        "down.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "needs down_archive.sql"
+      }
+    },
+    {
+      "control_id": "NC-MIG-011-EXPAND-DESTRUCTIVE-UP",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "An expand release cannot declare up.destructive=true.",
+      "dir_name": "0004_destructive_expand",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": true},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "SELECT 1;",
+        "up_archive.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "cannot be destructive"
+      }
+    },
+    {
+      "control_id": "NC-MIG-012-EXPAND-DROPS-READER",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "An expand release must preserve all readers supported by the previous release.",
+      "dir_name": "0004_drops_reader",
+      "manifest": {
+        "phase": "expand",
+        "readers": [1],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "must keep readers"
+      }
+    },
+    {
+      "control_id": "NC-MIG-013-DUPLICATE-RELEASE-ID",
+      "category": "static_rules",
+      "kind": "load_rejection",
+      "synthetic": true,
+      "description": "Two release directories sharing the same numeric prefix id are rejected with ReleaseError.",
+      "dir_name": "0003_z_duplicate",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "SELECT 1;"
+      },
+      "expect": {
+        "ok": false,
+        "error_type": "ReleaseError",
+        "message_match": "duplicate or out-of-order id"
+      }
+    },
+    {
+      "control_id": "NC-MIG-014-MODIFIED-APPLIED-RELEASE-DRIFT",
+      "category": "drift_detection",
+      "kind": "plan_rejection",
+      "synthetic": true,
+      "description": "Editing an already-applied release changes its checksum and triggers DriftError requiring forward repair.",
+      "action": "plan_upgrade",
+      "scenario": "modified_applied_checksum",
+      "fake_checksum": "0000000000000000000000000000000000000000000000000000000000000000",
+      "active_readers": [1],
+      "expect": {
+        "ok": false,
+        "error_type": "DriftError",
+        "message_match": "forward-repair"
+      }
+    },
+    {
+      "control_id": "NC-MIG-015-GAP-IN-LEDGER",
+      "category": "drift_detection",
+      "kind": "plan_rejection",
+      "synthetic": true,
+      "description": "A ledger entry skipping release 0001 (starting at 0002) triggers DriftError.",
+      "action": "plan_upgrade",
+      "scenario": "ledger_gap",
+      "active_readers": [1],
+      "expect": {
+        "ok": false,
+        "error_type": "DriftError",
+        "message_match": "ledger has 0002 where the files have 0001"
+      }
+    },
+    {
+      "control_id": "NC-MIG-016-LEDGER-AHEAD-OF-FILES",
+      "category": "drift_detection",
+      "kind": "plan_rejection",
+      "synthetic": true,
+      "description": "A ledger containing more releases than exist in the release directory triggers DriftError.",
+      "action": "plan_upgrade",
+      "scenario": "ledger_ahead_of_files",
+      "active_readers": [1],
+      "expect": {
+        "ok": false,
+        "error_type": "DriftError",
+        "message_match": "not in the release directory"
+      }
+    },
+    {
+      "control_id": "NC-MIG-017-LEDGER-DOWN-MISMATCH",
+      "category": "drift_detection",
+      "kind": "ledger_replay_rejection",
+      "synthetic": true,
+      "description": "A down ledger event that does not match the most recently applied release triggers DriftError.",
+      "action": "applied_from_ledger",
+      "scenario": "down_not_last_applied",
+      "expect": {
+        "ok": false,
+        "error_type": "DriftError",
+        "message_match": "not the last applied release"
+      }
+    },
+    {
+      "control_id": "NC-MIG-018-DESTRUCTIVE-UP-MISSING-APPROVAL",
+      "category": "gate_checks",
+      "kind": "plan_rejection",
+      "synthetic": true,
+      "description": "Upgrading a destructive contract release without an approval token is refused with GateError.",
+      "action": "plan_upgrade",
+      "applied_ids": ["0001", "0002"],
+      "active_readers": [2],
+      "approvals": [],
+      "expect": {
+        "ok": false,
+        "error_type": "GateError",
+        "message_match": "approve with up:0003:"
+      }
+    },
+    {
+      "control_id": "NC-MIG-019-DESTRUCTIVE-UP-STALE-APPROVAL",
+      "category": "gate_checks",
+      "kind": "plan_rejection",
+      "synthetic": true,
+      "description": "A stale or mismatched approval token for a destructive release is refused with GateError.",
+      "action": "plan_upgrade",
+      "applied_ids": ["0001", "0002"],
+      "active_readers": [2],
+      "approvals": ["up:0003:0000000000000000"],
+      "expect": {
+        "ok": false,
+        "error_type": "GateError",
+        "message_match": "is destructive: approve with up:0003:"
+      }
+    },
+    {
+      "control_id": "NC-MIG-020-DESTRUCTIVE-DOWN-MISSING-APPROVAL",
+      "category": "gate_checks",
+      "kind": "plan_rejection",
+      "synthetic": true,
+      "description": "Rolling back 0001 (destructive down) without down:0001 approval token is refused with GateError.",
+      "action": "plan_rollback",
+      "applied_ids": ["0001"],
+      "active_readers": [],
+      "target": "0000",
+      "approvals": [],
+      "expect": {
+        "ok": false,
+        "error_type": "GateError",
+        "message_match": "approve with down:0001:"
+      }
+    },
+    {
+      "control_id": "NC-MIG-021-CONTRACT-BLOCKED-BY-ACTIVE-READER",
+      "category": "gate_checks",
+      "kind": "plan_rejection",
+      "synthetic": true,
+      "description": "Contract release 0003 is refused even with valid approval while reader 1 remains deployed.",
+      "action": "plan_upgrade",
+      "applied_ids": ["0001", "0002"],
+      "active_readers": [1, 2],
+      "use_valid_approvals": ["up:0003"],
+      "expect": {
+        "ok": false,
+        "error_type": "GateError",
+        "message_match": "breaks deployed readers \\[1\\]"
+      }
+    },
+    {
+      "control_id": "NC-MIG-022-UPGRADE-BREAKS-ACTIVE-READER-2",
+      "category": "gate_checks",
+      "kind": "plan_rejection",
+      "synthetic": true,
+      "description": "Upgrading only to 0001 while reader 2 is deployed is refused by the reader window gate.",
+      "action": "plan_upgrade",
+      "applied_ids": [],
+      "active_readers": [2],
+      "target": "0001",
+      "approvals": [],
+      "expect": {
+        "ok": false,
+        "error_type": "GateError",
+        "message_match": "breaks deployed readers \\[2\\]"
+      }
+    },
+    {
+      "control_id": "NC-MIG-023-ROLLBACK-BREAKS-ACTIVE-READER-2",
+      "category": "gate_checks",
+      "kind": "plan_rejection",
+      "synthetic": true,
+      "description": "Rolling back 0002 to 0001 while reader 2 is still deployed is refused by the reader window gate.",
+      "action": "plan_rollback",
+      "applied_ids": ["0001", "0002"],
+      "active_readers": [2],
+      "target": "0001",
+      "approvals": [],
+      "expect": {
+        "ok": false,
+        "error_type": "GateError",
+        "message_match": "breaks deployed readers \\[2\\]"
+      }
+    },
+    {
+      "control_id": "NC-MIG-024-ROLLBACK-WITHOUT-DOWN-REQUIRES-FORWARD-REPAIR",
+      "category": "gate_checks",
+      "kind": "plan_rejection",
+      "synthetic": true,
+      "description": "Rolling back across a release without down.sql is refused with instructions to use forward repair.",
+      "action": "plan_rollback",
+      "scenario": "missing_down_sql",
+      "active_readers": [2],
+      "target": "0003",
+      "expect": {
+        "ok": false,
+        "error_type": "GateError",
+        "message_match": "forward-repair"
+      }
+    },
+    {
+      "control_id": "NC-MIG-025-ROLE-SEPARATION-GRANT-CREATE-REJECTED",
+      "category": "role_separation",
+      "kind": "execution_rollback",
+      "synthetic": true,
+      "description": "A synthetic release granting CREATE on schema user_data to uad_app_reader fails ROLE_SEPARATION_CHECK and rolls back without recording a ledger row.",
+      "dir_name": "0004_bad_grant",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "GRANT CREATE ON SCHEMA user_data TO uad_app_reader;"
+      },
+      "expect": {
+        "ok": false,
+        "error_contains": "role separation",
+        "ledger_unchanged": true,
+        "app_reader_has_create": false
+      }
+    },
+    {
+      "control_id": "NC-MIG-026-ROLE-SEPARATION-NON-MIGRATOR-OWNER-REJECTED",
+      "category": "role_separation",
+      "kind": "execution_rollback",
+      "synthetic": true,
+      "description": "A synthetic release leaving a relation owned by a role other than uad_migrator fails ROLE_SEPARATION_CHECK and rolls back.",
+      "dir_name": "0004_bad_owner",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "CREATE TABLE user_data.synthetic_rogue (id uuid PRIMARY KEY);\nALTER TABLE user_data.synthetic_rogue OWNER TO uad_app_reader;"
+      },
+      "expect": {
+        "ok": false,
+        "error_contains": "role separation",
+        "ledger_unchanged": true
+      }
+    },
+    {
+      "control_id": "NC-MIG-027-FAILED-STEP-ATOMIC-ROLLBACK",
+      "category": "atomicity",
+      "kind": "execution_rollback",
+      "synthetic": true,
+      "description": "A synthetic release that errors mid-step (division by zero after ALTER TABLE) rolls back all DDL and writes no ledger entry.",
+      "dir_name": "0004_failing_step",
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "ALTER TABLE user_data.device_labels ADD COLUMN repair_note text;\nSELECT 1/0;"
+      },
+      "expect": {
+        "ok": false,
+        "error_contains": "division_by_zero",
+        "ledger_unchanged": true,
+        "column_absent": "repair_note"
+      }
+    },
+    {
+      "control_id": "NC-MIG-028-NO-TOP-LEVEL-DB-DIR",
+      "category": "architecture_path",
+      "kind": "filesystem_invariant",
+      "synthetic": true,
+      "description": "Repository must not introduce a top-level db/ directory; PostgreSQL migration artifacts live under database/.",
+      "forbidden_path": "db",
+      "required_path": "database/migrate/releases",
+      "expect": {
+        "ok": false,
+        "forbidden_exists": false,
+        "required_exists": true
+      }
+    }
+  ]
+}

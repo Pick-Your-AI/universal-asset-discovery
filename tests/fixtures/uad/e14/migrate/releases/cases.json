@@ -1,0 +1,477 @@
+{
+  "contract": "uad.e14.migrate.releases",
+  "contract_version": "1.0.0",
+  "issue": 1049,
+  "work_item": "UAD-E14-WP05-T01-ST01",
+  "parent_work_item": "UAD-E14-WP05-T01",
+  "parent_issue": 1018,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic offline fixtures and expected outcomes for UAD-E14-WP05-T01-ST01 covering database migration upgrade, dry-run, repeated invocation, rollback, forward repair, mixed-version reader window, explicit destructive approvals, and role separation against synthetic snapshots.",
+  "baseline_synthetic": {
+    "releases_root": "database/migrate/releases/synthetic",
+    "bootstrap_sql": "database/migrate/releases/bootstrap.sql",
+    "schemas": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "roles": {
+      "migrator": "uad_migrator",
+      "app_reader": "uad_app_reader"
+    },
+    "ledger_table": "public.uad_migration_ledger",
+    "readers": {
+      "1": "SELECT device_id, tenant_id, label FROM user_data.device_labels",
+      "2": "SELECT device_id, tenant_id, display_name FROM user_data.device_labels"
+    },
+    "releases": [
+      {
+        "id": "0001",
+        "name": "0001_device_labels",
+        "phase": "expand",
+        "readers": [1],
+        "up_destructive": false,
+        "down_destructive": true,
+        "files": [
+          "manifest.json",
+          "up.sql",
+          "down.sql",
+          "down_archive.sql"
+        ],
+        "checksum": "5becd63b5fdb3f491a664e89e963ebfa9cf2a7f91aac8b609017e991f8ec4310",
+        "up_token": "up:0001:5becd63b5fdb3f49",
+        "down_token": "down:0001:5becd63b5fdb3f49"
+      },
+      {
+        "id": "0002",
+        "name": "0002_display_name_expand",
+        "phase": "expand",
+        "readers": [1, 2],
+        "up_destructive": false,
+        "down_destructive": false,
+        "files": [
+          "manifest.json",
+          "up.sql",
+          "down.sql"
+        ],
+        "checksum": "da999c434ed447599b19e4d96758a668b93482d07824c3b867ada5f52af1eba2",
+        "up_token": "up:0002:da999c434ed44759",
+        "down_token": "down:0002:da999c434ed44759"
+      },
+      {
+        "id": "0003",
+        "name": "0003_drop_label_contract",
+        "phase": "contract",
+        "readers": [2],
+        "up_destructive": true,
+        "down_destructive": false,
+        "files": [
+          "manifest.json",
+          "up.sql",
+          "up_archive.sql",
+          "down.sql"
+        ],
+        "checksum": "c87883f59e3924d125029a285c062780bb5b6512e28d90279f9261ba76729f5e",
+        "up_token": "up:0003:c87883f59e3924d1",
+        "down_token": "down:0003:c87883f59e3924d1"
+      }
+    ],
+    "seed_snapshot": {
+      "seed_sql": "database/migrate/releases/synthetic/seed.sql",
+      "synthetic": true,
+      "table": "user_data.device_labels",
+      "rows": [
+        {
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "tenant_id": "00000000-0000-4000-8000-00000000000a",
+          "label": "Example CPU A",
+          "synthetic": true
+        },
+        {
+          "device_id": "00000000-0000-4000-8000-000000000d02",
+          "tenant_id": "00000000-0000-4000-8000-00000000000a",
+          "label": "Example CPU B",
+          "synthetic": true
+        },
+        {
+          "device_id": "00000000-0000-4000-8000-000000000d03",
+          "tenant_id": "00000000-0000-4000-8000-00000000000b",
+          "label": "Example GPU C",
+          "synthetic": true
+        }
+      ]
+    }
+  },
+  "snapshot_states": {
+    "S0_bootstrapped": {
+      "synthetic": true,
+      "applied_ids": [],
+      "columns": [],
+      "row_count": 0,
+      "compatible_readers": [],
+      "archive_tables": []
+    },
+    "S1_populated_0001": {
+      "synthetic": true,
+      "applied_ids": ["0001"],
+      "columns": ["device_id", "label", "tenant_id"],
+      "row_count": 3,
+      "compatible_readers": [1],
+      "archive_tables": []
+    },
+    "S2_expand_0002": {
+      "synthetic": true,
+      "applied_ids": ["0001", "0002"],
+      "columns": ["device_id", "display_name", "label", "tenant_id"],
+      "row_count": 3,
+      "compatible_readers": [1, 2],
+      "archive_tables": []
+    },
+    "S3_contract_0003": {
+      "synthetic": true,
+      "applied_ids": ["0001", "0002", "0003"],
+      "columns": ["device_id", "display_name", "tenant_id"],
+      "row_count": 3,
+      "compatible_readers": [2],
+      "archive_tables": [
+        {
+          "table": "user_data.archive_0003_device_labels_label",
+          "row_count": 3
+        }
+      ]
+    },
+    "S2_restored_rollback_0003": {
+      "synthetic": true,
+      "applied_ids": ["0001", "0002"],
+      "columns": ["device_id", "display_name", "label", "tenant_id"],
+      "row_count": 3,
+      "compatible_readers": [1, 2],
+      "label_matches_seed_snapshot": true
+    },
+    "S4_forward_repair_0004": {
+      "synthetic": true,
+      "applied_ids": ["0001", "0002", "0003", "0004"],
+      "columns": ["device_id", "display_name", "repair_note", "tenant_id"],
+      "row_count": 3,
+      "compatible_readers": [2]
+    }
+  },
+  "synthetic_repair_releases": {
+    "0004_no_down": {
+      "synthetic": true,
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "ALTER TABLE user_data.device_labels ADD COLUMN repair_note text;\nUPDATE user_data.device_labels SET repair_note = 'synthetic-example-note' WHERE repair_note IS NULL;\n"
+      }
+    },
+    "0004_failing_pre_apply": {
+      "synthetic": true,
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "ALTER TABLE user_data.device_labels ADD COLUMN repair_note text;\nSELECT 1/0;\n",
+        "down.sql": "ALTER TABLE user_data.device_labels DROP COLUMN repair_note;\n"
+      },
+      "fixed_up_sql": "ALTER TABLE user_data.device_labels ADD COLUMN repair_note text;\nUPDATE user_data.device_labels SET repair_note = 'synthetic-fixed-note' WHERE repair_note IS NULL;\n"
+    },
+    "0005_forward_repair_backfill": {
+      "synthetic": true,
+      "manifest": {
+        "phase": "expand",
+        "readers": [2],
+        "up": {"destructive": false},
+        "down": {"destructive": false}
+      },
+      "files": {
+        "up.sql": "-- Forward-repair release: normalize synthetic repair_note without editing 0004.\nUPDATE user_data.device_labels SET repair_note = 'synthetic-repaired-v2' WHERE repair_note IS NOT NULL;\n",
+        "down.sql": "UPDATE user_data.device_labels SET repair_note = 'synthetic-example-note' WHERE repair_note = 'synthetic-repaired-v2';\n"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "CASE-MIG-001-LOAD-SYNTHETIC-RELEASES",
+      "category": "load_and_checksums",
+      "synthetic": true,
+      "description": "Load synthetic release set deterministically in ascending ID order with exact SHA-256 checksums and reader definitions.",
+      "action": "load",
+      "expect": {
+        "ok": true,
+        "release_names": [
+          "0001_device_labels",
+          "0002_display_name_expand",
+          "0003_drop_label_contract"
+        ],
+        "reader_versions": [1, 2],
+        "deterministic": true
+      }
+    },
+    {
+      "id": "CASE-MIG-002-UPGRADE-TO-EXPAND-WINDOW",
+      "category": "upgrade_and_reader_window",
+      "synthetic": true,
+      "description": "Upgrade from empty ledger to 0002 with reader 1 deployed opens the mixed-version reader window serving both reader 1 and reader 2.",
+      "action": "plan_upgrade",
+      "applied_ids": [],
+      "active_readers": [1],
+      "target": "0002",
+      "approvals": [],
+      "expect": {
+        "ok": true,
+        "planned_steps": [
+          {"action": "up", "release_id": "0001"},
+          {"action": "up", "release_id": "0002"}
+        ],
+        "readers_after_final_step": [1, 2],
+        "resulting_snapshot": "S2_expand_0002"
+      }
+    },
+    {
+      "id": "CASE-MIG-003-DRY-RUN-ROLLBACK-ONLY",
+      "category": "dry_run",
+      "synthetic": true,
+      "description": "Dry-run rendering of 0002 and 0003 against populated snapshot S1 wraps all steps in a single BEGIN...ROLLBACK transaction with zero COMMIT and leaves snapshot/ledger unchanged.",
+      "action": "render_dry_run",
+      "applied_ids": ["0001"],
+      "active_readers": [],
+      "target": null,
+      "use_valid_approvals": ["up:0003"],
+      "expect": {
+        "ok": true,
+        "planned_steps": [
+          {"action": "up", "release_id": "0002"},
+          {"action": "up", "release_id": "0003"}
+        ],
+        "starts_with": "BEGIN;\n",
+        "ends_with": "ROLLBACK;\n",
+        "forbid_tokens": ["COMMIT"],
+        "required_markers_in_order": [
+          "SET LOCAL lock_timeout = '5s';",
+          "SET LOCAL ROLE uad_migrator;",
+          "ALTER TABLE user_data.device_labels ADD COLUMN display_name text;",
+          "SET LOCAL ROLE uad_app_reader;",
+          "reader_1_ok",
+          "reader_2_ok",
+          "archive_0003_device_labels_label",
+          "DROP COLUMN label",
+          "role separation",
+          "uad_migration_ledger"
+        ],
+        "resulting_snapshot_unchanged": "S1_populated_0001"
+      }
+    },
+    {
+      "id": "CASE-MIG-004-CONTRACT-UPGRADE-WITH-APPROVAL",
+      "category": "contract_and_approval",
+      "synthetic": true,
+      "description": "Contract release 0003 succeeds once reader 1 is retired (only reader 2 active) and exact content-bound approval token is supplied; archive SQL executes before DROP COLUMN.",
+      "action": "plan_upgrade",
+      "applied_ids": ["0001", "0002"],
+      "active_readers": [2],
+      "target": null,
+      "use_valid_approvals": ["up:0003"],
+      "expect": {
+        "ok": true,
+        "planned_steps": [
+          {"action": "up", "release_id": "0003"}
+        ],
+        "rendered_markers_in_order": [
+          "SET LOCAL lock_timeout = '5s';",
+          "SET LOCAL ROLE uad_migrator;",
+          "archive_0003_device_labels_label",
+          "DROP COLUMN label",
+          "SET LOCAL ROLE uad_app_reader;",
+          "reader_2_ok",
+          "SET LOCAL ROLE uad_migrator;",
+          "role separation",
+          "uad_migration_ledger"
+        ],
+        "forbidden_markers": ["reader_1_ok"],
+        "records_approval_token": true,
+        "resulting_snapshot": "S3_contract_0003"
+      }
+    },
+    {
+      "id": "CASE-MIG-005-REPEATED-INVOCATION-NO-OP",
+      "category": "repeated_invocation",
+      "synthetic": true,
+      "description": "Repeated invocation after 0002 or 0003 is applied returns zero planned steps and writes zero ledger entries.",
+      "action": "repeated_invocation",
+      "subcases": [
+        {
+          "applied_ids": ["0001", "0002"],
+          "active_readers": [1],
+          "target": "0002",
+          "expect_steps": []
+        },
+        {
+          "applied_ids": ["0001", "0002"],
+          "active_readers": [1, 2],
+          "target": "0002",
+          "expect_steps": []
+        },
+        {
+          "applied_ids": ["0001", "0002", "0003"],
+          "active_readers": [2],
+          "target": null,
+          "expect_steps": []
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "planned_steps": [],
+        "ledger_rows_added": 0
+      }
+    },
+    {
+      "id": "CASE-MIG-006-ROLLBACK-CONTRACT-TO-EXPAND",
+      "category": "rollback",
+      "synthetic": true,
+      "description": "Rollback from 0003 to 0002 restores label from newest archive_0003_device_labels_label row without destructive approval and verifies both reader 1 and reader 2.",
+      "action": "plan_rollback",
+      "applied_ids": ["0001", "0002", "0003"],
+      "active_readers": [2],
+      "target": "0002",
+      "approvals": [],
+      "expect": {
+        "ok": true,
+        "planned_steps": [
+          {"action": "down", "release_id": "0003"}
+        ],
+        "rendered_markers_in_order": [
+          "SET LOCAL lock_timeout = '5s';",
+          "SET LOCAL ROLE uad_migrator;",
+          "archive_0003_device_labels_label",
+          "SET LOCAL ROLE uad_app_reader;",
+          "reader_1_ok",
+          "reader_2_ok",
+          "role separation",
+          "uad_migration_ledger"
+        ],
+        "approval_recorded": null,
+        "resulting_snapshot": "S2_restored_rollback_0003"
+      }
+    },
+    {
+      "id": "CASE-MIG-007-DESTRUCTIVE-ROLLBACK-WITH-APPROVAL",
+      "category": "rollback_destructive",
+      "synthetic": true,
+      "description": "Rolling back 0001 to 0000 with no active readers and valid down approval token runs down_archive.sql before DROP TABLE.",
+      "action": "plan_rollback",
+      "applied_ids": ["0001"],
+      "active_readers": [],
+      "target": "0000",
+      "use_valid_approvals": ["down:0001"],
+      "expect": {
+        "ok": true,
+        "planned_steps": [
+          {"action": "down", "release_id": "0001"}
+        ],
+        "rendered_markers_in_order": [
+          "SET LOCAL ROLE uad_migrator;",
+          "archive_0001_device_labels",
+          "DROP TABLE user_data.device_labels;",
+          "role separation",
+          "uad_migration_ledger"
+        ],
+        "records_approval_token": true,
+        "resulting_snapshot": "S0_bootstrapped"
+      }
+    },
+    {
+      "id": "CASE-MIG-008-FORWARD-REPAIR-PRE-AND-POST-APPLY",
+      "category": "forward_repair",
+      "synthetic": true,
+      "description": "Forward repair covers both (a) fixing an unapplied failing release in place before ledger recording and (b) adding a new release 0005 after 0004 is applied instead of mutating applied history.",
+      "action": "forward_repair",
+      "pre_apply_fixture": "0004_failing_pre_apply",
+      "post_apply_base_fixture": "0004_no_down",
+      "post_apply_repair_fixture": "0005_forward_repair_backfill",
+      "active_readers": [2],
+      "expect": {
+        "ok": true,
+        "pre_apply_failure_leaves_applied_ids": ["0001", "0002", "0003"],
+        "pre_apply_fixed_step": {"action": "up", "release_id": "0004"},
+        "post_apply_repair_step": {"action": "up", "release_id": "0005"},
+        "resulting_snapshot": "S4_forward_repair_0004"
+      }
+    },
+    {
+      "id": "CASE-MIG-009-LEDGER-REPLAY-HISTORY",
+      "category": "ledger_replay",
+      "synthetic": true,
+      "description": "Replaying up/down ledger events reconstructs the active applied release list accurately.",
+      "action": "applied_from_ledger",
+      "events": [
+        {"release_id": "0001", "action": "up"},
+        {"release_id": "0002", "action": "up"},
+        {"release_id": "0003", "action": "up"},
+        {"release_id": "0003", "action": "down"}
+      ],
+      "expect": {
+        "ok": true,
+        "applied_ids": ["0001", "0002"]
+      }
+    },
+    {
+      "id": "CASE-MIG-010-ROLE-SEPARATION-AND-BOOTSTRAP",
+      "category": "role_separation",
+      "synthetic": true,
+      "description": "Bootstrap and rendered step SQL enforce schema ownership by uad_migrator, USAGE-only without CREATE for uad_app_reader, and forced RLS on user_data.device_labels.",
+      "action": "verify_roles_and_bootstrap",
+      "expect": {
+        "ok": true,
+        "migrator_nologin_bypassrls": true,
+        "app_reader_nologin_no_create": true,
+        "schemas_owned_by_migrator": ["user_data", "hardware_catalog", "software_catalog"],
+        "ledger_owned_by_migrator": "public.uad_migration_ledger",
+        "rls_forced_tables": ["user_data.device_labels"]
+      }
+    },
+    {
+      "id": "CASE-MIG-011-SYNTHETIC-SNAPSHOT-STATE-MACHINE",
+      "category": "snapshot_lifecycle",
+      "synthetic": true,
+      "description": "End-to-end offline snapshot state machine across S0 -> S1 -> dry-run -> S2 -> repeated-invocation -> S3 -> rollback(S2_restored) -> forward-repair(S4) preserves tenant isolation, row lineage, and archive integrity.",
+      "action": "simulate_snapshot_lifecycle",
+      "expect": {
+        "ok": true,
+        "stages": [
+          "S0_bootstrapped",
+          "S1_populated_0001",
+          "S1_after_dry_run_unchanged",
+          "S2_expand_0002",
+          "S2_after_repeated_invocation_unchanged",
+          "S3_contract_0003",
+          "S2_restored_rollback_0003",
+          "S4_forward_repair_0004"
+        ]
+      }
+    },
+    {
+      "id": "CASE-MIG-012-CLI-CHECK-AND-OFFLINE-GUARD",
+      "category": "cli_offline",
+      "synthetic": true,
+      "description": "CLI check validates synthetic releases offline with exit 0; plan without PG env exits 2 without network access.",
+      "action": "cli_offline",
+      "expect": {
+        "ok": true,
+        "check_exit_code": 0,
+        "check_stdout_contains": "3 releases valid: 0001_device_labels, 0002_display_name_expand, 0003_drop_label_contract",
+        "plan_without_env_exit_code": 2,
+        "plan_without_env_stderr_contains": "set UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN"
+      }
+    }
+  ]
+}

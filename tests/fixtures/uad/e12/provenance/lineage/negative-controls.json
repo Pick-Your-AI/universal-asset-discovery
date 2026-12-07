@@ -1,0 +1,426 @@
+{
+  "contract": "uad.e12.provenance.lineage.negative_controls",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP06-T01-ST01",
+  "issue": 881,
+  "parent_issue": 858,
+  "synthetic": true,
+  "description": "Synthetic negative controls enforcing non-invention of missing observed_at, fail-closed timestamp/skew/digest/type validation, prior-provenance preservation on conflict, and redaction of unit-specific fields in projections.",
+  "controls": [
+    {
+      "control_id": "NC-MISSING-OBSERVED-AT-NEVER-INVENTED",
+      "operation": "build_lineage",
+      "invariant": "missing_observed_at_never_invented",
+      "synthetic": true,
+      "description": "Envelope lacking observed_at must raise MissingObservedAt (code missing_observed_at) and never backfill observed_at from ingested_at or wall clock.",
+      "raw_reference": "blob:user_data/synthetic-envelopes/nc-0001",
+      "observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-missing-observed-at-01",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "p_ncpus": 8
+        }
+      },
+      "expected": {
+        "error_class": "MissingObservedAt",
+        "error_code": "missing_observed_at",
+        "absent_keys_after": ["observed_at"],
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-MISSING-REQUIRED-SOURCE-RECORD-ID",
+      "operation": "build_lineage",
+      "invariant": "required_provenance_fields_fail_closed",
+      "synthetic": true,
+      "description": "Envelope missing source_record_id must fail closed with missing_field.",
+      "raw_reference": null,
+      "observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "p_ncpus": 8
+        }
+      },
+      "expected": {
+        "error_class": "LineageError",
+        "error_code": "missing_field",
+        "detail_contains": ["source_record_id"],
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-MISSING-MULTIPLE-VERSION-FIELDS",
+      "operation": "build_lineage",
+      "invariant": "missing_versions_never_defaulted",
+      "synthetic": true,
+      "description": "Envelope missing collector_version and schema_version must raise missing_field without inventing defaults.",
+      "raw_reference": null,
+      "observation": {
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "source_record_id": "synthetic-nc-missing-versions-03",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "raw_value": {
+          "cpus": 8
+        }
+      },
+      "expected": {
+        "error_class": "LineageError",
+        "error_code": "missing_field",
+        "detail_contains": ["collector_version", "schema_version"],
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-INVALID-TIMESTAMP-NON-UTC-OFFSET",
+      "operation": "build_lineage",
+      "invariant": "non_utc_timestamp_rejected",
+      "synthetic": true,
+      "description": "Timestamp with +02:00 non-UTC offset must fail with invalid_timestamp.",
+      "raw_reference": null,
+      "observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-non-utc-04",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00+02:00",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "p_ncpus": 8
+        }
+      },
+      "expected": {
+        "error_class": "LineageError",
+        "error_code": "invalid_timestamp",
+        "detail_contains": ["observed_at"],
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-INVALID-TIMESTAMP-MALFORMED-STRING",
+      "operation": "build_lineage",
+      "invariant": "malformed_timestamp_rejected",
+      "synthetic": true,
+      "description": "Malformed ingested_at string must fail with invalid_timestamp.",
+      "raw_reference": null,
+      "observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-bad-ts-05",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "synthetic-not-a-timestamp",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "p_ncpus": 8
+        }
+      },
+      "expected": {
+        "error_class": "LineageError",
+        "error_code": "invalid_timestamp",
+        "detail_contains": ["ingested_at"],
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-TIMESTAMP-SKEW-INGESTED-PRECEDES-OBSERVED",
+      "operation": "build_lineage",
+      "invariant": "timestamp_skew_never_repaired",
+      "synthetic": true,
+      "description": "Envelope with ingested_at preceding observed_at must fail with timestamp_skew without swapping or clamping.",
+      "raw_reference": null,
+      "observation": {
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "source_record_id": "synthetic-nc-skew-06",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:10Z",
+        "ingested_at": "2026-02-12T09:00:09Z",
+        "collector_version": "fah-bastet-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "cpus": 8
+        }
+      },
+      "expected": {
+        "error_class": "LineageError",
+        "error_code": "timestamp_skew",
+        "detail_contains": ["ingested_at"],
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-DIGEST-MISMATCH-NEVER-OVERWRITTEN",
+      "operation": "build_lineage",
+      "invariant": "recorded_digest_mismatch_never_silently_replaced",
+      "synthetic": true,
+      "description": "Envelope whose recorded payload_sha256 disagrees with recomputed canonical raw_value digest must raise DigestMismatch.",
+      "raw_reference": "blob:user_data/synthetic-envelopes/nc-0007",
+      "observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-digest-mismatch-07",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "payload_sha256": "sha256:dbcbb05208bbb6cc1181867c1498e0e60dcbe6e4097bbada64fe1408114fa81b",
+        "raw_value": {
+          "p_ncpus": 8
+        }
+      },
+      "expected": {
+        "error_class": "DigestMismatch",
+        "error_code": "digest_mismatch",
+        "recorded_differs_from_expected": true,
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-INVALID-TYPE-NON-OBJECT-OBSERVATION",
+      "operation": "build_lineage",
+      "invariant": "non_object_observation_rejected",
+      "synthetic": true,
+      "description": "Non-dict observation input must raise LineageError(invalid_type).",
+      "raw_reference": null,
+      "observation": ["synthetic-non-object-observation"],
+      "expected": {
+        "error_class": "LineageError",
+        "error_code": "invalid_type",
+        "detail_contains": ["observation"],
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-INVALID-TYPE-NON-OBJECT-RAW-VALUE",
+      "operation": "build_lineage",
+      "invariant": "non_object_raw_value_rejected",
+      "synthetic": true,
+      "description": "Non-dict raw_value must raise LineageError(invalid_type).",
+      "raw_reference": null,
+      "observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-raw-type-09",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": "synthetic-raw-string-not-object"
+      },
+      "expected": {
+        "error_class": "LineageError",
+        "error_code": "invalid_type",
+        "detail_contains": ["raw_value"],
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-PROVENANCE-CONFLICT-MERGE-PRESERVES-PRIOR",
+      "operation": "merge_conflict",
+      "invariant": "prior_provenance_never_overwritten_on_payload_or_timestamp_change",
+      "synthetic": true,
+      "description": "Re-ingesting same (source_id, source_record_id) with altered ingested_at and raw_value raises ProvenanceConflict and preserves prior record.",
+      "prior_raw_reference": "blob:user_data/synthetic-envelopes/nc-0010",
+      "incoming_raw_reference": "blob:user_data/synthetic-envelopes/nc-0010",
+      "prior_observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-conflict-10",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "p_ncpus": 8
+        }
+      },
+      "incoming_observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-conflict-10",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:09Z",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "p_ncpus": 16
+        }
+      },
+      "expected": {
+        "error_class": "ProvenanceConflict",
+        "error_code": "provenance_conflict",
+        "conflict_fields": ["ingested_at", "raw_sha256"],
+        "prior_preserved": true,
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-PROVENANCE-CONFLICT-RAW-REFERENCE-CHANGE",
+      "operation": "merge_conflict",
+      "invariant": "prior_raw_reference_never_silently_rebound",
+      "synthetic": true,
+      "description": "Re-ingesting same (source_id, source_record_id) with identical observation but altered raw_reference raises ProvenanceConflict on raw_reference.",
+      "prior_raw_reference": "blob:user_data/synthetic-envelopes/nc-0011-a",
+      "incoming_raw_reference": "blob:user_data/synthetic-envelopes/nc-0011-b",
+      "prior_observation": {
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "source_record_id": "synthetic-nc-ref-conflict-11",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "fah-bastet-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "cpus": 8
+        }
+      },
+      "incoming_observation": {
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "source_record_id": "synthetic-nc-ref-conflict-11",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "fah-bastet-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "cpus": 8
+        }
+      },
+      "expected": {
+        "error_class": "ProvenanceConflict",
+        "error_code": "provenance_conflict",
+        "conflict_fields": ["raw_reference"],
+        "prior_preserved": true,
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-PROJECTION-CONFLICT-PRESERVES-EXISTING",
+      "operation": "projection_conflict",
+      "invariant": "projection_lineage_never_overwritten_by_competing_source",
+      "synthetic": true,
+      "description": "Attaching a second competing source's lineage onto a projection that already holds lineage raises ProvenanceConflict and leaves existing projection untouched.",
+      "prior_raw_reference": "blob:user_data/synthetic-envelopes/nc-0012-boinc",
+      "incoming_raw_reference": "blob:user_data/synthetic-envelopes/nc-0012-fah",
+      "prior_observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-proj-boinc-12",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "p_ncpus": 8
+        }
+      },
+      "incoming_observation": {
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "source_record_id": "synthetic-nc-proj-fah-12",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:05Z",
+        "ingested_at": "2026-02-12T09:00:07Z",
+        "collector_version": "fah-bastet-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "cpus": 16
+        }
+      },
+      "projection": {
+        "record_kind": "hardware_product",
+        "kind": "cpu",
+        "match_confidence": 0.9,
+        "verification_state": "unverified"
+      },
+      "expected": {
+        "error_class": "ProvenanceConflict",
+        "error_code": "provenance_conflict",
+        "conflict_fields": ["lineage"],
+        "prior_preserved": true,
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-PROJECTION-INVALID-TYPE",
+      "operation": "attach_to_projection_invalid_type",
+      "invariant": "non_object_projection_rejected",
+      "synthetic": true,
+      "description": "Attaching lineage to a non-dict projection fails closed with invalid_type.",
+      "raw_reference": null,
+      "observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-proj-type-13",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "p_ncpus": 8
+        }
+      },
+      "projection": ["synthetic-non-object-projection"],
+      "expected": {
+        "error_class": "LineageError",
+        "error_code": "invalid_type",
+        "detail_contains": ["projection"],
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-PROJECTION-REDACTION-EXCLUDES-UNIT-IDENTITY",
+      "operation": "projection_redaction_check",
+      "invariant": "redacted_projection_excludes_unit_identity_and_raw_reference",
+      "synthetic": true,
+      "description": "Catalog projection lineage must never expose unit-specific device_id, raw_reference, or raw_value fields.",
+      "raw_reference": "blob:user_data/synthetic-envelopes/nc-0014-sensitive",
+      "observation": {
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-redaction-14",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "observed_at": "2026-02-12T09:00:00Z",
+        "ingested_at": "2026-02-12T09:00:02Z",
+        "collector_version": "boinc-passive-synthetic-1.0",
+        "schema_version": "1.0.0",
+        "raw_value": {
+          "p_ncpus": 8,
+          "synthetic_unit_serial_redacted": "TEST-SERIAL-REDACT-0014"
+        }
+      },
+      "expected": {
+        "forbidden_projection_keys": [
+          "device_id",
+          "raw_reference",
+          "raw_value",
+          "synthetic_unit_serial_redacted",
+          "provenance_version"
+        ],
+        "forbidden_projection_values": [
+          "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "blob:user_data/synthetic-envelopes/nc-0014-sensitive",
+          "TEST-SERIAL-REDACT-0014"
+        ],
+        "required_projection_keys": [
+          "source_id",
+          "source_record_id",
+          "raw_sha256",
+          "collector_version",
+          "schema_version",
+          "observed_at",
+          "ingested_at"
+        ]
+      }
+    }
+  ]
+}

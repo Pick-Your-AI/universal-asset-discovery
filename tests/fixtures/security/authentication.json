@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "issue_refs": ["UAD-E16-WP03-T01"],
+  "issue_refs": ["UAD-E16-WP03-T01", "UAD-E16-WP03-T01-ST01"],
   "synthetic_only": true,
   "contains_real_pii_or_serials": false,
   "issuer": "https://auth.synthetic.uad.invalid",
@@ -14,7 +14,8 @@
   },
   "devices": {
     "device_a": "15941709-aeca-49bd-bad5-7bda6f21a620",
-    "device_b": "25941709-aeca-49bd-bad5-7bda6f21a621"
+    "device_b": "25941709-aeca-49bd-bad5-7bda6f21a621",
+    "device_reinstalled": "35941709-aeca-49bd-bad5-7bda6f21a622"
   },
   "collector_credential": {
     "principal_type": "collector_service",
@@ -64,5 +65,381 @@
     "external_code_for_every_denial": "UAD_AUTH_UNAUTHENTICATED",
     "external_message": "Authentication credentials are missing or invalid.",
     "forbidden_in_external_envelope": ["audit_reason", "kid", "token", "secret", "device_id", "tenant_id", "credential_id"]
+  },
+  "identity_states": {
+    "issued": {
+      "terminal": false,
+      "allowed_next_states": ["active", "expired", "revoked"],
+      "meaning": "Single-use enrollment or pre-activation credential issued for a specific (tenant_id, device_id) in user_data; unactivated or pre-nbf credentials fail closed (credential_not_found, token_not_yet_valid)."
+    },
+    "active": {
+      "terminal": false,
+      "allowed_next_states": ["rotating", "expired", "revoked"],
+      "meaning": "Bound credential/key in normal recurring use (enrolled); resolves to a typed CollectorServicePrincipal when (tenant_id, device_id, principal_type) match store authority."
+    },
+    "rotating": {
+      "terminal": false,
+      "allowed_next_states": ["active", "expired", "revoked"],
+      "meaning": "Bounded rollover window where retiring key/credential stays accepted only through expires_at + min(rollover_grace_seconds, max_rollover_grace_seconds) while successor becomes active."
+    },
+    "expired": {
+      "terminal": false,
+      "allowed_next_states": ["revoked"],
+      "meaning": "Validity or rollover grace elapsed (token_expired, key_rollover_expired); fails closed and cannot return to active or rotating without a new enrollment/credential."
+    },
+    "revoked": {
+      "terminal": true,
+      "allowed_next_states": [],
+      "meaning": "Terminal revocation (credential_revoked); every token and post-revocation retry fails closed regardless of signature or expiry."
+    }
+  },
+  "state_transitions": [
+    {"from_state": "issued", "to_state": "active", "trigger": "explicit_enrollment_redemption", "allowed": true},
+    {"from_state": "issued", "to_state": "expired", "trigger": "bootstrap_ttl_elapsed", "allowed": true},
+    {"from_state": "issued", "to_state": "revoked", "trigger": "admin_revoked_before_activation", "allowed": true},
+    {"from_state": "active", "to_state": "rotating", "trigger": "key_or_credential_rollover_started", "allowed": true},
+    {"from_state": "active", "to_state": "expired", "trigger": "validity_window_elapsed", "allowed": true},
+    {"from_state": "active", "to_state": "revoked", "trigger": "admin_revoke_or_lost_state", "allowed": true},
+    {"from_state": "rotating", "to_state": "active", "trigger": "rollover_completed_on_successor", "allowed": true},
+    {"from_state": "rotating", "to_state": "expired", "trigger": "rollover_grace_elapsed", "allowed": true},
+    {"from_state": "rotating", "to_state": "revoked", "trigger": "admin_revoke_during_rollover", "allowed": true},
+    {"from_state": "expired", "to_state": "revoked", "trigger": "admin_revoke_before_reenrollment", "allowed": true},
+    {"from_state": "revoked", "to_state": "active", "trigger": "silent_reactivation_attempt", "allowed": false},
+    {"from_state": "revoked", "to_state": "rotating", "trigger": "revoked_rollover_attempt", "allowed": false},
+    {"from_state": "revoked", "to_state": "issued", "trigger": "revoked_reissue_in_place_attempt", "allowed": false},
+    {"from_state": "expired", "to_state": "active", "trigger": "silent_renewal_past_expiry", "allowed": false},
+    {"from_state": "expired", "to_state": "rotating", "trigger": "expired_rollover_bypass_attempt", "allowed": false},
+    {"from_state": "issued", "to_state": "rotating", "trigger": "rotate_before_activation_attempt", "allowed": false}
+  ],
+  "reclaim_rules": {
+    "silent_takeover_allowed": false,
+    "hostname_or_hardware_claim_allowed": false,
+    "requires_prior_credential_revocation": true,
+    "requires_explicit_admin_reenrollment": true,
+    "new_device_id_on_reenrollment": true,
+    "user_data_collection_only": true,
+    "passive_only_without_compute_opt_in": true
+  },
+  "state_transition_cases": [
+    {
+      "case_id": "st01_issued_unactivated_fails_closed",
+      "synthetic": true,
+      "kind": "negative",
+      "state_from": "issued",
+      "state_to": "issued",
+      "description": "An issued credential not yet redeemed/activated in the identity store fails closed.",
+      "kid": "kid-bootstrap",
+      "token_offsets_s": {"iat": -30, "exp": 600},
+      "claims_override": {"credential_id": "cred-synthetic-test-issued-01"},
+      "record": null,
+      "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_not_found"}
+    },
+    {
+      "case_id": "st01_issued_pre_nbf_fails_closed",
+      "synthetic": true,
+      "kind": "negative",
+      "state_from": "issued",
+      "state_to": "issued",
+      "description": "An issued credential presented before its not_before validity window fails closed.",
+      "kid": "kid-bootstrap",
+      "token_offsets_s": {"iat": -10, "nbf": 300, "exp": 900},
+      "claims_override": {"credential_id": "cred-synthetic-test-issued-01"},
+      "record": {
+        "credential_id": "cred-synthetic-test-issued-01",
+        "principal_type": "collector_service",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "revoked": false
+      },
+      "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "token_not_yet_valid"}
+    },
+    {
+      "case_id": "st01_issued_to_active_resolves",
+      "synthetic": true,
+      "kind": "positive",
+      "state_from": "issued",
+      "state_to": "active",
+      "description": "Explicit enrollment redemption activates the issued credential bound to (tenant_a, device_a).",
+      "kid": "kid-bootstrap",
+      "token_offsets_s": {"iat": -10, "nbf": -10, "exp": 600},
+      "claims_override": {"credential_id": "cred-synthetic-test-issued-01"},
+      "record": {
+        "credential_id": "cred-synthetic-test-issued-01",
+        "principal_type": "collector_service",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "revoked": false
+      },
+      "expected": {"outcome": "resolved", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"}
+    },
+    {
+      "case_id": "st01_active_to_rotating_grace_resolves",
+      "synthetic": true,
+      "kind": "positive",
+      "state_from": "active",
+      "state_to": "rotating",
+      "description": "Credential signed with rotating key within bounded rollover_grace_seconds resolves while successor key is active.",
+      "kid": "kid-rotating",
+      "token_offsets_s": {"iat": -1200, "exp": 1800},
+      "claims_override": {"credential_id": "cred-synthetic-01"},
+      "record": {
+        "credential_id": "cred-synthetic-01",
+        "principal_type": "collector_service",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "revoked": false
+      },
+      "expected": {"outcome": "resolved", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"}
+    },
+    {
+      "case_id": "st01_rotating_to_expired_past_grace_denies",
+      "synthetic": true,
+      "kind": "negative",
+      "state_from": "rotating",
+      "state_to": "expired",
+      "description": "Retired key past expires_at + min(rollover_grace_seconds, max_rollover_grace_seconds) fails closed.",
+      "kid": "kid-retired",
+      "token_offsets_s": {"iat": -1200, "exp": 1800},
+      "claims_override": {"credential_id": "cred-synthetic-01"},
+      "record": {
+        "credential_id": "cred-synthetic-01",
+        "principal_type": "collector_service",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "revoked": false
+      },
+      "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "key_rollover_expired"}
+    },
+    {
+      "case_id": "st01_active_to_expired_token_denies",
+      "synthetic": true,
+      "kind": "negative",
+      "state_from": "active",
+      "state_to": "expired",
+      "description": "Active credential with expired token past max_clock_skew_seconds transitions to expired and fails closed.",
+      "kid": "kid-active",
+      "token_offsets_s": {"iat": -3600, "exp": -120},
+      "claims_override": {"credential_id": "cred-synthetic-01"},
+      "record": {
+        "credential_id": "cred-synthetic-01",
+        "principal_type": "collector_service",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "revoked": false
+      },
+      "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "token_expired"}
+    },
+    {
+      "case_id": "st01_active_to_revoked_persists_on_retry",
+      "synthetic": true,
+      "kind": "negative",
+      "state_from": "active",
+      "state_to": "revoked",
+      "description": "Revoked credential fails closed even when a fresh valid token is presented.",
+      "kid": "kid-active",
+      "token_offsets_s": {"iat": -5, "exp": 3600},
+      "claims_override": {"credential_id": "cred-synthetic-01"},
+      "record": {
+        "credential_id": "cred-synthetic-01",
+        "principal_type": "collector_service",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "revoked": true
+      },
+      "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_revoked"}
+    },
+    {
+      "case_id": "st01_reinstall_silent_takeover_unregistered_denied",
+      "synthetic": true,
+      "kind": "negative",
+      "state_from": "active",
+      "state_to": "lost_state",
+      "description": "Reinstalled collector losing state cannot silently claim device_a with a new unregistered credential.",
+      "kid": "kid-active",
+      "token_offsets_s": {"iat": -10, "exp": 600},
+      "claims_override": {
+        "credential_id": "cred-synthetic-test-reinstall-unregistered",
+        "collector_id": "synthetic-boinc-collector-reinstall",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"
+      },
+      "record": null,
+      "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_not_found"}
+    },
+    {
+      "case_id": "st01_reinstall_silent_takeover_existing_device_denied",
+      "synthetic": true,
+      "kind": "negative",
+      "state_from": "issued",
+      "state_to": "active",
+      "description": "Re-enrolled collector credential bound to device_reinstalled cannot silently take ownership of prior device_a.",
+      "kid": "kid-active",
+      "token_offsets_s": {"iat": -10, "exp": 600},
+      "claims_override": {
+        "credential_id": "cred-synthetic-test-reinstall-02",
+        "collector_id": "synthetic-boinc-collector-reinstall",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"
+      },
+      "record": {
+        "credential_id": "cred-synthetic-test-reinstall-02",
+        "principal_type": "collector_service",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "35941709-aeca-49bd-bad5-7bda6f21a622",
+        "revoked": false
+      },
+      "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_device_mismatch"}
+    },
+    {
+      "case_id": "st01_reinstall_cross_tenant_reclaim_denied",
+      "synthetic": true,
+      "kind": "negative",
+      "state_from": "active",
+      "state_to": "lost_state",
+      "description": "Reinstalled collector registered in tenant_b cannot silently reclaim tenant_a's device_a.",
+      "kid": "kid-active",
+      "token_offsets_s": {"iat": -10, "exp": 600},
+      "claims_override": {
+        "credential_id": "cred-synthetic-test-tenant-b-reinstall",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"
+      },
+      "record": {
+        "credential_id": "cred-synthetic-test-tenant-b-reinstall",
+        "principal_type": "collector_service",
+        "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "device_id": "25941709-aeca-49bd-bad5-7bda6f21a621",
+        "revoked": false
+      },
+      "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_tenant_mismatch"}
+    },
+    {
+      "case_id": "st01_reinstall_interactive_principal_reclaim_denied",
+      "synthetic": true,
+      "kind": "negative",
+      "state_from": "active",
+      "state_to": "lost_state",
+      "description": "Interactive user credential cannot claim collector device_a during reinstall.",
+      "kid": "kid-active",
+      "token_offsets_s": {"iat": -10, "exp": 600},
+      "claims_override": {
+        "principal_type": "interactive_user",
+        "credential_id": "sess-synthetic-test-reclaim",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"
+      },
+      "record": {
+        "credential_id": "sess-synthetic-test-reclaim",
+        "principal_type": "interactive_user",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "subject_id": "synthetic-user-example-01",
+        "revoked": false
+      },
+      "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "mixed_principal_claims"}
+    }
+  ],
+  "lost_state_reenrollment_sequence": {
+    "sequence_id": "st01_lost_state_explicit_reenrollment_flow",
+    "synthetic": true,
+    "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "original_credential_id": "cred-synthetic-01",
+    "original_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "reinstalled_credential_id": "cred-synthetic-test-reinstall-02",
+    "reinstalled_device_id": "35941709-aeca-49bd-bad5-7bda6f21a622",
+    "reinstalled_collector_id": "synthetic-boinc-collector-reinstall",
+    "passive_scopes": ["ingest:write", "devices:write"],
+    "steps": [
+      {
+        "step_id": "1_original_active",
+        "action": "resolve",
+        "credential_id": "cred-synthetic-01",
+        "claimed_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "kid": "kid-active",
+        "expected": {"outcome": "resolved", "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"}
+      },
+      {
+        "step_id": "2_lost_state_silent_reclaim_denied",
+        "action": "resolve",
+        "credential_id": "cred-synthetic-test-reinstall-02",
+        "claimed_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "kid": "kid-active",
+        "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_not_found"}
+      },
+      {
+        "step_id": "3_revoke_lost_identity",
+        "action": "revoke",
+        "credential_id": "cred-synthetic-01",
+        "expected_state": "revoked"
+      },
+      {
+        "step_id": "4_revoked_old_identity_denied",
+        "action": "resolve",
+        "credential_id": "cred-synthetic-01",
+        "claimed_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "kid": "kid-active",
+        "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "credential_revoked"}
+      },
+      {
+        "step_id": "5_explicit_reenrollment_new_device",
+        "action": "reenroll",
+        "credential_id": "cred-synthetic-test-reinstall-02",
+        "device_id": "35941709-aeca-49bd-bad5-7bda6f21a622",
+        "re_enrollment_of": "cred-synthetic-01",
+        "prior_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "expected_state": "active"
+      },
+      {
+        "step_id": "6_new_credential_claiming_old_device_denied",
+        "action": "resolve",
+        "credential_id": "cred-synthetic-test-reinstall-02",
+        "claimed_device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "kid": "kid-active",
+        "expected": {"outcome": "denied", "code": "UAD_AUTH_UNAUTHENTICATED", "audit_reason": "stored_device_mismatch"}
+      },
+      {
+        "step_id": "7_new_credential_new_device_resolves",
+        "action": "resolve",
+        "credential_id": "cred-synthetic-test-reinstall-02",
+        "claimed_device_id": "35941709-aeca-49bd-bad5-7bda6f21a622",
+        "kid": "kid-active",
+        "expected": {"outcome": "resolved", "device_id": "35941709-aeca-49bd-bad5-7bda6f21a622"}
+      }
+    ]
+  },
+  "reclaim_negative_controls": {
+    "mutation_controls": [
+      {
+        "name": "remove-revoked-record-check",
+        "target_file": "services/api/auth/identity/resolver.py",
+        "target_snippet": "        if record.revoked:\n            raise IdentityResolutionError(\"UAD_AUTH_UNAUTHENTICATED\", \"credential_revoked\")",
+        "replacement_snippet": "        if False and record.revoked:\n            raise IdentityResolutionError(\"UAD_AUTH_UNAUTHENTICATED\", \"credential_revoked\")",
+        "affected_cases": ["st01_active_to_revoked_persists_on_retry"]
+      },
+      {
+        "name": "remove-stored-device-binding-check",
+        "target_file": "services/api/auth/identity/resolver.py",
+        "target_snippet": "        if expected_device_id is not None and record.device_id != expected_device_id:\n            raise IdentityResolutionError(\"UAD_AUTH_UNAUTHENTICATED\", \"stored_device_mismatch\")",
+        "replacement_snippet": "        if False and expected_device_id is not None and record.device_id != expected_device_id:\n            raise IdentityResolutionError(\"UAD_AUTH_UNAUTHENTICATED\", \"stored_device_mismatch\")",
+        "affected_cases": ["st01_reinstall_silent_takeover_existing_device_denied"]
+      },
+      {
+        "name": "remove-stored-tenant-binding-check",
+        "target_file": "services/api/auth/identity/resolver.py",
+        "target_snippet": "        if record.tenant_id != expected_tenant_id:\n            raise IdentityResolutionError(\"UAD_AUTH_UNAUTHENTICATED\", \"stored_tenant_mismatch\")",
+        "replacement_snippet": "        if False and record.tenant_id != expected_tenant_id:\n            raise IdentityResolutionError(\"UAD_AUTH_UNAUTHENTICATED\", \"stored_tenant_mismatch\")",
+        "affected_cases": ["st01_reinstall_cross_tenant_reclaim_denied"]
+      },
+      {
+        "name": "remove-rollover-grace-check",
+        "target_file": "services/api/auth/identity/resolver.py",
+        "target_snippet": "        if not key_record.is_valid_at(now, self.max_rollover_grace_seconds):\n            raise IdentityResolutionError(\"UAD_AUTH_UNAUTHENTICATED\", \"key_rollover_expired\")",
+        "replacement_snippet": "        if False and not key_record.is_valid_at(now, self.max_rollover_grace_seconds):\n            raise IdentityResolutionError(\"UAD_AUTH_UNAUTHENTICATED\", \"key_rollover_expired\")",
+        "affected_cases": ["st01_rotating_to_expired_past_grace_denies"]
+      },
+      {
+        "name": "remove-token-expiry-check",
+        "target_file": "services/api/auth/identity/resolver.py",
+        "target_snippet": "        if now_ts > float(exp) + self.max_clock_skew_seconds:\n            raise IdentityResolutionError(\"UAD_AUTH_UNAUTHENTICATED\", \"token_expired\")",
+        "replacement_snippet": "        if False and now_ts > float(exp) + self.max_clock_skew_seconds:\n            raise IdentityResolutionError(\"UAD_AUTH_UNAUTHENTICATED\", \"token_expired\")",
+        "affected_cases": ["st01_active_to_expired_token_denies"]
+      }
+    ]
   }
 }

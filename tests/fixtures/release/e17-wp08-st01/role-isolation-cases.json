@@ -1,0 +1,546 @@
+{
+  "schema_version": "1.0.0",
+  "work_item_id": "UAD-E17-WP08-T01-ST01",
+  "issue": 1308,
+  "parent_issue": 1285,
+  "synthetic_only": true,
+  "description": "Synthetic role isolation, pg_catalog ownership/default-ACL, cross-schema read, and connection-redaction verification cases for deploy/postgres/bootstrap.sql.",
+  "pinned_postgres_release": {
+    "image": "postgres:16.8-alpine",
+    "major": 16,
+    "min_version_num": 160000,
+    "max_version_num": 169999
+  },
+  "synthetic_identities": {
+    "tenant_a": "00000000-0000-4000-8000-000000000001",
+    "tenant_b": "00000000-0000-4000-8000-000000000002",
+    "device_a": "00000000-0000-4000-8000-000000000101",
+    "source_id": "00000000-0000-4000-8000-000000000201",
+    "envelope_id": "00000000-0000-4000-8000-000000000301",
+    "observation_id": "00000000-0000-4000-8000-000000000401",
+    "hw_product_id": "00000000-0000-4000-8000-000000000501",
+    "sw_release_id": "00000000-0000-4000-8000-000000000601"
+  },
+  "expected_pg_catalog_facts": {
+    "connection_data_redacted": true,
+    "hardware_catalog_has_serial_column": false,
+    "hardware_catalog_columns": [
+      "product_id",
+      "manufacturer",
+      "model_name",
+      "specs"
+    ],
+    "software_catalog_columns": [
+      "release_id",
+      "publisher",
+      "product_name",
+      "version",
+      "metadata"
+    ],
+    "rls_enforced_tables": [
+      "user_data.tenants",
+      "user_data.devices",
+      "user_data.raw_envelopes",
+      "user_data.observations"
+    ],
+    "pg_namespace": [
+      {
+        "nspname": "user_data",
+        "owner": "uad_migrator",
+        "public_usage": false,
+        "public_create": false
+      },
+      {
+        "nspname": "hardware_catalog",
+        "owner": "uad_migrator",
+        "public_usage": false,
+        "public_create": false
+      },
+      {
+        "nspname": "software_catalog",
+        "owner": "uad_migrator",
+        "public_usage": false,
+        "public_create": false
+      }
+    ],
+    "pg_default_acl": {
+      "uad_backup_reader": {
+        "user_data": {
+          "tables": ["SELECT"],
+          "sequences": ["SELECT"]
+        },
+        "hardware_catalog": {
+          "tables": ["SELECT"],
+          "sequences": ["SELECT"]
+        },
+        "software_catalog": {
+          "tables": ["SELECT"],
+          "sequences": ["SELECT"]
+        }
+      },
+      "uad_catalog_reader": {
+        "hardware_catalog": {
+          "tables": ["SELECT"]
+        },
+        "software_catalog": {
+          "tables": ["SELECT"]
+        }
+      },
+      "uad_tenant_reader": {
+        "hardware_catalog": {
+          "tables": ["SELECT"]
+        },
+        "software_catalog": {
+          "tables": ["SELECT"]
+        }
+      },
+      "uad_hw_catalog_writer": {
+        "hardware_catalog": {
+          "tables": ["INSERT", "SELECT", "UPDATE"]
+        }
+      },
+      "uad_sw_catalog_writer": {
+        "software_catalog": {
+          "tables": ["INSERT", "SELECT", "UPDATE"]
+        }
+      }
+    },
+    "roles_without_default_acl": [
+      "uad_ingest_writer",
+      "uad_raw_envelope_reader",
+      "uad_app_reader"
+    ],
+    "role_matrix_summary": {
+      "total_cells": 252,
+      "allowed_cells": 50,
+      "denied_cells": 202,
+      "mismatches": []
+    }
+  },
+  "cross_schema_read_scenarios": [
+    {
+      "scenario_id": "ingest-writer-isolated-write-only",
+      "role": "uad_ingest_writer",
+      "expected_bypassrls": false,
+      "expected_can_create_in_schemas": false,
+      "expected_can_create_schema_db": false,
+      "allowed_select_tables": [],
+      "denied_select_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ],
+      "allowed_insert_tables": [
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations"
+      ],
+      "denied_insert_tables": [
+        "user_data.tenants",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ]
+    },
+    {
+      "scenario_id": "tenant-reader-scoped-plus-catalogs-no-raw-envelopes",
+      "role": "uad_tenant_reader",
+      "expected_bypassrls": false,
+      "expected_can_create_in_schemas": false,
+      "expected_can_create_schema_db": false,
+      "allowed_select_tables": [
+        "user_data.devices",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ],
+      "denied_select_tables": [
+        "user_data.tenants",
+        "user_data.raw_envelopes"
+      ],
+      "allowed_insert_tables": [],
+      "denied_insert_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ]
+    },
+    {
+      "scenario_id": "raw-envelope-reader-only-raw-envelopes",
+      "role": "uad_raw_envelope_reader",
+      "expected_bypassrls": false,
+      "expected_can_create_in_schemas": false,
+      "expected_can_create_schema_db": false,
+      "allowed_select_tables": [
+        "user_data.raw_envelopes"
+      ],
+      "denied_select_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ],
+      "allowed_insert_tables": [],
+      "denied_insert_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ]
+    },
+    {
+      "scenario_id": "hw-catalog-writer-isolated-from-user-and-sw",
+      "role": "uad_hw_catalog_writer",
+      "expected_bypassrls": false,
+      "expected_can_create_in_schemas": false,
+      "expected_can_create_schema_db": false,
+      "allowed_select_tables": [
+        "hardware_catalog.hardware_products"
+      ],
+      "denied_select_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "software_catalog.software_releases"
+      ],
+      "allowed_insert_tables": [
+        "hardware_catalog.hardware_products"
+      ],
+      "denied_insert_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "software_catalog.software_releases"
+      ]
+    },
+    {
+      "scenario_id": "sw-catalog-writer-isolated-from-user-and-hw",
+      "role": "uad_sw_catalog_writer",
+      "expected_bypassrls": false,
+      "expected_can_create_in_schemas": false,
+      "expected_can_create_schema_db": false,
+      "allowed_select_tables": [
+        "software_catalog.software_releases"
+      ],
+      "denied_select_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products"
+      ],
+      "allowed_insert_tables": [
+        "software_catalog.software_releases"
+      ],
+      "denied_insert_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products"
+      ]
+    },
+    {
+      "scenario_id": "catalog-reader-both-catalogs-no-user-data",
+      "role": "uad_catalog_reader",
+      "expected_bypassrls": false,
+      "expected_can_create_in_schemas": false,
+      "expected_can_create_schema_db": false,
+      "allowed_select_tables": [
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ],
+      "denied_select_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations"
+      ],
+      "allowed_insert_tables": [],
+      "denied_insert_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ]
+    },
+    {
+      "scenario_id": "app-reader-usage-only-no-table-grants",
+      "role": "uad_app_reader",
+      "expected_bypassrls": false,
+      "expected_can_create_in_schemas": false,
+      "expected_can_create_schema_db": false,
+      "allowed_select_tables": [],
+      "denied_select_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ],
+      "allowed_insert_tables": [],
+      "denied_insert_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ]
+    },
+    {
+      "scenario_id": "backup-reader-all-schemas-select-only",
+      "role": "uad_backup_reader",
+      "expected_bypassrls": true,
+      "expected_can_create_in_schemas": false,
+      "expected_can_create_schema_db": false,
+      "allowed_select_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ],
+      "denied_select_tables": [],
+      "allowed_insert_tables": [],
+      "denied_insert_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ]
+    },
+    {
+      "scenario_id": "migrator-owner-all-schemas-and-ddl",
+      "role": "uad_migrator",
+      "expected_bypassrls": true,
+      "expected_can_create_in_schemas": true,
+      "expected_can_create_schema_db": true,
+      "allowed_select_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ],
+      "denied_select_tables": [],
+      "allowed_insert_tables": [
+        "user_data.tenants",
+        "user_data.devices",
+        "user_data.raw_envelopes",
+        "user_data.observations",
+        "hardware_catalog.hardware_products",
+        "software_catalog.software_releases"
+      ],
+      "denied_insert_tables": []
+    }
+  ],
+  "statement_probe_expectations": [
+    {
+      "case_id": "ingest-insert-active-tenant",
+      "role": "uad_ingest_writer",
+      "expected": "allowed"
+    },
+    {
+      "case_id": "ingest-insert-unrelated-tenant",
+      "role": "uad_ingest_writer",
+      "expected": "denied"
+    },
+    {
+      "case_id": "ingest-select-observations",
+      "role": "uad_ingest_writer",
+      "expected": "denied"
+    },
+    {
+      "case_id": "ingest-migration-ddl",
+      "role": "uad_ingest_writer",
+      "expected": "denied"
+    },
+    {
+      "case_id": "tenant-reader-own-tenant",
+      "role": "uad_tenant_reader",
+      "expected": "allowed"
+    },
+    {
+      "case_id": "tenant-reader-unrelated-tenant-rls",
+      "role": "uad_tenant_reader",
+      "expected": "empty_0_rows"
+    },
+    {
+      "case_id": "tenant-reader-raw-envelopes-denied",
+      "role": "uad_tenant_reader",
+      "expected": "denied"
+    },
+    {
+      "case_id": "raw-envelope-reader-own-tenant",
+      "role": "uad_raw_envelope_reader",
+      "expected": "allowed"
+    },
+    {
+      "case_id": "hw-writer-valid-product",
+      "role": "uad_hw_catalog_writer",
+      "expected": "allowed"
+    },
+    {
+      "case_id": "hw-writer-reject-serial-json",
+      "role": "uad_hw_catalog_writer",
+      "expected": "denied"
+    },
+    {
+      "case_id": "hw-writer-user-data-denied",
+      "role": "uad_hw_catalog_writer",
+      "expected": "denied"
+    },
+    {
+      "case_id": "sw-writer-reject-device-json",
+      "role": "uad_sw_catalog_writer",
+      "expected": "denied"
+    },
+    {
+      "case_id": "backup-reader-select-all-schemas",
+      "role": "uad_backup_reader",
+      "expected": "allowed"
+    },
+    {
+      "case_id": "backup-reader-write-denied",
+      "role": "uad_backup_reader",
+      "expected": "denied"
+    },
+    {
+      "case_id": "migrator-ddl-allowed",
+      "role": "uad_migrator",
+      "expected": "allowed"
+    }
+  ],
+  "connection_redaction_negative_controls": [
+    {
+      "case_id": "redact-postgresql-uri",
+      "sample_payload": "postgresql://synthetic_user:example-placeholder-pw@127.0.0.1:5432/uad_test",
+      "must_reject": true
+    },
+    {
+      "case_id": "redact-postgres-uri",
+      "sample_payload": "postgres://example_role:fake-placeholder-pass@db.example.invalid:5432/uad",
+      "must_reject": true
+    },
+    {
+      "case_id": "redact-kv-host-password",
+      "sample_payload": "host=192.0.2.10 password=example-placeholder-secret",
+      "must_reject": true
+    },
+    {
+      "case_id": "redact-sslkey-param",
+      "sample_payload": "sslkey=/tmp/fake-placeholder-client.key",
+      "must_reject": true
+    },
+    {
+      "case_id": "redact-dsn-env-assignment",
+      "sample_payload": "UAD_TEST_PG_DSN=postgresql://placeholder@127.0.0.1:5432/uad",
+      "must_reject": true
+    },
+    {
+      "case_id": "allow-redacted-summary",
+      "sample_payload": "{\"connection_data_redacted\": true, \"mode\": \"synthetic-offline\"}",
+      "must_reject": false
+    }
+  ],
+  "sql_mutation_negative_controls": [
+    {
+      "case_id": "ingest-granted-create-on-schema",
+      "old": "GRANT USAGE ON SCHEMA user_data TO uad_ingest_writer;",
+      "new": "GRANT USAGE, CREATE ON SCHEMA user_data TO uad_ingest_writer;",
+      "expected_problem_fragment": "must not grant CREATE",
+      "expect_matrix_mismatch": "uad_ingest_writer CREATE",
+      "expect_probe_flip": "ingest-migration-ddl"
+    },
+    {
+      "case_id": "ingest-granted-select-on-observations",
+      "old": "GRANT INSERT ON user_data.devices, user_data.raw_envelopes, user_data.observations TO uad_ingest_writer;",
+      "new": "GRANT SELECT, INSERT ON user_data.devices, user_data.raw_envelopes, user_data.observations TO uad_ingest_writer;",
+      "expected_problem_fragment": "table grants differ",
+      "expect_matrix_mismatch": "uad_ingest_writer SELECT user_data.observations",
+      "expect_probe_flip": "ingest-select-observations"
+    },
+    {
+      "case_id": "ingest-granted-bypassrls",
+      "old": "CREATE ROLE %I NOLOGIN NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE",
+      "new": "CREATE ROLE %I NOLOGIN BYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE",
+      "expected_problem_fragment": "must not have BYPASSRLS",
+      "expect_matrix_mismatch": null,
+      "expect_probe_flip": null
+    },
+    {
+      "case_id": "user-data-observations-rls-removed",
+      "old": "ALTER TABLE user_data.observations FORCE ROW LEVEL SECURITY;",
+      "new": "-- removed force rls",
+      "expected_problem_fragment": "user_data.observations lacks FORCE ROW LEVEL SECURITY",
+      "expect_matrix_mismatch": null,
+      "expect_probe_flip": "tenant-reader-unrelated-tenant-rls"
+    },
+    {
+      "case_id": "schema-ownership-assigned-to-ingest",
+      "old": "CREATE SCHEMA IF NOT EXISTS user_data AUTHORIZATION uad_migrator;",
+      "new": "CREATE SCHEMA IF NOT EXISTS user_data AUTHORIZATION uad_ingest_writer;",
+      "expected_problem_fragment": "AUTHORIZATION must be uad_migrator",
+      "expect_matrix_mismatch": null,
+      "expect_probe_flip": "migrator-ddl-allowed"
+    },
+    {
+      "case_id": "default-acl-leaked-to-ingest-writer",
+      "old": "ALTER DEFAULT PRIVILEGES FOR ROLE uad_migrator\n    IN SCHEMA software_catalog\n    GRANT SELECT, INSERT, UPDATE ON TABLES TO uad_sw_catalog_writer;",
+      "new": "ALTER DEFAULT PRIVILEGES FOR ROLE uad_migrator\n    IN SCHEMA user_data\n    GRANT SELECT ON TABLES TO uad_ingest_writer;",
+      "expected_problem_fragment": "default privileges differ",
+      "expect_matrix_mismatch": null,
+      "expect_probe_flip": null
+    },
+    {
+      "case_id": "cross-schema-read-leak-to-hw-writer",
+      "old": "GRANT USAGE ON SCHEMA hardware_catalog TO uad_hw_catalog_writer;",
+      "new": "GRANT USAGE ON SCHEMA user_data, hardware_catalog TO uad_hw_catalog_writer;\nGRANT SELECT ON user_data.devices TO uad_hw_catalog_writer;",
+      "expected_problem_fragment": "schema USAGE grants differ",
+      "expect_matrix_mismatch": "uad_hw_catalog_writer SELECT user_data.devices",
+      "expect_probe_flip": "hw-writer-user-data-denied"
+    },
+    {
+      "case_id": "tenant-reader-leaked-raw-envelopes",
+      "old": "GRANT SELECT ON user_data.devices, user_data.observations TO uad_tenant_reader;",
+      "new": "GRANT SELECT ON user_data.devices, user_data.observations, user_data.raw_envelopes TO uad_tenant_reader;",
+      "expected_problem_fragment": "raw_envelopes",
+      "expect_matrix_mismatch": "uad_tenant_reader SELECT user_data.raw_envelopes",
+      "expect_probe_flip": "tenant-reader-raw-envelopes-denied"
+    },
+    {
+      "case_id": "backup-reader-granted-insert",
+      "old": "GRANT SELECT ON ALL TABLES IN SCHEMA user_data, hardware_catalog, software_catalog TO uad_backup_reader;",
+      "new": "GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA user_data, hardware_catalog, software_catalog TO uad_backup_reader;",
+      "expected_problem_fragment": "non-SELECT privileges",
+      "expect_matrix_mismatch": "uad_backup_reader INSERT user_data.tenants",
+      "expect_probe_flip": "backup-reader-write-denied"
+    },
+    {
+      "case_id": "connection-data-leaked-in-sql",
+      "old": "--   6. No real credentials or connection strings appear in this file.",
+      "new": "-- dsn: postgresql://synthetic_user:example-placeholder-pw@127.0.0.1:5432/uad",
+      "expected_problem_fragment": "connection-string or credential patterns",
+      "expect_matrix_mismatch": null,
+      "expect_probe_flip": null
+    }
+  ]
+}

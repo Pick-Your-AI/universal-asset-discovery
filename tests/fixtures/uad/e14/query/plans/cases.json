@@ -1,0 +1,286 @@
+{
+  "contract": "uad.e14.query.plans",
+  "contract_version": "1.0.0",
+  "issue": 1059,
+  "work_item": "UAD-E14-WP10-T01-ST01",
+  "parent_work_item": "UAD-E14-WP10-T01",
+  "parent_issue": 1023,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic offline benchmark cases and expected outcomes for UAD-E14-WP10-T01-ST01 (#1059): authorized timeline, catalog lookup, catalog devices reverse lookup, many installs, legacy #1020 shape preservation, and rollback safety.",
+  "seed_summary": {
+    "synthetic": true,
+    "tenants": 10,
+    "devices_per_tenant": 40,
+    "high_cardinality_device": {
+      "tenant_expr": "md5('t3')::uuid",
+      "device_expr": "md5('big')::uuid",
+      "observation_history_rows": 3000,
+      "software_installations_rows": 3000
+    },
+    "totals": {
+      "tenants": 10,
+      "devices": 401,
+      "raw_envelopes": 24001,
+      "observation_history": 27000,
+      "software_installations": 15000,
+      "hardware_catalog_vendors": 1,
+      "hardware_catalog_products": 2000,
+      "hardware_catalog_identifiers": 2000
+    }
+  },
+  "budgets": {
+    "max_shared_blocks_per_page": 40,
+    "forbidden_nodes": [
+      "Seq Scan"
+    ],
+    "max_sorted_rows": "page_size",
+    "latency_runs": 5
+  },
+  "cases": [
+    {
+      "id": "CASE-QP-001-AUTHORIZED-TIMELINE",
+      "category": "authorized_timeline",
+      "query_name": "authorized_timeline",
+      "synthetic": true,
+      "description": "24-hour cpu.load window (1,440 rows of 3,000) for device 'big' in tenant 't3', keyset-paged oldest first by #1021 stable order with RLS enforced.",
+      "schema": "user_data",
+      "table": "observation_history",
+      "page_size": 50,
+      "total_matching_rows": 1440,
+      "expected_pages": 29,
+      "last_page_rows": 40,
+      "before": {
+        "nodes": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan",
+          "Limit",
+          "Sort"
+        ],
+        "indexes": [
+          "observation_history_device_order_idx"
+        ],
+        "shared_blocks": 89,
+        "sorted_rows": 1440,
+        "median_ms": 0.361,
+        "rls_in_plan": true,
+        "other_tenant_rows": 0
+      },
+      "after": {
+        "nodes": [
+          "Index Only Scan",
+          "Limit"
+        ],
+        "indexes": [
+          "observation_history_device_order_idx"
+        ],
+        "index_after": "observation_history_device_order_idx",
+        "shared_blocks": 5,
+        "sorted_rows": 0,
+        "median_ms": 0.037,
+        "rls_in_plan": true,
+        "other_tenant_rows": 0
+      },
+      "expected": {
+        "ok": true,
+        "pages_identical_before_and_after": true,
+        "walk_matches_reference": true,
+        "no_gaps_or_duplicates": true,
+        "rls_required": true,
+        "other_tenant_rows": 0
+      }
+    },
+    {
+      "id": "CASE-QP-002-MANY-INSTALLS",
+      "category": "many_installs",
+      "query_name": "many_installs",
+      "synthetic": true,
+      "description": "3,000 software installations of device 'big' from one snapshot all tied on observed_at, keyset-paged newest first with installation_id DESC tie-breaker and RLS enforced.",
+      "schema": "user_data",
+      "table": "software_installations",
+      "page_size": 100,
+      "total_matching_rows": 3000,
+      "expected_pages": 30,
+      "last_page_rows": 100,
+      "before": {
+        "nodes": [
+          "Incremental Sort",
+          "Index Scan",
+          "Limit"
+        ],
+        "indexes": [
+          "software_installations_tenant_device_observed_idx"
+        ],
+        "shared_blocks": 89,
+        "sorted_rows": 3000,
+        "median_ms": 0.523,
+        "rls_in_plan": true,
+        "other_tenant_rows": 0
+      },
+      "after": {
+        "nodes": [
+          "Index Only Scan",
+          "Limit"
+        ],
+        "indexes": [
+          "software_installations_tenant_device_observed_id_idx"
+        ],
+        "index_after": "software_installations_tenant_device_observed_id_idx",
+        "shared_blocks": 5,
+        "sorted_rows": 0,
+        "median_ms": 0.036,
+        "rls_in_plan": true,
+        "other_tenant_rows": 0
+      },
+      "expected": {
+        "ok": true,
+        "pages_identical_before_and_after": true,
+        "walk_matches_reference": true,
+        "no_gaps_or_duplicates": true,
+        "rls_required": true,
+        "other_tenant_rows": 0
+      }
+    },
+    {
+      "id": "CASE-QP-003-CATALOG-DEVICES",
+      "category": "catalog_lookup",
+      "query_name": "catalog_devices",
+      "synthetic": true,
+      "description": "Reverse lookup of devices in tenant 't3' with synthetic catalog release rel1 installed (40 regular-device rows + 143 big-device rows = 183 rows), served by new partial index.",
+      "schema": "user_data",
+      "table": "software_installations",
+      "page_size": 50,
+      "total_matching_rows": 183,
+      "expected_pages": 4,
+      "last_page_rows": 33,
+      "before": {
+        "nodes": [
+          "Incremental Sort",
+          "Index Scan",
+          "Limit"
+        ],
+        "indexes": [
+          "software_installations_tenant_device_observed_idx"
+        ],
+        "shared_blocks": 158,
+        "sorted_rows": 181,
+        "median_ms": 0.476,
+        "rls_in_plan": true,
+        "other_tenant_rows": 0
+      },
+      "after": {
+        "nodes": [
+          "Index Only Scan",
+          "Limit"
+        ],
+        "indexes": [
+          "software_installations_tenant_catalog_idx"
+        ],
+        "index_after": "software_installations_tenant_catalog_idx",
+        "shared_blocks": 4,
+        "sorted_rows": 0,
+        "median_ms": 0.031,
+        "rls_in_plan": true,
+        "other_tenant_rows": 0
+      },
+      "expected": {
+        "ok": true,
+        "pages_identical_before_and_after": true,
+        "walk_matches_reference": true,
+        "no_gaps_or_duplicates": true,
+        "rls_required": true,
+        "other_tenant_rows": 0
+      }
+    },
+    {
+      "id": "CASE-QP-004-CATALOG-IDENTIFIER-LOOKUP",
+      "category": "catalog_lookup",
+      "query_name": "catalog_identifier_lookup",
+      "synthetic": true,
+      "description": "Shared hardware_catalog.identifiers lookup by PCI identifier 'ffff:04d2' (1 row), already served by the #1016 unique key without tenant RLS.",
+      "schema": "hardware_catalog",
+      "table": "identifiers",
+      "page_size": 1,
+      "total_matching_rows": 1,
+      "expected_pages": 1,
+      "last_page_rows": 1,
+      "before": {
+        "nodes": [
+          "Index Scan",
+          "Limit",
+          "Sort"
+        ],
+        "indexes": [
+          "identifiers_namespace_value_key"
+        ],
+        "shared_blocks": 6,
+        "sorted_rows": 1,
+        "median_ms": 0.024,
+        "rls_in_plan": false,
+        "other_tenant_rows": 1
+      },
+      "after": {
+        "nodes": [
+          "Index Scan",
+          "Limit",
+          "Sort"
+        ],
+        "indexes": [
+          "identifiers_namespace_value_key"
+        ],
+        "index_after": "identifiers_namespace_value_key",
+        "shared_blocks": 6,
+        "sorted_rows": 1,
+        "median_ms": 0.026,
+        "rls_in_plan": false,
+        "other_tenant_rows": 1
+      },
+      "expected": {
+        "ok": true,
+        "pages_identical_before_and_after": true,
+        "walk_matches_reference": true,
+        "no_gaps_or_duplicates": true,
+        "rls_required": false,
+        "other_tenant_rows": 1
+      }
+    },
+    {
+      "id": "CASE-QP-005-LEGACY-1020-DEVICE-INSTALLATIONS-PRESERVED",
+      "category": "many_installs",
+      "query_name": null,
+      "synthetic": true,
+      "description": "Replacing software_installations_tenant_device_observed_idx with the tie-breaker index keeps #1020's device_installations query on an Index Scan with no Seq Scan.",
+      "schema": "user_data",
+      "table": "software_installations",
+      "sql": "SELECT installation_id, observed_at FROM user_data.software_installations WHERE tenant_id = md5('t3')::uuid AND device_id = md5('d3-17')::uuid ORDER BY observed_at DESC NULLS LAST LIMIT 50",
+      "expected": {
+        "ok": true,
+        "index_scan_present": true,
+        "seq_scan_absent": true,
+        "expected_index": "software_installations_tenant_device_observed_id_idx"
+      }
+    },
+    {
+      "id": "CASE-QP-006-ROLLBACK-RESTORES-REPLACED-INDEXES",
+      "category": "rollback_safety",
+      "query_name": null,
+      "synthetic": true,
+      "description": "Applying query_plans_rollback.sql drops the new catalog/tie-breaker indexes and restores the original #1020 and #1021 index definitions.",
+      "schema": "user_data",
+      "table": "software_installations",
+      "expected": {
+        "ok": true,
+        "restored_indexes": [
+          "software_installations_tenant_device_observed_idx",
+          "observation_history_device_order_idx"
+        ],
+        "dropped_indexes": [
+          "software_installations_tenant_device_observed_id_idx",
+          "software_installations_tenant_catalog_idx"
+        ],
+        "timeline_include_absent": true
+      }
+    }
+  ]
+}

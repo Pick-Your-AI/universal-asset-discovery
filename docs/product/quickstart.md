@@ -124,3 +124,29 @@ Alpha exercises synthetic and explicitly enrolled nonproduction inventories. Bet
 - [Threat model](../security/threat-model.md) — trust boundaries and the passive vs workload boundary.
 - [Security architecture](../security/architecture.md) — service roles and schema/action matrix.
 - [BOINC upstream](../planning/e04/upstream.md) and [Folding@home upstream](../planning/e05/upstream.md) — pinned upstream revisions.
+
+## 7. Fixture UI verification (UAD-E19-WP01-T01-ST01)
+
+All three quickstart state claims (`installed`, `absent`, `unknown`) are pinned against the synthetic fixture UI build with zero real device values and no implied compute run permission ([UAD-E19-WP01-T01-ST01](../../prompts/work-items/UAD-E19-WP01-T01-ST01.md)):
+
+- **Fixture build ID:** `uad-fixture-ui-build-synthetic-2026-12-07-r1`
+- **Pinned fixture revision:** `f19f10805f71d38f97a3b78b58526a5a980752c9`
+- **Verification manifest:** [quickstart-fixture-ui-verification.json](../../tests/fixtures/product/e19-wp01-st01/quickstart-fixture-ui-verification.json)
+- **Contract test suite:** [test_e19_wp01_st01_quickstart_claims_against_the_fixture.py](../../tests/contracts/test_e19_wp01_st01_quickstart_claims_against_the_fixture.py)
+- **Boundary guarantee:** Unit-specific observations remain in `user_data` with source payload lineage preserved and unverified fields explicit; passive inventory implies **no run permission** and leaves workload compute opt-in `off` ([passive boundary](../../tests/fixtures/planning/e05/passive.json), [workload consent](../../tests/fixtures/planning/e05/workload-consent.json)).
+
+<!-- BEGIN fixture-ui-verification -->
+| Screenshot ID | Collector | State | Checked screenshot text (synthetic) | Synthetic evidence | Run permission |
+| --- | --- | --- | --- | --- | --- |
+| `scr-synthetic-fah-installed-01` | `foldingathome` | `installed` | `Folding@home v8.5.7 — installed (contract state: ready) \| Synthetic fixture only; no real device values \| No workload started; compute opt-in OFF (no run permission implied)` | [client.json](../../tests/fixtures/planning/e05/client.json), [quickstart-fixture-ui-verification.json](../../tests/fixtures/product/e19-wp01-st01/quickstart-fixture-ui-verification.json) | None (`off`, no run permission implied) |
+| `scr-synthetic-fah-absent-01` | `foldingathome` | `absent` | `Folding@home — absent (contract state: missing) \| Synthetic fixture only; no real device values \| No install attempted; compute opt-in OFF (no run permission implied)` | [client.json](../../tests/fixtures/planning/e05/client.json), [quickstart-fixture-ui-verification.json](../../tests/fixtures/product/e19-wp01-st01/quickstart-fixture-ui-verification.json) | None (`off`, no run permission implied) |
+| `scr-synthetic-fah-unknown-01` | `foldingathome` | `unknown` | `Folding@home v8.5.7 — unknown (contract state: unavailable) \| Synthetic fixture only; no real device values \| No legacy v7 fallback; compute opt-in OFF (no run permission implied)` | [client.json](../../tests/fixtures/planning/e05/client.json), [quickstart-fixture-ui-verification.json](../../tests/fixtures/product/e19-wp01-st01/quickstart-fixture-ui-verification.json) | None (`off`, no run permission implied) |
+| `scr-synthetic-boinc-installed-01` | `boinc` | `installed` | `BOINC — installed (vendor=Intel, model=synthetic-model-01, logical_processors=8, workload_executed=False) \| Synthetic fixture only; no real device values \| Compute opt-in OFF (no run permission implied)` | [cpu.json](../../tests/fixtures/planning/e04/cpu.json), [quickstart-fixture-ui-verification.json](../../tests/fixtures/product/e19-wp01-st01/quickstart-fixture-ui-verification.json) | None (`off`, no run permission implied) |
+| `scr-synthetic-boinc-absent-01` | `boinc` | `absent` | `BOINC — absent (no <host_info> element; treated as absent, no probe attempted) \| Synthetic fixture only; no real device values \| Compute opt-in OFF (no run permission implied)` | [cpu.json](../../tests/fixtures/planning/e04/cpu.json), [quickstart-fixture-ui-verification.json](../../tests/fixtures/product/e19-wp01-st01/quickstart-fixture-ui-verification.json) | None (`off`, no run permission implied) |
+| `scr-synthetic-boinc-unknown-01` | `boinc` | `unknown` | `BOINC — unknown (vendor=None, model=None, logical_processors=None, workload_executed=False) \| Synthetic fixture only; no real device values \| Nothing inferred; compute opt-in OFF (no run permission implied)` | [cpu.json](../../tests/fixtures/planning/e04/cpu.json), [quickstart-fixture-ui-verification.json](../../tests/fixtures/product/e19-wp01-st01/quickstart-fixture-ui-verification.json) | None (`off`, no run permission implied) |
+<!-- END fixture-ui-verification -->
+
+```bash
+cd <repository-root>
+PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q tests/contracts/test_e19_wp01_st01_quickstart_claims_against_the_fixture.py docs/product/test_quickstart_walkthrough.py
+```

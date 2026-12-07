@@ -1,0 +1,191 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 987,
+  "work_item": "UAD-E13-WP08-T01-ST01",
+  "parent_work_item": "UAD-E13-WP08-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E13-WP08-T01-ST01 (#987) covering missing/cross-tenant parity, unauthorized callers/methods, raw-evidence and execution blocks, non-coercion, cursor tampering/scope/expiry, query/path validation, and store/fixture integrity.",
+  "controls": [
+    {
+      "control_id": "NC-OBS-001-MISSING-AND-CROSS-TENANT-INDISTINGUISHABLE",
+      "category": "missing_resource",
+      "synthetic": true,
+      "description": "Cross-tenant observation and receipt lookups return byte-identical 404 UAD_RESOURCE_NOT_FOUND problem documents as missing UUIDs; malformed receipt ID also returns 404 UAD_RESOURCE_NOT_FOUND.",
+      "operation": "missing_and_cross_tenant_parity",
+      "principal": "user_alpha",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "observation_cross_tenant": "obs_beta_1",
+      "observation_missing": "missing_observation",
+      "receipt_cross_tenant": "rec_beta",
+      "receipt_missing": "missing_receipt",
+      "malformed_receipt_id": "not-a-uuid",
+      "expected": {
+        "must_deny": true,
+        "http_status": 404,
+        "code": "UAD_RESOURCE_NOT_FOUND",
+        "byte_identical_error_docs": true
+      }
+    },
+    {
+      "control_id": "NC-OBS-002-UNAUTHORIZED-CALLERS-AND-METHODS",
+      "category": "unauthorized_access",
+      "synthetic": true,
+      "description": "Unauthenticated callers receive 401 UAD_AUTH_UNAUTHENTICATED; collector principals (with ingest:write or tenant:read), interactive users without tenant:read, and write methods receive 403 UAD_AUTH_FORBIDDEN.",
+      "operation": "auth_and_method_matrix",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "write_methods": ["POST", "PUT", "PATCH", "DELETE"],
+      "expected": {
+        "must_deny": true,
+        "unauthenticated_status": 401,
+        "unauthenticated_code": "UAD_AUTH_UNAUTHENTICATED",
+        "forbidden_status": 403,
+        "forbidden_code": "UAD_AUTH_FORBIDDEN"
+      }
+    },
+    {
+      "control_id": "NC-OBS-003-TENANT-ISOLATION-AND-PLANE-BOUNDARY",
+      "category": "unauthorized_access",
+      "synthetic": true,
+      "description": "Tenant mismatches (path, context, shared catalog plane) and client tenant query overrides fail closed with 403 UAD_AUTH_TENANT_MISMATCH; invalid RequestContext plane/tenant combinations raise ContractValidationError.",
+      "operation": "tenant_and_plane_isolation",
+      "principal": "user_alpha",
+      "override_queries": [
+        "tenant_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "tenant=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "tenantUuid=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_TENANT_MISMATCH"
+      }
+    },
+    {
+      "control_id": "NC-OBS-004-RAW-EVIDENCE-AND-EXECUTION-FORBIDDEN",
+      "category": "redacted_observation",
+      "synthetic": true,
+      "description": "Queries requesting raw evidence, synchronous collector execution, or unit-level hardware parameters are rejected with 403 UAD_AUTH_FORBIDDEN, and 200 observation/receipt responses never disclose raw payload keys or values.",
+      "operation": "raw_and_execution_block",
+      "principal": "user_alpha",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "forbidden_queries": [
+        "raw=true",
+        "include_raw=true",
+        "raw_value=1",
+        "raw_payload=true",
+        "execute=true",
+        "refresh=true",
+        "run=1",
+        "collect=1",
+        "query=1",
+        "scan=1",
+        "serial=EXAMPLE",
+        "hostname=EXAMPLE",
+        "mac_address=02",
+        "udid=1",
+        "install=1",
+        "enrollment=1"
+      ],
+      "forbidden_plaintext_tokens": [
+        "EXAMPLE-SYNTHETIC-HOST-1",
+        "EXAMPLE-SYNTHETIC-HOST-2",
+        "EXAMPLE-NOT-A-SERIAL-1",
+        "02:00:00:00:00:01",
+        "example-synthetic-build-1",
+        "EXAMPLE-SYNTHETIC-HOST-BETA",
+        "EXAMPLE-NOT-A-SERIAL-BETA",
+        "hardware_serial",
+        "raw_value"
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN"
+      }
+    },
+    {
+      "control_id": "NC-OBS-005-NO-COERCION-OR-TIMESTAMP-INVENTION",
+      "category": "redacted_observation",
+      "synthetic": true,
+      "description": "Conflicting observations never coerce candidates into value_display, and partial/unknown observations never copy ingested_at into observed_at.",
+      "operation": "non_coercion_and_null_timestamp",
+      "principal": "user_alpha",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "conflicting_subject": "obs_conflicting",
+      "unknown_time_subject": "obs_unknown_time",
+      "expected": {
+        "must_deny": false,
+        "conflicting_value_display": null,
+        "conflicting_coerced": false,
+        "observed_at": null,
+        "observed_at_status": "unknown"
+      }
+    },
+    {
+      "control_id": "NC-OBS-006-CURSOR-SCOPE-EXPIRY-AND-TAMPER",
+      "category": "pagination_and_validation",
+      "synthetic": true,
+      "description": "Cross-tenant, filter-mismatched, cross-resource, tampered, expired, and stale/absent-item cursors all fail with 400 UAD_REQ_INVALID_CURSOR.",
+      "operation": "cursor_rejection_matrix",
+      "principal": "user_alpha",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "expected": {
+        "must_deny": true,
+        "http_status": 400,
+        "code": "UAD_REQ_INVALID_CURSOR"
+      }
+    },
+    {
+      "control_id": "NC-OBS-007-QUERY-AND-ROUTE-VALIDATION",
+      "category": "pagination_and_validation",
+      "synthetic": true,
+      "description": "Unknown/duplicate query params, invalid filter/limit values, malformed observation UUIDs, non-UUID tenant path segments, and path traversals fail with 400 UAD_REQ_INVALID_FORMAT; unknown routes return 404 UAD_RESOURCE_NOT_FOUND.",
+      "operation": "query_and_path_validation",
+      "principal": "user_alpha",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "invalid_observation_queries": [
+        "sort=name",
+        "offset=1",
+        "limit=0",
+        "limit=201",
+        "limit=abc",
+        "quality_state=guessed",
+        "device_id=not-a-uuid",
+        "source=123invalid",
+        "limit=1&limit=2"
+      ],
+      "invalid_detail_queries": [
+        "limit=1"
+      ],
+      "invalid_paths": [
+        "/api/v1/tenants/not-a-uuid/observations",
+        "/api/v1/tenants/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/observations/../receipts"
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT"
+      }
+    },
+    {
+      "control_id": "NC-OBS-008-STORE-AND-FIXTURE-INTEGRITY",
+      "category": "mixed_success_receipt",
+      "synthetic": true,
+      "description": "ObservationReadStore and load_fixture reject malformed observations, mismatched receipt counts, rejected records carrying an observation_id, duplicate IDs, non-synthetic fixtures, and fixtures missing required keys.",
+      "operation": "store_and_fixture_validation",
+      "expected": {
+        "must_deny": true,
+        "exception": "ObservationContractError"
+      }
+    }
+  ]
+}

@@ -1,0 +1,426 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 991,
+  "work_item": "UAD-E13-WP10-T01-ST01",
+  "parent_work_item": "UAD-E13-WP10-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "controls": [
+    {
+      "control_id": "NC-SWCAT-001-INSTALL-ID-LEAK-IN-PACKAGE",
+      "category": "unit_data_isolation",
+      "synthetic": true,
+      "description": "Dataset containing installation_id on a package record is rejected at validation and store load time.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["packages", 0, "installation_id"], "value": "0ff65684-8a0f-45bd-ab89-9d42a939e16a"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "leak:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-002-TENANT-ID-LEAK-IN-RELEASE",
+      "category": "unit_data_isolation",
+      "synthetic": true,
+      "description": "Dataset containing tenant_id on a release record is rejected at validation and store load time.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["releases", 0, "tenant_id"], "value": "aaaaaaaa-aaaa-4aaa-8aaa-100000000991"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "leak:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-003-NESTED-SERIAL-LEAK-IN-EVIDENCE",
+      "category": "unit_data_isolation",
+      "synthetic": true,
+      "description": "Dataset containing a nested serial field inside evidence is rejected at validation and store load time.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["packages", 4, "evidence", 0, "license_serial"], "value": "EXAMPLE-SYNTHETIC-NOT-A-SERIAL"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "leak:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-004-DEVICE-ID-LEAK-IN-LICENSE-CLAIM",
+      "category": "unit_data_isolation",
+      "synthetic": true,
+      "description": "Dataset containing device_id on a license claim is rejected at validation and store load time.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["license_claims", 0, "device_id"], "value": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "leak:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-005-NON-CANONICAL-PURL-CASE",
+      "category": "differing_package_aliases",
+      "synthetic": true,
+      "description": "Non-canonical uppercase PURL type/name in a deb package record is rejected.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["packages", 0, "id"], "value": "pkg:DEB/debian/Synthetic-Workbench@3.4.0?arch=amd64"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "non-canonical purl:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-006-NON-CANONICAL-PURL-QUALIFIER-ORDER",
+      "category": "differing_package_aliases",
+      "synthetic": true,
+      "description": "Non-canonical unsorted PURL qualifiers (?os=windows&arch=x86_64) are rejected.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["packages", 4, "id"], "value": "pkg:generic/synthetic-vendor-alpha/synthetic-workbench-win@3.4.0?os=windows&arch=x86_64"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "non-canonical purl:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-007-PURL-VERSION-DIFFERS-FROM-RELEASE",
+      "category": "differing_package_aliases",
+      "synthetic": true,
+      "description": "Package PURL whose version differs from its parent release version_raw is rejected.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["packages", 2, "id"], "value": "pkg:pypi/synthetic-workbench-cli@3.4.1"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "purl version differs from release:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-008-DANGLING-RELEASE-REFERENCE",
+      "category": "differing_package_aliases",
+      "synthetic": true,
+      "description": "Package pointing to a missing release_id is rejected with dangling reference.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["packages", 1, "release_id"], "value": "uad-sw-rel:synthetic-missing"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "dangling reference:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-009-UNRESOLVED-LICENSE-ALLOWING-REDISTRIBUTION",
+      "category": "unverified_license",
+      "synthetic": true,
+      "description": "Conflicting or unresolved license claim cannot declare redistribution='allowed_with_notices'.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["license_claims", 2, "redistribution"], "value": "allowed_with_notices"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "unresolved license cannot allow redistribution:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-010-FORBIDDEN-DEVICE-QUALIFIER-IN-PURL",
+      "category": "unit_data_isolation",
+      "synthetic": true,
+      "description": "Package PURL smuggling unit data via ?device_id= qualifier is refused by SoftwareCatalogStore.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["packages", 0, "id"], "value": "pkg:deb/debian/synthetic-workbench@3.4.0?arch=amd64&device_id=EXAMPLE"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "forbidden qualifier"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-011-OPAQUE-VERSION-MARKED-COMPARABLE",
+      "category": "unknown_release_date",
+      "synthetic": true,
+      "description": "Release with version_scheme='opaque' cannot declare version_state='comparable'.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["releases", 3, "version_state"], "value": "comparable"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "opaque version cannot be comparable:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-012-RESOLVED-LICENSE-WITH-NOASSERTION",
+      "category": "unverified_license",
+      "synthetic": true,
+      "description": "License claim with status='resolved' cannot carry NOASSERTION as spdx_expression.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["license_claims", 1, "spdx_expression"], "value": "NOASSERTION"}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "resolved claim needs a valid SPDX expression:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-013-MISSING-EVIDENCE-REFUSED",
+      "category": "unverified_evidence",
+      "synthetic": true,
+      "description": "Catalog records with empty evidence array are refused rather than served without provenance.",
+      "operation": "dataset_patch",
+      "patch": [
+        {"op": "set", "path": ["products", 0, "evidence"], "value": []}
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_prefix": "no evidence:"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-014-UNPUBLISHABLE-RIGHTS-FAILS-CLOSED",
+      "category": "unverified_evidence",
+      "synthetic": true,
+      "description": "Evidence with rights='not_cleared' fails closed at serve time with 500 UAD_INTERNAL and no details.",
+      "operation": "unpublishable_rights",
+      "patch": [
+        {"op": "set", "path": ["products", 1, "evidence", 0, "rights"], "value": "not_cleared"}
+      ],
+      "method": "GET",
+      "path": "/api/v1/software/catalog/products/uad-sw-prod:synthetic-daemon",
+      "expected": {
+        "must_deny": true,
+        "http_status": 500,
+        "code": "UAD_INTERNAL"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-015-LEAK-GUARD-REJECTS-UNIT-PAYLOADS",
+      "category": "unit_data_isolation",
+      "synthetic": true,
+      "description": "api.assert_no_unit_data rejects unit, device, installation, tenant, and serial fields at any depth.",
+      "operation": "leak_guard",
+      "documents": [
+        {"device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"},
+        {"packages": [{"install_path": "/opt/synthetic-example"}]},
+        {"items": [{"serial_number": "EXAMPLE-SYNTHETIC-NOT-A-SERIAL"}]},
+        {"tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-100000000991"},
+        {"nested": {"raw_payload": {"hostname": "synthetic-host.invalid"}}}
+      ],
+      "expected": {
+        "must_reject": true,
+        "exception": "CatalogLeakError"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-016-TENANT-CONTEXT-ON-CATALOG-PLANE-DENIED",
+      "category": "unit_data_isolation",
+      "synthetic": true,
+      "description": "Requests carrying a private_user_device plane or tenant_id context are denied with 403 UAD_AUTH_TENANT_MISMATCH.",
+      "operation": "request",
+      "method": "GET",
+      "path": "/api/v1/software/catalog/products",
+      "context_plane": "private_user_device",
+      "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-100000000991",
+      "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-100000000991",
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_TENANT_MISMATCH"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-017-TENANT-QUERY-PARAM-DENIED",
+      "category": "unit_data_isolation",
+      "synthetic": true,
+      "description": "tenant_id query parameter on shared catalog plane is denied with 403 UAD_AUTH_TENANT_MISMATCH.",
+      "operation": "request",
+      "method": "GET",
+      "path": "/api/v1/software/catalog/products",
+      "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-100000000991",
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_TENANT_MISMATCH"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-018-UNIT-QUERY-PARAMS-REJECTED",
+      "category": "unit_data_isolation",
+      "synthetic": true,
+      "description": "Unit, device, installation, and serial query parameters are rejected with 400 UAD_REQ_INVALID_FORMAT.",
+      "operation": "request_matrix",
+      "method": "GET",
+      "path": "/api/v1/software/catalog/packages",
+      "queries": [
+        "device_id=15941709-aeca-49bd-bad5-7bda6f21a620",
+        "install_path=/usr/local/bin/synthetic",
+        "serial_number=EXAMPLE-SYNTHETIC-NOT-A-SERIAL",
+        "hostname=synthetic-host.invalid",
+        "udid=SYNTHETIC-UDID-EXAMPLE",
+        "raw_value=synthetic-raw"
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-019-MISSING-SCOPE-AND-WRITE-METHODS-DENIED",
+      "category": "authorization",
+      "synthetic": true,
+      "description": "Requests lacking catalog:read scope or using write HTTP methods are denied with 403 UAD_AUTH_FORBIDDEN.",
+      "operation": "auth_denials",
+      "attempts": [
+        {
+          "method": "GET",
+          "path": "/api/v1/software/catalog/products",
+          "scopes": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/software/catalog/products",
+          "scopes": ["catalog:read"]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/v1/software/catalog/releases",
+          "scopes": ["catalog:read"]
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/v1/software/catalog/packages",
+          "scopes": ["catalog:read"]
+        }
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 403,
+        "code": "UAD_AUTH_FORBIDDEN"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-020-NON-CANONICAL-PURL-QUERY-REJECTED",
+      "category": "differing_package_aliases",
+      "synthetic": true,
+      "description": "Non-canonical PURL query parameter (?purl=pkg:pypi/Synthetic_Workbench_Cli@3.4.0 or unsorted qualifiers) returns 400 UAD_REQ_INVALID_FORMAT.",
+      "operation": "request_matrix",
+      "method": "GET",
+      "path": "/api/v1/software/catalog/packages",
+      "queries": [
+        "purl=pkg:pypi/Synthetic-Workbench-Cli@3.4.0",
+        "purl=pkg:generic/synthetic-vendor-alpha/synthetic-workbench-win@3.4.0?os=windows&arch=x86_64",
+        "purl=not-a-purl"
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-021-MISSING-RESOURCES-RETURN-404",
+      "category": "resource_lookup",
+      "synthetic": true,
+      "description": "Missing product, release, package PURL, and unknown subpath return canonical 404 UAD_RESOURCE_NOT_FOUND.",
+      "operation": "request_matrix_paths",
+      "method": "GET",
+      "targets": [
+        {"path": "/api/v1/software/catalog/products/uad-sw-prod:missing"},
+        {"path": "/api/v1/software/catalog/releases/uad-sw-rel:missing"},
+        {"path": "/api/v1/software/catalog/packages", "query": "purl=pkg:pypi/synthetic-missing@1.0.0"},
+        {"path": "/api/v1/software/catalog/products/extra/segments"}
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 404,
+        "code": "UAD_RESOURCE_NOT_FOUND"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-022-CURSOR-SCOPE-FILTER-TAMPER-REJECTED",
+      "category": "cursor_binding",
+      "synthetic": true,
+      "description": "Cursors replayed across resources, across filter sets, or malformed/tampered are rejected with 400 UAD_REQ_INVALID_CURSOR.",
+      "operation": "cursor_negative",
+      "expected": {
+        "must_deny": true,
+        "http_status": 400,
+        "code": "UAD_REQ_INVALID_CURSOR"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-023-DUPLICATE-AND-UNKNOWN-QUERY-PARAMS",
+      "category": "query_validation",
+      "synthetic": true,
+      "description": "Duplicate query parameters and unknown query parameters are rejected with 400 UAD_REQ_INVALID_FORMAT.",
+      "operation": "request_matrix",
+      "method": "GET",
+      "path": "/api/v1/software/catalog/releases",
+      "queries": [
+        "limit=1&limit=2",
+        "unknown_filter=synthetic",
+        "limit=999"
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-024-AMBIGUOUS-LICENSE-EXPLICIT",
+      "category": "unverified_license",
+      "synthetic": true,
+      "description": "Adding a second non-superseding license claim on the same release yields ambiguous=true and current_claim_id=null rather than guessing.",
+      "operation": "ambiguous_license",
+      "subject_id": "uad-sw-rel:synthetic-daemon-rpm-1.2.3-4.el9",
+      "extra_claim": {
+        "id": "uad-sw-lic:daemon-rpm-second-current",
+        "subject_id": "uad-sw-rel:synthetic-daemon-rpm-1.2.3-4.el9",
+        "spdx_expression": "Apache-2.0",
+        "status": "resolved",
+        "redistribution": "not_evaluated",
+        "effective_from": "2026-03-03T00:00:00Z",
+        "supersedes": null,
+        "evidence": [
+          {
+            "kind": "synthetic_rpm_metadata",
+            "source": "synthetic-secondary-mirror",
+            "retrieved_at": "2026-03-03T00:00:00Z",
+            "locator": "repodata/alt-license"
+          }
+        ]
+      },
+      "expected": {
+        "ambiguous": true,
+        "current_claim_id": null
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-025-NON-SYNTHETIC-FIXTURE-REJECTED",
+      "category": "synthetic_labeling",
+      "synthetic": true,
+      "description": "load_fixture refuses any fixture lacking synthetic=true.",
+      "operation": "non_synthetic_fixture",
+      "expected": {
+        "must_reject": true,
+        "exception": "CatalogAPIError"
+      }
+    }
+  ]
+}

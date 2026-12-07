@@ -1,0 +1,397 @@
+{
+  "contract": "uad.e12.queue.retry",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP13-T01-ST01",
+  "issue": 927,
+  "parent_issue": 905,
+  "synthetic": true,
+  "description": "Synthetic offline fixtures for ingest queue retry classification, bounded exponential backoff with jitter, deterministic fake clock, exhaustion dead-lettering, and single-row idempotent delivery.",
+  "fake_clock": {
+    "synthetic": true,
+    "initial_epoch_seconds": 1767225600.0,
+    "step_seconds": 1.5
+  },
+  "classification_cases": [
+    {"case_id": "CLS-RETRY-TEMP-UNAVAILABLE", "synthetic": true, "input_type": "code", "code": "temporary_unavailable", "detail": "synthetic upstream 503", "expected_kind": "retryable"},
+    {"case_id": "CLS-RETRY-TIMEOUT", "synthetic": true, "input_type": "code", "code": "timeout", "detail": "synthetic socket timeout", "expected_kind": "retryable"},
+    {"case_id": "CLS-RETRY-CONN-ERR", "synthetic": true, "input_type": "code", "code": "connection_error", "detail": "synthetic tcp reset", "expected_kind": "retryable"},
+    {"case_id": "CLS-RETRY-LEASE-LOST", "synthetic": true, "input_type": "code", "code": "lease_lost", "detail": "synthetic worker lease expired", "expected_kind": "retryable"},
+    {"case_id": "CLS-RETRY-STORE-UNAVAILABLE", "synthetic": true, "input_type": "code", "code": "store_unavailable", "detail": "synthetic user_data store busy", "expected_kind": "retryable"},
+    {"case_id": "CLS-RETRY-QUEUE-UNAVAILABLE", "synthetic": true, "input_type": "code", "code": "queue_unavailable", "detail": "synthetic queue broker restarting", "expected_kind": "retryable"},
+    {"case_id": "CLS-RETRY-TOO-MANY-REQUESTS", "synthetic": true, "input_type": "code", "code": "too_many_requests", "detail": "synthetic rate limit", "expected_kind": "retryable"},
+    {"case_id": "CLS-RETRY-TRANSIENT", "synthetic": true, "input_type": "code", "code": "transient", "detail": "synthetic transient fault", "expected_kind": "retryable"},
+    {"case_id": "CLS-RETRY-UNKNOWN-DEFAULT", "synthetic": true, "input_type": "code", "code": "synthetic_unmapped_fault", "detail": "synthetic unknown code defaults retryable", "expected_kind": "retryable"},
+    {"case_id": "CLS-PERM-VALIDATION", "synthetic": true, "input_type": "code", "code": "validation_error", "detail": "synthetic malformed envelope", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-INVALID-ENVELOPE", "synthetic": true, "input_type": "code", "code": "invalid_envelope", "detail": "synthetic missing required field", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-MISSING-PROVENANCE", "synthetic": true, "input_type": "code", "code": "missing_provenance", "detail": "synthetic missing source_record_id", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-UNSUPPORTED-SCHEMA", "synthetic": true, "input_type": "code", "code": "unsupported_schema_version", "detail": "synthetic schema_version 9.9.9", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-UNKNOWN-EXTENSION", "synthetic": true, "input_type": "code", "code": "unknown_extension", "detail": "synthetic unregistered extension field", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-PASSIVE-VIOLATION", "synthetic": true, "input_type": "code", "code": "passive_phase1_violation", "detail": "synthetic active workload key forbidden", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-PERMISSION-DENIED", "synthetic": true, "input_type": "code", "code": "permission_denied", "detail": "synthetic collector scope denied", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-UNSUPPORTED-SOURCE", "synthetic": true, "input_type": "code", "code": "unsupported_source", "detail": "synthetic unknown source", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-ALLOWLIST", "synthetic": true, "input_type": "code", "code": "out_of_allowlist_source", "detail": "synthetic disallowed source", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-SECRET-PRESENT", "synthetic": true, "input_type": "code", "code": "secret_present", "detail": "synthetic placeholder secret marker detected", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-NON-READ-ONLY", "synthetic": true, "input_type": "code", "code": "non_read_only_operation", "detail": "synthetic mutation attempt blocked", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-POLICY", "synthetic": true, "input_type": "code", "code": "policy_violation", "detail": "synthetic tenant isolation violation", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-DIGEST-MISMATCH", "synthetic": true, "input_type": "code", "code": "digest_mismatch", "detail": "synthetic payload digest conflict", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-PROVENANCE-CONFLICT", "synthetic": true, "input_type": "code", "code": "provenance_conflict", "detail": "synthetic provenance mismatch", "expected_kind": "permanent"},
+    {"case_id": "CLS-PERM-DELIVERY-REJECTED", "synthetic": true, "input_type": "code", "code": "delivery_rejected", "detail": "synthetic sink rejected delivery", "expected_kind": "permanent"},
+    {"case_id": "CLS-EXC-TIMEOUT", "synthetic": true, "input_type": "exception", "exception_type": "TimeoutError", "detail": "synthetic timed out", "expected_kind": "retryable"},
+    {"case_id": "CLS-EXC-CONNECTION", "synthetic": true, "input_type": "exception", "exception_type": "ConnectionError", "detail": "synthetic connection dropped", "expected_kind": "retryable"},
+    {"case_id": "CLS-EXC-OS", "synthetic": true, "input_type": "exception", "exception_type": "OSError", "detail": "synthetic temporary io error", "expected_kind": "retryable"},
+    {"case_id": "CLS-EXC-VALUE", "synthetic": true, "input_type": "exception", "exception_type": "ValueError", "detail": "synthetic bad payload type", "expected_kind": "permanent"},
+    {"case_id": "CLS-EXC-KEY", "synthetic": true, "input_type": "exception", "exception_type": "KeyError", "detail": "synthetic missing required key", "expected_kind": "permanent"}
+  ],
+  "backoff_cases": [
+    {
+      "case_id": "BACKOFF-CAP-MIDPOINT-JITTER",
+      "synthetic": true,
+      "policy": {"max_attempts": 6, "base_seconds": 1.0, "max_backoff_seconds": 8.0, "jitter_fraction": 0.25},
+      "jitter_mode": "midpoint",
+      "attempts": [1, 2, 3, 4, 5, 6],
+      "expected_delays": [1.0, 2.0, 4.0, 7.0, 7.0, 7.0],
+      "expected_min_bounds": [0.75, 1.5, 3.0, 6.0, 6.0, 6.0],
+      "expected_max_bounds": [1.25, 2.5, 5.0, 8.0, 8.0, 8.0]
+    },
+    {
+      "case_id": "BACKOFF-CAP-LOWER-BOUND",
+      "synthetic": true,
+      "policy": {"max_attempts": 6, "base_seconds": 1.0, "max_backoff_seconds": 8.0, "jitter_fraction": 0.25},
+      "jitter_mode": "low",
+      "attempts": [1, 2, 3, 4, 5, 6],
+      "expected_delays": [0.75, 1.5, 3.0, 6.0, 6.0, 6.0],
+      "expected_min_bounds": [0.75, 1.5, 3.0, 6.0, 6.0, 6.0],
+      "expected_max_bounds": [1.25, 2.5, 5.0, 8.0, 8.0, 8.0]
+    },
+    {
+      "case_id": "BACKOFF-CAP-UPPER-BOUND",
+      "synthetic": true,
+      "policy": {"max_attempts": 6, "base_seconds": 1.0, "max_backoff_seconds": 8.0, "jitter_fraction": 0.25},
+      "jitter_mode": "high",
+      "attempts": [1, 2, 3, 4, 5, 6],
+      "expected_delays": [1.25, 2.5, 5.0, 8.0, 8.0, 8.0],
+      "expected_min_bounds": [0.75, 1.5, 3.0, 6.0, 6.0, 6.0],
+      "expected_max_bounds": [1.25, 2.5, 5.0, 8.0, 8.0, 8.0]
+    },
+    {
+      "case_id": "BACKOFF-ZERO-JITTER-EXACT-CAP",
+      "synthetic": true,
+      "policy": {"max_attempts": 10, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.0},
+      "jitter_mode": "exact",
+      "attempts": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      "expected_delays": [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 60.0, 60.0, 60.0, 60.0],
+      "expected_min_bounds": [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 60.0, 60.0, 60.0, 60.0],
+      "expected_max_bounds": [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 60.0, 60.0, 60.0, 60.0]
+    }
+  ],
+  "decide_cases": [
+    {
+      "case_id": "DECIDE-DELIVER-SUCCESS",
+      "synthetic": true,
+      "clock": {"initial_epoch_seconds": 1767225600.0, "step_seconds": 1.5},
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "jitter_mode": "midpoint",
+      "message": {
+        "message_id": "synthetic-msg-decide-001",
+        "tenant_id": "00000000-0000-4000-8000-00000000a001",
+        "device_id": "00000000-0000-4000-8000-00000000d001",
+        "source_id": "00000000-0000-4000-8000-00000000s001",
+        "source_record_id": "synthetic-record-decide-001",
+        "attempts": 2
+      },
+      "failure": null,
+      "expected": {
+        "action": "deliver",
+        "delay_seconds": 0.0,
+        "dead_letter": null,
+        "clock_ticks": 0
+      }
+    },
+    {
+      "case_id": "DECIDE-RETRY-TRANSIENT",
+      "synthetic": true,
+      "clock": {"initial_epoch_seconds": 1767225600.0, "step_seconds": 1.5},
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "jitter_mode": "midpoint",
+      "message": {
+        "message_id": "synthetic-msg-decide-002",
+        "tenant_id": "00000000-0000-4000-8000-00000000a001",
+        "device_id": "00000000-0000-4000-8000-00000000d001",
+        "source_id": "00000000-0000-4000-8000-00000000s001",
+        "source_record_id": "synthetic-record-decide-002",
+        "attempts": 1
+      },
+      "failure": {"code": "timeout", "detail": "synthetic upstream timeout"},
+      "expected": {
+        "action": "retry",
+        "delay_seconds": 2.0,
+        "dead_letter": null,
+        "clock_ticks": 0
+      }
+    },
+    {
+      "case_id": "DECIDE-DEAD-LETTER-PERMANENT",
+      "synthetic": true,
+      "clock": {"initial_epoch_seconds": 1767225600.0, "step_seconds": 1.5},
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "jitter_mode": "midpoint",
+      "message": {
+        "message_id": "synthetic-msg-decide-003",
+        "tenant_id": "00000000-0000-4000-8000-00000000a002",
+        "device_id": "00000000-0000-4000-8000-00000000d002",
+        "source_id": "00000000-0000-4000-8000-00000000s002",
+        "source_record_id": "synthetic-record-decide-003",
+        "attempts": 1
+      },
+      "failure": {"code": "validation_error", "detail": "synthetic invalid payload"},
+      "expected": {
+        "action": "dead_letter",
+        "delay_seconds": 0.0,
+        "clock_ticks": 1,
+        "dead_letter": {
+          "message_id": "synthetic-msg-decide-003",
+          "tenant_id": "00000000-0000-4000-8000-00000000a002",
+          "device_id": "00000000-0000-4000-8000-00000000d002",
+          "source_id": "00000000-0000-4000-8000-00000000s002",
+          "source_record_id": "synthetic-record-decide-003",
+          "reason": "permanent_failure",
+          "last_error": {"code": "validation_error", "detail": "synthetic invalid payload", "kind": "permanent"},
+          "attempts_used": 1,
+          "dead_lettered_at": 1767225601.5
+        }
+      }
+    },
+    {
+      "case_id": "DECIDE-DEAD-LETTER-BUDGET-EXHAUSTED",
+      "synthetic": true,
+      "clock": {"initial_epoch_seconds": 1767225600.0, "step_seconds": 2.0},
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "jitter_mode": "midpoint",
+      "message": {
+        "message_id": "synthetic-msg-decide-004",
+        "tenant_id": "00000000-0000-4000-8000-00000000a003",
+        "device_id": "00000000-0000-4000-8000-00000000d003",
+        "source_id": "00000000-0000-4000-8000-00000000s003",
+        "source_record_id": "synthetic-record-decide-004",
+        "attempts": 5
+      },
+      "failure": {"code": "temporary_unavailable", "detail": "synthetic storage unavailable"},
+      "expected": {
+        "action": "dead_letter",
+        "delay_seconds": 0.0,
+        "clock_ticks": 1,
+        "dead_letter": {
+          "message_id": "synthetic-msg-decide-004",
+          "tenant_id": "00000000-0000-4000-8000-00000000a003",
+          "device_id": "00000000-0000-4000-8000-00000000d003",
+          "source_id": "00000000-0000-4000-8000-00000000s003",
+          "source_record_id": "synthetic-record-decide-004",
+          "reason": "budget_exhausted",
+          "last_error": {"code": "temporary_unavailable", "detail": "synthetic storage unavailable", "kind": "retryable"},
+          "attempts_used": 5,
+          "dead_lettered_at": 1767225602.0
+        }
+      }
+    }
+  ],
+  "delivery_cases": [
+    {
+      "case_id": "DELIVERY-IMMEDIATE-SUCCESS",
+      "synthetic": true,
+      "clock": {"initial_epoch_seconds": 1767225600.0, "step_seconds": 1.0},
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "jitter_mode": "midpoint",
+      "message": {
+        "message_id": "synthetic-msg-del-001",
+        "tenant_id": "00000000-0000-4000-8000-00000000a010",
+        "device_id": "00000000-0000-4000-8000-00000000d010",
+        "source_id": "00000000-0000-4000-8000-00000000s010",
+        "source_record_id": "synthetic-record-del-001"
+      },
+      "attempt_outcomes": [
+        {"outcome": "ok"}
+      ],
+      "expected": {
+        "action": "deliver",
+        "attempts": 1,
+        "delays": [],
+        "normalized_rows_created": 1,
+        "clock_ticks": 0,
+        "dead_letter": null
+      }
+    },
+    {
+      "case_id": "DELIVERY-TRANSIENT-RECOVERY-SINGLE-ROW",
+      "synthetic": true,
+      "clock": {"initial_epoch_seconds": 1767225600.0, "step_seconds": 1.0},
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "jitter_mode": "midpoint",
+      "message": {
+        "message_id": "synthetic-msg-del-002",
+        "tenant_id": "00000000-0000-4000-8000-00000000a010",
+        "device_id": "00000000-0000-4000-8000-00000000d010",
+        "source_id": "00000000-0000-4000-8000-00000000s010",
+        "source_record_id": "synthetic-record-del-002"
+      },
+      "attempt_outcomes": [
+        {"outcome": "code", "code": "timeout", "detail": "synthetic timeout 1"},
+        {"outcome": "exception", "exception_type": "ConnectionError", "detail": "synthetic connection reset 2"},
+        {"outcome": "ok"}
+      ],
+      "expected": {
+        "action": "deliver",
+        "attempts": 3,
+        "delays": [2.0, 4.0],
+        "normalized_rows_created": 1,
+        "clock_ticks": 0,
+        "dead_letter": null
+      }
+    },
+    {
+      "case_id": "DELIVERY-EXHAUSTED-CAPPED-BACKOFF",
+      "synthetic": true,
+      "clock": {"initial_epoch_seconds": 1767225600.0, "step_seconds": 2.5},
+      "policy": {"max_attempts": 4, "base_seconds": 2.0, "max_backoff_seconds": 10.0, "jitter_fraction": 0.25},
+      "jitter_mode": "midpoint",
+      "message": {
+        "message_id": "synthetic-msg-del-003",
+        "tenant_id": "00000000-0000-4000-8000-00000000a011",
+        "device_id": "00000000-0000-4000-8000-00000000d011",
+        "source_id": "00000000-0000-4000-8000-00000000s011",
+        "source_record_id": "synthetic-record-del-003"
+      },
+      "attempt_outcomes": [
+        {"outcome": "code", "code": "queue_unavailable", "detail": "synthetic queue busy 1"},
+        {"outcome": "code", "code": "store_unavailable", "detail": "synthetic store busy 2"},
+        {"outcome": "code", "code": "too_many_requests", "detail": "synthetic rate limited 3"},
+        {"outcome": "code", "code": "lease_lost", "detail": "synthetic lease lost 4"}
+      ],
+      "expected": {
+        "action": "dead_letter",
+        "attempts": 4,
+        "delays": [4.0, 8.0, 8.75],
+        "normalized_rows_created": 0,
+        "clock_ticks": 1,
+        "dead_letter": {
+          "message_id": "synthetic-msg-del-003",
+          "tenant_id": "00000000-0000-4000-8000-00000000a011",
+          "device_id": "00000000-0000-4000-8000-00000000d011",
+          "source_id": "00000000-0000-4000-8000-00000000s011",
+          "source_record_id": "synthetic-record-del-003",
+          "reason": "budget_exhausted",
+          "last_error": {"code": "lease_lost", "detail": "synthetic lease lost 4", "kind": "retryable"},
+          "attempts_used": 4,
+          "dead_lettered_at": 1767225602.5
+        }
+      }
+    },
+    {
+      "case_id": "DELIVERY-PERMANENT-FAIL-FAST",
+      "synthetic": true,
+      "clock": {"initial_epoch_seconds": 1767225600.0, "step_seconds": 3.0},
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.25},
+      "jitter_mode": "midpoint",
+      "message": {
+        "message_id": "synthetic-msg-del-004",
+        "tenant_id": "00000000-0000-4000-8000-00000000a012",
+        "device_id": "00000000-0000-4000-8000-00000000d012",
+        "source_id": "00000000-0000-4000-8000-00000000s012",
+        "source_record_id": "synthetic-record-del-004"
+      },
+      "attempt_outcomes": [
+        {"outcome": "code", "code": "passive_phase1_violation", "detail": "synthetic active workload key"}
+      ],
+      "expected": {
+        "action": "dead_letter",
+        "attempts": 1,
+        "delays": [],
+        "normalized_rows_created": 0,
+        "clock_ticks": 1,
+        "dead_letter": {
+          "message_id": "synthetic-msg-del-004",
+          "tenant_id": "00000000-0000-4000-8000-00000000a012",
+          "device_id": "00000000-0000-4000-8000-00000000d012",
+          "source_id": "00000000-0000-4000-8000-00000000s012",
+          "source_record_id": "synthetic-record-del-004",
+          "reason": "permanent_failure",
+          "last_error": {"code": "passive_phase1_violation", "detail": "synthetic active workload key", "kind": "permanent"},
+          "attempts_used": 1,
+          "dead_lettered_at": 1767225603.0
+        }
+      }
+    },
+    {
+      "case_id": "DELIVERY-TRANSIENT-THEN-PERMANENT",
+      "synthetic": true,
+      "clock": {"initial_epoch_seconds": 1767225600.0, "step_seconds": 5.0},
+      "policy": {"max_attempts": 5, "base_seconds": 1.0, "max_backoff_seconds": 60.0, "jitter_fraction": 0.0},
+      "jitter_mode": "exact",
+      "message": {
+        "message_id": "synthetic-msg-del-005",
+        "tenant_id": "00000000-0000-4000-8000-00000000a013",
+        "device_id": "00000000-0000-4000-8000-00000000d013",
+        "source_id": "00000000-0000-4000-8000-00000000s013",
+        "source_record_id": "synthetic-record-del-005"
+      },
+      "attempt_outcomes": [
+        {"outcome": "exception", "exception_type": "TimeoutError", "detail": "synthetic transient timeout"},
+        {"outcome": "code", "code": "digest_mismatch", "detail": "synthetic digest conflict on retry"}
+      ],
+      "expected": {
+        "action": "dead_letter",
+        "attempts": 2,
+        "delays": [2.0],
+        "normalized_rows_created": 0,
+        "clock_ticks": 1,
+        "dead_letter": {
+          "message_id": "synthetic-msg-del-005",
+          "tenant_id": "00000000-0000-4000-8000-00000000a013",
+          "device_id": "00000000-0000-4000-8000-00000000d013",
+          "source_id": "00000000-0000-4000-8000-00000000s013",
+          "source_record_id": "synthetic-record-del-005",
+          "reason": "permanent_failure",
+          "last_error": {"code": "digest_mismatch", "detail": "synthetic digest conflict on retry", "kind": "permanent"},
+          "attempts_used": 2,
+          "dead_lettered_at": 1767225605.0
+        }
+      }
+    },
+    {
+      "case_id": "DELIVERY-UNKNOWN-CODE-BOUNDED",
+      "synthetic": true,
+      "clock": {"initial_epoch_seconds": 1767225600.0, "step_seconds": 4.0},
+      "policy": {"max_attempts": 3, "base_seconds": 1.0, "max_backoff_seconds": 3.0, "jitter_fraction": 0.0},
+      "jitter_mode": "exact",
+      "message": {
+        "message_id": "synthetic-msg-del-006",
+        "tenant_id": "00000000-0000-4000-8000-00000000a014",
+        "device_id": "00000000-0000-4000-8000-00000000d014",
+        "source_id": "00000000-0000-4000-8000-00000000s014",
+        "source_record_id": "synthetic-record-del-006"
+      },
+      "attempt_outcomes": [
+        {"outcome": "code", "code": "synthetic_unknown_error", "detail": "synthetic unmapped error 1"},
+        {"outcome": "code", "code": "synthetic_unknown_error", "detail": "synthetic unmapped error 2"},
+        {"outcome": "code", "code": "synthetic_unknown_error", "detail": "synthetic unmapped error 3"}
+      ],
+      "expected": {
+        "action": "dead_letter",
+        "attempts": 3,
+        "delays": [2.0, 3.0],
+        "normalized_rows_created": 0,
+        "clock_ticks": 1,
+        "dead_letter": {
+          "message_id": "synthetic-msg-del-006",
+          "tenant_id": "00000000-0000-4000-8000-00000000a014",
+          "device_id": "00000000-0000-4000-8000-00000000d014",
+          "source_id": "00000000-0000-4000-8000-00000000s014",
+          "source_record_id": "synthetic-record-del-006",
+          "reason": "budget_exhausted",
+          "last_error": {"code": "synthetic_unknown_error", "detail": "synthetic unmapped error 3", "kind": "retryable"},
+          "attempts_used": 3,
+          "dead_lettered_at": 1767225604.0
+        }
+      }
+    }
+  ]
+}

@@ -473,6 +473,170 @@
         "allow_insecure_fallback": false
       },
       "expected_code": "undeclared_profile_rejected"
+    },
+    {
+      "case_id": "matrix_neg_collector_submit_missing_profile",
+      "kind": "negative",
+      "description": "Collector submit path with null profile_id fails closed as undeclared profile.",
+      "endpoint": {
+        "endpoint_id": "ep_bad_submit_null_profile",
+        "kind": "remote_collector_submit",
+        "link_class": "collector_api",
+        "interface_id": "interface_ingest_submit",
+        "caller_role": "role_collector_client",
+        "target_host": "ingest.synthetic.uad.invalid",
+        "target_port": 8443,
+        "path": "/v1/observations/ingest",
+        "scheme": "https",
+        "profile_id": null,
+        "allow_insecure_fallback": false
+      },
+      "expected_code": "undeclared_profile_rejected"
+    },
+    {
+      "case_id": "matrix_neg_collector_submit_identity_mismatch",
+      "kind": "negative",
+      "description": "Collector submit path targeting a host outside its profile allowed_endpoint_identity fails closed.",
+      "endpoint": {
+        "endpoint_id": "ep_bad_submit_identity_mismatch",
+        "kind": "remote_collector_submit",
+        "link_class": "collector_api",
+        "interface_id": "interface_ingest_submit",
+        "caller_role": "role_collector_client",
+        "target_host": "rogue-ingest.synthetic.uad.invalid",
+        "target_port": 8443,
+        "path": "/v1/observations/ingest",
+        "scheme": "https",
+        "profile_id": "profile_collector_ingest_mtls",
+        "allow_insecure_fallback": false
+      },
+      "expected_code": "hostname_mismatch"
+    },
+    {
+      "case_id": "matrix_neg_profile_missing_trust_roots",
+      "kind": "negative",
+      "description": "Profile omitting trust_roots fails matrix validation.",
+      "endpoint": {
+        "endpoint_id": "ep_bad_missing_trust_roots",
+        "kind": "remote_collector_submit",
+        "link_class": "collector_api",
+        "interface_id": "interface_ingest_submit",
+        "caller_role": "role_collector_client",
+        "target_host": "ingest.synthetic.uad.invalid",
+        "target_port": 8443,
+        "path": "/v1/observations/ingest",
+        "scheme": "https",
+        "profile_id": "profile_collector_ingest_mtls",
+        "allow_insecure_fallback": false
+      },
+      "profile_override": {
+        "trust_roots": ""
+      },
+      "expected_code": "insecure_configuration"
+    },
+    {
+      "case_id": "matrix_neg_profile_missing_renewal_owner",
+      "kind": "negative",
+      "description": "Profile omitting certificate renewal_owner fails matrix validation.",
+      "endpoint": {
+        "endpoint_id": "ep_bad_missing_renewal_owner",
+        "kind": "remote_health_check",
+        "link_class": "collector_api",
+        "interface_id": "interface_api_health",
+        "caller_role": "role_collector_client",
+        "target_host": "health.synthetic.uad.invalid",
+        "target_port": 8443,
+        "path": "/healthz",
+        "scheme": "https",
+        "profile_id": "profile_remote_health_tls",
+        "allow_insecure_fallback": false
+      },
+      "profile_override": {
+        "renewal_owner": ""
+      },
+      "expected_code": "insecure_configuration"
+    },
+    {
+      "case_id": "matrix_neg_profile_verify_peer_disabled",
+      "kind": "negative",
+      "description": "Profile disabling peer certificate verification fails matrix validation.",
+      "endpoint": {
+        "endpoint_id": "ep_bad_verify_peer_false",
+        "kind": "remote_health_check",
+        "link_class": "collector_api",
+        "interface_id": "interface_api_health",
+        "caller_role": "role_release_ops",
+        "target_host": "health.synthetic.uad.invalid",
+        "target_port": 8443,
+        "path": "/readyz",
+        "scheme": "https",
+        "profile_id": "profile_remote_health_tls",
+        "allow_insecure_fallback": false
+      },
+      "profile_override": {
+        "verify_peer": false
+      },
+      "expected_code": "insecure_configuration"
+    },
+    {
+      "case_id": "matrix_neg_profile_insecure_fallback_enabled",
+      "kind": "negative",
+      "description": "Profile enabling allow_insecure_fallback fails closed.",
+      "endpoint": {
+        "endpoint_id": "ep_bad_profile_fallback",
+        "kind": "remote_collector_submit",
+        "link_class": "collector_api",
+        "interface_id": "interface_ingest_submit",
+        "caller_role": "role_collector_client",
+        "target_host": "ingest.synthetic.uad.invalid",
+        "target_port": 8443,
+        "path": "/v1/observations/ingest",
+        "scheme": "https",
+        "profile_id": "profile_collector_ingest_mtls",
+        "allow_insecure_fallback": false
+      },
+      "profile_override": {
+        "allow_insecure_fallback": true
+      },
+      "expected_code": "insecure_fallback_rejected"
+    },
+    {
+      "case_id": "matrix_neg_remote_health_local_exception_abuse",
+      "kind": "negative",
+      "description": "Remote health check host claiming a local IPC exception fails closed.",
+      "endpoint": {
+        "endpoint_id": "ep_bad_health_local_exception",
+        "kind": "remote_health_check",
+        "link_class": "collector_api",
+        "interface_id": "interface_api_health",
+        "caller_role": "role_collector_client",
+        "target_host": "health.synthetic.uad.invalid",
+        "target_port": 8443,
+        "path": "/healthz",
+        "scheme": "https",
+        "exception_id": "exception_local_passive_source_ipc",
+        "allow_insecure_fallback": false
+      },
+      "expected_code": "remote_exception_forbidden"
+    },
+    {
+      "case_id": "matrix_uncertainty_remote_health_null_profile",
+      "kind": "uncertainty",
+      "description": "Remote health check omitting profile_id (null) fails closed.",
+      "endpoint": {
+        "endpoint_id": "ep_bad_health_null_profile",
+        "kind": "remote_health_check",
+        "link_class": "collector_api",
+        "interface_id": "interface_api_health",
+        "caller_role": "role_release_ops",
+        "target_host": "health.synthetic.uad.invalid",
+        "target_port": 8443,
+        "path": "/readyz",
+        "scheme": "https",
+        "profile_id": null,
+        "allow_insecure_fallback": false
+      },
+      "expected_code": "undeclared_profile_rejected"
     }
   ],
   "loopback_tls_cases": [

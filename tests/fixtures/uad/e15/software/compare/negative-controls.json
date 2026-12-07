@@ -1,0 +1,470 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 1123,
+  "work_item": "UAD-E15-WP08-T01-ST01",
+  "parent_work_item": "UAD-E15-WP08-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for E15-08 software release comparison (UAD-E15-WP08-T01-ST01, #1123), verifying fail-closed rejection of unit/device/tenant/serial/install-count leaks, shared-plane tenant context, invalid routes and query states, missing or unpublishable evidence, invalid features and license flags, and invalid fixture/boundary inputs.",
+  "controls": [
+    {
+      "control_id": "NC-SW-CMP-001-UNIT-AND-PRIVACY-LEAKS",
+      "category": "unit_data_leak_rejection",
+      "synthetic": true,
+      "description": "Rejects unit, device, tenant, installation, MAC, raw_value, installation count keys, and private identifier values at any depth.",
+      "operation": "document_mutation_or_card_guard",
+      "cases": [
+        {
+          "case_id": "top-level-serial-number-on-left",
+          "kind": "document_mutation",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["serial_number"], "value": "EXAMPLE-SYNTHETIC-SERIAL-01"}],
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "serial"
+        },
+        {
+          "case_id": "installation-id-on-left-release",
+          "kind": "document_mutation",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["release", "installation_id"], "value": "0ff65684-8a0f-45bd-ab89-9d42a939e16a"}],
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "installation_id"
+        },
+        {
+          "case_id": "nested-device-id-in-right-evidence",
+          "kind": "document_mutation",
+          "side": "right",
+          "patch": [{"op": "set", "path": ["release", "evidence", 0, "device_id"], "value": "EXAMPLE-SYNTHETIC-DEVICE-01"}],
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "device_id"
+        },
+        {
+          "case_id": "tenant-id-on-left-release",
+          "kind": "document_mutation",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["release", "tenant_id"], "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}],
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "tenant_id"
+        },
+        {
+          "case_id": "raw-value-on-right-release",
+          "kind": "document_mutation",
+          "side": "right",
+          "patch": [{"op": "set", "path": ["release", "raw_value"], "value": "synthetic-raw-unit-payload"}],
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "raw_value"
+        },
+        {
+          "case_id": "private-uuid-in-evidence-source",
+          "kind": "document_mutation",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["release", "evidence", 0, "source"], "value": "15941709-aeca-49bd-bad5-7bda6f21a620"}],
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_card"
+        },
+        {
+          "case_id": "hosts-count-in-card-payload",
+          "kind": "assert_compare_safe",
+          "payload": {"hosts_count": 3},
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "installation_count_exposed"
+        },
+        {
+          "case_id": "installed-count-in-nested-card-payload",
+          "kind": "assert_compare_safe",
+          "payload": {"summary": {"installed_count": 1}},
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "installed_count"
+        },
+        {
+          "case_id": "install-count-in-nested-card-payload",
+          "kind": "assert_compare_safe",
+          "payload": {"summary": {"install_count": 2}},
+          "expected_exception": "CatalogLeakError",
+          "expected_error_substring": "install_count"
+        },
+        {
+          "case_id": "host-count-in-nested-card-payload",
+          "kind": "assert_compare_safe",
+          "payload": {"summary": {"host_count": 2}},
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "installation_count_exposed"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-SW-CMP-002-SHARED-PLANE-TENANT-REJECTION",
+      "category": "shared_plane_isolation",
+      "synthetic": true,
+      "description": "Shared catalog software comparison routes forbid tenant context.",
+      "operation": "assert_shared_plane",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_exception": "ShellSecurityError",
+      "expected_code": "tenant_context_on_shared_catalog"
+    },
+    {
+      "control_id": "NC-SW-CMP-003-ROUTE-REJECTIONS",
+      "category": "route_validation",
+      "synthetic": true,
+      "description": "Rejects private identifiers in URLs, malformed handles, single-handle or identical-handle pairs, relative paths, fragments, whitespace, and traversal.",
+      "operation": "match_compare_route",
+      "cases": [
+        {
+          "case_id": "uuid-in-path",
+          "path": "/catalog/software/compare/15941709-aeca-49bd-bad5-7bda6f21a620/swr_0123456789abcdef",
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "email-in-path",
+          "path": "/catalog/software/compare/user@example.invalid/swr_0123456789abcdef",
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "serial-in-path",
+          "path": "/catalog/software/compare/EXAMPLE-SERIAL-0001/swr_0123456789abcdef",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "one-handle-only",
+          "path": "/catalog/software/compare/{left_handle}",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "identical-pair",
+          "path": "/catalog/software/compare/{left_handle}/{left_handle}",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "relative-path",
+          "path": "catalog/software/compare",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "url-scheme-in-path",
+          "path": "https://example.invalid/catalog/software/compare",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "fragment-in-path",
+          "path": "/catalog/software/compare#frag",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "whitespace-in-path",
+          "path": "/catalog/software/compare/with space",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "path-traversal",
+          "path": "/catalog/software/compare/../other",
+          "expected_exception": "SoftwareCompareContractError"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-SW-CMP-004-QUERY-STATE-REJECTIONS",
+      "category": "query_validation",
+      "synthetic": true,
+      "description": "Rejects partial pairs, identical handles, pair-route handle overrides, private keys/values, unsupported filters, duplicate keys, control characters, and over-length values.",
+      "operation": "parse_compare_query",
+      "cases": [
+        {
+          "case_id": "partial-left-only",
+          "route": "software-compare",
+          "query": "left={left_handle}",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "partial-right-only",
+          "route": "software-compare",
+          "query": "right={right_handle}",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "identical-handles-query",
+          "route": "software-compare",
+          "query": "left={left_handle}&right={left_handle}",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "left-right-on-pair-route",
+          "route": "software-compare-pair",
+          "query": "left={left_handle}&right={right_handle}",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "tenant-id-key",
+          "route": "software-compare",
+          "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "device-id-key",
+          "route": "software-compare",
+          "query": "device_id=15941709-aeca-49bd-bad5-7bda6f21a620",
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "install-source-key",
+          "route": "software-compare",
+          "query": "install_source=EXAMPLE",
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "uuid-value-in-platform",
+          "route": "software-compare",
+          "query": "platform=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_exception": "ShellSecurityError",
+          "expected_code": "private_value_in_url"
+        },
+        {
+          "case_id": "invalid-platform",
+          "route": "software-compare-pair",
+          "query": "platform=freebsd",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "invalid-package-type",
+          "route": "software-compare",
+          "query": "package_type=brew",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "duplicate-key",
+          "route": "software-compare-pair",
+          "query": "platform=macos&platform=linux",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "control-character-in-value",
+          "route": "software-compare",
+          "query": "platform=linux\u0007",
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "overlength-query-value",
+          "route": "software-compare",
+          "query_repeat": {"prefix": "platform=", "char": "a", "count": 201},
+          "expected_exception": "SoftwareCompareContractError"
+        },
+        {
+          "case_id": "cursor-not-allowed-in-url",
+          "route": "software-compare",
+          "query": "cursor=opaque-synthetic",
+          "expected_exception": "SoftwareCompareContractError"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-SW-CMP-005-EVIDENCE-AND-VERSION-VALIDATION",
+      "category": "evidence_and_version_validation",
+      "synthetic": true,
+      "description": "Rejects missing or unpublishable evidence rights, missing version_raw, and unsupported platform or package_type filters.",
+      "operation": "model_validation",
+      "cases": [
+        {
+          "case_id": "missing-release-evidence",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["release", "evidence"], "value": []}],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "evidence"
+        },
+        {
+          "case_id": "unpublishable-rights-rejected",
+          "side": "left",
+          "patch": [{"op": "set", "path": ["release", "evidence", 0, "rights"], "value": "not_cleared"}],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "rights"
+        },
+        {
+          "case_id": "missing-version-raw-rejected",
+          "side": "right",
+          "patch": [{"op": "set", "path": ["release", "version_raw"], "value": ""}],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "version_raw"
+        },
+        {
+          "case_id": "unsupported-platform-filter",
+          "side": "left",
+          "platform": "solaris",
+          "patch": [],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "unsupported platform"
+        },
+        {
+          "case_id": "unsupported-package-type-filter",
+          "side": "left",
+          "package_type": "brew",
+          "patch": [],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "unsupported package_type"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-SW-CMP-006-FEATURE-AND-LICENSE-VALIDATION",
+      "category": "feature_and_license_validation",
+      "synthetic": true,
+      "description": "Rejects verified features missing values or verified rights, unknown features carrying values, duplicate/invalid feature records, disagreeing license flags, and invalid license expressions.",
+      "operation": "model_validation",
+      "cases": [
+        {
+          "case_id": "verified-feature-with-null-value",
+          "side": "left",
+          "patch": [
+            {
+              "op": "set",
+              "path": ["features"],
+              "value": {
+                "fips_mode": {
+                  "status": "verified",
+                  "value": null,
+                  "evidence": [{"source": "synthetic-docs", "locator": "fips", "rights": "cleared", "terms": "CC0-1.0", "retrieved_at": "2026-01-01T00:00:00Z"}]
+                }
+              }
+            }
+          ],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "non-null value"
+        },
+        {
+          "case_id": "verified-feature-with-unknown-rights",
+          "side": "left",
+          "patch": [
+            {
+              "op": "set",
+              "path": ["features"],
+              "value": {
+                "fips_mode": {
+                  "status": "verified",
+                  "value": true,
+                  "evidence": [{"source": "synthetic-docs", "locator": "fips", "rights": "unknown", "retrieved_at": "2026-01-01T00:00:00Z"}]
+                }
+              }
+            }
+          ],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "verified evidence rights"
+        },
+        {
+          "case_id": "unknown-feature-with-non-null-value",
+          "side": "left",
+          "patch": [
+            {
+              "op": "set",
+              "path": ["features"],
+              "value": {
+                "fips_mode": {"status": "unknown", "value": true, "evidence": []}
+              }
+            }
+          ],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "value null"
+        },
+        {
+          "case_id": "duplicate-feature-name-in-list",
+          "side": "left",
+          "patch": [
+            {
+              "op": "set",
+              "path": ["features"],
+              "value": [
+                {"name": "fips_mode", "status": "unknown", "value": null, "evidence": []},
+                {"name": "fips_mode", "status": "unknown", "value": null, "evidence": []}
+              ]
+            }
+          ],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "duplicate feature"
+        },
+        {
+          "case_id": "invalid-feature-status",
+          "side": "left",
+          "patch": [
+            {
+              "op": "set",
+              "path": ["features"],
+              "value": {
+                "fips_mode": {"status": "guessed", "value": true, "evidence": []}
+              }
+            }
+          ],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "invalid feature status"
+        },
+        {
+          "case_id": "disagreeing-license-flags",
+          "side": "left",
+          "patch": [
+            {"op": "set", "path": ["license_claims", 0, "flags", "license_unknown"], "value": false}
+          ],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "license flags disagree"
+        },
+        {
+          "case_id": "unknown-license-carrying-spdx-expression",
+          "side": "left",
+          "patch": [
+            {"op": "set", "path": ["license_claims", 0, "spdx_expression"], "value": "MIT"}
+          ],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "unknown license must not carry an expression"
+        },
+        {
+          "case_id": "resolved-license-missing-spdx-expression",
+          "side": "left",
+          "patch": [
+            {"op": "set", "path": ["license_claims", 2, "spdx_expression"], "value": ""}
+          ],
+          "expected_exception": "SoftwareCompareModelError",
+          "expected_error_substring": "resolved license needs an spdx expression"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-SW-CMP-007-FIXTURE-AND-STATE-GUARDS",
+      "category": "fixture_and_state_validation",
+      "synthetic": true,
+      "description": "Rejects non-synthetic fixtures, invalid fixture shapes, boolean http_status, and unknown build_release_comparison inputs.",
+      "operation": "guard_validation",
+      "cases": [
+        {
+          "case_id": "non-synthetic-fixture-rejected",
+          "kind": "load_fixture",
+          "payload": {"synthetic": false},
+          "expected_exception": "SoftwareCompareModelError"
+        },
+        {
+          "case_id": "wrong-api-fixture-ref-rejected",
+          "kind": "load_fixture",
+          "payload": {
+            "synthetic": true,
+            "description": "synthetic test",
+            "api_fixture": "services/api/catalog/hardware/fixtures.json",
+            "left_release_id": "uad-sw-rel:example-a",
+            "right_release_id": "uad-sw-rel:example-b",
+            "routes": [{"id": "r1"}],
+            "query_states": [{"id": "q1"}],
+            "states": [{"id": "s1"}],
+            "comparisons": [{"id": "c1"}],
+            "negative_cases": [{"id": "n1"}]
+          },
+          "expected_exception": "SoftwareCompareModelError"
+        },
+        {
+          "case_id": "boolean-http-status-rejected",
+          "kind": "compare_state",
+          "http_status": true,
+          "expected_exception": "SoftwareCompareModelError"
+        }
+      ]
+    }
+  ]
+}

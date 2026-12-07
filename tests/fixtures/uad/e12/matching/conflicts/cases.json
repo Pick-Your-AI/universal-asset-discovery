@@ -1,0 +1,756 @@
+{
+  "contract": "uad.e12.matching.conflicts",
+  "contract_version": "1.0.0",
+  "policy_version": "uad.conflict-policy@1.0.0",
+  "work_item": "UAD-E12-WP11-T01-ST01",
+  "parent_work_item": "UAD-E12-WP11-T01",
+  "issue": 923,
+  "synthetic": true,
+  "note": "Synthetic-only offline fixtures for conflict resolution (#923); zero real user, tenant, or device data.",
+  "resolution_cases": [
+    {
+      "case_id": "ST01-DISAGREE-CONFIDENCE-BEATS-FRESHNESS",
+      "category": "source_disagreement",
+      "synthetic": true,
+      "description": "Older verified MDM claim beats newer evidence_backed BOINC claim; confidence_tier precedes freshness.",
+      "revoked_sources": [],
+      "claims": [
+        {
+          "claim_id": "syn-claim-001",
+          "value": "hw-catalog-example-alpha",
+          "source_kind": "mdm",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "raw_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "claim_id": "syn-claim-002",
+          "value": "hw-catalog-example-beta",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-10T00:00:00+00:00",
+          "raw_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": "syn-claim-001",
+        "decided_by": "confidence_tier",
+        "tie": false,
+        "supporting_claim_ids": ["syn-claim-001"],
+        "all_claim_ids": ["syn-claim-001", "syn-claim-002"],
+        "revoked_claim_ids": [],
+        "trace_criteria": ["confidence_tier"]
+      }
+    },
+    {
+      "case_id": "ST01-DISAGREE-AUTHORITY-AT-EQUAL-TIER",
+      "category": "source_disagreement",
+      "synthetic": true,
+      "description": "Equal confidence_tier delegates to source_authority (osquery > boinc) even when boinc is newer.",
+      "revoked_sources": [],
+      "claims": [
+        {
+          "claim_id": "syn-claim-010",
+          "value": "sw-catalog-example-1.2",
+          "source_kind": "osquery",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-02T00:00:00+00:00",
+          "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "claim_id": "syn-claim-011",
+          "value": "sw-catalog-example-1.3",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-09T00:00:00+00:00",
+          "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": "syn-claim-010",
+        "decided_by": "source_authority",
+        "tie": false,
+        "supporting_claim_ids": ["syn-claim-010"],
+        "all_claim_ids": ["syn-claim-010", "syn-claim-011"],
+        "revoked_claim_ids": [],
+        "trace_criteria": ["confidence_tier", "source_authority"]
+      }
+    },
+    {
+      "case_id": "ST01-DISAGREE-PRECISION-BEFORE-FRESHNESS",
+      "category": "source_disagreement",
+      "synthetic": true,
+      "description": "Equal tier and equal authority (osquery == fleet) delegates to precision (exact > rounded) before freshness.",
+      "revoked_sources": [],
+      "claims": [
+        {
+          "claim_id": "syn-claim-020",
+          "value": 32768,
+          "source_kind": "osquery",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-03T00:00:00+00:00",
+          "raw_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        {
+          "claim_id": "syn-claim-021",
+          "value": 32000,
+          "source_kind": "fleet",
+          "confidence_tier": "evidence_backed",
+          "precision": "rounded",
+          "observed_at": "2026-01-12T00:00:00+00:00",
+          "raw_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": "syn-claim-020",
+        "decided_by": "precision",
+        "tie": false,
+        "supporting_claim_ids": ["syn-claim-020"],
+        "all_claim_ids": ["syn-claim-020", "syn-claim-021"],
+        "revoked_claim_ids": [],
+        "trace_criteria": ["confidence_tier", "source_authority", "precision"]
+      }
+    },
+    {
+      "case_id": "ST01-DISAGREE-FRESHNESS-WITH-NULL-TIMESTAMP",
+      "category": "source_disagreement",
+      "synthetic": true,
+      "description": "When tier, authority, and precision match, newer observed_at wins and null observed_at is treated as oldest.",
+      "revoked_sources": [],
+      "claims": [
+        {
+          "claim_id": "syn-claim-030",
+          "value": "hw-rev-example-r1",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": null,
+          "raw_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        {
+          "claim_id": "syn-claim-031",
+          "value": "hw-rev-example-r2",
+          "source_kind": "fah",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-04T12:00:00+00:00",
+          "raw_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+        },
+        {
+          "claim_id": "syn-claim-032",
+          "value": "hw-rev-example-r3",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-08T12:00:00+00:00",
+          "raw_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": "syn-claim-032",
+        "decided_by": "freshness",
+        "tie": false,
+        "supporting_claim_ids": ["syn-claim-032"],
+        "all_claim_ids": ["syn-claim-030", "syn-claim-031", "syn-claim-032"],
+        "revoked_claim_ids": [],
+        "trace_criteria": ["confidence_tier", "source_authority", "precision", "freshness"]
+      }
+    },
+    {
+      "case_id": "ST01-DISAGREE-SUPPORTING-CLAIMS-GROUPED",
+      "category": "source_disagreement",
+      "synthetic": true,
+      "description": "Multiple active claims agreeing on the winning value are all reported in supporting_claim_ids.",
+      "revoked_sources": [],
+      "claims": [
+        {
+          "claim_id": "syn-claim-040",
+          "value": "hw-catalog-example-dual",
+          "source_kind": "osquery",
+          "confidence_tier": "public_spec",
+          "precision": "exact",
+          "observed_at": "2026-01-05T00:00:00+00:00",
+          "raw_digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+        },
+        {
+          "claim_id": "syn-claim-041",
+          "value": "hw-catalog-example-dual",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-06T00:00:00+00:00",
+          "raw_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+        },
+        {
+          "claim_id": "syn-claim-042",
+          "value": "hw-catalog-example-other",
+          "source_kind": "fah",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-07T00:00:00+00:00",
+          "raw_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": "syn-claim-040",
+        "decided_by": "confidence_tier",
+        "tie": false,
+        "supporting_claim_ids": ["syn-claim-040", "syn-claim-041"],
+        "all_claim_ids": ["syn-claim-040", "syn-claim-041", "syn-claim-042"],
+        "revoked_claim_ids": [],
+        "trace_criteria": ["confidence_tier"]
+      }
+    },
+    {
+      "case_id": "ST01-TIE-EQUAL-TIMESTAMP",
+      "category": "timestamp_tie",
+      "synthetic": true,
+      "description": "Identical tier, authority, precision, and observed_at leaves an explicit tie broken deterministically by smallest claim_id.",
+      "revoked_sources": [],
+      "claims": [
+        {
+          "claim_id": "syn-claim-tie-z",
+          "value": "hw-catalog-example-z",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-05T08:30:00+00:00",
+          "raw_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        {
+          "claim_id": "syn-claim-tie-a",
+          "value": "hw-catalog-example-a",
+          "source_kind": "fah",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-05T08:30:00+00:00",
+          "raw_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": "syn-claim-tie-a",
+        "decided_by": "tie_break",
+        "tie": true,
+        "supporting_claim_ids": ["syn-claim-tie-a"],
+        "all_claim_ids": ["syn-claim-tie-a", "syn-claim-tie-z"],
+        "revoked_claim_ids": [],
+        "trace_criteria": ["confidence_tier", "source_authority", "precision", "freshness"]
+      }
+    },
+    {
+      "case_id": "ST01-TIE-BOTH-NULL-TIMESTAMP",
+      "category": "timestamp_tie",
+      "synthetic": true,
+      "description": "Equal tier/authority/precision with null observed_at on both claims leaves an explicit tie without inventing timestamps.",
+      "revoked_sources": [],
+      "claims": [
+        {
+          "claim_id": "syn-claim-null-b",
+          "value": "sw-edition-example-pro",
+          "source_kind": "fleet",
+          "confidence_tier": "public_spec",
+          "precision": "unknown",
+          "observed_at": null,
+          "raw_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        {
+          "claim_id": "syn-claim-null-a",
+          "value": "sw-edition-example-core",
+          "source_kind": "osquery",
+          "confidence_tier": "public_spec",
+          "precision": "unknown",
+          "observed_at": null,
+          "raw_digest": "sha256:1212121212121212121212121212121212121212121212121212121212121212"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": "syn-claim-null-a",
+        "decided_by": "tie_break",
+        "tie": true,
+        "supporting_claim_ids": ["syn-claim-null-a"],
+        "all_claim_ids": ["syn-claim-null-a", "syn-claim-null-b"],
+        "revoked_claim_ids": [],
+        "trace_criteria": ["confidence_tier", "source_authority", "precision", "freshness"]
+      }
+    },
+    {
+      "case_id": "ST01-REVOKED-HIGHER-TIER-EXCLUDED",
+      "category": "source_revoked",
+      "synthetic": true,
+      "description": "Revoked higher-tier source is excluded from ranking while its claim ID stays in all_claim_ids and revoked_claim_ids.",
+      "revoked_sources": ["boinc"],
+      "claims": [
+        {
+          "claim_id": "syn-claim-rev-1",
+          "value": "hw-catalog-example-revoked",
+          "source_kind": "boinc",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-10T00:00:00+00:00",
+          "raw_digest": "sha256:1313131313131313131313131313131313131313131313131313131313131313"
+        },
+        {
+          "claim_id": "syn-claim-act-2",
+          "value": "hw-catalog-example-active",
+          "source_kind": "fah",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "raw_digest": "sha256:1414141414141414141414141414141414141414141414141414141414141414"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": "syn-claim-act-2",
+        "decided_by": "confidence_tier",
+        "tie": false,
+        "supporting_claim_ids": ["syn-claim-act-2"],
+        "all_claim_ids": ["syn-claim-act-2", "syn-claim-rev-1"],
+        "revoked_claim_ids": ["syn-claim-rev-1"],
+        "trace_criteria": ["confidence_tier"]
+      }
+    },
+    {
+      "case_id": "ST01-REVOKED-MULTI-CLAIM-PRESERVES-ALL",
+      "category": "source_revoked",
+      "synthetic": true,
+      "description": "Multiple claims from a revoked source (even one matching the winning value) are excluded from supporting_claim_ids yet never deleted.",
+      "revoked_sources": ["boinc"],
+      "claims": [
+        {
+          "claim_id": "syn-claim-m-rev-1",
+          "value": "hw-catalog-example-win",
+          "source_kind": "boinc",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-11T00:00:00+00:00",
+          "raw_digest": "sha256:1515151515151515151515151515151515151515151515151515151515151515"
+        },
+        {
+          "claim_id": "syn-claim-m-rev-2",
+          "value": "hw-catalog-example-stale",
+          "source_kind": "boinc",
+          "confidence_tier": "public_spec",
+          "precision": "exact",
+          "observed_at": "2026-01-09T00:00:00+00:00",
+          "raw_digest": "sha256:1616161616161616161616161616161616161616161616161616161616161616"
+        },
+        {
+          "claim_id": "syn-claim-m-act-3",
+          "value": "hw-catalog-example-win",
+          "source_kind": "osquery",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-05T00:00:00+00:00",
+          "raw_digest": "sha256:1717171717171717171717171717171717171717171717171717171717171717"
+        },
+        {
+          "claim_id": "syn-claim-m-act-4",
+          "value": "hw-catalog-example-alt",
+          "source_kind": "fah",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-12T00:00:00+00:00",
+          "raw_digest": "sha256:1818181818181818181818181818181818181818181818181818181818181818"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": "syn-claim-m-act-3",
+        "decided_by": "source_authority",
+        "tie": false,
+        "supporting_claim_ids": ["syn-claim-m-act-3"],
+        "all_claim_ids": [
+          "syn-claim-m-act-3",
+          "syn-claim-m-act-4",
+          "syn-claim-m-rev-1",
+          "syn-claim-m-rev-2"
+        ],
+        "revoked_claim_ids": ["syn-claim-m-rev-1", "syn-claim-m-rev-2"],
+        "trace_criteria": ["confidence_tier", "source_authority"]
+      }
+    },
+    {
+      "case_id": "ST01-REVOKED-ALL-SOURCES",
+      "category": "source_revoked",
+      "synthetic": true,
+      "description": "When every competing source is revoked, no_active_source is reported explicitly while all claims remain preserved.",
+      "revoked_sources": ["boinc", "fah"],
+      "claims": [
+        {
+          "claim_id": "syn-claim-all-rev-1",
+          "value": "hw-catalog-example-x",
+          "source_kind": "boinc",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "raw_digest": "sha256:1919191919191919191919191919191919191919191919191919191919191919"
+        },
+        {
+          "claim_id": "syn-claim-all-rev-2",
+          "value": "hw-catalog-example-y",
+          "source_kind": "fah",
+          "confidence_tier": "public_spec",
+          "precision": "exact",
+          "observed_at": "2026-01-02T00:00:00+00:00",
+          "raw_digest": "sha256:2020202020202020202020202020202020202020202020202020202020202020"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": null,
+        "decided_by": "no_active_source",
+        "tie": false,
+        "supporting_claim_ids": [],
+        "all_claim_ids": ["syn-claim-all-rev-1", "syn-claim-all-rev-2"],
+        "revoked_claim_ids": ["syn-claim-all-rev-1", "syn-claim-all-rev-2"],
+        "trace_criteria": []
+      }
+    },
+    {
+      "case_id": "ST01-REPLAY-MULTI-STEP-PERMUTATIONS",
+      "category": "replay_reproducibility",
+      "synthetic": true,
+      "description": "Four competing claims evaluated across all 24 arrival permutations always produce the exact same MatchResolution and trace.",
+      "check_all_permutations": true,
+      "revoked_sources": ["fah"],
+      "claims": [
+        {
+          "claim_id": "syn-claim-rep-4",
+          "value": "hw-catalog-example-v1",
+          "source_kind": "fleet",
+          "confidence_tier": "public_spec",
+          "precision": "rounded",
+          "observed_at": "2026-01-15T00:00:00+00:00",
+          "raw_digest": "sha256:2121212121212121212121212121212121212121212121212121212121212121"
+        },
+        {
+          "claim_id": "syn-claim-rep-2",
+          "value": "hw-catalog-example-v2",
+          "source_kind": "osquery",
+          "confidence_tier": "public_spec",
+          "precision": "exact",
+          "observed_at": "2026-01-10T00:00:00+00:00",
+          "raw_digest": "sha256:2323232323232323232323232323232323232323232323232323232323232323"
+        },
+        {
+          "claim_id": "syn-claim-rep-1",
+          "value": "hw-catalog-example-v3",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "precision": "exact",
+          "observed_at": "2026-01-20T00:00:00+00:00",
+          "raw_digest": "sha256:2424242424242424242424242424242424242424242424242424242424242424"
+        },
+        {
+          "claim_id": "syn-claim-rep-3",
+          "value": "hw-catalog-example-revoked",
+          "source_kind": "fah",
+          "confidence_tier": "verified",
+          "precision": "exact",
+          "observed_at": "2026-01-25T00:00:00+00:00",
+          "raw_digest": "sha256:2525252525252525252525252525252525252525252525252525252525252525"
+        }
+      ],
+      "expected": {
+        "preferred_claim_id": "syn-claim-rep-2",
+        "decided_by": "precision",
+        "tie": false,
+        "supporting_claim_ids": ["syn-claim-rep-2"],
+        "all_claim_ids": [
+          "syn-claim-rep-1",
+          "syn-claim-rep-2",
+          "syn-claim-rep-3",
+          "syn-claim-rep-4"
+        ],
+        "revoked_claim_ids": ["syn-claim-rep-3"],
+        "trace_criteria": ["confidence_tier", "source_authority", "precision"]
+      }
+    }
+  ],
+  "store_cases": [
+    {
+      "case_id": "ST01-STORE-REVERSIBLE-ADJUDICATION",
+      "category": "replay_reproducibility",
+      "synthetic": true,
+      "description": "Explicit adjudication overrides policy choice; revert restores policy choice; history and claims stay append-only and replay identically.",
+      "steps": [
+        {
+          "op": "claim",
+          "claim": {
+            "claim_id": "syn-store-c1",
+            "tenant_id": "00000000-0000-4000-8000-000000000101",
+            "device_id": "00000000-0000-4000-8000-000000000201",
+            "field": "hardware_catalog_id",
+            "value": "hw-catalog-example-one",
+            "source_kind": "mdm",
+            "confidence_tier": "verified",
+            "precision": "exact",
+            "observed_at": "2026-01-01T00:00:00+00:00",
+            "raw_digest": "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+          }
+        },
+        {
+          "op": "claim",
+          "claim": {
+            "claim_id": "syn-store-c2",
+            "tenant_id": "00000000-0000-4000-8000-000000000101",
+            "device_id": "00000000-0000-4000-8000-000000000201",
+            "field": "hardware_catalog_id",
+            "value": "hw-catalog-example-two",
+            "source_kind": "boinc",
+            "confidence_tier": "evidence_backed",
+            "precision": "exact",
+            "observed_at": "2026-01-05T00:00:00+00:00",
+            "raw_digest": "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+          }
+        },
+        {
+          "op": "view",
+          "tenant_id": "00000000-0000-4000-8000-000000000101",
+          "device_id": "00000000-0000-4000-8000-000000000201",
+          "field": "hardware_catalog_id",
+          "expect": {
+            "value": "hw-catalog-example-one",
+            "quality_state": "conflicting",
+            "preferred_claim_id": "syn-store-c1",
+            "status": "resolved_by_policy",
+            "decided_by": "confidence_tier",
+            "policy_choice": "syn-store-c1",
+            "claim_ids": ["syn-store-c1", "syn-store-c2"],
+            "history_actions": []
+          }
+        },
+        {
+          "op": "adjudicate",
+          "tenant_id": "00000000-0000-4000-8000-000000000101",
+          "device_id": "00000000-0000-4000-8000-000000000201",
+          "field": "hardware_catalog_id",
+          "adjudication_id": "syn-adj-001",
+          "actor": "synthetic-reviewer",
+          "reason": "synthetic hardware label verification",
+          "evidence": [{"source": "synthetic-review-ticket-1"}],
+          "at": "2026-01-10T00:00:00+00:00",
+          "chosen_claim_id": "syn-store-c2"
+        },
+        {
+          "op": "view",
+          "tenant_id": "00000000-0000-4000-8000-000000000101",
+          "device_id": "00000000-0000-4000-8000-000000000201",
+          "field": "hardware_catalog_id",
+          "expect": {
+            "value": "hw-catalog-example-two",
+            "quality_state": "conflicting",
+            "preferred_claim_id": "syn-store-c2",
+            "status": "adjudicated",
+            "decided_by": "adjudication",
+            "policy_choice": "syn-store-c1",
+            "claim_ids": ["syn-store-c1", "syn-store-c2"],
+            "history_actions": ["adjudicate"]
+          }
+        },
+        {
+          "op": "revert",
+          "tenant_id": "00000000-0000-4000-8000-000000000101",
+          "device_id": "00000000-0000-4000-8000-000000000201",
+          "field": "hardware_catalog_id",
+          "adjudication_id": "syn-adj-001",
+          "revert_id": "syn-rev-001",
+          "actor": "synthetic-reviewer",
+          "reason": "synthetic revert to policy",
+          "at": "2026-01-11T00:00:00+00:00"
+        },
+        {
+          "op": "view",
+          "tenant_id": "00000000-0000-4000-8000-000000000101",
+          "device_id": "00000000-0000-4000-8000-000000000201",
+          "field": "hardware_catalog_id",
+          "expect": {
+            "value": "hw-catalog-example-one",
+            "quality_state": "conflicting",
+            "preferred_claim_id": "syn-store-c1",
+            "status": "resolved_by_policy",
+            "decided_by": "confidence_tier",
+            "policy_choice": "syn-store-c1",
+            "claim_ids": ["syn-store-c1", "syn-store-c2"],
+            "history_actions": ["adjudicate", "revert"]
+          }
+        },
+        {
+          "op": "claim_count",
+          "expect": 2
+        }
+      ]
+    },
+    {
+      "case_id": "ST01-STORE-USER-CORRECTION-AND-REVERT",
+      "category": "source_disagreement",
+      "synthetic": true,
+      "description": "User correction creates an append-only user_correction claim that wins until reverted without overwriting original claims.",
+      "steps": [
+        {
+          "op": "claim",
+          "claim": {
+            "claim_id": "syn-corr-c1",
+            "tenant_id": "00000000-0000-4000-8000-000000000102",
+            "device_id": "00000000-0000-4000-8000-000000000202",
+            "field": "software_catalog_id",
+            "value": "sw-catalog-example-a",
+            "source_kind": "osquery",
+            "confidence_tier": "public_spec",
+            "precision": "exact",
+            "observed_at": "2026-01-02T00:00:00+00:00",
+            "raw_digest": "sha256:4141414141414141414141414141414141414141414141414141414141414141"
+          }
+        },
+        {
+          "op": "claim",
+          "claim": {
+            "claim_id": "syn-corr-c2",
+            "tenant_id": "00000000-0000-4000-8000-000000000102",
+            "device_id": "00000000-0000-4000-8000-000000000202",
+            "field": "software_catalog_id",
+            "value": "sw-catalog-example-b",
+            "source_kind": "boinc",
+            "confidence_tier": "evidence_backed",
+            "precision": "exact",
+            "observed_at": "2026-01-03T00:00:00+00:00",
+            "raw_digest": "sha256:4242424242424242424242424242424242424242424242424242424242424242"
+          }
+        },
+        {
+          "op": "adjudicate",
+          "tenant_id": "00000000-0000-4000-8000-000000000102",
+          "device_id": "00000000-0000-4000-8000-000000000202",
+          "field": "software_catalog_id",
+          "adjudication_id": "syn-adj-002",
+          "actor": "synthetic-reviewer",
+          "reason": "synthetic catalog correction",
+          "evidence": [{"source": "synthetic-ticket-2"}],
+          "at": "2026-01-08T00:00:00+00:00",
+          "corrected_value": "sw-catalog-example-corrected",
+          "correction_claim_id": "syn-corr-user-1"
+        },
+        {
+          "op": "view",
+          "tenant_id": "00000000-0000-4000-8000-000000000102",
+          "device_id": "00000000-0000-4000-8000-000000000202",
+          "field": "software_catalog_id",
+          "expect": {
+            "value": "sw-catalog-example-corrected",
+            "quality_state": "conflicting",
+            "preferred_claim_id": "syn-corr-user-1",
+            "status": "adjudicated",
+            "decided_by": "adjudication",
+            "policy_choice": "syn-corr-c1",
+            "claim_ids": ["syn-corr-c1", "syn-corr-c2", "syn-corr-user-1"],
+            "history_actions": ["adjudicate"]
+          }
+        },
+        {
+          "op": "claim_count",
+          "expect": 3
+        },
+        {
+          "op": "revert",
+          "tenant_id": "00000000-0000-4000-8000-000000000102",
+          "device_id": "00000000-0000-4000-8000-000000000202",
+          "field": "software_catalog_id",
+          "adjudication_id": "syn-adj-002",
+          "revert_id": "syn-rev-002",
+          "actor": "synthetic-reviewer",
+          "reason": "synthetic undo correction",
+          "at": "2026-01-09T00:00:00+00:00"
+        },
+        {
+          "op": "view",
+          "tenant_id": "00000000-0000-4000-8000-000000000102",
+          "device_id": "00000000-0000-4000-8000-000000000202",
+          "field": "software_catalog_id",
+          "expect": {
+            "value": "sw-catalog-example-a",
+            "quality_state": "conflicting",
+            "preferred_claim_id": "syn-corr-c1",
+            "status": "resolved_by_policy",
+            "decided_by": "confidence_tier",
+            "policy_choice": "syn-corr-c1",
+            "claim_ids": ["syn-corr-c1", "syn-corr-c2", "syn-corr-user-1"],
+            "history_actions": ["adjudicate", "revert"]
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "ST01-STORE-TENANT-AND-COLLECTION-ISOLATION",
+      "category": "replay_reproducibility",
+      "synthetic": true,
+      "description": "Unit-specific claims remain scoped by tenant_id and device_id inside user_data; distinct tenants do not conflict.",
+      "steps": [
+        {
+          "op": "claim",
+          "claim": {
+            "claim_id": "syn-iso-t1",
+            "tenant_id": "00000000-0000-4000-8000-000000000103",
+            "device_id": "00000000-0000-4000-8000-000000000203",
+            "field": "hardware_catalog_id",
+            "value": "hw-catalog-example-t1",
+            "source_kind": "mdm",
+            "confidence_tier": "verified",
+            "precision": "exact",
+            "observed_at": "2026-01-01T00:00:00+00:00",
+            "raw_digest": "sha256:5151515151515151515151515151515151515151515151515151515151515151"
+          }
+        },
+        {
+          "op": "claim",
+          "claim": {
+            "claim_id": "syn-iso-t2",
+            "tenant_id": "00000000-0000-4000-8000-000000000104",
+            "device_id": "00000000-0000-4000-8000-000000000203",
+            "field": "hardware_catalog_id",
+            "value": "hw-catalog-example-t2",
+            "source_kind": "boinc",
+            "confidence_tier": "evidence_backed",
+            "precision": "exact",
+            "observed_at": "2026-01-02T00:00:00+00:00",
+            "raw_digest": "sha256:5252525252525252525252525252525252525252525252525252525252525252"
+          }
+        },
+        {
+          "op": "view",
+          "tenant_id": "00000000-0000-4000-8000-000000000103",
+          "device_id": "00000000-0000-4000-8000-000000000203",
+          "field": "hardware_catalog_id",
+          "expect": {
+            "value": "hw-catalog-example-t1",
+            "quality_state": "observed",
+            "preferred_claim_id": null,
+            "status": null,
+            "decided_by": null,
+            "policy_choice": null,
+            "claim_ids": ["syn-iso-t1"],
+            "history_actions": []
+          }
+        },
+        {
+          "op": "view",
+          "tenant_id": "00000000-0000-4000-8000-000000000104",
+          "device_id": "00000000-0000-4000-8000-000000000203",
+          "field": "hardware_catalog_id",
+          "expect": {
+            "value": "hw-catalog-example-t2",
+            "quality_state": "observed",
+            "preferred_claim_id": null,
+            "status": null,
+            "decided_by": null,
+            "policy_choice": null,
+            "claim_ids": ["syn-iso-t2"],
+            "history_actions": []
+          }
+        }
+      ]
+    }
+  ]
+}

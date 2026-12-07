@@ -68,6 +68,25 @@ Every source-derived record (`raw_lineage`, `device_observations`, `normalized_c
 | **Post-cutoff ingestion** (`ingested_at > cutoff_at`) | Excluded from the current scan (`excluded_after_cutoff`) | Keeps the scan's `cutoff_at` snapshot deterministic and repeatable |
 | **Reprocessing** (`reprocessed_at > ingested_at`) | Preserves original `observed_at` and `ingested_at`; `reprocessed_at` never resets or extends TTL | Re-normalizing or rematching `catalog_id` cannot refresh retention clocks; reprocessing expired/tombstoned `raw_lineage` fails closed (`source_expired_or_tombstoned`) |
 
+### Schedule and Documented Exceptions by Class (`UAD-E16-WP13-T01-ST01`)
+
+The mapping below is normative for `schedule_and_exceptions.clock_schedule_matrix` in [`tests/fixtures/security/retention.json`](../../tests/fixtures/security/retention.json) and is verified by [`tests/contracts/test_e16_wp13_st01_map_schedule_and_exceptions.py`](../../tests/contracts/test_e16_wp13_st01_map_schedule_and_exceptions.py):
+
+<!-- BEGIN schedule-and-exceptions -->
+| Data Class | Collection | Preserves Both Time Fields | Expiry Clock | Silently Extend on Late Ingestion | Documented Exception | Exception Justification |
+| --- | --- | --- | --- | --- | --- | --- |
+| `raw_lineage` | `user_data` | `true` | `observed_at` | `false` | `none` | `source_derived_anchor_min_observed_ingested` |
+| `device_observations` | `user_data` | `true` | `observed_at` | `false` | `none` | `source_derived_anchor_min_observed_ingested` |
+| `normalized_catalog_references` | `user_data` | `true` | `observed_at` | `false` | `none` | `source_derived_anchor_min_observed_ingested` |
+| `catalog_curated` | `hardware_catalog, software_catalog` | `false` | `none_exempt_from_tenant_ttl` | `false` | `exempt_curated_catalog` | `shared_product_definitions_exempt_from_tenant_ttl` |
+| `audit_logs` | `user_data` | `true` | `ingested_at` | `false` | `sink_commit_compliance_clock` | `sink_commit_compliance_window_from_ingested_at` |
+| `platform_backups` | `all_collections_platform_artifact` | `false` | `created_at` | `false` | `immutable_archive_created_at` | `single_platform_schedule_ttl_expiry_from_created_at` |
+<!-- END schedule-and-exceptions -->
+
+- **No silent retention extension:** `silently_extend_retention` is `false` globally. Source-derived observations (`raw_lineage`, `device_observations`, `normalized_catalog_references`) preserve both `observed_at` and `ingested_at` and anchor expiry at `min(observed_at, ingested_at)`.
+- **Explicit documented exceptions only:** Only `audit_logs` (`ingested_at` sink-commit compliance window), `platform_backups` (`created_at` immutable archive schedule), and `catalog_curated` (shared `hardware_catalog` / `software_catalog` product definitions exempt from tenant TTL) deviate from `observed_at`.
+- **Skew and intake boundaries:** `validate_intake_timestamps` allows `observed_at <= ingested_at + 300s` (5-minute clock-skew tolerance) and rejects `observed_at > ingested_at + 300s` fail-closed (`future_dated_timestamp_rejected`). Even within skew, `resolve_expiry_anchor` clamps to `min(observed_at, ingested_at)` so future timestamps never push expiry forward.
+
 ## 4. Precedence Order, Legal Holds, and Hold Release
 
 For every tenant-governed record at `cutoff_at`, evaluation stops at the first matching rule:
@@ -97,6 +116,7 @@ For every tenant-governed record at `cutoff_at`, evaluation stops at the first m
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp13_enforceable_retention_by_data_class.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp13_st01_map_schedule_and_exceptions.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check main...HEAD
 python3 -B /tmp/uad-preflight-audit.py <worktree> main

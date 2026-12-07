@@ -1,14 +1,23 @@
 #!/usr/bin/env python3
-"""Explicit offline test selectors for the UAD monorepo (UAD-E17-WP04-T01, #1281).
+"""Explicit offline test selectors and JUnit report reconciliation (UAD-E17-WP04-T01, #1281; ST01, #1304).
 
-Runs pytest suites by explicit selector and reports the outcome clearly:
+Runs pytest suites by explicit selector or aggregates/reconciles JUnit XML
+reports across separate selectors and variants while keeping duplicate IDs
+namespaced and recording the exact test revision:
 
   --suite unit|contracts|integration|all     (repeatable)
   --with-postgres / --postgres-lane <name>   optional isolated database lane
                                              (pytest on <work-dir>/database)
-  --junit-xml <path>                          merged JUnit XML report
-  --work-dir <path>                           suite discovery root
-  --platform <name>                           platform label for the report
+  --report <suite>[:<variant>]=<path>        aggregate and reconcile JUnit XML
+                                             reports from separate selectors
+  --variant <name>                           variant label for --suite runs
+                                             (defaults to --platform)
+  --test-revision <rev>                      exact test revision (defaults to
+                                             git HEAD in --work-dir or unverified)
+  --junit-xml <path>                         merged JUnit XML report
+  --reconcile-json <path>                    reconciliation summary JSON report
+  --work-dir <path>                          suite discovery / git revision root
+  --platform <name>                          platform label for the report
 
 Semantics:
 
@@ -19,23 +28,32 @@ Semantics:
   is set; otherwise it is recorded as a named skip (unsupported lane), never
   as passed.
 - Each suite runs as its own pytest subprocess scoped to that suite's
-  directory; pytest's own JUnit output is merged into one report, and runner
-  skips become synthetic <skipped> entries.
-- Exit codes: 0 = selected suites passed (skips allowed); 1 = a suite
-  failed; 2 = an explicitly requested suite is unavailable; 3 = usage error.
+  directory; pytest's own JUnit output is parsed strictly, namespaced by
+  suite and variant, merged into one report, and reconciled against per-suite
+  and per-variant pass/fail/error/skip totals.
+- Malformed XML, non-JUnit documents, internal count mismatches, revision
+  drift, duplicate selector/variant reports, and intra-selector ID collisions
+  fail closed with a non-zero exit code.
+- Exit codes: 0 = selected suites passed and reconciled (skips allowed);
+  1 = a suite failed or report reconciliation/validation rejected input;
+  2 = an explicitly requested suite or report file is unavailable;
+  3 = usage error.
 
-Python 3.12+ standard library only; requires pytest in the running
-interpreter (the same environment CI installs).
+Python 3.12+ standard library only; running --suite requires pytest in the
+running interpreter (the same environment CI installs).
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
+from typing import Any
 from xml.etree import ElementTree as ET
 
 SUITES = {
@@ -46,6 +64,30 @@ SUITES = {
 POSTGRES_LANE_DIR = "database"
 POSTGRES_ENV = ("UAD_TEST_PG_CONTAINER", "UAD_TEST_PG_DSN")
 DEFAULT_PLATFORM = "linux"
+
+REVISION_RE = re.compile(r"^[A-Za-z0-9._:/+-]{4,128}$")
+GIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+class ReconciliationError(Exception):
+    """Fail-closed JUnit XML parsing or reconciliation error."""
+
+    def __init__(self, code: str, message: str, details: dict[str, Any] | None = None) -> None:
+        self.code = code
+        self.message = message
+        self.details = details or {}
+        super().__init__(f"[{code}] {message}")
+
+
+@dataclass(frozen=True)
+class ReportInput:
+    """Single selector/variant JUnit report input for reconciliation."""
+
+    suite: str
+    variant: str
+    path: Path
+    expected_revision: str | None = None
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -75,32 +117,343 @@ def run_pytest(python: str, suite_dir: Path, junit_path: Path, work_dir: Path, e
     return subprocess.run(command, cwd=str(work_dir), capture_output=True, text=True, env=env)
 
 
-def parse_junit_suites(path: Path) -> list[ET.Element]:
+def resolve_test_revision(work_dir: Path, explicit_revision: str | None = None) -> tuple[str, bool]:
+    """Resolve the exact test revision (explicit value, git HEAD, or explicit 'unverified')."""
+    if explicit_revision is not None:
+        rev = explicit_revision.strip()
+        if not rev or not REVISION_RE.fullmatch(rev):
+            raise ReconciliationError(
+                "invalid_test_revision",
+                f"invalid test revision {explicit_revision!r}",
+                {"test_revision": explicit_revision},
+            )
+        if GIT_SHA_RE.fullmatch(rev):
+            rev = rev.lower()
+        return rev, rev != "unverified"
+
+    if work_dir.is_dir() and (work_dir / ".git").exists():
+        proc = subprocess.run(
+            ["git", "-C", str(work_dir), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0:
+            sha = proc.stdout.strip()
+            if GIT_SHA_RE.fullmatch(sha):
+                return sha.lower(), True
+    return "unverified", False
+
+
+def parse_report_spec(spec: str, default_variant: str = DEFAULT_PLATFORM) -> ReportInput:
+    """Parse '<suite>[:<variant>]=<path>' CLI specification."""
+    if "=" not in spec:
+        raise ValueError(f"invalid --report spec {spec!r}; expected <suite>[:<variant>]=<path>")
+    left, raw_path = spec.split("=", 1)
+    if not raw_path.strip():
+        raise ValueError(f"missing report path in --report spec {spec!r}")
+    if ":" in left:
+        suite, variant = left.split(":", 1)
+    else:
+        suite, variant = left, default_variant
+    suite = suite.strip()
+    variant = variant.strip()
+    if not suite or not IDENTIFIER_RE.fullmatch(suite):
+        raise ValueError(f"invalid suite selector {suite!r} in --report spec {spec!r}")
+    if not variant or not IDENTIFIER_RE.fullmatch(variant):
+        raise ValueError(f"invalid variant {variant!r} in --report spec {spec!r}")
+    return ReportInput(suite=suite, variant=variant, path=Path(raw_path.strip()))
+
+
+def namespace_testcase_id(suite: str, variant: str, raw_id: str) -> str:
+    """Return a deterministic namespaced testcase identifier for a selector and variant."""
+    return f"{suite}/{variant}::{raw_id}"
+
+
+def _parse_nonneg_int(raw: str | None, field: str, suite_name: str, *, required: bool = False) -> int:
+    if raw is None:
+        if required:
+            raise ReconciliationError(
+                "invalid_junit_counts",
+                f"<testsuite name={suite_name!r}> missing required attribute {field!r}",
+                {"suite": suite_name, "field": field},
+            )
+        return 0
+    text = raw.strip()
+    if not re.fullmatch(r"\d+", text):
+        raise ReconciliationError(
+            "invalid_junit_counts",
+            f"<testsuite name={suite_name!r}> has non-integer {field}={raw!r}",
+            {"suite": suite_name, "field": field, "value": raw},
+        )
+    return int(text)
+
+
+def _extract_element_revision(element: ET.Element) -> str | None:
+    attr_rev = (element.attrib.get("test_revision") or "").strip()
+    prop_revs: list[str] = []
+    props = element.find("properties")
+    if props is not None:
+        for prop in props.findall("property"):
+            if (prop.attrib.get("name") or "").strip() == "test_revision":
+                val = (prop.attrib.get("value") or "").strip()
+                if val:
+                    prop_revs.append(val)
+    found = [v for v in ([attr_rev] if attr_rev else []) + prop_revs if v]
+    if not found:
+        return None
+    unique = sorted(set(found))
+    if len(unique) > 1:
+        raise ReconciliationError(
+            "revision_mismatch",
+            f"conflicting test_revision values inside element <{element.tag}>: {unique}",
+            {"revisions": unique},
+        )
+    rev = unique[0]
+    if not REVISION_RE.fullmatch(rev):
+        raise ReconciliationError(
+            "invalid_test_revision",
+            f"invalid embedded test_revision {rev!r} in <{element.tag}>",
+            {"test_revision": rev},
+        )
+    return rev.lower() if GIT_SHA_RE.fullmatch(rev) else rev
+
+
+def parse_junit_report(path: Path) -> dict[str, Any]:
+    """Strictly parse and internally reconcile a JUnit XML file."""
     if not path.is_file():
-        return []
+        raise ReconciliationError(
+            "missing_report_file",
+            f"JUnit report does not exist: {path}",
+            {"path": str(path)},
+        )
     try:
-        root = ET.parse(path).getroot()
-    except ET.ParseError:
-        return []
-    return list(root.iter("testsuite"))
+        raw_text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ReconciliationError(
+            "malformed_xml",
+            f"cannot read JUnit XML {path}: {exc}",
+            {"path": str(path)},
+        ) from exc
+
+    if not raw_text.strip():
+        raise ReconciliationError(
+            "malformed_xml",
+            f"JUnit report is empty: {path}",
+            {"path": str(path)},
+        )
+
+    try:
+        root = ET.fromstring(raw_text)
+    except ET.ParseError as exc:
+        raise ReconciliationError(
+            "malformed_xml",
+            f"malformed JUnit XML in {path}: {exc}",
+            {"path": str(path), "parse_error": str(exc)},
+        ) from exc
+
+    if root.tag == "testsuites":
+        suite_elements = list(root.findall("testsuite"))
+        if not suite_elements:
+            raise ReconciliationError(
+                "empty_junit_report",
+                f"JUnit <testsuites> contains no <testsuite> elements: {path}",
+                {"path": str(path)},
+            )
+        root_revision = _extract_element_revision(root)
+    elif root.tag == "testsuite":
+        suite_elements = [root]
+        root_revision = _extract_element_revision(root)
+    else:
+        raise ReconciliationError(
+            "invalid_junit_root",
+            f"expected <testsuites> or <testsuite> root element, got <{root.tag}> in {path}",
+            {"path": str(path), "root_tag": root.tag},
+        )
+
+    root_variant = (root.attrib.get("variant") or root.attrib.get("platform") or "").strip() or None
+    parsed_suites: list[dict[str, Any]] = []
+    embedded_revisions: set[str] = set()
+    if root_revision is not None:
+        embedded_revisions.add(root_revision)
+
+    for suite_el in suite_elements:
+        suite_name = (suite_el.attrib.get("suite") or suite_el.attrib.get("name") or "default").strip() or "default"
+        suite_variant = (suite_el.attrib.get("variant") or root_variant or "").strip() or None
+        suite_revision = _extract_element_revision(suite_el)
+        if suite_revision is not None:
+            if root_revision is not None and suite_revision != root_revision:
+                raise ReconciliationError(
+                    "revision_mismatch",
+                    f"suite {suite_name!r} revision {suite_revision!r} disagrees with root revision {root_revision!r}",
+                    {"suite": suite_name, "suite_revision": suite_revision, "root_revision": root_revision},
+                )
+            embedded_revisions.add(suite_revision)
+
+        declared_tests = _parse_nonneg_int(suite_el.attrib.get("tests"), "tests", suite_name, required=True)
+        declared_failures = _parse_nonneg_int(suite_el.attrib.get("failures"), "failures", suite_name)
+        declared_errors = _parse_nonneg_int(suite_el.attrib.get("errors"), "errors", suite_name)
+        declared_skipped = _parse_nonneg_int(suite_el.attrib.get("skipped"), "skipped", suite_name)
+
+        testcases: list[dict[str, Any]] = []
+        actual_failures = 0
+        actual_errors = 0
+        actual_skipped = 0
+        actual_passed = 0
+
+        for tc in suite_el.findall("testcase"):
+            classname = (tc.attrib.get("classname") or "").strip()
+            tc_name = (tc.attrib.get("name") or "").strip()
+            explicit_id = (tc.attrib.get("raw_id") or tc.attrib.get("id") or "").strip()
+            if not tc_name and not explicit_id:
+                raise ReconciliationError(
+                    "invalid_testcase",
+                    f"<testcase> in suite {suite_name!r} is missing both 'name' and 'id'",
+                    {"suite": suite_name},
+                )
+            raw_id = explicit_id or (f"{classname}::{tc_name}" if classname else tc_name)
+
+            failure_el = tc.find("failure")
+            error_el = tc.find("error")
+            skipped_el = tc.find("skipped")
+            if skipped_el is not None and (failure_el is not None or error_el is not None):
+                raise ReconciliationError(
+                    "ambiguous_testcase_outcome",
+                    f"<testcase {raw_id!r}> mixes <skipped> with <failure>/<error>",
+                    {"suite": suite_name, "raw_id": raw_id},
+                )
+
+            if error_el is not None:
+                actual_errors += 1
+                outcome = "error"
+                outcome_message = error_el.attrib.get("message", "")
+            elif failure_el is not None:
+                actual_failures += 1
+                outcome = "failed"
+                outcome_message = failure_el.attrib.get("message", "")
+            elif skipped_el is not None:
+                actual_skipped += 1
+                outcome = "skipped"
+                outcome_message = skipped_el.attrib.get("message", "")
+            else:
+                actual_passed += 1
+                outcome = "passed"
+                outcome_message = ""
+
+            if failure_el is not None and error_el is not None:
+                actual_failures += 1
+
+            testcases.append(
+                {
+                    "raw_id": raw_id,
+                    "classname": classname or suite_name,
+                    "name": tc_name or explicit_id,
+                    "time": tc.attrib.get("time", "0"),
+                    "outcome": outcome,
+                    "message": outcome_message,
+                    "element": tc,
+                }
+            )
+
+        if (
+            len(testcases) != declared_tests
+            or actual_failures != declared_failures
+            or actual_errors != declared_errors
+            or actual_skipped != declared_skipped
+        ):
+            raise ReconciliationError(
+                "junit_internal_count_mismatch",
+                (
+                    f"<testsuite name={suite_name!r}> declared counts "
+                    f"(tests={declared_tests}, failures={declared_failures}, "
+                    f"errors={declared_errors}, skipped={declared_skipped}) do not match "
+                    f"<testcase> elements (tests={len(testcases)}, failures={actual_failures}, "
+                    f"errors={actual_errors}, skipped={actual_skipped})"
+                ),
+                {
+                    "suite": suite_name,
+                    "declared": {
+                        "tests": declared_tests,
+                        "failures": declared_failures,
+                        "errors": declared_errors,
+                        "skipped": declared_skipped,
+                    },
+                    "actual": {
+                        "tests": len(testcases),
+                        "failures": actual_failures,
+                        "errors": actual_errors,
+                        "skipped": actual_skipped,
+                    },
+                },
+            )
+
+        declared_passed = declared_tests - declared_failures - declared_errors - declared_skipped
+        if declared_passed < 0:
+            raise ReconciliationError(
+                "junit_internal_count_mismatch",
+                f"<testsuite name={suite_name!r}> has negative passed count ({declared_passed})",
+                {"suite": suite_name, "passed": declared_passed},
+            )
+
+        parsed_suites.append(
+            {
+                "name": suite_name,
+                "variant": suite_variant,
+                "tests": declared_tests,
+                "passed": declared_passed,
+                "failures": declared_failures,
+                "errors": declared_errors,
+                "skipped": declared_skipped,
+                "test_revision": suite_revision or root_revision,
+                "testcases": testcases,
+                "element": suite_el,
+            }
+        )
+
+    if len(embedded_revisions) > 1:
+        raise ReconciliationError(
+            "revision_mismatch",
+            f"conflicting embedded test_revision values in {path}: {sorted(embedded_revisions)}",
+            {"revisions": sorted(embedded_revisions)},
+        )
+
+    return {
+        "path": str(path),
+        "root_tag": root.tag,
+        "root_variant": root_variant,
+        "test_revision": next(iter(embedded_revisions)) if embedded_revisions else None,
+        "suites": parsed_suites,
+    }
 
 
-def suite_counts(elements: list[ET.Element]) -> dict:
-    counts = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+def parse_junit_suites(path: Path) -> list[ET.Element]:
+    """Parse a JUnit XML file strictly and return its <testsuite> elements."""
+    parsed = parse_junit_report(path)
+    return [suite["element"] for suite in parsed["suites"]]
+
+
+def suite_counts(elements: list[ET.Element]) -> dict[str, int]:
+    counts = {"tests": 0, "passed": 0, "failures": 0, "errors": 0, "skipped": 0}
     for element in elements:
-        for key in counts:
-            try:
-                counts[key] += int(element.attrib.get(key, 0))
-            except (TypeError, ValueError):
-                pass
+        tests = int(element.attrib.get("tests", 0))
+        failures = int(element.attrib.get("failures", 0))
+        errors = int(element.attrib.get("errors", 0))
+        skipped = int(element.attrib.get("skipped", 0))
+        counts["tests"] += tests
+        counts["failures"] += failures
+        counts["errors"] += errors
+        counts["skipped"] += skipped
+        counts["passed"] += max(0, tests - failures - errors - skipped)
     return counts
 
 
-def synthetic_skip_suite(name: str, message: str) -> ET.Element:
+def synthetic_skip_suite(name: str, message: str, *, variant: str = DEFAULT_PLATFORM) -> ET.Element:
     suite = ET.Element(
         "testsuite",
         {
             "name": name,
+            "suite": name,
+            "variant": variant,
             "tests": "1",
             "failures": "0",
             "errors": "0",
@@ -108,35 +461,460 @@ def synthetic_skip_suite(name: str, message: str) -> ET.Element:
             "time": "0",
         },
     )
+    raw_id = f"test_all.selectors::{name}"
     case = ET.SubElement(
-        suite, "testcase", {"classname": "test_all.selectors", "name": name, "time": "0"}
+        suite,
+        "testcase",
+        {
+            "id": namespace_testcase_id(name, variant, raw_id),
+            "raw_id": raw_id,
+            "suite": name,
+            "variant": variant,
+            "classname": "test_all.selectors",
+            "name": name,
+            "time": "0",
+        },
     )
     ET.SubElement(case, "skipped", {"type": "pytest.skip", "message": message})
     return suite
 
 
-def write_merged_junit(destination: Path, elements: list[ET.Element], platform: str) -> None:
-    root = ET.Element("testsuites", {"name": "test-all", "platform": platform})
+def _clone_namespaced_suite(
+    suite_el: ET.Element,
+    *,
+    suite: str,
+    variant: str,
+) -> ET.Element:
+    attrib = dict(suite_el.attrib)
+    attrib["name"] = suite
+    attrib["suite"] = suite
+    attrib["variant"] = variant
+    cloned = ET.Element("testsuite", attrib)
+    for child in suite_el:
+        if child.tag != "testcase":
+            cloned.append(ET.fromstring(ET.tostring(child, encoding="unicode")))
+            continue
+        tc_copy = ET.fromstring(ET.tostring(child, encoding="unicode"))
+        classname = (tc_copy.attrib.get("classname") or suite).strip() or suite
+        tc_name = (tc_copy.attrib.get("name") or "").strip()
+        raw_id = (tc_copy.attrib.get("raw_id") or tc_copy.attrib.get("id") or "").strip() or (
+            f"{classname}::{tc_name}" if tc_name else classname
+        )
+        tc_copy.attrib["id"] = namespace_testcase_id(suite, variant, raw_id)
+        tc_copy.attrib["raw_id"] = raw_id
+        tc_copy.attrib["suite"] = suite
+        tc_copy.attrib["variant"] = variant
+        tc_copy.attrib["classname"] = classname
+        cloned.append(tc_copy)
+    return cloned
+
+
+def write_merged_junit(
+    destination: Path,
+    elements: list[ET.Element],
+    platform: str,
+    *,
+    variant: str | None = None,
+    test_revision: str = "unverified",
+    test_revision_verified: bool = False,
+) -> None:
+    root_attrib = {
+        "name": "test-all",
+        "platform": platform,
+        "variant": variant or platform,
+        "test_revision": test_revision,
+        "test_revision_verified": "true" if test_revision_verified else "false",
+    }
+    root = ET.Element("testsuites", root_attrib)
     for element in elements:
         root.append(element)
     destination.parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(root).write(destination, xml_declaration=True, encoding="utf-8")
 
 
+def _bucket_key(suite: str, variant: str) -> str:
+    return f"{suite}::{variant}"
+
+
+def reconcile_junit_against_summary(
+    junit_path: Path,
+    expected_by_suite_variant: dict[str, dict[str, Any]],
+    expected_totals: dict[str, int] | None = None,
+    *,
+    expected_test_revision: str | None = None,
+) -> dict[str, Any]:
+    """Verify pass/fail/error/skip totals in a JUnit XML file reconcile by suite and variant."""
+    parsed = parse_junit_report(junit_path)
+    if expected_test_revision is not None and parsed["test_revision"] is not None:
+        if parsed["test_revision"] != expected_test_revision:
+            raise ReconciliationError(
+                "revision_mismatch",
+                (
+                    f"JUnit test_revision {parsed['test_revision']!r} disagrees with "
+                    f"expected {expected_test_revision!r}"
+                ),
+                {"actual": parsed["test_revision"], "expected": expected_test_revision},
+            )
+
+    actual_buckets: dict[str, dict[str, Any]] = {}
+    actual_totals = {"tests": 0, "passed": 0, "failures": 0, "errors": 0, "skipped": 0}
+    default_variant = parsed["root_variant"] or DEFAULT_PLATFORM
+
+    for suite_rec in parsed["suites"]:
+        suite_name = suite_rec["name"]
+        variant_name = suite_rec["variant"] or default_variant
+        key = _bucket_key(suite_name, variant_name)
+        bucket = actual_buckets.setdefault(
+            key,
+            {
+                "suite": suite_name,
+                "variant": variant_name,
+                "tests": 0,
+                "passed": 0,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0,
+            },
+        )
+        for field in ("tests", "passed", "failures", "errors", "skipped"):
+            bucket[field] += suite_rec[field]
+            actual_totals[field] += suite_rec[field]
+
+    normalized_expected: dict[str, dict[str, Any]] = {}
+    for key, entry in expected_by_suite_variant.items():
+        suite_name = str(entry.get("suite") or key.split("::", 1)[0])
+        variant_name = str(entry.get("variant") or (key.split("::", 1)[1] if "::" in key else default_variant))
+        norm_key = _bucket_key(suite_name, variant_name)
+        tests_val = int(entry.get("tests", 0))
+        failures_val = int(entry.get("failures", 0))
+        errors_val = int(entry.get("errors", 0))
+        skipped_val = int(entry.get("skipped", 0))
+        passed_val = int(entry.get("passed", max(0, tests_val - failures_val - errors_val - skipped_val)))
+        normalized_expected[norm_key] = {
+            "suite": suite_name,
+            "variant": variant_name,
+            "tests": tests_val,
+            "passed": passed_val,
+            "failures": failures_val,
+            "errors": errors_val,
+            "skipped": skipped_val,
+        }
+
+    if set(actual_buckets) != set(normalized_expected):
+        missing = sorted(set(normalized_expected) - set(actual_buckets))
+        extra = sorted(set(actual_buckets) - set(normalized_expected))
+        raise ReconciliationError(
+            "reconciliation_mismatch",
+            f"suite/variant buckets do not reconcile (missing={missing}, extra={extra})",
+            {"missing_buckets": missing, "extra_buckets": extra},
+        )
+
+    mismatches: list[dict[str, Any]] = []
+    for key in sorted(normalized_expected):
+        exp = normalized_expected[key]
+        act = actual_buckets[key]
+        for field in ("tests", "passed", "failures", "errors", "skipped"):
+            if act[field] != exp[field]:
+                mismatches.append(
+                    {"bucket": key, "field": field, "junit": act[field], "summary": exp[field]}
+                )
+
+    if expected_totals is not None:
+        for field in ("tests", "passed", "failures", "errors", "skipped"):
+            if field in expected_totals and actual_totals[field] != int(expected_totals[field]):
+                mismatches.append(
+                    {
+                        "bucket": "__totals__",
+                        "field": field,
+                        "junit": actual_totals[field],
+                        "summary": int(expected_totals[field]),
+                    }
+                )
+
+    if mismatches:
+        raise ReconciliationError(
+            "reconciliation_mismatch",
+            f"JUnit counts do not reconcile with summary: {mismatches}",
+            {"mismatches": mismatches},
+        )
+
+    return {
+        "reconciled": True,
+        "test_revision": parsed["test_revision"],
+        "by_suite_variant": actual_buckets,
+        "totals": actual_totals,
+    }
+
+
+def aggregate_and_reconcile_reports(
+    reports: list[ReportInput] | tuple[ReportInput, ...],
+    *,
+    test_revision: str | None = None,
+    work_dir: Path | None = None,
+    merged_junit_path: Path | None = None,
+    platform: str = DEFAULT_PLATFORM,
+) -> dict[str, Any]:
+    """Aggregate JUnit reports from separate selectors/variants, namespace duplicate IDs, and reconcile."""
+    if not reports:
+        raise ReconciliationError("no_reports", "at least one JUnit report input is required")
+
+    resolved_root = work_dir.resolve() if work_dir else Path(__file__).resolve().parents[1]
+    resolved_revision, revision_verified = resolve_test_revision(resolved_root, test_revision)
+
+    seen_selector_variants: set[tuple[str, str]] = set()
+    seen_namespaced_ids: set[str] = set()
+    raw_id_to_namespaced: dict[str, list[str]] = {}
+    by_suite_variant: dict[str, dict[str, Any]] = {}
+    by_suite: dict[str, dict[str, int]] = {}
+    totals = {"tests": 0, "passed": 0, "failures": 0, "errors": 0, "skipped": 0}
+    testcase_records: list[dict[str, Any]] = []
+    merged_elements: list[ET.Element] = []
+    report_revisions: set[str] = set()
+
+    for report in reports:
+        selector_key = (report.suite, report.variant)
+        if selector_key in seen_selector_variants:
+            raise ReconciliationError(
+                "duplicate_selector_variant",
+                f"duplicate report input for suite={report.suite!r}, variant={report.variant!r}",
+                {"suite": report.suite, "variant": report.variant},
+            )
+        seen_selector_variants.add(selector_key)
+
+        parsed = parse_junit_report(report.path)
+        embedded_rev = parsed["test_revision"]
+        if report.expected_revision is not None:
+            exp_rev, _ = resolve_test_revision(resolved_root, report.expected_revision)
+            if embedded_rev is not None and embedded_rev != exp_rev:
+                raise ReconciliationError(
+                    "revision_mismatch",
+                    (
+                        f"report {report.path} embedded test_revision {embedded_rev!r} "
+                        f"does not match expected {exp_rev!r}"
+                    ),
+                    {"suite": report.suite, "variant": report.variant, "actual": embedded_rev, "expected": exp_rev},
+                )
+            report_revisions.add(exp_rev)
+        if embedded_rev is not None:
+            if test_revision is not None and embedded_rev != resolved_revision:
+                raise ReconciliationError(
+                    "revision_mismatch",
+                    (
+                        f"report {report.path} embedded test_revision {embedded_rev!r} "
+                        f"does not match requested {resolved_revision!r}"
+                    ),
+                    {"suite": report.suite, "variant": report.variant, "actual": embedded_rev, "expected": resolved_revision},
+                )
+            report_revisions.add(embedded_rev)
+
+        if len(report_revisions) > 1:
+            raise ReconciliationError(
+                "revision_mismatch",
+                f"conflicting test_revision values across selector reports: {sorted(report_revisions)}",
+                {"revisions": sorted(report_revisions)},
+            )
+
+        bucket_key = _bucket_key(report.suite, report.variant)
+        bucket = {
+            "suite": report.suite,
+            "variant": report.variant,
+            "tests": 0,
+            "passed": 0,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "source_report": str(report.path),
+        }
+        suite_agg = by_suite.setdefault(
+            report.suite,
+            {"tests": 0, "passed": 0, "failures": 0, "errors": 0, "skipped": 0},
+        )
+
+        for suite_rec in parsed["suites"]:
+            for tc in suite_rec["testcases"]:
+                ns_id = namespace_testcase_id(report.suite, report.variant, tc["raw_id"])
+                if ns_id in seen_namespaced_ids:
+                    raise ReconciliationError(
+                        "duplicate_testcase_id",
+                        f"duplicate namespaced testcase ID within selector/variant: {ns_id!r}",
+                        {"namespaced_id": ns_id, "suite": report.suite, "variant": report.variant},
+                    )
+                seen_namespaced_ids.add(ns_id)
+                raw_id_to_namespaced.setdefault(tc["raw_id"], []).append(ns_id)
+                testcase_records.append(
+                    {
+                        "namespaced_id": ns_id,
+                        "raw_id": tc["raw_id"],
+                        "suite": report.suite,
+                        "variant": report.variant,
+                        "classname": tc["classname"],
+                        "name": tc["name"],
+                        "outcome": tc["outcome"],
+                        "message": tc["message"],
+                        "source_report": str(report.path),
+                    }
+                )
+
+            for field in ("tests", "passed", "failures", "errors", "skipped"):
+                bucket[field] += suite_rec[field]
+                suite_agg[field] += suite_rec[field]
+                totals[field] += suite_rec[field]
+
+            merged_elements.append(
+                _clone_namespaced_suite(suite_rec["element"], suite=report.suite, variant=report.variant)
+            )
+
+        bucket["status"] = "failed" if (bucket["failures"] > 0 or bucket["errors"] > 0) else "passed"
+        by_suite_variant[bucket_key] = bucket
+
+    if test_revision is None and len(report_revisions) == 1:
+        resolved_revision = next(iter(report_revisions))
+        revision_verified = resolved_revision != "unverified"
+
+    duplicate_raw_ids = {
+        raw_id: sorted(ns_ids)
+        for raw_id, ns_ids in sorted(raw_id_to_namespaced.items())
+        if len(ns_ids) > 1
+    }
+
+    with tempfile.TemporaryDirectory(prefix="test-all-reconcile-") as tmp_dir:
+        verify_junit_path = Path(tmp_dir) / "reconciled.xml"
+        write_merged_junit(
+            verify_junit_path,
+            merged_elements,
+            platform,
+            variant=platform,
+            test_revision=resolved_revision,
+            test_revision_verified=revision_verified,
+        )
+        reconcile_junit_against_summary(
+            verify_junit_path,
+            by_suite_variant,
+            totals,
+            expected_test_revision=resolved_revision,
+        )
+        if merged_junit_path is not None:
+            merged_junit_path.parent.mkdir(parents=True, exist_ok=True)
+            merged_junit_path.write_text(verify_junit_path.read_text(encoding="utf-8"), encoding="utf-8")
+
+    return {
+        "reconciled": True,
+        "platform": platform,
+        "test_revision": resolved_revision,
+        "test_revision_verified": revision_verified,
+        "totals": totals,
+        "by_suite_variant": by_suite_variant,
+        "by_suite": by_suite,
+        "duplicate_raw_ids": duplicate_raw_ids,
+        "testcases": testcase_records,
+    }
+
+
+def _run_report_reconciliation_mode(args: argparse.Namespace, work_dir: Path) -> int:
+    try:
+        report_inputs = [parse_report_spec(spec, default_variant=args.platform) for spec in args.report]
+    except ValueError as exc:
+        print(f"test-all: error: {exc}", file=sys.stderr)
+        return 3
+
+    junit_out = Path(args.junit_xml) if args.junit_xml else None
+    try:
+        result = aggregate_and_reconcile_reports(
+            report_inputs,
+            test_revision=args.test_revision,
+            work_dir=work_dir,
+            merged_junit_path=junit_out,
+            platform=args.platform,
+        )
+    except ReconciliationError as exc:
+        exit_code = 2 if exc.code == "missing_report_file" else 1
+        print("== test-all reconciliation ==")
+        print(f"reconciled: false ({exc.code}: {exc.message})")
+        print(f"exit: {exit_code}")
+        payload = {
+            "mode": "reconcile",
+            "platform": args.platform,
+            "reconciled": False,
+            "status": "rejected",
+            "error_code": exc.code,
+            "error_message": exc.message,
+            "details": exc.details,
+            "exit_code": exit_code,
+        }
+        print("TEST_ALL_RESULT " + json.dumps(payload, sort_keys=True))
+        return exit_code
+
+    totals = result["totals"]
+    exit_code = 1 if (totals["failures"] > 0 or totals["errors"] > 0) else 0
+    if args.reconcile_json:
+        reconcile_out = Path(args.reconcile_json)
+        reconcile_out.parent.mkdir(parents=True, exist_ok=True)
+        reconcile_out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+    print("== test-all reconciliation ==")
+    for key in sorted(result["by_suite_variant"]):
+        entry = result["by_suite_variant"][key]
+        print(
+            f"suite {entry['suite']} [{entry['variant']}]: {entry['status']} "
+            f"({entry['tests']} tests, {entry['passed']} passed, "
+            f"{entry['failures']} failures, {entry['errors']} errors, {entry['skipped']} skipped)"
+        )
+    print(f"test_revision: {result['test_revision']}")
+    print(f"reconciled: true (namespaced_duplicates={len(result['duplicate_raw_ids'])})")
+    print(f"exit: {exit_code}")
+
+    payload = {
+        "mode": "reconcile",
+        "platform": args.platform,
+        "test_revision": result["test_revision"],
+        "test_revision_verified": result["test_revision_verified"],
+        "reconciled": True,
+        "totals": totals,
+        "by_suite_variant": result["by_suite_variant"],
+        "by_suite": result["by_suite"],
+        "duplicate_raw_ids": result["duplicate_raw_ids"],
+        "exit_code": exit_code,
+    }
+    print("TEST_ALL_RESULT " + json.dumps(payload, sort_keys=True))
+    return exit_code
+
+
 def run(argv=None) -> int:
     parser = ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--suite", action="append", required=True,
-                        choices=list(SUITES) + ["all"], help="suite selector (repeatable)")
+    parser.add_argument("--suite", action="append", choices=list(SUITES) + ["all"],
+                        help="suite selector (repeatable)")
+    parser.add_argument("--report", action="append", metavar="SUITE[:VARIANT]=PATH",
+                        help="JUnit report input to aggregate and reconcile (repeatable)")
     parser.add_argument("--with-postgres", action="store_true", dest="with_postgres",
                         help="also run the isolated postgres lane")
     parser.add_argument("--postgres-lane", dest="postgres_lane", default="postgres",
                         metavar="NAME", help="name for the postgres lane")
     parser.add_argument("--junit-xml", metavar="PATH", help="write a merged JUnit XML report")
+    parser.add_argument("--reconcile-json", metavar="PATH",
+                        help="write a JSON reconciliation report")
     parser.add_argument("--work-dir", metavar="PATH", help="suite discovery root")
     parser.add_argument("--platform", default=DEFAULT_PLATFORM, help="platform label")
+    parser.add_argument("--variant", default=None, help="variant label (defaults to --platform)")
+    parser.add_argument("--test-revision", default=None,
+                        help="explicit test revision SHA or tag")
     args = parser.parse_args(argv)
 
+    if not args.suite and not args.report:
+        parser.error("one of --suite or --report is required")
+    if args.suite and args.report:
+        parser.error("--suite and --report cannot be combined")
+
     work_dir = Path(args.work_dir).resolve() if args.work_dir else Path(__file__).resolve().parents[1]
+    if args.report:
+        return _run_report_reconciliation_mode(args, work_dir)
+
+    variant = (args.variant or args.platform or DEFAULT_PLATFORM).strip() or DEFAULT_PLATFORM
+    try:
+        test_revision, revision_verified = resolve_test_revision(work_dir, args.test_revision)
+    except ReconciliationError as exc:
+        print(f"test-all: error: {exc.message}", file=sys.stderr)
+        return 3
+
     requested = args.suite
     selected = []
     for selector in requested:
@@ -154,10 +932,89 @@ def run(argv=None) -> int:
         env["PYTHONPATH"] = f"{existing}{os.pathsep}{packages}"
 
     tmp = Path(tempfile.mkdtemp(prefix="test-all-"))
-    summaries = {}
+    summaries: dict[str, dict[str, Any]] = {}
+    by_suite_variant: dict[str, dict[str, Any]] = {}
     junit_elements: list[ET.Element] = []
     explicit_unavailable = False
     any_failed = False
+
+    def _record_synthetic_skip(name: str, status: str, reason: str, message: str) -> None:
+        entry = {
+            "suite": name,
+            "variant": variant,
+            "status": status,
+            "reason": reason,
+            "tests": 1,
+            "passed": 0,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 1,
+            "skips": 1,
+        }
+        summaries[name] = entry
+        by_suite_variant[_bucket_key(name, variant)] = {
+            "suite": name,
+            "variant": variant,
+            "tests": 1,
+            "passed": 0,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 1,
+            "status": status,
+        }
+        junit_elements.append(synthetic_skip_suite(name, message, variant=variant))
+
+    def _execute_suite(name: str, target_dir: Path, junit_path: Path) -> None:
+        nonlocal any_failed
+        result = run_pytest(sys.executable, target_dir, junit_path, work_dir, env)
+        try:
+            elements = parse_junit_suites(junit_path)
+        except ReconciliationError as exc:
+            any_failed = True
+            summaries[name] = {
+                "suite": name,
+                "variant": variant,
+                "tests": 0,
+                "passed": 0,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0,
+                "status": "failed",
+                "reason": exc.message,
+                "error_code": exc.code,
+            }
+            if "ModuleNotFoundError" in result.stderr:
+                summaries[name]["reason"] = "pytest is not importable in the running interpreter"
+            return
+
+        namespaced_elements = [_clone_namespaced_suite(el, suite=name, variant=variant) for el in elements]
+        counts = suite_counts(namespaced_elements)
+        skip_reasons = sorted(
+            {
+                skipped.attrib.get("message", "")
+                for element in namespaced_elements
+                for skipped in element.iter("skipped")
+            }
+        )
+        junit_elements.extend(namespaced_elements)
+        status = "failed" if result.returncode != 0 else "passed"
+        if result.returncode != 0:
+            any_failed = True
+        summaries[name] = {
+            **counts,
+            "suite": name,
+            "variant": variant,
+            "status": status,
+            "skip_reasons": skip_reasons,
+        }
+        if result.returncode != 0 and "ModuleNotFoundError" in result.stderr:
+            summaries[name]["reason"] = "pytest is not importable in the running interpreter"
+        by_suite_variant[_bucket_key(name, variant)] = {
+            "suite": name,
+            "variant": variant,
+            **counts,
+            "status": status,
+        }
 
     for name in selected:
         suite_dir = work_dir / SUITES[name]
@@ -165,65 +1022,80 @@ def run(argv=None) -> int:
         if not find_test_files(suite_dir):
             if explicit:
                 explicit_unavailable = True
-                summaries[name] = {"status": "unavailable", "reason": f"no test files under {SUITES[name]}"}
-                junit_elements.append(
-                    synthetic_skip_suite(name, f"suite unavailable: no test files under {SUITES[name]}")
+                _record_synthetic_skip(
+                    name,
+                    "unavailable",
+                    f"no test files under {SUITES[name]}",
+                    f"suite unavailable: no test files under {SUITES[name]}",
                 )
             else:
-                summaries[name] = {"status": "skipped_unsupported",
-                                   "reason": f"suite {name} not present under {work_dir}"}
-                junit_elements.append(
-                    synthetic_skip_suite(name, f"suite {name} not present under {work_dir}")
+                _record_synthetic_skip(
+                    name,
+                    "skipped_unsupported",
+                    f"suite {name} not present under {work_dir}",
+                    f"suite {name} not present under {work_dir}",
                 )
             continue
-        junit_path = tmp / f"suite-{name}.xml"
-        result = run_pytest(sys.executable, suite_dir, junit_path, work_dir, env)
-        elements = parse_junit_suites(junit_path)
-        for element in elements:
-            element.attrib["name"] = name
-        counts = suite_counts(elements)
-        skip_reasons = sorted(
-            {skipped.attrib.get("message", "") for element in elements
-             for skipped in element.iter("skipped")}
-        )
-        junit_elements.extend(elements)
-        if result.returncode != 0:
-            any_failed = True
-            summaries[name] = {**counts, "status": "failed", "skip_reasons": skip_reasons}
-            if "ModuleNotFoundError" in result.stderr:
-                summaries[name]["reason"] = "pytest is not importable in the running interpreter"
-        else:
-            summaries[name] = {**counts, "status": "passed", "skip_reasons": skip_reasons}
+        _execute_suite(name, suite_dir, tmp / f"suite-{name}.xml")
 
     if args.with_postgres:
         lane = args.postgres_lane or "postgres"
         if not (env.get("UAD_TEST_PG_CONTAINER") or env.get("UAD_TEST_PG_DSN")):
-            message = f"postgres lane skipped: set UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN"
-            summaries[lane] = {"status": "skipped_unsupported", "reason": message, "skips": 1}
-            junit_elements.append(synthetic_skip_suite(lane, message))
+            message = "postgres lane skipped: set UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN"
+            _record_synthetic_skip(lane, "skipped_unsupported", message, message)
         else:
             lane_dir = work_dir / POSTGRES_LANE_DIR
             if not find_test_files(lane_dir):
-                summaries[lane] = {"status": "unavailable", "reason": f"no test files under {POSTGRES_LANE_DIR}"}
                 explicit_unavailable = True
-                junit_elements.append(
-                    synthetic_skip_suite(lane, f"postgres lane unavailable: no test files under {POSTGRES_LANE_DIR}")
+                _record_synthetic_skip(
+                    lane,
+                    "unavailable",
+                    f"no test files under {POSTGRES_LANE_DIR}",
+                    f"postgres lane unavailable: no test files under {POSTGRES_LANE_DIR}",
                 )
             else:
-                junit_path = tmp / "suite-postgres.xml"
-                result = run_pytest(sys.executable, lane_dir, junit_path, work_dir, env)
-                elements = parse_junit_suites(junit_path)
-                for element in elements:
-                    element.attrib["name"] = lane
-                counts = suite_counts(elements)
-                junit_elements.extend(elements)
-                if result.returncode != 0:
-                    any_failed = True
-                    summaries[lane] = {**counts, "status": "failed"}
-                else:
-                    summaries[lane] = {**counts, "status": "passed"}
+                _execute_suite(lane, lane_dir, tmp / "suite-postgres.xml")
 
-    exit_code = 3  # replaced below; never reachable
+    reconciliation: dict[str, Any] = {"reconciled": False, "by_suite_variant": by_suite_variant}
+    totals = {
+        field: sum(entry.get(field, 0) for entry in by_suite_variant.values())
+        for field in ("tests", "passed", "failures", "errors", "skipped")
+    }
+    if junit_elements and not any(entry.get("error_code") for entry in summaries.values()):
+        verify_path = Path(args.junit_xml) if args.junit_xml else (tmp / "merged-verify.xml")
+        write_merged_junit(
+            verify_path,
+            junit_elements,
+            args.platform,
+            variant=variant,
+            test_revision=test_revision,
+            test_revision_verified=revision_verified,
+        )
+        try:
+            reconciliation = reconcile_junit_against_summary(
+                verify_path,
+                by_suite_variant,
+                totals,
+                expected_test_revision=test_revision,
+            )
+        except ReconciliationError as exc:
+            any_failed = True
+            reconciliation = {
+                "reconciled": False,
+                "error_code": exc.code,
+                "error_message": exc.message,
+                "details": exc.details,
+            }
+    elif args.junit_xml and junit_elements:
+        write_merged_junit(
+            Path(args.junit_xml),
+            junit_elements,
+            args.platform,
+            variant=variant,
+            test_revision=test_revision,
+            test_revision_verified=revision_verified,
+        )
+
     if explicit_unavailable:
         exit_code = 2
     elif any_failed:
@@ -231,8 +1103,25 @@ def run(argv=None) -> int:
     else:
         exit_code = 0
 
-    if args.junit_xml:
-        write_merged_junit(Path(args.junit_xml), junit_elements, args.platform)
+    if args.reconcile_json:
+        reconcile_out = Path(args.reconcile_json)
+        reconcile_out.parent.mkdir(parents=True, exist_ok=True)
+        reconcile_out.write_text(
+            json.dumps(
+                {
+                    "platform": args.platform,
+                    "variant": variant,
+                    "test_revision": test_revision,
+                    "test_revision_verified": revision_verified,
+                    "totals": totals,
+                    "reconciliation": reconciliation,
+                },
+                indent=2,
+                sort_keys=True,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
 
     print("== test-all summary ==")
     for name in sorted(summaries):
@@ -246,11 +1135,20 @@ def run(argv=None) -> int:
         for skip_reason in entry.get("skip_reasons", []):
             print(f"  - skipped: {skip_reason}")
     print(f"platform: {args.platform}")
+    print(f"variant: {variant}")
+    print(f"test_revision: {test_revision}")
+    print(f"reconciled: {'true' if reconciliation.get('reconciled') else 'false'}")
     print(f"exit: {exit_code}")
 
     result_document = {
         "platform": args.platform,
+        "variant": variant,
+        "test_revision": test_revision,
+        "test_revision_verified": revision_verified,
         "suites": summaries,
+        "by_suite_variant": by_suite_variant,
+        "totals": totals,
+        "reconciliation": reconciliation,
         "exit_code": exit_code,
     }
     print("TEST_ALL_RESULT " + json.dumps(result_document, sort_keys=True))

@@ -1,0 +1,324 @@
+{
+  "work_item": "UAD-E17-WP04-T01-ST01",
+  "issue_number": 1304,
+  "parent_work_item": "UAD-E17-WP04-T01",
+  "parent_issue_number": 1281,
+  "deliverables": [
+    "scripts/test-all"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "collections_boundary": {
+    "user_data_isolated": true,
+    "hardware_catalog_isolated": true,
+    "software_catalog_isolated": true,
+    "passive_discovery_only": true,
+    "compute_opt_in_granted": false
+  },
+  "default_test_revision": "1111111111111111111111111111111111111111",
+  "drift_test_revision": "2222222222222222222222222222222222222222",
+  "fixture_reports": {
+    "unit_linux": "report-unit-linux.xml",
+    "contracts_linux": "report-contracts-linux.xml",
+    "unit_macos": "report-unit-macos.xml",
+    "malformed_integration": "report-malformed.xml"
+  },
+  "scenarios": [
+    {
+      "case_id": "st01_pos_two_selectors_reconciled",
+      "kind": "positive",
+      "description": "Aggregates two passing/skipping JUnit reports across variants while keeping duplicate raw IDs namespaced and recording exact test revision.",
+      "reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "fixture_key": "unit_linux"
+        },
+        {
+          "suite": "unit",
+          "variant": "macos",
+          "fixture_key": "unit_macos"
+        }
+      ],
+      "expected_reconciled": true,
+      "expected_exit_code": 0,
+      "expected_reason": "reconciled",
+      "expected_test_revision": "1111111111111111111111111111111111111111",
+      "expected_totals": {
+        "tests": 5,
+        "passed": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 1
+      },
+      "expected_duplicate_raw_ids": {
+        "tests.shared.test_envelope::test_canonical_fields": [
+          "unit/linux::tests.shared.test_envelope::test_canonical_fields",
+          "unit/macos::tests.shared.test_envelope::test_canonical_fields"
+        ]
+      }
+    },
+    {
+      "case_id": "st01_pos_selectors_with_failure_and_skip_reconciled",
+      "kind": "positive",
+      "description": "Aggregates unit (linux), contracts (linux with seeded failure and skip), and unit (macos); reconciles totals by suite and variant and namespaces all duplicate IDs.",
+      "reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "fixture_key": "unit_linux"
+        },
+        {
+          "suite": "contracts",
+          "variant": "linux",
+          "fixture_key": "contracts_linux"
+        },
+        {
+          "suite": "unit",
+          "variant": "macos",
+          "fixture_key": "unit_macos"
+        }
+      ],
+      "expected_reconciled": true,
+      "expected_exit_code": 1,
+      "expected_reason": "reconciled",
+      "expected_test_revision": "1111111111111111111111111111111111111111",
+      "expected_totals": {
+        "tests": 8,
+        "passed": 5,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 2
+      },
+      "expected_duplicate_raw_ids": {
+        "TC-SHARED-SYNTHETIC-001": [
+          "contracts/linux::TC-SHARED-SYNTHETIC-001",
+          "unit/macos::TC-SHARED-SYNTHETIC-001"
+        ],
+        "tests.shared.test_envelope::test_canonical_fields": [
+          "contracts/linux::tests.shared.test_envelope::test_canonical_fields",
+          "unit/linux::tests.shared.test_envelope::test_canonical_fields",
+          "unit/macos::tests.shared.test_envelope::test_canonical_fields"
+        ]
+      }
+    },
+    {
+      "case_id": "st01_neg_two_tiny_reports_plus_malformed_xml",
+      "kind": "negative_control",
+      "description": "Feeds two tiny valid reports plus a malformed XML file and verifies fail-closed rejection with zero output written.",
+      "reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "fixture_key": "unit_linux"
+        },
+        {
+          "suite": "contracts",
+          "variant": "linux",
+          "fixture_key": "contracts_linux"
+        },
+        {
+          "suite": "integration",
+          "variant": "linux",
+          "fixture_key": "malformed_integration"
+        }
+      ],
+      "expected_reconciled": false,
+      "expected_exit_code": 1,
+      "expected_reason": "malformed_xml"
+    },
+    {
+      "case_id": "st01_neg_empty_xml_report",
+      "kind": "negative_control",
+      "description": "Rejects an empty XML report file fail-closed.",
+      "inline_reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "filename": "empty.xml",
+          "content": "   \n"
+        }
+      ],
+      "expected_reconciled": false,
+      "expected_exit_code": 1,
+      "expected_reason": "malformed_xml"
+    },
+    {
+      "case_id": "st01_neg_invalid_root_tag",
+      "kind": "negative_control",
+      "description": "Rejects well-formed XML whose root tag is neither <testsuites> nor <testsuite>.",
+      "inline_reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "filename": "wrong-root.xml",
+          "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?><report><suite /></report>\n"
+        }
+      ],
+      "expected_reconciled": false,
+      "expected_exit_code": 1,
+      "expected_reason": "invalid_junit_root"
+    },
+    {
+      "case_id": "st01_neg_empty_testsuites",
+      "kind": "negative_control",
+      "description": "Rejects <testsuites> containing zero <testsuite> elements.",
+      "inline_reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "filename": "empty-suites.xml",
+          "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?><testsuites name=\"empty\" />\n"
+        }
+      ],
+      "expected_reconciled": false,
+      "expected_exit_code": 1,
+      "expected_reason": "empty_junit_report"
+    },
+    {
+      "case_id": "st01_neg_non_integer_count",
+      "kind": "negative_control",
+      "description": "Rejects non-integer or negative count attributes on <testsuite>.",
+      "inline_reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "filename": "bad-count.xml",
+          "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?><testsuite name=\"unit\" tests=\"not-a-number\" failures=\"0\" errors=\"0\" skipped=\"0\"><testcase classname=\"tests.unit.test_a\" name=\"test_ok\" /></testsuite>\n"
+        }
+      ],
+      "expected_reconciled": false,
+      "expected_exit_code": 1,
+      "expected_reason": "invalid_junit_counts"
+    },
+    {
+      "case_id": "st01_neg_internal_count_mismatch",
+      "kind": "negative_control",
+      "description": "Rejects JUnit XML where <testsuite> attribute totals disagree with <testcase> elements.",
+      "inline_reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "filename": "internal-mismatch.xml",
+          "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?><testsuite name=\"unit\" tests=\"2\" failures=\"0\" errors=\"0\" skipped=\"0\"><testcase classname=\"tests.unit.test_a\" name=\"test_fail\"><failure message=\"boom\">err</failure></testcase></testsuite>\n"
+        }
+      ],
+      "expected_reconciled": false,
+      "expected_exit_code": 1,
+      "expected_reason": "junit_internal_count_mismatch"
+    },
+    {
+      "case_id": "st01_neg_summary_reconciliation_mismatch",
+      "kind": "negative_control",
+      "description": "Rejects summary totals that disagree with parsed JUnit pass/fail/skip totals by suite and variant.",
+      "reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "fixture_key": "unit_linux"
+        }
+      ],
+      "tamper_summary": {
+        "unit::linux": {
+          "suite": "unit",
+          "variant": "linux",
+          "tests": 3,
+          "passed": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      "expected_reconciled": false,
+      "expected_reason": "reconciliation_mismatch"
+    },
+    {
+      "case_id": "st01_neg_revision_drift_across_selectors",
+      "kind": "negative_control",
+      "description": "Rejects selector reports claiming different test_revision values.",
+      "inline_reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "filename": "rev-a.xml",
+          "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?><testsuites test_revision=\"1111111111111111111111111111111111111111\"><testsuite name=\"unit\" tests=\"1\" failures=\"0\" errors=\"0\" skipped=\"0\"><testcase classname=\"tests.unit.test_a\" name=\"test_ok\" /></testsuite></testsuites>\n"
+        },
+        {
+          "suite": "contracts",
+          "variant": "linux",
+          "filename": "rev-b.xml",
+          "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?><testsuites test_revision=\"2222222222222222222222222222222222222222\"><testsuite name=\"contracts\" tests=\"1\" failures=\"0\" errors=\"0\" skipped=\"0\"><testcase classname=\"tests.contracts.test_a\" name=\"test_ok\" /></testsuite></testsuites>\n"
+        }
+      ],
+      "expected_reconciled": false,
+      "expected_exit_code": 1,
+      "expected_reason": "revision_mismatch"
+    },
+    {
+      "case_id": "st01_neg_invalid_test_revision",
+      "kind": "negative_control",
+      "description": "Rejects malformed --test-revision values.",
+      "reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "fixture_key": "unit_linux"
+        }
+      ],
+      "override_test_revision": "bad revision with spaces",
+      "expected_reconciled": false,
+      "expected_exit_code": 1,
+      "expected_reason": "invalid_test_revision"
+    },
+    {
+      "case_id": "st01_neg_duplicate_selector_variant",
+      "kind": "negative_control",
+      "description": "Rejects duplicate reports claiming the exact same (suite, variant) selector pair.",
+      "reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "fixture_key": "unit_linux"
+        },
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "fixture_key": "unit_macos"
+        }
+      ],
+      "expected_reconciled": false,
+      "expected_exit_code": 1,
+      "expected_reason": "duplicate_selector_variant"
+    },
+    {
+      "case_id": "st01_neg_intra_selector_duplicate_testcase_id",
+      "kind": "negative_control",
+      "description": "Rejects duplicate testcase IDs occurring inside the same (suite, variant) selector.",
+      "inline_reports": [
+        {
+          "suite": "unit",
+          "variant": "linux",
+          "filename": "dup-id.xml",
+          "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?><testsuite name=\"unit\" tests=\"2\" failures=\"0\" errors=\"0\" skipped=\"0\"><testcase classname=\"tests.unit.test_dup\" name=\"test_same\" /><testcase classname=\"tests.unit.test_dup\" name=\"test_same\" /></testsuite>\n"
+        }
+      ],
+      "expected_reconciled": false,
+      "expected_exit_code": 1,
+      "expected_reason": "duplicate_testcase_id"
+    },
+    {
+      "case_id": "st01_neg_missing_report_file",
+      "kind": "negative_control",
+      "description": "Rejects a missing report path fail-closed with exit code 2.",
+      "missing_report": {
+        "suite": "integration",
+        "variant": "linux",
+        "filename": "does-not-exist-synthetic.xml"
+      },
+      "expected_reconciled": false,
+      "expected_exit_code": 2,
+      "expected_reason": "missing_report_file"
+    }
+  ]
+}

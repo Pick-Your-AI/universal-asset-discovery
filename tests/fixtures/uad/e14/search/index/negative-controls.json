@@ -1,0 +1,231 @@
+{
+  "contract": "uad.e14.search.index",
+  "contract_version": "1.0.0",
+  "issue": 1061,
+  "work_item": "UAD-E14-WP11-T01-ST01",
+  "parent_work_item": "UAD-E14-WP11-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP11-T01-ST01 verifying fail-closed tenant RLS boundaries, non-mangling of unsupported locales, punctuation normalization invariants, DDL/rollback contract mutations, and catalog-vs-user_data plane isolation.",
+  "controls": [
+    {
+      "control_id": "NC-SEARCH-IDX-001-UNSET-TENANT-RETURNS-ZERO",
+      "category": "tenant_isolation",
+      "kind": "tenant_isolation_negative",
+      "synthetic": true,
+      "description": "Querying user_data.device_identifiers for shared token 'token 42' when uad.tenant_id is unset ('') must return 0 rows under FORCE ROW LEVEL SECURITY.",
+      "plane": "user_data",
+      "table": "device_identifiers",
+      "session_tenant_id": "",
+      "query": {
+        "kind": "normalized_substring",
+        "term": "token 42"
+      },
+      "expect": {
+        "count": 0,
+        "row_ids": []
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-002-NULL-TENANT-RETURNS-ZERO",
+      "category": "tenant_isolation",
+      "kind": "tenant_isolation_negative",
+      "synthetic": true,
+      "description": "Querying user_data.software_installations for shared token 'c toolkit' when uad.tenant_id is NULL/None must return 0 rows.",
+      "plane": "user_data",
+      "table": "software_installations",
+      "session_tenant_id": null,
+      "query": {
+        "kind": "normalized_substring",
+        "term": "c toolkit"
+      },
+      "expect": {
+        "count": 0,
+        "row_ids": []
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-003-CROSS-TENANT-TOKEN-BLOCKED",
+      "category": "tenant_isolation",
+      "kind": "tenant_isolation_negative",
+      "synthetic": true,
+      "description": "Tenant alpha querying user_data.software_installations for 'Über cool' (owned solely by tenant beta) must return 0 rows.",
+      "plane": "user_data",
+      "table": "software_installations",
+      "session_tenant_id": "00000000-0000-4000-8000-106100000001",
+      "query": {
+        "kind": "normalized_substring",
+        "term": "Über cool"
+      },
+      "expect": {
+        "count": 0,
+        "row_ids": []
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-004-UNKNOWN-TENANT-VARIABLE-BLOCKED",
+      "category": "tenant_isolation",
+      "kind": "tenant_isolation_negative",
+      "synthetic": true,
+      "description": "An unseeded synthetic tenant UUID querying user_data.device_variables for 'synthetic.token_42' must return 0 rows.",
+      "plane": "user_data",
+      "table": "device_variables",
+      "session_tenant_id": "00000000-0000-4000-8000-106100009999",
+      "query": {
+        "kind": "exact_variable_name",
+        "name": "synthetic.token_42"
+      },
+      "expect": {
+        "count": 0,
+        "row_ids": []
+      }
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-005-UNSUPPORTED-LOCALE-NO-UNICODE-LOWERCASE-MANGLE",
+      "category": "unsupported_locale",
+      "kind": "normalization_negative",
+      "synthetic": true,
+      "description": "Unsupported locale non-ASCII uppercase 'Ü' in 'Über-cool' must NOT be folded to 'über cool'; ASCII-only lowercasing preserves 'Ü' verbatim.",
+      "input": "Über-cool",
+      "forbidden_outputs": ["über cool", "uber cool", "Über-cool"],
+      "expected": "Über cool"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-006-UNSUPPORTED-LOCALE-TURKISH-I-NO-MANGLE",
+      "category": "unsupported_locale",
+      "kind": "normalization_negative",
+      "synthetic": true,
+      "description": "Turkish capital 'İ' in 'İstanbul-Agent' must NOT be silently folded to 'i̇stanbul agent' or 'istanbul agent'.",
+      "input": "İstanbul-Agent",
+      "forbidden_outputs": ["i̇stanbul agent", "istanbul agent", "İstanbul-Agent"],
+      "expected": "İstanbul agent"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-007-UNSUPPORTED-LOCALE-CYRILLIC-NO-MANGLE",
+      "category": "unsupported_locale",
+      "kind": "normalization_negative",
+      "synthetic": true,
+      "description": "Cyrillic letters in 'Тест-Сервис 2.0' must NOT be lowercased or transliterated; only ASCII punctuation/whitespace collapses.",
+      "input": "Тест-Сервис 2.0",
+      "forbidden_outputs": ["тест сервис 2 0", "test servis 2 0", "Тест-Сервис 2.0"],
+      "expected": "Тест Сервис 2 0"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-008-UNSUPPORTED-LOCALE-KATAKANA-NOT-STRIPPED",
+      "category": "unsupported_locale",
+      "kind": "normalization_negative",
+      "synthetic": true,
+      "description": "Japanese Katakana in 'ファンタジー OS' must NOT be stripped or replaced; result must retain 'ファンタジー' verbatim.",
+      "input": "ファンタジー OS",
+      "forbidden_outputs": ["os", "fantasy os", "ファンタジー OS"],
+      "expected": "ファンタジー os"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-009-PUNCTUATION-NOT-LEFT-RAW",
+      "category": "punctuation",
+      "kind": "normalization_negative",
+      "synthetic": true,
+      "description": "ASCII punctuation in 'C++/CLI.Runtime' must collapse to spaces rather than remaining raw in normalized output.",
+      "input": "C++/CLI.Runtime",
+      "forbidden_outputs": ["c++/cli.runtime", "C++/CLI.Runtime", "c++ cli runtime"],
+      "expected": "c cli runtime"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-010-USER-DATA-INDEX-WITHOUT-LEADING-TENANT-ID",
+      "category": "data_plane_scoping",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing leading tenant_id from user_data.device_identifiers_search_trgm must be rejected by verify_db_search_index.check_static.",
+      "target": "forward_sql",
+      "replace_target": "CREATE INDEX device_identifiers_search_trgm ON user_data.device_identifiers\n    USING gin (tenant_id, user_data.normalize_search_text(identifier) gin_trgm_ops);",
+      "replace_with": "CREATE INDEX device_identifiers_search_trgm ON user_data.device_identifiers\n    USING gin (user_data.normalize_search_text(identifier) gin_trgm_ops);",
+      "expect_problem_substring": "user_data index device_identifiers_search_trgm must lead with tenant_id"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-011-CATALOG-INDEX-REFERENCES-TENANT-ID",
+      "category": "data_plane_scoping",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Adding tenant_id to a shared hardware_catalog index must be rejected by verify_db_search_index.check_static.",
+      "target": "forward_sql",
+      "replace_target": "CREATE INDEX vendors_search_trgm ON hardware_catalog.vendors\n    USING gin (hardware_catalog.normalize_search_text(name) gin_trgm_ops);",
+      "replace_with": "CREATE INDEX vendors_search_trgm ON hardware_catalog.vendors\n    USING gin (tenant_id, hardware_catalog.normalize_search_text(name) gin_trgm_ops);",
+      "expect_problem_substring": "catalog index vendors_search_trgm must not touch user_data"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-012-DDL-DISABLES-RLS",
+      "category": "rls_integrity",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Injecting DISABLE ROW LEVEL SECURITY into search_index.sql must be rejected by verify_db_search_index.check_static.",
+      "target": "forward_sql",
+      "replace_target": "CREATE EXTENSION IF NOT EXISTS btree_gin;",
+      "replace_with": "CREATE EXTENSION IF NOT EXISTS btree_gin;\nALTER TABLE user_data.device_identifiers DISABLE ROW LEVEL SECURITY;",
+      "expect_problem_substring": "search DDL must not alter RLS (DISABLE ROW LEVEL SECURITY)"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-013-DDL-DROPS-POLICY",
+      "category": "rls_integrity",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Injecting DROP POLICY into search_index.sql must be rejected by verify_db_search_index.check_static.",
+      "target": "forward_sql",
+      "replace_target": "CREATE EXTENSION IF NOT EXISTS btree_gin;",
+      "replace_with": "CREATE EXTENSION IF NOT EXISTS btree_gin;\nDROP POLICY IF EXISTS tenant_isolation ON user_data.device_identifiers;",
+      "expect_problem_substring": "search DDL must not alter RLS (DROP POLICY)"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-014-MISSING-BTREE-GIN-EXTENSION",
+      "category": "extension_inventory",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Omitting CREATE EXTENSION IF NOT EXISTS btree_gin must be rejected by verify_db_search_index.check_static.",
+      "target": "forward_sql",
+      "replace_target": "CREATE EXTENSION IF NOT EXISTS btree_gin;\n",
+      "replace_with": "",
+      "expect_problem_substring": "missing CREATE EXTENSION btree_gin"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-015-MISSING-SOFTWARE-NORMALIZATION-FUNCTION",
+      "category": "normalization_contract",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Breaking software_catalog.normalize_search_text signature must be rejected by verify_db_search_index.check_static.",
+      "target": "forward_sql",
+      "replace_target": "CREATE FUNCTION software_catalog.normalize_search_text(input text) RETURNS text",
+      "replace_with": "CREATE FUNCTION software_catalog.normalize_search_text(input text) RETURNS varchar",
+      "expect_problem_substring": "missing normalization function in software_catalog"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-016-ROLLBACK-MISSING-INDEX-DROP",
+      "category": "rollback_completeness",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Omitting DROP INDEX IF EXISTS software_catalog.software_packages_search_trgm from rollback must be rejected by check_static.",
+      "target": "rollback_sql",
+      "replace_target": "DROP INDEX IF EXISTS software_catalog.software_packages_search_trgm;\n",
+      "replace_with": "",
+      "expect_problem_substring": "rollback does not drop software_packages_search_trgm"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-017-ROLLBACK-MISSING-FUNCTION-DROP",
+      "category": "rollback_completeness",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Omitting DROP FUNCTION IF EXISTS hardware_catalog.normalize_search_text(text) from rollback must be rejected by check_static.",
+      "target": "rollback_sql",
+      "replace_target": "DROP FUNCTION IF EXISTS hardware_catalog.normalize_search_text(text);\n",
+      "replace_with": "",
+      "expect_problem_substring": "rollback does not drop hardware_catalog.normalize_search_text"
+    },
+    {
+      "control_id": "NC-SEARCH-IDX-018-NO-UNIT-DATA-IN-CATALOG-FIXTURES",
+      "category": "plane_boundary",
+      "kind": "plane_boundary_negative",
+      "synthetic": true,
+      "description": "Shared hardware_catalog and software_catalog search fixtures must never embed unit-data keys (tenant_id, device_id, serial_number, mac_address).",
+      "forbidden_keys": ["tenant_id", "device_id", "serial_number", "mac_address"]
+    }
+  ]
+}

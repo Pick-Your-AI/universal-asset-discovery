@@ -1,0 +1,329 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 997,
+  "work_item": "UAD-E13-WP13-T01-ST01",
+  "parent_work_item": "UAD-E13-WP13-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for E13-13 allowlisted typed query filter grammar (#997).",
+  "controls": [
+    {
+      "control_id": "NC-FLT-001-MALFORMED-RANGE-MATRIX",
+      "category": "malformed_ranges",
+      "synthetic": true,
+      "description": "All non-UTC offsets, naive timestamps, non-string values, impossible calendar dates, and inverted bounds must fail closed with malformed_range.",
+      "operation": "reject_matrix",
+      "probes": [
+        {
+          "probe_id": "observed-inverted-same-day",
+          "params": {
+            "observed_at_after": "2026-03-10T12:00:01Z",
+            "observed_at_before": "2026-03-10T12:00:00Z"
+          },
+          "expect_error": "malformed_range"
+        },
+        {
+          "probe_id": "ingested-inverted-microsecond",
+          "params": {
+            "ingested_at_after": "2026-03-10T12:00:00.000002Z",
+            "ingested_at_before": "2026-03-10T12:00:00.000001+00:00"
+          },
+          "expect_error": "malformed_range"
+        },
+        {
+          "probe_id": "observed-naive-iso",
+          "params": {
+            "observed_at_after": "2026-03-10T12:00:00"
+          },
+          "expect_error": "malformed_range"
+        },
+        {
+          "probe_id": "ingested-non-utc-offset",
+          "params": {
+            "ingested_at_before": "2026-03-10T12:00:00+05:30"
+          },
+          "expect_error": "malformed_range"
+        },
+        {
+          "probe_id": "observed-non-leap-feb-29",
+          "params": {
+            "observed_at_after": "2026-02-29T00:00:00Z"
+          },
+          "expect_error": "malformed_range"
+        },
+        {
+          "probe_id": "observed-integer-epoch",
+          "params": {
+            "observed_at_after": 1767225600
+          },
+          "expect_error": "malformed_range"
+        },
+        {
+          "probe_id": "ingested-null-value",
+          "params": {
+            "ingested_at_before": null
+          },
+          "expect_error": "malformed_range"
+        },
+        {
+          "probe_id": "observed-whitespace-value",
+          "params": {
+            "observed_at_after": "   "
+          },
+          "expect_error": "malformed_range"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-FLT-002-UNSUPPORTED-OPERATOR-MATRIX",
+      "category": "unsupported_operators",
+      "synthetic": true,
+      "description": "Every allowlisted filter rejects operators outside its grammar (never misclassified as unknown_filter or silently accepted).",
+      "operation": "reject_matrix",
+      "probes": [
+        {
+          "probe_id": "observed_at-bare",
+          "params": {"observed_at": "2026-01-01T00:00:00Z"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "observed_at-eq",
+          "params": {"observed_at_eq": "2026-01-01T00:00:00Z"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "observed_at-gte",
+          "params": {"observed_at_gte": "2026-01-01T00:00:00Z"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "ingested_at-bare",
+          "params": {"ingested_at": "2026-01-01T00:00:00Z"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "ingested_at-lt",
+          "params": {"ingested_at_lt": "2026-01-01T00:00:00Z"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "category-ne",
+          "params": {"category_ne": "hardware"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "category-in",
+          "params": {"category_in": "hardware,software"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "status-gt",
+          "params": {"status_gt": "active"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "status-before",
+          "params": {"status_before": "active"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "source-ne",
+          "params": {"source_ne": "synthetic-boinc"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "source-in",
+          "params": {"source_in": "synthetic-boinc"},
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "source-lte",
+          "params": {"source_lte": "synthetic-boinc"},
+          "expect_error": "unsupported_operator"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-FLT-003-UNKNOWN-AND-SENSITIVE-FILTERS-FAIL-CLOSED",
+      "category": "unknown_filters",
+      "synthetic": true,
+      "description": "Unallowlisted fields (including sensitive unit identifiers, tenant overrides, and pagination keys) fail closed with unknown_filter.",
+      "operation": "reject_matrix",
+      "probes": [
+        {
+          "probe_id": "serial-number-bare",
+          "params": {"serial_number": "synthetic-serial-placeholder"},
+          "expect_error": "unknown_filter"
+        },
+        {
+          "probe_id": "device-serial-eq",
+          "params": {"device_serial_eq": "synthetic-serial-placeholder"},
+          "expect_error": "unknown_filter"
+        },
+        {
+          "probe_id": "mac-address-eq",
+          "params": {"mac_address_eq": "00:00:5e:00:53:01"},
+          "expect_error": "unknown_filter"
+        },
+        {
+          "probe_id": "tenant-id-override",
+          "params": {"tenant_id": "11111111-1111-4111-8111-111111111111"},
+          "expect_error": "unknown_filter"
+        },
+        {
+          "probe_id": "raw-payload-in",
+          "params": {"raw_payload_in": "synthetic-payload"},
+          "expect_error": "unknown_filter"
+        },
+        {
+          "probe_id": "cursor-not-a-filter",
+          "params": {"cursor": "synthetic-cursor-placeholder"},
+          "expect_error": "unknown_filter"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-FLT-004-INVALID-VALUE-AND-KEY-BOUNDARY",
+      "category": "invalid_values",
+      "synthetic": true,
+      "description": "Type mismatches (null, int, bool, list), empty strings, case mismatches, and empty keys fail closed.",
+      "operation": "reject_matrix",
+      "probes": [
+        {
+          "probe_id": "category-null",
+          "params": {"category": null},
+          "expect_error": "invalid_value"
+        },
+        {
+          "probe_id": "category-int",
+          "params": {"category": 1},
+          "expect_error": "invalid_value"
+        },
+        {
+          "probe_id": "status-bool",
+          "params": {"status": true},
+          "expect_error": "invalid_value"
+        },
+        {
+          "probe_id": "status-list",
+          "params": {"status": ["active"]},
+          "expect_error": "invalid_value"
+        },
+        {
+          "probe_id": "source-null",
+          "params": {"source": null},
+          "expect_error": "invalid_value"
+        },
+        {
+          "probe_id": "source-int",
+          "params": {"source": 42},
+          "expect_error": "invalid_value"
+        },
+        {
+          "probe_id": "source-bool",
+          "params": {"source": false},
+          "expect_error": "invalid_value"
+        },
+        {
+          "probe_id": "source-tab-newline",
+          "params": {"source": "\t\n"},
+          "expect_error": "invalid_value"
+        },
+        {
+          "probe_id": "empty-key",
+          "params": {"": "active"},
+          "expect_error": "invalid_filter"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-FLT-005-COMBINED-FILTER-ATOMICITY-NO-PARTIAL-SUCCESS",
+      "category": "combined_filters",
+      "synthetic": true,
+      "description": "Combining valid UTC, category, status, and source filters with any invalid filter in first, middle, or last position must fail closed atomically.",
+      "operation": "reject_matrix",
+      "probes": [
+        {
+          "probe_id": "bad-unknown-first",
+          "params": {
+            "bogus_filter": "x",
+            "observed_at_after": "2026-01-01T00:00:00Z",
+            "category": "hardware",
+            "status": "active",
+            "source": "synthetic-boinc"
+          },
+          "expect_error": "unknown_filter"
+        },
+        {
+          "probe_id": "bad-operator-middle",
+          "params": {
+            "observed_at_after": "2026-01-01T00:00:00Z",
+            "category": "hardware",
+            "status_ne": "deleted",
+            "source": "synthetic-boinc"
+          },
+          "expect_error": "unsupported_operator"
+        },
+        {
+          "probe_id": "bad-range-last",
+          "params": {
+            "category": "software",
+            "status": "stale",
+            "source": "synthetic-osquery",
+            "ingested_at_after": "2026-01-02T00:00:00Z",
+            "ingested_at_before": "2026-01-01T00:00:00Z"
+          },
+          "expect_error": "malformed_range"
+        },
+        {
+          "probe_id": "bad-enum-value-last",
+          "params": {
+            "observed_at_after": "2026-01-01T00:00:00Z",
+            "source": "synthetic-boinc",
+            "category": "invalid-enum"
+          },
+          "expect_error": "invalid_value"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-FLT-006-IMMUTABILITY-AND-CANONICAL-SORT",
+      "category": "combined_filters",
+      "synthetic": true,
+      "description": "ParsedFilters and ParsedFilter must remain immutable frozen structures and canonicalize permutations identically.",
+      "operation": "canonical_immutability",
+      "params_a": {
+        "observed_at_after": "2026-01-01T00:00:00Z",
+        "observed_at_before": "2026-01-02T00:00:00Z",
+        "ingested_at_after": "2026-01-01T01:00:00Z",
+        "ingested_at_before": "2026-01-02T01:00:00Z",
+        "category": "hardware",
+        "status": "active",
+        "source": "synthetic-boinc"
+      },
+      "params_b": {
+        "source": "synthetic-boinc",
+        "status": "active",
+        "category_eq": "hardware",
+        "ingested_at_before": "2026-01-02T01:00:00Z",
+        "observed_at_before": "2026-01-02T00:00:00Z",
+        "ingested_at_after": "2026-01-01T01:00:00Z",
+        "observed_at_after": "2026-01-01T00:00:00Z"
+      },
+      "expected": {
+        "filter_count": 7,
+        "ordered_pairs": [
+          ["category", "eq"],
+          ["ingested_at", "after"],
+          ["ingested_at", "before"],
+          ["observed_at", "after"],
+          ["observed_at", "before"],
+          ["source", "eq"],
+          ["status", "eq"]
+        ]
+      }
+    }
+  ]
+}

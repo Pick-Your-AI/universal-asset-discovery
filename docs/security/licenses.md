@@ -2,7 +2,7 @@
 
 - **Issue:** [#1220](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1220) (Parent: `UAD-E16-WP18` / [#1204](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1204); Subtasks: `UAD-E16-WP18-T01-ST01` / [#1249](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1249), `UAD-E16-WP18-T01-ST02` / [#1250](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1250))
 - **Fixture:** [`tests/fixtures/security/licenses.json`](../../tests/fixtures/security/licenses.json) (synthetic only; zero secrets, credentials, or real PII/serials)
-- **Contract implementation & tests:** [`e16_wp18_record_compatibility_and_unresolved_license_inta.py`](e16_wp18_record_compatibility_and_unresolved_license_inta.py), [`test_e16_wp18_record_compatibility_and_unresolved_license_inta.py`](test_e16_wp18_record_compatibility_and_unresolved_license_inta.py)
+- **Contract implementation & tests:** [`e16_wp18_record_compatibility_and_unresolved_license_inta.py`](e16_wp18_record_compatibility_and_unresolved_license_inta.py), [`test_e16_wp18_record_compatibility_and_unresolved_license_inta.py`](test_e16_wp18_record_compatibility_and_unresolved_license_inta.py), [`test_e16_wp18_st01_build_a_license_evidence_table.py`](../../tests/contracts/test_e16_wp18_st01_build_a_license_evidence_table.py)
 - **Grounding:** [Three independent collections](../architecture/three-collections.md), [ADR 0003 open decisions](../adrs/0003-open-decisions.md), [Upstream integration and licensing review](../../third-party/notices/upstream-review.md), [SPDX integration](../planning/software-catalog/spdx-integration.md), [Licensing metadata contract](../../schemas/software-catalog/licensing-metadata/licensing_metadata.py)
 
 ## 1. Architectural Invariants and Three-Collection Isolation
@@ -88,8 +88,32 @@ Every license record starts in `evidence_pending` and progresses strictly throug
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/test_e16_wp18_record_compatibility_and_unresolved_license_inta.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp18_st01_build_a_license_evidence_table.py
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q docs/security/
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check main...HEAD
 python3 -B /tmp/uad-preflight-audit.py <worktree> main
 ```
+
+## 6. ST01 License Evidence Scenarios and Negative Controls (`UAD-E16-WP18-T01-ST01`)
+
+- **Sub-issue:** [#1249](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1249)
+- **ST01 fixture block:** `st01_license_evidence_cases` in [`tests/fixtures/security/licenses.json`](../../tests/fixtures/security/licenses.json)
+- **ST01 contract test suite:** [`tests/contracts/test_e16_wp18_st01_build_a_license_evidence_table.py`](../../tests/contracts/test_e16_wp18_st01_build_a_license_evidence_table.py)
+
+Every ST01 scenario in `st01_license_evidence_cases.evidence_scenarios` verifies that `software_catalog` license evidence captures component identity (`component_id`, `version`, `platform`), declared/detected expressions, `distribution_use`, `source_lineage`, and `decision_owner`, while keeping catalog facts separate from permission to redistribute releases (`concluded_status = unknown`, `release_gate_status = hold`):
+
+<!-- BEGIN st01-license-evidence-matrix -->
+| Case ID | Kind | Evidence Condition | Distribution Use | Decision Owner | Concluded Status | Release Gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| `st01_permissive_fact_stays_held` | `positive` | `permissive_verified` | `bundled_distribution` | `license_compliance_officer` | `unknown` | `hold` |
+| `st01_copyleft_api_boundary_clean_room` | `positive` | `copyleft_compatible` | `api_client_only` | `license_compliance_officer` | `unknown` | `hold` |
+| `st01_copyleft_compute_worker_opt_in` | `positive` | `copyleft_compatible` | `compute_worker_optional` | `legal_counsel` | `unknown` | `hold` |
+| `st01_documentation_reference_fact` | `positive` | `permissive_verified` | `documentation_reference` | `license_compliance_officer` | `unknown` | `hold` |
+| `st01_unknown_noassertion_expression` | `fail_closed` | `unknown_expression` | `internal_service` | `legal_counsel` | `unknown` | `hold` |
+| `st01_obsolete_spdx_expression` | `fail_closed` | `obsolete_expression` | `linked_library` | `license_compliance_officer` | `unknown` | `hold` |
+| `st01_conflicting_dual_expression` | `fail_closed` | `conflicting_dual_expression` | `linked_library` | `legal_counsel` | `unknown` | `hold` |
+| `st01_declared_vs_detected_mismatch` | `fail_closed` | `conflicting_dual_expression` | `bundled_distribution` | `legal_counsel` | `unknown` | `hold` |
+| `st01_missing_license_text` | `fail_closed` | `missing_license_text` | `bundled_distribution` | `license_compliance_officer` | `unknown` | `hold` |
+| `st01_marketing_label_only` | `fail_closed` | `marketing_label_only` | `internal_service` | `license_compliance_officer` | `unknown` | `hold` |
+<!-- END st01-license-evidence-matrix -->

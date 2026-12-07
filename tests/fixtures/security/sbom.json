@@ -693,5 +693,387 @@
       "expected_failure_code": "collection_boundary_violation",
       "description": "Reject tenant_id, device_id, unit_serial, serial_number, or raw_value inside SBOM"
     }
-  ]
+  ],
+  "st01_normalized_inventory_cases": {
+    "issue": 1247,
+    "parent_issue": 1219,
+    "work_item": "UAD-E16-WP17-T01-ST01",
+    "synthetic_only": true,
+    "contains_real_pii_or_serials": false,
+    "no_key_material_committed": true,
+    "agreed_profile": {
+      "schema_profile": "uad-sbom-spdx-2.3-v1",
+      "schema_version": "1.0.0",
+      "policy_version": "e16-wp17-v1",
+      "reproducibility_mode": "deterministic_canonical_json",
+      "package_sort_order": [
+        "name.lower()",
+        "version",
+        "runtime_id",
+        "ecosystem",
+        "bom_ref"
+      ],
+      "dependency_edge_sort_order": [
+        "parent_bom_ref",
+        "child_bom_ref",
+        "relationship"
+      ],
+      "bom_ref_format": "pkg:<ecosystem>/<name>@<version>?runtime=<runtime_id>&sha256=<short12>",
+      "purl_format": "pkg:<ecosystem>/<name>@<version>"
+    },
+    "scenarios": [
+      {
+        "case_id": "st01_pos_golden_multi_runtime_unknown_license",
+        "kind": "positive",
+        "target": "generate_and_roundtrip",
+        "description": "Baseline synthetic inventory generates golden SBOM, keeps two runtimes of uad-shared-codec-example distinct, and round-trips explicit unknown license",
+        "extra_packages": [],
+        "expected": {
+          "valid": true,
+          "failure_code": "none",
+          "package_count": 6,
+          "edge_count": 4,
+          "license_unknown_count": 1,
+          "unverified_field_count": 3
+        }
+      },
+      {
+        "case_id": "st01_pos_shuffled_inventory_deterministic_canonical_output",
+        "kind": "positive",
+        "target": "generate_shuffled_and_compare",
+        "description": "Reversed package list, dependency edges, and unverified_fields produce byte-identical canonical JSON and identical sbom_id",
+        "extra_packages": [],
+        "expected": {
+          "valid": true,
+          "failure_code": "none",
+          "package_count": 6,
+          "edge_count": 4,
+          "license_unknown_count": 1,
+          "unverified_field_count": 3
+        }
+      },
+      {
+        "case_id": "st01_pos_three_runtimes_and_conflicting_unverified_licenses",
+        "kind": "positive",
+        "target": "generate_variant_and_roundtrip",
+        "description": "Additive 3rd runtime package version plus conflicting and unverified licenses round-trip cleanly with explicit NOASSERTION and unverified_fields",
+        "extra_packages": [
+          {
+            "name": "uad-shared-codec-example",
+            "version": "3.1.0",
+            "ecosystem": "pypi",
+            "runtime_id": "runtime-edge-py312",
+            "shipped_artifact_path": "runtimes/edge-py312/vendor/uad_shared_codec_example-3.1.0.whl",
+            "hashes": {
+              "sha256": "sha256:6b2e9b340147f5d54a4d60c5e23d0d9e0f258bb8f8d74a1506b95b7b9a43e112"
+            },
+            "scope": "required",
+            "capability_boundary": "passive_discovery",
+            "supplier": {
+              "name": "Example Upstream Codec Maintainers",
+              "kind": "upstream_oss",
+              "source_url": "https://example.invalid/pypi/uad-shared-codec-example/3.1.0",
+              "verified": true
+            },
+            "license": {
+              "declared": "MIT OR Apache-2.0",
+              "concluded": "NOASSERTION",
+              "status": "conflicting",
+              "unknown_reason": "dual_license_resolution_pending_example"
+            },
+            "evidence": {
+              "source_manifest": "edge-lock-synthetic.json",
+              "source_record_id": "src-pkg-codec-v3-007",
+              "retrieval_date": "2026-06-01T00:00:00Z",
+              "unverified_fields": [
+                "license.concluded"
+              ]
+            }
+          },
+          {
+            "name": "libexample-unverified-parser",
+            "version": "0.4.2",
+            "ecosystem": "system-lib",
+            "runtime_id": "runtime-api-py312",
+            "shipped_artifact_path": "runtimes/api-py312/lib/libexample-unverified-parser.so.0",
+            "hashes": {
+              "sha256": "sha256:3a4b5c6d7e8f90123456789abcdef0123456789abcdef0123456789abcdef012"
+            },
+            "scope": "optional",
+            "capability_boundary": "control_plane",
+            "supplier": {
+              "name": "Example Unverified Packaging Vendor",
+              "kind": "vendor",
+              "source_url": "https://example.invalid/system/libexample-unverified-parser",
+              "verified": false
+            },
+            "license": {
+              "declared": "BSD-3-Clause-Clear",
+              "concluded": "NOASSERTION",
+              "status": "unverified",
+              "unknown_reason": "upstream_spdx_checksum_unverified_example"
+            },
+            "evidence": {
+              "source_manifest": "api-system-libs-synthetic.json",
+              "source_record_id": "src-pkg-parser-008",
+              "retrieval_date": "2026-06-01T00:00:00Z",
+              "unverified_fields": [
+                "supplier.name",
+                "license.concluded"
+              ]
+            }
+          }
+        ],
+        "expected": {
+          "valid": true,
+          "failure_code": "none",
+          "package_count": 8,
+          "edge_count": 4,
+          "license_unknown_count": 3,
+          "unverified_field_count": 6
+        }
+      },
+      {
+        "case_id": "st01_pos_same_version_across_two_runtimes_distinct_bom_ref",
+        "kind": "positive",
+        "target": "generate_variant_and_roundtrip",
+        "description": "Same package name and version 1.2.0 in two distinct runtimes yields distinct runtime-qualified bom_ref entries",
+        "extra_packages": [
+          {
+            "name": "uad-shared-codec-example",
+            "version": "1.2.0",
+            "ecosystem": "pypi",
+            "runtime_id": "runtime-edge-py312",
+            "shipped_artifact_path": "runtimes/edge-py312/vendor/uad_shared_codec_example-1.2.0.whl",
+            "hashes": {
+              "sha256": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "scope": "required",
+            "capability_boundary": "passive_discovery",
+            "supplier": {
+              "name": "Example Upstream Codec Maintainers",
+              "kind": "upstream_oss",
+              "source_url": "https://example.invalid/pypi/uad-shared-codec-example/1.2.0",
+              "verified": true
+            },
+            "license": {
+              "declared": "Apache-2.0",
+              "concluded": "Apache-2.0",
+              "status": "spdx_verified",
+              "unknown_reason": null
+            },
+            "evidence": {
+              "source_manifest": "edge-lock-synthetic.json",
+              "source_record_id": "src-pkg-codec-edge-v1-009",
+              "retrieval_date": "2026-06-01T00:00:00Z",
+              "unverified_fields": []
+            }
+          }
+        ],
+        "expected": {
+          "valid": true,
+          "failure_code": "none",
+          "package_count": 7,
+          "edge_count": 4,
+          "license_unknown_count": 1,
+          "unverified_field_count": 3
+        }
+      },
+      {
+        "case_id": "st01_pos_derived_artifact_digest_from_synthetic_payload",
+        "kind": "positive",
+        "target": "generate_with_derived_digest",
+        "description": "Omitting release_artifact.artifact_digest when synthetic_payload_text is set deterministically derives the golden digest",
+        "extra_packages": [],
+        "expected": {
+          "valid": true,
+          "failure_code": "none",
+          "package_count": 6,
+          "edge_count": 4,
+          "license_unknown_count": 1,
+          "unverified_field_count": 3
+        }
+      },
+      {
+        "case_id": "st01_neg_unknown_license_claims_concluded_mit",
+        "kind": "negative_control",
+        "target": "generate_sbom",
+        "mutation": "unknown_license_concluded_mit",
+        "description": "Unknown license status with non-NOASSERTION concluded license fails schema validation",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "license.concluded must be 'NOASSERTION'"
+        }
+      },
+      {
+        "case_id": "st01_neg_unknown_license_missing_reason",
+        "kind": "negative_control",
+        "target": "generate_sbom",
+        "mutation": "unknown_license_missing_reason",
+        "description": "Unknown license status with null unknown_reason fails schema validation",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "license.unknown_reason required"
+        }
+      },
+      {
+        "case_id": "st01_neg_unknown_license_missing_unverified_field",
+        "kind": "negative_control",
+        "target": "generate_sbom",
+        "mutation": "unknown_license_missing_unverified_field",
+        "description": "Unknown license status missing license.concluded in evidence.unverified_fields fails schema validation",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "evidence.unverified_fields must include 'license.concluded'"
+        }
+      },
+      {
+        "case_id": "st01_neg_spdx_verified_uses_noassertion",
+        "kind": "negative_control",
+        "target": "generate_sbom",
+        "mutation": "spdx_verified_noassertion",
+        "description": "spdx_verified license claiming NOASSERTION fails schema validation",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "cannot use NOASSERTION/NONE"
+        }
+      },
+      {
+        "case_id": "st01_neg_unverified_supplier_missing_unverified_field",
+        "kind": "negative_control",
+        "target": "generate_sbom",
+        "mutation": "unverified_supplier_missing_unverified_field",
+        "description": "Unverified supplier omitting supplier.name from evidence.unverified_fields fails schema validation",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "evidence.unverified_fields must include 'supplier.name'"
+        }
+      },
+      {
+        "case_id": "st01_neg_duplicate_package_bom_ref_in_inventory",
+        "kind": "negative_control",
+        "target": "generate_sbom",
+        "mutation": "duplicate_package_identity",
+        "description": "Duplicate package identity within the same runtime triggers duplicate bom_ref failure",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "duplicate package bom_ref detected"
+        }
+      },
+      {
+        "case_id": "st01_neg_unsorted_packages_in_sbom",
+        "kind": "negative_control",
+        "target": "validate_sbom_schema",
+        "mutation": "unsorted_packages",
+        "description": "Reversing canonical package ordering in SBOM fails schema validation",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "packages must be canonically sorted"
+        }
+      },
+      {
+        "case_id": "st01_neg_unsorted_dependency_graph_in_sbom",
+        "kind": "negative_control",
+        "target": "validate_sbom_schema",
+        "mutation": "unsorted_dependency_graph",
+        "description": "Reversing canonical dependency_graph edge ordering in SBOM fails schema validation",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "dependency_graph must be canonically sorted"
+        }
+      },
+      {
+        "case_id": "st01_neg_unsupported_schema_profile",
+        "kind": "negative_control",
+        "target": "validate_sbom_schema",
+        "mutation": "unsupported_schema_profile",
+        "description": "Changing schema_profile away from uad-sbom-spdx-2.3-v1 fails schema validation",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "unsupported schema_profile"
+        }
+      },
+      {
+        "case_id": "st01_neg_empty_policy_version",
+        "kind": "negative_control",
+        "target": "generate_sbom",
+        "mutation": "empty_policy_version",
+        "description": "Empty policy_version passed to generate_sbom fails with policy_version_mismatch",
+        "expected": {
+          "valid": false,
+          "failure_code": "policy_version_mismatch",
+          "error_substring": "policy_version must be non-empty"
+        }
+      },
+      {
+        "case_id": "st01_neg_collection_boundary_tenant_id_in_inventory",
+        "kind": "negative_control",
+        "target": "generate_sbom",
+        "mutation": "forbidden_tenant_id_in_inventory",
+        "description": "tenant_id inside release inventory violates three-collection boundary",
+        "expected": {
+          "valid": false,
+          "failure_code": "collection_boundary_violation",
+          "error_substring": "tenant_id"
+        }
+      },
+      {
+        "case_id": "st01_neg_collection_boundary_unit_serial_in_sbom",
+        "kind": "negative_control",
+        "target": "validate_sbom_schema",
+        "mutation": "forbidden_unit_serial_in_sbom",
+        "description": "unit_serial inside SBOM package entry violates three-collection boundary",
+        "expected": {
+          "valid": false,
+          "failure_code": "collection_boundary_violation",
+          "error_substring": "unit_serial"
+        }
+      },
+      {
+        "case_id": "st01_neg_collection_boundary_secret_key_in_inventory",
+        "kind": "negative_control",
+        "target": "generate_sbom",
+        "mutation": "forbidden_api_key_in_inventory",
+        "description": "api_key placeholder inside release inventory violates collection and secret boundary",
+        "expected": {
+          "valid": false,
+          "failure_code": "collection_boundary_violation",
+          "error_substring": "api_key"
+        }
+      },
+      {
+        "case_id": "st01_neg_dangling_dependency_edge_in_sbom",
+        "kind": "negative_control",
+        "target": "validate_sbom_schema",
+        "mutation": "dangling_dependency_edge",
+        "description": "Dependency edge pointing to missing bom_ref fails schema validation",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "dangling reference"
+        }
+      },
+      {
+        "case_id": "st01_neg_invalid_ecosystem_and_capability_boundary",
+        "kind": "negative_control",
+        "target": "generate_sbom",
+        "mutation": "invalid_ecosystem_and_boundary",
+        "description": "Disallowed ecosystem and capability_boundary values fail schema validation",
+        "expected": {
+          "valid": false,
+          "failure_code": "schema_validation_failed",
+          "error_substring": "ecosystem invalid"
+        }
+      }
+    ]
+  }
 }

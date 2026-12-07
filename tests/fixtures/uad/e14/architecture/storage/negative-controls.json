@@ -1,0 +1,648 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e14.architecture.storage",
+  "contract_version": "1.0.0",
+  "issue": 1041,
+  "work_item": "UAD-E14-WP01-T01-ST01",
+  "parent_work_item": "UAD-E14-WP01-T01",
+  "parent_issue": 1014,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP01-T01-ST01 (#1041): denied cross-schema and least-privilege matrix probes, DDL/rollback invariant-removal mutations, forbidden unit-data catalog payloads/columns, and tenant RLS / boundary violations.",
+  "controls": [
+    {
+      "control_id": "NC-ARCH-001-TENANT-READER-RAW-ENVELOPES-DENIED",
+      "category": "raw_observation_isolation",
+      "synthetic": true,
+      "kind": "matrix_denial",
+      "description": "uad_tenant_reader must be denied SELECT/INSERT/UPDATE/DELETE on user_data.raw_envelopes.",
+      "role": "uad_tenant_reader",
+      "probes": [
+        {
+          "target": "user_data.raw_envelopes",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.raw_envelopes",
+          "operation": "INSERT"
+        },
+        {
+          "target": "user_data.raw_envelopes",
+          "operation": "UPDATE"
+        },
+        {
+          "target": "user_data.raw_envelopes",
+          "operation": "DELETE"
+        }
+      ],
+      "expected": {
+        "allowed": false,
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-002-TENANT-READER-TENANTS-AND-WRITES-DENIED",
+      "category": "tenant_role_isolation",
+      "synthetic": true,
+      "kind": "matrix_denial",
+      "description": "uad_tenant_reader must be denied user_data.tenants and all write operations across user_data and catalogs.",
+      "role": "uad_tenant_reader",
+      "probes": [
+        {
+          "target": "user_data.tenants",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.devices",
+          "operation": "INSERT"
+        },
+        {
+          "target": "user_data.observations",
+          "operation": "UPDATE"
+        },
+        {
+          "target": "user_data.observations",
+          "operation": "DELETE"
+        },
+        {
+          "target": "hardware_catalog.hardware_products",
+          "operation": "INSERT"
+        },
+        {
+          "target": "software_catalog.software_releases",
+          "operation": "UPDATE"
+        }
+      ],
+      "expected": {
+        "allowed": false,
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-003-INGEST-WRITER-READBACK-AND-CATALOGS-DENIED",
+      "category": "cross_schema_denial",
+      "synthetic": true,
+      "kind": "matrix_denial",
+      "description": "uad_ingest_writer is write-only on user_data intake tables and denied SELECT readback as well as any catalog access.",
+      "role": "uad_ingest_writer",
+      "probes": [
+        {
+          "target": "user_data.tenants",
+          "operation": "INSERT"
+        },
+        {
+          "target": "user_data.devices",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.raw_envelopes",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.observations",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.observations",
+          "operation": "DELETE"
+        },
+        {
+          "target": "hardware_catalog.hardware_products",
+          "operation": "SELECT"
+        },
+        {
+          "target": "hardware_catalog.hardware_products",
+          "operation": "INSERT"
+        },
+        {
+          "target": "software_catalog.software_releases",
+          "operation": "SELECT"
+        },
+        {
+          "target": "software_catalog.software_releases",
+          "operation": "INSERT"
+        }
+      ],
+      "expected": {
+        "allowed": false,
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-004-RAW-READER-OBSERVATIONS-AND-CATALOGS-DENIED",
+      "category": "raw_observation_isolation",
+      "synthetic": true,
+      "kind": "matrix_denial",
+      "description": "uad_raw_envelope_reader can only SELECT user_data.raw_envelopes and is denied other user_data tables and both catalogs.",
+      "role": "uad_raw_envelope_reader",
+      "probes": [
+        {
+          "target": "user_data.raw_envelopes",
+          "operation": "INSERT"
+        },
+        {
+          "target": "user_data.raw_envelopes",
+          "operation": "DELETE"
+        },
+        {
+          "target": "user_data.observations",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.devices",
+          "operation": "SELECT"
+        },
+        {
+          "target": "hardware_catalog.hardware_products",
+          "operation": "SELECT"
+        },
+        {
+          "target": "software_catalog.software_releases",
+          "operation": "SELECT"
+        }
+      ],
+      "expected": {
+        "allowed": false,
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-005-HW-WRITER-CROSS-SCHEMA-DENIED",
+      "category": "cross_schema_denial",
+      "synthetic": true,
+      "kind": "matrix_denial",
+      "description": "uad_hw_catalog_writer is denied all user_data tables, software_catalog, and DELETE on hardware_catalog.",
+      "role": "uad_hw_catalog_writer",
+      "probes": [
+        {
+          "target": "user_data.tenants",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.devices",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.raw_envelopes",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.observations",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.observations",
+          "operation": "INSERT"
+        },
+        {
+          "target": "software_catalog.software_releases",
+          "operation": "SELECT"
+        },
+        {
+          "target": "software_catalog.software_releases",
+          "operation": "INSERT"
+        },
+        {
+          "target": "hardware_catalog.hardware_products",
+          "operation": "DELETE"
+        }
+      ],
+      "expected": {
+        "allowed": false,
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-006-SW-WRITER-CROSS-SCHEMA-DENIED",
+      "category": "cross_schema_denial",
+      "synthetic": true,
+      "kind": "matrix_denial",
+      "description": "uad_sw_catalog_writer is denied all user_data tables, hardware_catalog, and DELETE on software_catalog.",
+      "role": "uad_sw_catalog_writer",
+      "probes": [
+        {
+          "target": "user_data.tenants",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.devices",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.raw_envelopes",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.observations",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.observations",
+          "operation": "INSERT"
+        },
+        {
+          "target": "hardware_catalog.hardware_products",
+          "operation": "SELECT"
+        },
+        {
+          "target": "hardware_catalog.hardware_products",
+          "operation": "INSERT"
+        },
+        {
+          "target": "software_catalog.software_releases",
+          "operation": "DELETE"
+        }
+      ],
+      "expected": {
+        "allowed": false,
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-007-CATALOG-READER-USER-DATA-AND-WRITES-DENIED",
+      "category": "cross_schema_denial",
+      "synthetic": true,
+      "kind": "matrix_denial",
+      "description": "uad_catalog_reader is denied all user_data tables and all catalog writes.",
+      "role": "uad_catalog_reader",
+      "probes": [
+        {
+          "target": "user_data.tenants",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.devices",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.raw_envelopes",
+          "operation": "SELECT"
+        },
+        {
+          "target": "user_data.observations",
+          "operation": "SELECT"
+        },
+        {
+          "target": "hardware_catalog.hardware_products",
+          "operation": "INSERT"
+        },
+        {
+          "target": "hardware_catalog.hardware_products",
+          "operation": "UPDATE"
+        },
+        {
+          "target": "hardware_catalog.hardware_products",
+          "operation": "DELETE"
+        },
+        {
+          "target": "software_catalog.software_releases",
+          "operation": "INSERT"
+        },
+        {
+          "target": "software_catalog.software_releases",
+          "operation": "UPDATE"
+        },
+        {
+          "target": "software_catalog.software_releases",
+          "operation": "DELETE"
+        }
+      ],
+      "expected": {
+        "allowed": false,
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-008-NON-OWNER-DDL-CREATE-DENIED",
+      "category": "ddl_ownership",
+      "synthetic": true,
+      "kind": "matrix_denial",
+      "description": "Every non-owner role is denied CREATE TABLE across all three schemas.",
+      "roles": [
+        "uad_ingest_writer",
+        "uad_tenant_reader",
+        "uad_raw_envelope_reader",
+        "uad_hw_catalog_writer",
+        "uad_sw_catalog_writer",
+        "uad_catalog_reader"
+      ],
+      "probes": [
+        {
+          "target": "user_data",
+          "operation": "CREATE"
+        },
+        {
+          "target": "hardware_catalog",
+          "operation": "CREATE"
+        },
+        {
+          "target": "software_catalog",
+          "operation": "CREATE"
+        }
+      ],
+      "expected": {
+        "allowed": false,
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-009-EXTRA-FOURTH-SCHEMA-REFUSED",
+      "category": "ddl_ownership",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_sql",
+      "description": "Adding a fourth schema violates the exactly-three-schemas contract.",
+      "old_snippet": "CREATE SCHEMA software_catalog AUTHORIZATION uad_migrator;",
+      "new_snippet": "CREATE SCHEMA software_catalog AUTHORIZATION uad_migrator;\nCREATE SCHEMA synthetic_extra AUTHORIZATION uad_migrator;",
+      "expected": {
+        "problem_substring": "forward must create exactly"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-010-TOP-LEVEL-DB-PATH-REFUSED",
+      "category": "ddl_ownership",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_sql",
+      "description": "Referencing a legacy db/ path in migration SQL is rejected by check_sql.",
+      "old_snippet": "-- Rollback: storage_rollback.sql.",
+      "new_snippet": "-- Rollback: db/architecture/storage/storage_rollback.sql.",
+      "expected": {
+        "problem_substring": "migrations reference a db/ path"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-011-MISSING-RLS-ENABLE-ON-OBSERVATIONS-REFUSED",
+      "category": "rls_isolation",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_sql",
+      "description": "Omitting ENABLE ROW LEVEL SECURITY on user_data.observations is detected.",
+      "old_snippet": "ALTER TABLE user_data.observations ENABLE ROW LEVEL SECURITY;",
+      "new_snippet": "-- removed enable rls",
+      "expected": {
+        "problem_substring": "user_data.observations lacks ENABLE ROW LEVEL SECURITY"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-012-MISSING-RLS-FORCE-ON-RAW-ENVELOPES-REFUSED",
+      "category": "rls_isolation",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_sql",
+      "description": "Omitting FORCE ROW LEVEL SECURITY on user_data.raw_envelopes is detected.",
+      "old_snippet": "ALTER TABLE user_data.raw_envelopes FORCE ROW LEVEL SECURITY;",
+      "new_snippet": "-- removed force rls",
+      "expected": {
+        "problem_substring": "user_data.raw_envelopes lacks FORCE ROW LEVEL SECURITY"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-013-MISSING-RLS-POLICY-ON-DEVICES-REFUSED",
+      "category": "rls_isolation",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_sql",
+      "description": "Omitting the tenant_isolation policy on user_data.devices is detected.",
+      "old_snippet": "CREATE POLICY tenant_isolation ON user_data.devices",
+      "new_snippet": "-- removed policy on devices",
+      "expected": {
+        "problem_substring": "user_data.devices has no policy"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-014-CATALOG-CHECK-OMITS-UNIT-KEYS-REFUSED",
+      "category": "catalog_unit_separation",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_sql",
+      "description": "Dropping raw_payload from hardware_products_no_unit_data CHECK constraint is detected.",
+      "old_snippet": "|| exists(@.raw_payload))'))\n);\n\nCREATE TABLE software_catalog",
+      "new_snippet": "))'))\n);\n\nCREATE TABLE software_catalog",
+      "expected": {
+        "problem_substring": "does not block raw_payload"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-015-CATALOG-WRITER-GRANTED-USER-DATA-REFUSED",
+      "category": "cross_schema_denial",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_sql",
+      "description": "Granting a catalog role access to user_data is caught by check_sql.",
+      "old_snippet": "GRANT SELECT ON hardware_catalog.hardware_products, software_catalog.software_releases TO uad_catalog_reader;",
+      "new_snippet": "GRANT SELECT ON user_data.observations, hardware_catalog.hardware_products, software_catalog.software_releases TO uad_catalog_reader;",
+      "expected": {
+        "problem_substring": "catalog role granted user_data access"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-016-TENANT-READER-GRANTED-RAW-ENVELOPES-REFUSED",
+      "category": "raw_observation_isolation",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_matrix",
+      "description": "Granting uad_tenant_reader SELECT on user_data.raw_envelopes causes matrix drift.",
+      "old_snippet": "GRANT SELECT ON user_data.raw_envelopes TO uad_raw_envelope_reader;",
+      "new_snippet": "GRANT SELECT ON user_data.raw_envelopes TO uad_raw_envelope_reader, uad_tenant_reader;",
+      "expected": {
+        "problem_substring": "table grants differ"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-017-NON-OWNER-BYPASSRLS-REFUSED",
+      "category": "ddl_ownership",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_sql",
+      "description": "Granting BYPASSRLS to non-owner roles is rejected by check_sql.",
+      "old_snippet": "CREATE ROLE %I NOLOGIN",
+      "new_snippet": "CREATE ROLE %I NOLOGIN BYPASSRLS",
+      "expected": {
+        "problem_substring": "only uad_migrator may have BYPASSRLS"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-018-GRANT-ALL-OR-SUPERUSER-REFUSED",
+      "category": "ddl_ownership",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_sql",
+      "description": "Introducing GRANT ALL violates least-privilege grant checks.",
+      "old_snippet": "GRANT SELECT ON user_data.raw_envelopes TO uad_raw_envelope_reader;",
+      "new_snippet": "GRANT ALL ON user_data.raw_envelopes TO uad_raw_envelope_reader;",
+      "expected": {
+        "problem_substring": "forward uses GRANT ALL"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-019-SCHEMA-WITHOUT-OWNER-AUTHORIZATION-REFUSED",
+      "category": "ddl_ownership",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage.sql",
+      "check_fn": "check_matrix",
+      "description": "Creating a schema without AUTHORIZATION uad_migrator fails check_matrix.",
+      "old_snippet": "CREATE SCHEMA software_catalog AUTHORIZATION uad_migrator;",
+      "new_snippet": "CREATE SCHEMA software_catalog;",
+      "expected": {
+        "problem_substring": "not created with AUTHORIZATION"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-020-ROLLBACK-MISSING-SCHEMA-DROP-REFUSED",
+      "category": "ddl_ownership",
+      "synthetic": true,
+      "kind": "sql_mutation",
+      "target_file": "storage_rollback.sql",
+      "check_fn": "check_sql",
+      "description": "Omitting DROP SCHEMA CASCADE in storage_rollback.sql fails check_sql.",
+      "old_snippet": "DROP SCHEMA IF EXISTS hardware_catalog CASCADE;",
+      "new_snippet": "-- omitted hardware_catalog drop",
+      "expected": {
+        "problem_substring": "rollback does not drop schema hardware_catalog"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-021-CATALOG-UNIT-PAYLOADS-BLOCKED",
+      "category": "catalog_unit_separation",
+      "synthetic": true,
+      "kind": "catalog_unit_payload",
+      "description": "Synthetic hardware and software catalog payloads carrying unit keys (top-level or nested) and forbidden catalog column names are rejected by CHECK constraints.",
+      "forbidden_keys": [
+        "serial_number",
+        "device_id",
+        "tenant_id",
+        "raw_payload"
+      ],
+      "catalog_targets": [
+        {
+          "table": "hardware_catalog.hardware_products",
+          "column": "specs",
+          "constraint": "hardware_products_no_unit_data"
+        },
+        {
+          "table": "software_catalog.software_releases",
+          "column": "metadata",
+          "constraint": "software_releases_no_unit_data"
+        }
+      ],
+      "samples": [
+        {
+          "label": "top-level-serial",
+          "payload": {
+            "serial_number": "SYNTHETIC-TEST-0001"
+          }
+        },
+        {
+          "label": "nested-serial",
+          "payload": {
+            "unit": {
+              "serial_number": "SYNTHETIC-TEST-0002"
+            }
+          }
+        },
+        {
+          "label": "top-level-device-id",
+          "payload": {
+            "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"
+          }
+        },
+        {
+          "label": "nested-tenant-id",
+          "payload": {
+            "owner": {
+              "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001"
+            }
+          }
+        },
+        {
+          "label": "top-level-raw-payload",
+          "payload": {
+            "raw_payload": {
+              "synthetic_sample": true
+            }
+          }
+        }
+      ],
+      "expected": {
+        "allowed": false,
+        "sqlstate": "23514"
+      }
+    },
+    {
+      "control_id": "NC-ARCH-022-RLS-AND-CROSS-SCHEMA-BOUNDARIES",
+      "category": "rls_isolation",
+      "synthetic": true,
+      "kind": "rls_and_boundary_violation",
+      "description": "Cross-tenant writes, cross-tenant or unset-tenant reads, cross-schema foreign keys, PUBLIC privileges, and confidence without catalog_id are all disallowed.",
+      "checks": [
+        {
+          "name": "cross_tenant_insert_rejected",
+          "session_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0002",
+          "row_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+          "expected": {
+            "allowed": false,
+            "sqlstate": "42501"
+          }
+        },
+        {
+          "name": "cross_tenant_select_empty",
+          "session_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0002",
+          "owner_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+          "expected": {
+            "visible_rows": 0
+          }
+        },
+        {
+          "name": "unset_tenant_select_empty",
+          "session_tenant": "",
+          "owner_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+          "expected": {
+            "visible_rows": 0
+          }
+        },
+        {
+          "name": "zero_cross_schema_foreign_keys",
+          "expected": {
+            "cross_schema_fk_count": 0
+          }
+        },
+        {
+          "name": "public_schema_rights_revoked",
+          "schemas": [
+            "user_data",
+            "hardware_catalog",
+            "software_catalog"
+          ],
+          "expected": {
+            "public_revoked": true
+          }
+        },
+        {
+          "name": "confidence_requires_catalog_id",
+          "constraint": "observations_confidence_needs_catalog",
+          "sample": {
+            "catalog_id": null,
+            "match_confidence": 0.95
+          },
+          "expected": {
+            "allowed": false,
+            "sqlstate": "23514"
+          }
+        }
+      ]
+    }
+  ]
+}

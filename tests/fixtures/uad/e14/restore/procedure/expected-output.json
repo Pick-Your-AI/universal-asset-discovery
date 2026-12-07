@@ -1,0 +1,405 @@
+{
+  "contract": "uad.e14.restore.procedure",
+  "contract_version": "1.0.0",
+  "issue": 1103,
+  "work_item": "UAD-E14-WP16-T01-ST01",
+  "parent_work_item": "UAD-E14-WP16-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic expected outputs for UAD-E14-WP16-T01-ST01 (#1103) covering every baseline scenario in cases.json plus additive offline edge cases (clean drills, corrupt archive, missing pre/post-load migrations, integrity checks, role mappings, reconciliation, and RTO/RPO boundaries).",
+  "gates_order": [
+    "manifest_valid",
+    "artifact_checksum",
+    "isolated_target",
+    "prerequisites_pre_load",
+    "load",
+    "prerequisites_post_load",
+    "schema_counts",
+    "integrity",
+    "role_mappings",
+    "reconciliation",
+    "recovery_targets"
+  ],
+  "not_run_marker": "not run: an earlier gate failed",
+  "baseline_scenarios": [
+    {
+      "name": "clean-drill",
+      "category": "clean_restore",
+      "failed_gate": null,
+      "promotable": true,
+      "expect_problem_substring": null,
+      "expected_table_count_after_drill": 3,
+      "expected_row_counts_after_drill": {
+        "user_data.devices": 3,
+        "hardware_catalog.products": 5,
+        "software_catalog.software_products": 5
+      },
+      "expected_rpo_seconds": 21600,
+      "expected_reconciliation": {
+        "at": "2026-03-05T00:00:00+00:00",
+        "kept": 2,
+        "removed": 2,
+        "held": 1
+      }
+    },
+    {
+      "name": "corrupt-archive",
+      "category": "corrupt_archive",
+      "failed_gate": "artifact_checksum",
+      "promotable": false,
+      "expect_problem_substring": "artifact sha256 mismatch",
+      "expected_table_count_after_drill": 0,
+      "expected_passed_gates": [
+        "manifest_valid"
+      ],
+      "expected_not_run_gates": [
+        "isolated_target",
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load",
+        "schema_counts",
+        "integrity",
+        "role_mappings",
+        "reconciliation",
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "invalid-manifest",
+      "category": "manifest_and_plan",
+      "failed_gate": "manifest_valid",
+      "promotable": false,
+      "expect_problem_substring": "staging backups must be encrypted",
+      "expected_table_count_after_drill": 0,
+      "expected_passed_gates": [],
+      "expected_not_run_gates": [
+        "artifact_checksum",
+        "isolated_target",
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load",
+        "schema_counts",
+        "integrity",
+        "role_mappings",
+        "reconciliation",
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "plan-without-recovery-targets",
+      "category": "manifest_and_plan",
+      "failed_gate": "manifest_valid",
+      "promotable": false,
+      "expect_problem_substring": "recovery_targets.rto_seconds",
+      "expected_table_count_after_drill": 0,
+      "expected_passed_gates": [],
+      "expected_not_run_gates": [
+        "artifact_checksum",
+        "isolated_target",
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load",
+        "schema_counts",
+        "integrity",
+        "role_mappings",
+        "reconciliation",
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "target-not-empty",
+      "category": "isolated_restore",
+      "failed_gate": "isolated_target",
+      "promotable": false,
+      "expect_problem_substring": "is not empty",
+      "expected_table_count_after_drill": 1,
+      "expected_passed_gates": [
+        "manifest_valid",
+        "artifact_checksum"
+      ],
+      "expected_not_run_gates": [
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load",
+        "schema_counts",
+        "integrity",
+        "role_mappings",
+        "reconciliation",
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "target-not-disposable",
+      "category": "isolated_restore",
+      "failed_gate": "isolated_target",
+      "promotable": false,
+      "expect_problem_substring": "refused",
+      "expected_table_count_after_drill": 0,
+      "expected_passed_gates": [
+        "manifest_valid",
+        "artifact_checksum"
+      ],
+      "expected_not_run_gates": [
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load",
+        "schema_counts",
+        "integrity",
+        "role_mappings",
+        "reconciliation",
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "missing-migration-roles",
+      "category": "missing_migration",
+      "failed_gate": "prerequisites_pre_load",
+      "promotable": false,
+      "expect_problem_substring": "missing role: uad_migrator",
+      "expected_table_count_after_drill": 0,
+      "expected_passed_gates": [
+        "manifest_valid",
+        "artifact_checksum",
+        "isolated_target"
+      ],
+      "expected_not_run_gates": [
+        "load",
+        "prerequisites_post_load",
+        "schema_counts",
+        "integrity",
+        "role_mappings",
+        "reconciliation",
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "missing-migration-post-load",
+      "category": "missing_migration",
+      "failed_gate": "prerequisites_post_load",
+      "promotable": false,
+      "expect_problem_substring": "missing post-load migration object",
+      "expected_table_count_after_drill": 3,
+      "expected_passed_gates": [
+        "manifest_valid",
+        "artifact_checksum",
+        "isolated_target",
+        "prerequisites_pre_load",
+        "load"
+      ],
+      "expected_not_run_gates": [
+        "schema_counts",
+        "integrity",
+        "role_mappings",
+        "reconciliation",
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "row-lost-after-load",
+      "category": "schema_counts",
+      "failed_gate": "schema_counts",
+      "promotable": false,
+      "expect_problem_substring": "rows restored, manifest has",
+      "expected_table_count_after_drill": 3,
+      "expected_passed_gates": [
+        "manifest_valid",
+        "artifact_checksum",
+        "isolated_target",
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load"
+      ],
+      "expected_not_run_gates": [
+        "integrity",
+        "role_mappings",
+        "reconciliation",
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "row-changed-after-load",
+      "category": "integrity_checks",
+      "failed_gate": "integrity",
+      "promotable": false,
+      "expect_problem_substring": "sha256 mismatch after restore",
+      "expected_table_count_after_drill": 3,
+      "expected_passed_gates": [
+        "manifest_valid",
+        "artifact_checksum",
+        "isolated_target",
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load",
+        "schema_counts"
+      ],
+      "expected_not_run_gates": [
+        "role_mappings",
+        "reconciliation",
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "grant-drift",
+      "category": "role_mappings",
+      "failed_gate": "role_mappings",
+      "promotable": false,
+      "expect_problem_substring": "unexpected grant",
+      "expected_table_count_after_drill": 3,
+      "expected_passed_gates": [
+        "manifest_valid",
+        "artifact_checksum",
+        "isolated_target",
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load",
+        "schema_counts",
+        "integrity"
+      ],
+      "expected_not_run_gates": [
+        "reconciliation",
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "held-record-lost",
+      "category": "reconciliation",
+      "failed_gate": "reconciliation",
+      "promotable": false,
+      "expect_problem_substring": "held record missing",
+      "expected_table_count_after_drill": 3,
+      "expected_passed_gates": [
+        "manifest_valid",
+        "artifact_checksum",
+        "isolated_target",
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load",
+        "schema_counts",
+        "integrity",
+        "role_mappings"
+      ],
+      "expected_not_run_gates": [
+        "recovery_targets"
+      ]
+    },
+    {
+      "name": "recovery-time-exceeded",
+      "category": "recovery_targets",
+      "failed_gate": "recovery_targets",
+      "promotable": false,
+      "expect_problem_substring": "agreed RTO",
+      "expected_table_count_after_drill": 3,
+      "expected_passed_gates": [
+        "manifest_valid",
+        "artifact_checksum",
+        "isolated_target",
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load",
+        "schema_counts",
+        "integrity",
+        "role_mappings",
+        "reconciliation"
+      ],
+      "expected_not_run_gates": []
+    },
+    {
+      "name": "recovery-point-too-old",
+      "category": "recovery_targets",
+      "failed_gate": "recovery_targets",
+      "promotable": false,
+      "expect_problem_substring": "agreed RPO",
+      "expected_table_count_after_drill": 3,
+      "expected_passed_gates": [
+        "manifest_valid",
+        "artifact_checksum",
+        "isolated_target",
+        "prerequisites_pre_load",
+        "load",
+        "prerequisites_post_load",
+        "schema_counts",
+        "integrity",
+        "role_mappings",
+        "reconciliation"
+      ],
+      "expected_not_run_gates": []
+    }
+  ],
+  "additive_cases": [
+    {
+      "name": "clean-drill-without-retention-engine",
+      "category": "clean_restore",
+      "description": "Disposable local_test restore succeeds when engine is None; reconciliation is a no-op and all five dummy rows per table remain.",
+      "failed_gate": null,
+      "promotable": true,
+      "expected_table_count_after_drill": 3,
+      "expected_row_counts_after_drill": {
+        "user_data.devices": 5,
+        "hardware_catalog.products": 5,
+        "software_catalog.software_products": 5
+      },
+      "has_restore_reconciliation_in_receipt": false
+    },
+    {
+      "name": "clean-drill-exact-rto-rpo-boundary",
+      "category": "recovery_targets",
+      "description": "Exact boundary equality (rto_seconds == 120.0 and rpo_seconds == 86400.0) passes recovery_targets.",
+      "rto_step_seconds": 120.0,
+      "drill_started_at": "2026-02-02T00:00:00+00:00",
+      "failed_gate": null,
+      "promotable": true,
+      "expected_measured": {
+        "rto_seconds": 120.0,
+        "rpo_seconds": 86400.0
+      }
+    },
+    {
+      "name": "clean-drill-encrypted-local-test-kms-ref",
+      "category": "clean_restore",
+      "description": "Disposable local_test restore with encrypted=True and a synthetic KMS URI reference (no key material) passes all 11 gates.",
+      "encryption": {
+        "encrypted": true,
+        "scheme": "aes-256-gcm",
+        "kms": {
+          "provider": "synthetic-kms",
+          "key_ref": "kms://synthetic-kms/uad-restore-drill-example",
+          "key_version": "1",
+          "wrapped_key_ref": "kms://synthetic-kms/uad-restore-drill-example/wrapped/v1"
+        }
+      },
+      "failed_gate": null,
+      "promotable": true,
+      "expected_table_count_after_drill": 3
+    },
+    {
+      "name": "reconciliation-tombstone-hold-and-expiry-parity",
+      "category": "reconciliation",
+      "description": "Verifies exact retained, removed, and held device IDs in user_data.devices while catalog tables remain unaltered.",
+      "expected_removed_ids": [
+        "devices-0",
+        "devices-2"
+      ],
+      "expected_held_ids": [
+        "devices-1"
+      ],
+      "expected_kept_ids": [
+        "devices-3",
+        "devices-4"
+      ],
+      "expected_present_in_user_data_devices": [
+        "devices-1",
+        "devices-3",
+        "devices-4"
+      ],
+      "expected_absent_in_user_data_devices": [
+        "devices-0",
+        "devices-2"
+      ],
+      "expected_catalog_row_counts": {
+        "hardware_catalog.products": 5,
+        "software_catalog.software_products": 5
+      }
+    }
+  ]
+}

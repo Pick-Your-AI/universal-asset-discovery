@@ -1,0 +1,314 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 985,
+  "work_item": "UAD-E13-WP07-T01-ST01",
+  "parent_work_item": "UAD-E13-WP07-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "controls": [
+    {
+      "control_id": "NC-ENROLL-001-EXPIRED-REDEMPTION-AND-CLOCK-BOUNDARY",
+      "category": "expired_redemption",
+      "synthetic": true,
+      "description": "Pre-expired tokens, exact now == expires_at boundary grants, and freshly issued grants after clock advance all deny redemption with 401 UAD_AUTH_UNAUTHENTICATED and audit detail=expired without mutating record version.",
+      "operation": "expired_redemption_matrix",
+      "principal": "admin_alpha",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "pre_expired": {
+        "enrollment_id": "e0000000-0000-4000-8000-000000000005",
+        "token": "{expired}",
+        "device_id": "55941709-aeca-49bd-bad5-7bda6f210005"
+      },
+      "boundary_expired": {
+        "enrollment_id": "e0000000-0000-4000-8000-000000000004",
+        "token": "{boundary_expiring}",
+        "device_id": "45941709-aeca-49bd-bad5-7bda6f210004"
+      },
+      "fresh_issue": {
+        "device_id": "95941709-aeca-49bd-bad5-7bda6f210009",
+        "collector_type": "osquery",
+        "ttl_seconds": 60
+      },
+      "expected": {
+        "must_deny": true,
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_detail": "expired",
+        "byte_identical_error_docs": true
+      }
+    },
+    {
+      "control_id": "NC-ENROLL-002-DOUBLE-USE-REPLAY-DENIED",
+      "category": "double_use",
+      "synthetic": true,
+      "description": "Replaying either a newly redeemed token or a pre-redeemed seed token fails with 401 UAD_AUTH_UNAUTHENTICATED, audits detail=replayed, and preserves original redeemed_at and version.",
+      "operation": "double_use_matrix",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "active_target": {
+        "enrollment_id": "e0000000-0000-4000-8000-000000000001",
+        "token": "{valid_active}",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f210001"
+      },
+      "pre_redeemed_target": {
+        "enrollment_id": "e0000000-0000-4000-8000-000000000006",
+        "token": "{redeemed}",
+        "device_id": "65941709-aeca-49bd-bad5-7bda6f210006"
+      },
+      "expected": {
+        "must_deny": true,
+        "first_http_status": 200,
+        "replay_http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_detail": "replayed"
+      }
+    },
+    {
+      "control_id": "NC-ENROLL-003-RACING-REDEMPTION-SINGLE-WINNER",
+      "category": "racing_redemption",
+      "synthetic": true,
+      "description": "Barrier-synchronized concurrent HTTP redemptions admit strictly one winner and deny all racing contenders identically with 401 UAD_AUTH_UNAUTHENTICATED and audit detail=replayed.",
+      "operation": "racing_redemption_control",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "enrollment_id": "e0000000-0000-4000-8000-000000000002",
+      "token": "{valid_race}",
+      "device_id": "25941709-aeca-49bd-bad5-7bda6f210002",
+      "threads": 10,
+      "expected": {
+        "must_deny": true,
+        "winners": 1,
+        "denials": 9,
+        "denial_http_status": 401,
+        "denial_code": "UAD_AUTH_UNAUTHENTICATED",
+        "denial_audit_detail": "replayed",
+        "byte_identical_denial_docs": true
+      }
+    },
+    {
+      "control_id": "NC-ENROLL-004-EXPLICIT-REVOKE-BLOCKS-REDEMPTION-AND-CROSS-TENANT",
+      "category": "explicit_revoke",
+      "synthetic": true,
+      "description": "Explicitly revoked grants reject subsequent redemption with 401 UAD_AUTH_UNAUTHENTICATED (audit detail=revoked); revoking a foreign or unknown enrollment ID returns byte-identical 404 UAD_RESOURCE_NOT_FOUND.",
+      "operation": "revoke_negative_matrix",
+      "principal": "admin_alpha",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "active_target": {
+        "enrollment_id": "e0000000-0000-4000-8000-000000000003",
+        "token": "{valid_to_revoke}",
+        "device_id": "35941709-aeca-49bd-bad5-7bda6f210003"
+      },
+      "pre_revoked_target": {
+        "enrollment_id": "e0000000-0000-4000-8000-000000000007",
+        "token": "{revoked}",
+        "device_id": "75941709-aeca-49bd-bad5-7bda6f210007"
+      },
+      "foreign_enrollment_id": "e0000000-0000-4000-8000-000000000008",
+      "unknown_enrollment_id": "e9999999-9999-4999-8999-999999999999",
+      "expected": {
+        "must_deny": true,
+        "redeem_http_status": 401,
+        "redeem_code": "UAD_AUTH_UNAUTHENTICATED",
+        "audit_detail": "revoked",
+        "not_found_http_status": 404,
+        "not_found_code": "UAD_RESOURCE_NOT_FOUND",
+        "byte_identical_not_found": true
+      }
+    },
+    {
+      "control_id": "NC-ENROLL-005-UNIFORM-INDISTINGUISHABLE-REDEEM-DENIALS",
+      "category": "uniform_denial",
+      "synthetic": true,
+      "description": "All six internal denial reasons (unknown_token, wrong_tenant, revoked, expired, replayed, device_mismatch) plus malformed token format produce byte-identical external 401 UAD_AUTH_UNAUTHENTICATED responses.",
+      "operation": "uniform_denial_matrix",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "probes": [
+        {
+          "expected_reason": "unknown_token",
+          "body": {"token": "uen_example_synthetic_unknown_9999", "device_id": "15941709-aeca-49bd-bad5-7bda6f210001"}
+        },
+        {
+          "expected_reason": "unknown_token",
+          "body": {"token": "bad_format_synthetic_token", "device_id": "15941709-aeca-49bd-bad5-7bda6f210001"}
+        },
+        {
+          "expected_reason": "wrong_tenant",
+          "body": {"token": "{tenant_beta}", "device_id": "85941709-aeca-49bd-bad5-7bda6f210008"}
+        },
+        {
+          "expected_reason": "revoked",
+          "body": {"token": "{revoked}", "device_id": "75941709-aeca-49bd-bad5-7bda6f210007"}
+        },
+        {
+          "expected_reason": "expired",
+          "body": {"token": "{expired}", "device_id": "55941709-aeca-49bd-bad5-7bda6f210005"}
+        },
+        {
+          "expected_reason": "replayed",
+          "body": {"token": "{redeemed}", "device_id": "65941709-aeca-49bd-bad5-7bda6f210006"}
+        },
+        {
+          "expected_reason": "device_mismatch",
+          "body": {"token": "{valid_active}", "device_id": "25941709-aeca-49bd-bad5-7bda6f210002"}
+        }
+      ],
+      "expected": {
+        "must_deny": true,
+        "http_status": 401,
+        "code": "UAD_AUTH_UNAUTHENTICATED",
+        "byte_identical_error_docs": true
+      }
+    },
+    {
+      "control_id": "NC-ENROLL-006-ADMIN-RBAC-AND-MEMBERSHIP-BOUNDARIES",
+      "category": "authorization_boundary",
+      "synthetic": true,
+      "description": "Unauthenticated callers fail with 401; ordinary members, collector service principals, revoked admins, and expired admins fail with 403 UAD_AUTH_FORBIDDEN on issue, list, detail, and revoke.",
+      "operation": "rbac_and_auth_matrix",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "target": "e0000000-0000-4000-8000-000000000001",
+      "forbidden_principals": [
+        "member_alpha",
+        "collector_alpha",
+        "revoked_admin_alpha",
+        "expired_admin_alpha"
+      ],
+      "issue_body": {
+        "device_id": "95941709-aeca-49bd-bad5-7bda6f210009",
+        "collector_type": "osquery",
+        "ttl_seconds": 300
+      },
+      "revoke_body": {
+        "reason": "Synthetic unauthorized revocation attempt"
+      },
+      "expected": {
+        "must_deny": true,
+        "unauthenticated_http_status": 401,
+        "unauthenticated_code": "UAD_AUTH_UNAUTHENTICATED",
+        "forbidden_http_status": 403,
+        "forbidden_code": "UAD_AUTH_FORBIDDEN",
+        "audit_events_added": 0
+      }
+    },
+    {
+      "control_id": "NC-ENROLL-007-TENANT-ISOLATION-AND-OVERRIDE-REJECTION",
+      "category": "tenant_isolation",
+      "synthetic": true,
+      "description": "Path/context/principal mismatches, shared-catalog plane, and tenant query overrides fail with 403 UAD_AUTH_TENANT_MISMATCH; cross-tenant detail/revoke match unknown 404 without leaking any tenant UUID.",
+      "operation": "tenant_isolation_matrix",
+      "principal": "admin_alpha",
+      "home_tenant": "tenant_alpha",
+      "other_tenant": "tenant_beta",
+      "cross_tenant_target": "e0000000-0000-4000-8000-000000000008",
+      "unknown_target": "e9999999-9999-4999-8999-999999999999",
+      "override_queries": [
+        "tenant_id=bbbbbbbb-bbbb-4bbb-8bbb-200000000002",
+        "tenant=bbbbbbbb-bbbb-4bbb-8bbb-200000000002",
+        "tenant_uuid=bbbbbbbb-bbbb-4bbb-8bbb-200000000002"
+      ],
+      "expected": {
+        "must_deny": true,
+        "mismatch_http_status": 403,
+        "mismatch_code": "UAD_AUTH_TENANT_MISMATCH",
+        "not_found_http_status": 404,
+        "not_found_code": "UAD_RESOURCE_NOT_FOUND",
+        "no_tenant_id_in_responses": true
+      }
+    },
+    {
+      "control_id": "NC-ENROLL-008-CONFLICT-TTL-AND-INPUT-VALIDATION",
+      "category": "input_validation",
+      "synthetic": true,
+      "description": "Duplicate active enrollment issues return 409 UAD_CONFLICT; out-of-range TTLs, invalid collector types/UUIDs/bodies/revoke reasons return 400; forbidden unit/raw query keys return 403.",
+      "operation": "validation_and_conflict_matrix",
+      "principal": "admin_alpha",
+      "path_tenant": "tenant_alpha",
+      "context_tenant": "tenant_alpha",
+      "active_target": "e0000000-0000-4000-8000-000000000001",
+      "duplicate_issue_body": {
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f210001",
+        "collector_type": "osquery",
+        "ttl_seconds": 300
+      },
+      "invalid_issue_bodies": [
+        {"device_id": "95941709-aeca-49bd-bad5-7bda6f210009", "collector_type": "osquery", "ttl_seconds": 59},
+        {"device_id": "95941709-aeca-49bd-bad5-7bda6f210009", "collector_type": "osquery", "ttl_seconds": 901},
+        {"device_id": "95941709-aeca-49bd-bad5-7bda6f210009", "collector_type": "osquery", "ttl_seconds": true},
+        {"device_id": "95941709-aeca-49bd-bad5-7bda6f210009", "collector_type": "unknown_collector", "ttl_seconds": 300},
+        {"device_id": "not-a-uuid", "collector_type": "osquery", "ttl_seconds": 300},
+        {"device_id": "95941709-aeca-49bd-bad5-7bda6f210009", "collector_type": "osquery"}
+      ],
+      "invalid_redeem_bodies": [
+        {"token": "{valid_active}"},
+        {"token": "{valid_active}", "device_id": "not-a-uuid"},
+        {"token": "{valid_active}", "device_id": "15941709-aeca-49bd-bad5-7bda6f210001", "extra": "unexpected"}
+      ],
+      "invalid_revoke_bodies": [
+        {"reason": "no"},
+        {"reason": "x"},
+        {"reason": "synthetic-too-long-reason-padding-0123456789-0123456789-0123456789-0123456789-0123456789-0123456789-0123456789-0123456789-0123456789-0123456789-0123456789-0123456789-0123456789-0123456789-0123456789-012345"},
+        {}
+      ],
+      "forbidden_queries": [
+        "serial=synthetic-test-placeholder",
+        "mac=synthetic-test-placeholder",
+        "udid=synthetic-test-placeholder",
+        "hostname=synthetic-test-placeholder",
+        "raw=synthetic-test-placeholder"
+      ],
+      "invalid_queries": [
+        "limit=0",
+        "limit=201",
+        "status=unknown",
+        "device_id=not-a-uuid",
+        "unknown_param=value"
+      ],
+      "expected": {
+        "must_deny": true,
+        "conflict_http_status": 409,
+        "conflict_code": "UAD_CONFLICT",
+        "invalid_http_status": 400,
+        "invalid_code": "UAD_REQ_INVALID_FORMAT",
+        "forbidden_http_status": 403,
+        "forbidden_code": "UAD_AUTH_FORBIDDEN"
+      }
+    },
+    {
+      "control_id": "NC-ENROLL-009-CURSOR-TAMPER-AND-SCOPE-BINDING",
+      "category": "pagination_security",
+      "synthetic": true,
+      "description": "Opaque cursors reject malformed strings, oversized tokens, tampered signatures, and cross-viewer, cross-filter, or cross-tenant replays with 400 UAD_REQ_INVALID_CURSOR.",
+      "operation": "cursor_binding_matrix",
+      "owner_principal": "owner_alpha",
+      "admin_principal": "admin_alpha",
+      "path_tenant": "tenant_alpha",
+      "other_tenant": "tenant_beta",
+      "context_tenant": "tenant_alpha",
+      "malformed_cursor": "invalid-synthetic-cursor",
+      "expected": {
+        "must_deny": true,
+        "invalid_cursor_http_status": 400,
+        "invalid_cursor_code": "UAD_REQ_INVALID_CURSOR",
+        "oversized_http_status": 400,
+        "oversized_code": "UAD_REQ_INVALID_FORMAT"
+      }
+    },
+    {
+      "control_id": "NC-ENROLL-010-DIGEST-ONLY-AND-STORE-VALIDATION",
+      "category": "contract_integrity",
+      "synthetic": true,
+      "description": "Store rejects duplicate IDs, duplicate token digests, raw non-sha256 tokens, invalid timestamps/versions, and inverted expiry; load_fixture rejects non-synthetic, missing-key, and duplicate-case fixtures.",
+      "operation": "store_and_fixture_validation",
+      "expected": {
+        "must_deny": true,
+        "error_type": "EnrollmentContractError"
+      }
+    }
+  ]
+}

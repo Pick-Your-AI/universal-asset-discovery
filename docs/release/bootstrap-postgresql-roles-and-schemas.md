@@ -49,3 +49,15 @@ PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests
 ```
 
 When a disposable PostgreSQL 16 instance is available (`UAD_TEST_PG_CONTAINER` or `UAD_TEST_PG_DSN`), omitting `--check-sql-only` runs `bootstrap.sql` twice, inspects `pg_catalog`, and executes allowed/denied statements with synthetic fixture identities without printing connection data.
+
+## 5. ST01 Role Isolation Verification Evidence (#1308)
+
+- **Subtask:** `UAD-E17-WP08-T01-ST01` ([#1308](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1308))
+- **Synthetic fixture matrix:** [`tests/fixtures/release/e17-wp08-st01/role-isolation-cases.json`](../../tests/fixtures/release/e17-wp08-st01/role-isolation-cases.json)
+- **ST01 contract tests:** [`tests/contracts/test_e17_wp08_st01_isolation_of_bootstrap_roles.py`](../../tests/contracts/test_e17_wp08_st01_isolation_of_bootstrap_roles.py)
+
+The ST01 offline suite compares parsed `pg_catalog` facts (`pg_namespace` schema ownership, `pg_roles` attributes, `pg_default_acl` default grants, `rls_enforced_tables`) and the 252-cell synthetic role matrix against expected grants, confirms `uad_ingest_writer` cannot execute migration DDL or read unrelated tenant rows under tenant-aware RLS, verifies cross-schema read boundaries across all 9 roles, and checks connection-data redaction without printing actual DSNs or credentials:
+
+```sh
+PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp08_st01_isolation_of_bootstrap_roles.py tests/contracts/test_e17_wp08_bootstrap_postgresql_roles_and_schemas.py
+```

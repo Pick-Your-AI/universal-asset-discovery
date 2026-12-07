@@ -2,6 +2,12 @@
   "fixture_id": "e17-wp15-scrubbed-trace-propagation-synthetic",
   "work_item": "UAD-E17-WP15-T01",
   "issue_ref": 1292,
+  "subtasks": [
+    "UAD-E17-WP15-T01-ST01"
+  ],
+  "subtask_issue_refs": {
+    "UAD-E17-WP15-T01-ST01": 1315
+  },
   "synthetic_only": true,
   "operational_approval_granted": false,
   "trace_id_digest_algorithm": "synthetic-hmac-sha256-128bit",
@@ -128,6 +134,398 @@
           "uad.synthetic_only": true
         }
       }
+    }
+  ],
+  "st01_synthetic_forbidden_markers": [
+    "synthetic-tenant-placeholder-st01",
+    "synthetic-device-placeholder-st01",
+    "synthetic_raw_body_st01_never_exported",
+    "synthetic_sql_bind_st01_never_exported",
+    "fake_private_st01_key",
+    "fake_private_st01_value",
+    "rogue_vendor_st01"
+  ],
+  "st01_async_trace_continuity_cases": [
+    {
+      "case_id": "st01-delayed-ingestion-single-handoff",
+      "description": "Delayed queue handoff records one deduplicated async_producer link from collector_ingress to queue_consumption and links database_work under the same trace_id.",
+      "environment": "local_lab_synthetic",
+      "queue_delay_ms": 15000,
+      "redelivery_count": 0,
+      "block_export": false,
+      "expect_new_safe_root": false,
+      "expected_root_reason": "propagated_parent",
+      "expected_link_count": 1,
+      "expected_dropped_baggage_count": 2,
+      "expected_committed_events_count": 1,
+      "expected_ingestion_retry_count": 0,
+      "expected_exported_span_count": 3,
+      "incoming_headers": {
+        "digest": "synthetic-w3c-trace-context-st01",
+        "traceparent": "00-22223333444455556666777788889999-1111222233334444-01",
+        "tracestate": "uad_env=local_lab_synthetic,uad_policy_v=1.0.0,rogue_vendor_st01=drop_me",
+        "baggage": "uad.env=local_lab_synthetic,uad.source_namespace=boinc,uad.schema_version=v1,fake_private_st01_key=fake_private_st01_value,tenant_id=synthetic-tenant-placeholder-st01"
+      },
+      "synthetic_event": {
+        "source_namespace": "boinc",
+        "schema_version": "v1",
+        "outcome": "accepted",
+        "db_schema": "user_data",
+        "db_operation": "INSERT",
+        "db_table": "user_data.raw_envelopes",
+        "tenant_id": "synthetic-tenant-placeholder-st01",
+        "device_id": "synthetic-device-placeholder-st01",
+        "raw_body": "synthetic_raw_body_st01_never_exported",
+        "sql_values": "synthetic_sql_bind_st01_never_exported"
+      }
+    },
+    {
+      "case_id": "st01-delayed-ingestion-redelivery-deduplicates-links",
+      "description": "Delayed queue redelivery (redelivery_count=5) produces exactly one SpanLink on queue_consumption with zero duplicate parent links.",
+      "environment": "local_lab_synthetic",
+      "queue_delay_ms": 30000,
+      "redelivery_count": 5,
+      "block_export": false,
+      "expect_new_safe_root": false,
+      "expected_root_reason": "propagated_parent",
+      "expected_link_count": 1,
+      "expected_dropped_baggage_count": 1,
+      "expected_committed_events_count": 1,
+      "expected_ingestion_retry_count": 0,
+      "expected_exported_span_count": 3,
+      "incoming_headers": {
+        "digest": "synthetic-w3c-trace-context-st01",
+        "traceparent": "00-3333444455556666777788889999aaaa-2222333344445555-01",
+        "tracestate": "uad_env=local_lab_synthetic,uad_policy_v=1.0.0",
+        "baggage": "uad.env=local_lab_synthetic,uad.source_namespace=osquery,uad.schema_version=v1,sql_values=synthetic_sql_bind_st01_never_exported"
+      },
+      "synthetic_event": {
+        "source_namespace": "osquery",
+        "schema_version": "v1",
+        "outcome": "accepted",
+        "db_schema": "user_data",
+        "db_operation": "INSERT",
+        "db_table": "user_data.observations",
+        "tenant_id": "synthetic-tenant-placeholder-st01",
+        "device_id": "synthetic-device-placeholder-st01",
+        "raw_body": "synthetic_raw_body_st01_never_exported",
+        "sql_values": "synthetic_sql_bind_st01_never_exported"
+      }
+    },
+    {
+      "case_id": "st01-missing-incoming-context-new-safe-root",
+      "description": "Missing incoming traceparent creates a new safe root (parent_span_id=null) and maintains async continuity across delayed queue and database boundaries.",
+      "environment": "local_lab_synthetic",
+      "queue_delay_ms": 12500,
+      "redelivery_count": 2,
+      "block_export": false,
+      "expect_new_safe_root": true,
+      "expected_root_reason": "missing_or_invalid_incoming_context",
+      "expected_link_count": 1,
+      "expected_dropped_baggage_count": 2,
+      "expected_committed_events_count": 1,
+      "expected_ingestion_retry_count": 0,
+      "expected_exported_span_count": 3,
+      "incoming_headers": {
+        "tracestate": "uad_env=local_lab_synthetic,rogue_vendor_st01=ignored_example",
+        "baggage": "uad.env=local_lab_synthetic,uad.source_namespace=fah,fake_private_st01_key=fake_private_st01_value,device_id=synthetic-device-placeholder-st01"
+      },
+      "synthetic_event": {
+        "source_namespace": "fah",
+        "schema_version": "v1",
+        "outcome": "accepted",
+        "db_schema": "user_data",
+        "db_operation": "INSERT",
+        "db_table": "user_data.observations",
+        "tenant_id": "synthetic-tenant-placeholder-st01",
+        "device_id": "synthetic-device-placeholder-st01",
+        "raw_body": "synthetic_raw_body_st01_never_exported",
+        "sql_values": "synthetic_sql_bind_st01_never_exported"
+      }
+    },
+    {
+      "case_id": "st01-invalid-traceparent-variants-new-safe-root",
+      "description": "Malformed, ff-version, and all-zero incoming traceparent headers all fall back to a new safe root while preserving delayed queue link continuity.",
+      "environment": "local_lab_synthetic",
+      "queue_delay_ms": 8500,
+      "redelivery_count": 3,
+      "invalid_traceparent_variants": [
+        null,
+        "",
+        "   ",
+        "invalid-traceparent-header",
+        "ff-444455556666777788889999aaaabbbb-3333444455556666-01",
+        "00-00000000000000000000000000000000-3333444455556666-01",
+        "00-444455556666777788889999aaaabbbb-0000000000000000-01",
+        "00-short-3333444455556666-01"
+      ],
+      "baggage_header": "uad.env=local_lab_synthetic,uad.source_namespace=fleet,raw_body=synthetic_raw_body_st01_never_exported",
+      "synthetic_event": {
+        "source_namespace": "fleet",
+        "schema_version": "v1",
+        "outcome": "accepted",
+        "db_schema": "user_data",
+        "db_operation": "INSERT",
+        "db_table": "user_data.raw_envelopes",
+        "tenant_id": "synthetic-tenant-placeholder-st01",
+        "device_id": "synthetic-device-placeholder-st01",
+        "raw_body": "synthetic_raw_body_st01_never_exported",
+        "sql_values": "synthetic_sql_bind_st01_never_exported"
+      }
+    }
+  ],
+  "st01_blocked_export_comparison_batch": {
+    "batch_id": "st01-delayed-queue-blocked-export-parity",
+    "description": "Compare committed event counts across a delayed ingestion batch with normal export vs blocked export; exporter failure must stay bounded and never retry ingestion.",
+    "expected_committed_events_count": 3,
+    "expected_ingestion_retry_count": 0,
+    "expected_blocked_export_attempts": 9,
+    "expected_blocked_exporter_error_count": 9,
+    "expected_blocked_dropped_export_count": 9,
+    "expected_blocked_recorded_span_count": 0,
+    "expected_unblocked_recorded_span_count": 9,
+    "events": [
+      {
+        "event_id": "batch-delayed-propagated-boinc",
+        "environment": "local_lab_synthetic",
+        "queue_delay_ms": 5000,
+        "redelivery_count": 2,
+        "incoming_headers": {
+          "digest": "synthetic-w3c-trace-context-st01",
+          "traceparent": "00-55556666777788889999aaaabbbbcccc-4444555566667777-01",
+          "baggage": "uad.env=local_lab_synthetic,uad.source_namespace=boinc"
+        },
+        "synthetic_event": {
+          "source_namespace": "boinc",
+          "schema_version": "v1",
+          "outcome": "accepted",
+          "db_schema": "user_data",
+          "db_operation": "INSERT",
+          "db_table": "user_data.raw_envelopes",
+          "tenant_id": "synthetic-tenant-placeholder-st01",
+          "device_id": "synthetic-device-placeholder-st01",
+          "raw_body": "synthetic_raw_body_st01_never_exported",
+          "sql_values": "synthetic_sql_bind_st01_never_exported"
+        }
+      },
+      {
+        "event_id": "batch-delayed-missing-context-fah",
+        "environment": "local_lab_synthetic",
+        "queue_delay_ms": 18000,
+        "redelivery_count": 4,
+        "incoming_headers": null,
+        "synthetic_event": {
+          "source_namespace": "fah",
+          "schema_version": "v1",
+          "outcome": "accepted",
+          "db_schema": "user_data",
+          "db_operation": "INSERT",
+          "db_table": "user_data.observations",
+          "tenant_id": "synthetic-tenant-placeholder-st01",
+          "device_id": "synthetic-device-placeholder-st01",
+          "raw_body": "synthetic_raw_body_st01_never_exported",
+          "sql_values": "synthetic_sql_bind_st01_never_exported"
+        }
+      },
+      {
+        "event_id": "batch-delayed-rejected-tail-override-osquery",
+        "environment": "production",
+        "queue_delay_ms": 45000,
+        "redelivery_count": 1,
+        "incoming_headers": {
+          "digest": "synthetic-w3c-trace-context-st01",
+          "traceparent": "00-6666777788889999aaaabbbbccccdddd-5555666677778888-00",
+          "baggage": "uad.env=production,uad.source_namespace=osquery,fake_private_st01_key=fake_private_st01_value"
+        },
+        "synthetic_event": {
+          "source_namespace": "osquery",
+          "schema_version": "v1",
+          "outcome": "rejected",
+          "db_schema": "user_data",
+          "db_operation": "INSERT",
+          "db_table": "user_data.observations",
+          "tenant_id": "synthetic-tenant-placeholder-st01",
+          "device_id": "synthetic-device-placeholder-st01",
+          "raw_body": "synthetic_raw_body_st01_never_exported",
+          "sql_values": "synthetic_sql_bind_st01_never_exported"
+        }
+      }
+    ]
+  },
+  "st01_recorded_delayed_missing_context_spans": [
+    {
+      "digest": "synthetic-w3c-trace-context-st01",
+      "span": {
+        "name": "uad.collector_ingress.receive",
+        "boundary": "collector_ingress",
+        "span_kind": "SERVER",
+        "trace_id": "777788889999aaaabbbbccccddddeeee",
+        "span_id": "1020304050607080",
+        "parent_span_id": null,
+        "links": [],
+        "baggage": {
+          "uad.env": "local_lab_synthetic",
+          "uad.schema_version": "v1",
+          "uad.source_namespace": "fah"
+        },
+        "tracestate": {
+          "uad_env": "local_lab_synthetic",
+          "uad_policy_v": "1.0.0"
+        },
+        "attributes": {
+          "uad.baggage_dropped_count": 1,
+          "uad.boundary": "collector_ingress",
+          "uad.outcome": "accepted",
+          "uad.root_reason": "missing_or_invalid_incoming_context",
+          "uad.sampled": true,
+          "uad.schema_version": "v1",
+          "uad.source_namespace": "fah",
+          "uad.stage": "receive_validate_seal",
+          "uad.synthetic_only": true
+        }
+      }
+    },
+    {
+      "digest": "synthetic-w3c-trace-context-st01",
+      "span": {
+        "name": "uad.queue_consumption.consume",
+        "boundary": "queue_consumption",
+        "trace_id": "777788889999aaaabbbbccccddddeeee",
+        "links": [
+          {
+            "trace_id": "777788889999aaaabbbbccccddddeeee",
+            "span_id": "1020304050607080",
+            "relationship": "async_producer"
+          }
+        ],
+        "span_kind": "CONSUMER",
+        "span_id": "2030405060708090",
+        "parent_span_id": null,
+        "baggage": {
+          "uad.env": "local_lab_synthetic",
+          "uad.schema_version": "v1",
+          "uad.source_namespace": "fah"
+        },
+        "tracestate": {
+          "uad_env": "local_lab_synthetic",
+          "uad_policy_v": "1.0.0"
+        },
+        "attributes": {
+          "uad.baggage_dropped_count": 0,
+          "uad.boundary": "queue_consumption",
+          "uad.outcome": "accepted",
+          "uad.queue_delay_ms": 15000,
+          "uad.root_reason": "async_queue_link",
+          "uad.sampled": true,
+          "uad.schema_version": "v1",
+          "uad.source_namespace": "fah",
+          "uad.stage": "durable_queue_consume",
+          "uad.synthetic_only": true
+        }
+      }
+    },
+    {
+      "digest": "synthetic-w3c-trace-context-st01",
+      "span": {
+        "name": "uad.database_work.execute",
+        "boundary": "database_work",
+        "span_kind": "CLIENT",
+        "trace_id": "777788889999aaaabbbbccccddddeeee",
+        "span_id": "30405060708090a0",
+        "parent_span_id": "2030405060708090",
+        "links": [],
+        "baggage": {
+          "uad.env": "local_lab_synthetic",
+          "uad.schema_version": "v1",
+          "uad.source_namespace": "fah"
+        },
+        "tracestate": {
+          "uad_env": "local_lab_synthetic",
+          "uad_policy_v": "1.0.0"
+        },
+        "attributes": {
+          "db.operation": "INSERT",
+          "db.schema": "user_data",
+          "db.system": "postgresql",
+          "db.table": "user_data.observations",
+          "uad.baggage_dropped_count": 0,
+          "uad.boundary": "database_work",
+          "uad.outcome": "accepted",
+          "uad.root_reason": "propagated_parent",
+          "uad.sampled": true,
+          "uad.source_namespace": "fah",
+          "uad.stage": "postgres_persist",
+          "uad.synthetic_only": true
+        }
+      }
+    }
+  ],
+  "st01_negative_controls": [
+    {
+      "control_id": "nc-duplicate-parent-link",
+      "target": "span_validation",
+      "span_index": 1,
+      "mutation_kind": "duplicate_parent_link",
+      "expected_error_fragment": "duplicate_parent_link"
+    },
+    {
+      "control_id": "nc-all-zero-link-trace-id",
+      "target": "span_validation",
+      "span_index": 1,
+      "mutation_kind": "zero_link_trace_id",
+      "expected_error_fragment": "invalid_link_trace_id"
+    },
+    {
+      "control_id": "nc-all-zero-link-span-id",
+      "target": "span_validation",
+      "span_index": 1,
+      "mutation_kind": "zero_link_span_id",
+      "expected_error_fragment": "invalid_link_span_id"
+    },
+    {
+      "control_id": "nc-leaked-sql-statement",
+      "target": "span_validation",
+      "span_index": 2,
+      "mutation_kind": "forbidden_attr_db_statement",
+      "expected_error_fragment": "forbidden_attribute_key:db.statement"
+    },
+    {
+      "control_id": "nc-leaked-tenant-id",
+      "target": "span_validation",
+      "span_index": 0,
+      "mutation_kind": "forbidden_attr_tenant_id",
+      "expected_error_fragment": "forbidden_attribute_key:tenant_id"
+    },
+    {
+      "control_id": "nc-leaked-untrusted-baggage",
+      "target": "span_validation",
+      "span_index": 0,
+      "mutation_kind": "untrusted_baggage",
+      "expected_error_fragment": "untrusted_baggage_key:fake_private_st01_key"
+    },
+    {
+      "control_id": "nc-policy-retry-ingestion-enabled",
+      "target": "policy_validation",
+      "mutation_kind": "retry_ingestion_on_export_failure",
+      "expected_violation": "exporter_must_never_retry_ingestion"
+    },
+    {
+      "control_id": "nc-policy-fail-open-disabled",
+      "target": "policy_validation",
+      "mutation_kind": "fail_open_on_exporter_error",
+      "expected_violation": "exporter_fail_open_must_be_true"
+    },
+    {
+      "control_id": "nc-policy-dedup-links-disabled",
+      "target": "policy_validation",
+      "mutation_kind": "deduplicate_parent_links",
+      "expected_violation": "queue_consumption:deduplicate_parent_links_must_be_true"
+    },
+    {
+      "control_id": "nc-policy-missing-context-not-safe-root",
+      "target": "policy_validation",
+      "mutation_kind": "missing_context_behavior",
+      "expected_violation": "collector_ingress:missing_context_behavior_must_be_new_safe_root"
     }
   ]
 }

@@ -1,0 +1,321 @@
+{
+  "contract": "uad.e12.dedup.idempotency.negative_controls",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP07-T01-ST01",
+  "issue": 883,
+  "parent_issue": 859,
+  "synthetic": true,
+  "description": "Synthetic negative controls enforcing fail-closed validation on empty/non-string namespace or record fields, non-JSON/non-bytes payloads, client-supplied key/tenant spoofing immunity, conflict non-overwrite, cross-tenant non-collision, and crash replay truncation safety.",
+  "controls": [
+    {
+      "control_id": "NC-EMPTY-TENANT-ID",
+      "control_type": "namespace_validation",
+      "invariant": "empty_tenant_id_rejected",
+      "synthetic": true,
+      "description": "Empty tenant_id must raise IdempotencyError and produce no binding.",
+      "input": {
+        "tenant_id": "",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53"
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "tenant_id",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-WHITESPACE-TENANT-ID",
+      "control_type": "namespace_validation",
+      "invariant": "whitespace_tenant_id_rejected",
+      "synthetic": true,
+      "description": "Whitespace-only tenant_id must raise IdempotencyError.",
+      "input": {
+        "tenant_id": "   \t",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53"
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "tenant_id",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-EMPTY-SOURCE-ID",
+      "control_type": "namespace_validation",
+      "invariant": "empty_source_id_rejected",
+      "synthetic": true,
+      "description": "Empty source_id must raise IdempotencyError.",
+      "input": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "source_id": ""
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "source_id",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-WHITESPACE-SOURCE-ID",
+      "control_type": "namespace_validation",
+      "invariant": "whitespace_source_id_rejected",
+      "synthetic": true,
+      "description": "Whitespace-only source_id must raise IdempotencyError.",
+      "input": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "source_id": " \n "
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "source_id",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-NON-STRING-TENANT-ID",
+      "control_type": "namespace_validation",
+      "invariant": "non_string_tenant_id_rejected",
+      "synthetic": true,
+      "description": "Non-string tenant_id must raise IdempotencyError.",
+      "input": {
+        "tenant_id": 12345,
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53"
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "tenant_id",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-EMPTY-SOURCE-RECORD-ID",
+      "control_type": "binding_validation",
+      "invariant": "empty_source_record_id_rejected",
+      "synthetic": true,
+      "description": "Empty source_record_id passed to bind() must raise IdempotencyError.",
+      "input": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "",
+        "payload": {
+          "synthetic": true
+        }
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "source_record_id",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-WHITESPACE-SOURCE-RECORD-ID",
+      "control_type": "binding_validation",
+      "invariant": "whitespace_source_record_id_rejected",
+      "synthetic": true,
+      "description": "Whitespace-only source_record_id passed to bind() must raise IdempotencyError.",
+      "input": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "   ",
+        "payload": {
+          "synthetic": true
+        }
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "source_record_id",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-PAYLOAD-LIST-REJECTED",
+      "control_type": "payload_validation",
+      "invariant": "non_object_json_list_rejected",
+      "synthetic": true,
+      "description": "JSON array/list payloads are not JSON objects or bytes and must raise IdempotencyError.",
+      "input": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-list-01",
+        "payload": [
+          "synthetic",
+          "not-an-object"
+        ]
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "payload",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-PAYLOAD-STRING-REJECTED",
+      "control_type": "payload_validation",
+      "invariant": "raw_str_payload_rejected",
+      "synthetic": true,
+      "description": "Plain str payload (not dict or bytes) must raise IdempotencyError.",
+      "input": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-str-02",
+        "payload": "synthetic-plain-string"
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "payload",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-PAYLOAD-NULL-REJECTED",
+      "control_type": "payload_validation",
+      "invariant": "null_payload_rejected",
+      "synthetic": true,
+      "description": "None/null payload must raise IdempotencyError.",
+      "input": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-null-03",
+        "payload": null
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "payload",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-PAYLOAD-INT-REJECTED",
+      "control_type": "payload_validation",
+      "invariant": "scalar_int_payload_rejected",
+      "synthetic": true,
+      "description": "Scalar integer payload must raise IdempotencyError.",
+      "input": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-int-04",
+        "payload": 99
+      },
+      "expected": {
+        "raises": "IdempotencyError",
+        "message_contains": "payload",
+        "must_not_accept": true
+      }
+    },
+    {
+      "control_id": "NC-CLIENT-SPOOFED-KEY-AND-TENANT-IGNORED",
+      "control_type": "namespace_isolation",
+      "invariant": "client_supplied_identifiers_never_trusted",
+      "synthetic": true,
+      "description": "Client-supplied tenant_id, source_id, or idempotency_key fields inside the payload never override the authenticated namespace binding.",
+      "input": {
+        "authenticated_tenant_id": "00000000-0000-4000-8000-000000000001",
+        "authenticated_source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-spoof-05",
+        "spoofed_tenant_id": "00000000-0000-4000-8000-000000000999",
+        "spoofed_idempotency_key": "uad-idem-v1/synthetic-forged-tenant/0000000000000000000000000000000000000000000000000000000000000000",
+        "payload": {
+          "tenant_id": "00000000-0000-4000-8000-000000000999",
+          "source_id": "synthetic-spoofed-source-999",
+          "idempotency_key": "uad-idem-v1/synthetic-forged-tenant/0000000000000000000000000000000000000000000000000000000000000000",
+          "logical_cpus": 8,
+          "synthetic": true
+        }
+      },
+      "expected": {
+        "bound_tenant_id": "00000000-0000-4000-8000-000000000001",
+        "bound_source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "forbidden_key_substrings": [
+          "00000000-0000-4000-8000-000000000999",
+          "synthetic-forged-tenant",
+          "synthetic-spoofed-source-999"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-CONFLICT-NEVER-OVERWRITES-FIRST-RECEIPT",
+      "control_type": "conflict_preservation",
+      "invariant": "first_receipt_preserved_across_conflicts",
+      "synthetic": true,
+      "description": "Conflicting payload bytes on an existing key must never overwrite first_receipt or evict the original variant; replaying the first payload still returns first_receipt.",
+      "input": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-conflict-06",
+        "first_payload": {
+          "logical_cpus": 8,
+          "synthetic": true
+        },
+        "conflicting_payload": {
+          "logical_cpus": 64,
+          "synthetic": true
+        }
+      },
+      "expected": {
+        "conflict_outcome": "conflict",
+        "replay_outcome": "duplicate",
+        "must_preserve_first_receipt": true,
+        "must_not_overwrite_variants": true,
+        "final_status": "conflicted",
+        "final_variant_count": 2
+      }
+    },
+    {
+      "control_id": "NC-TWO-TENANTS-SHARED-KEY-MUST-NOT-COLLIDE",
+      "control_type": "cross_tenant_isolation",
+      "invariant": "same_key_different_tenants_must_not_dedup_or_conflict",
+      "synthetic": true,
+      "description": "Tenant B delivering the exact same source_id, source_record_id, and payload bytes as Tenant A must never return duplicate or conflict; both must be accepted independently.",
+      "input": {
+        "tenant_a": "00000000-0000-4000-8000-000000000001",
+        "tenant_b": "00000000-0000-4000-8000-000000000002",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-cross-tenant-07",
+        "payload": {
+          "logical_cpus": 8,
+          "synthetic": true
+        }
+      },
+      "expected": {
+        "tenant_a_outcome": "accepted",
+        "tenant_b_outcome": "accepted",
+        "forbidden_tenant_b_outcomes": [
+          "duplicate",
+          "conflict"
+        ],
+        "keys_must_differ": true,
+        "receipts_must_differ": true,
+        "total_keys": 2
+      }
+    },
+    {
+      "control_id": "NC-CRASH-REPLAY-TRUNCATED-LOG-NO-PHANTOM-STATE",
+      "control_type": "crash_replay_safety",
+      "invariant": "unflushed_events_absent_after_crash_replay",
+      "synthetic": true,
+      "description": "Replaying a truncated event log (simulating crash before second delivery persisted) must not materialize phantom variants or deliveries from the unflushed event.",
+      "input": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "source_record_id": "synthetic-nc-truncated-08",
+        "flushed_payload": {
+          "logical_cpus": 8,
+          "synthetic": true
+        },
+        "unflushed_payload": {
+          "logical_cpus": 32,
+          "synthetic": true
+        }
+      },
+      "expected": {
+        "replayed_status": "single",
+        "replayed_deliveries": 1,
+        "replayed_variant_count": 1,
+        "redeliver_unflushed_outcome": "conflict",
+        "forbidden_redeliver_outcomes": [
+          "duplicate"
+        ]
+      }
+    }
+  ]
+}

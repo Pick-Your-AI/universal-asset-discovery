@@ -1,0 +1,551 @@
+{
+  "contract": "uad.e14.software_catalog.tables",
+  "contract_version": "1.0.0",
+  "issue": 1047,
+  "work_item": "UAD-E14-WP04-T01-ST01",
+  "parent_work_item": "UAD-E14-WP04-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP04-T01-ST01 verifying constraint rejections (package collisions, duplicate aliases, version scheme conflicts, duplicate/invalid licenses, unit-data leaks, dangling FKs), DDL contract mutations, and parent T01 module invariant mutations.",
+  "controls": [
+    {
+      "control_id": "NC-SWCAT-TBL-001-PACKAGE-CANONICAL-PURL-COLLISION-SAME-RELEASE",
+      "category": "package_collision",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Inserting a second package with the exact same canonical_purl on the same release violates software_packages_canonical_purl_unique (23505).",
+      "table": "software_packages",
+      "row": {
+        "package_id": "00000000-0000-4000-8000-104700000901",
+        "release_id": "00000000-0000-4000-8000-104700000201",
+        "package_type": "pypi",
+        "namespace": null,
+        "name": "synthetic-workbench",
+        "version": "1.2.3",
+        "qualifiers": {},
+        "canonical_purl": "pkg:pypi/synthetic-workbench@1.2.3",
+        "verification_state": "unverified",
+        "source_id": "synthetic-pkg-feed",
+        "source_record_id": "synth-pkg-nc-0001"
+      },
+      "sql": "INSERT INTO software_catalog.software_packages (package_id, release_id, package_type, name, version, canonical_purl, source_id, source_record_id) VALUES ('00000000-0000-4000-8000-104700000901', '{rel_wb_semver_b1}', 'pypi', 'synthetic-workbench', '1.2.3', 'pkg:pypi/synthetic-workbench@1.2.3', 'synthetic-pkg-feed', 'synth-pkg-nc-0001');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "constraint": "software_packages_canonical_purl_unique"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-002-PACKAGE-CANONICAL-PURL-COLLISION-CROSS-RELEASE",
+      "category": "package_collision",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "A different release attempting to register an already-claimed canonical_purl violates software_packages_canonical_purl_unique (23505).",
+      "table": "software_packages",
+      "row": {
+        "package_id": "00000000-0000-4000-8000-104700000902",
+        "release_id": "00000000-0000-4000-8000-104700000203",
+        "package_type": "deb",
+        "namespace": "debian",
+        "name": "synth-workbench",
+        "version": "1.2.3",
+        "qualifiers": {"arch": "amd64", "distro": "bookworm"},
+        "canonical_purl": "pkg:deb/debian/synth-workbench@1.2.3?arch=amd64&distro=bookworm",
+        "verification_state": "unverified",
+        "source_id": "synthetic-pkg-feed",
+        "source_record_id": "synth-pkg-nc-0002"
+      },
+      "sql": "INSERT INTO software_catalog.software_packages (package_id, release_id, package_type, namespace, name, version, qualifiers, canonical_purl, source_id, source_record_id) VALUES ('00000000-0000-4000-8000-104700000902', '{rel_wb_calver}', 'deb', 'debian', 'synth-workbench', '1.2.3', '{\"arch\": \"amd64\", \"distro\": \"bookworm\"}'::jsonb, 'pkg:deb/debian/synth-workbench@1.2.3?arch=amd64&distro=bookworm', 'synthetic-pkg-feed', 'synth-pkg-nc-0002');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "constraint": "software_packages_canonical_purl_unique"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-003-DUPLICATE-PRODUCT-ECOSYSTEM-ALIAS",
+      "category": "product_aliases_ecosystems",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Inserting a duplicate (product_id, ecosystem, alias) violates software_product_aliases_pkey (23505).",
+      "table": "software_product_aliases",
+      "row": {
+        "product_id": "00000000-0000-4000-8000-104700000001",
+        "ecosystem": "debian",
+        "alias": "synth-workbench"
+      },
+      "sql": "INSERT INTO software_catalog.software_product_aliases (product_id, ecosystem, alias) VALUES ('{prod_workbench}', 'debian', 'synth-workbench');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "constraint": "software_product_aliases_pkey"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-004-EMPTY-ECOSYSTEM-REJECTED",
+      "category": "product_aliases_ecosystems",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "An empty ecosystem string violates length(ecosystem) >= 1 CHECK (23514).",
+      "table": "software_product_aliases",
+      "row": {
+        "product_id": "00000000-0000-4000-8000-104700000001",
+        "ecosystem": "",
+        "alias": "synth-workbench"
+      },
+      "sql": "INSERT INTO software_catalog.software_product_aliases (product_id, ecosystem, alias) VALUES ('{prod_workbench}', '', 'synth-workbench');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "software_product_aliases_ecosystem_check"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-005-DUPLICATE-RELEASE-NULL-BUILD",
+      "category": "version_scheme_identity",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Duplicate (edition_id, version_scheme, version, build) with NULL build is rejected by UNIQUE NULLS NOT DISTINCT (23505).",
+      "table": "software_release_versions",
+      "row": {
+        "release_id": "00000000-0000-4000-8000-104700000903",
+        "edition_id": "00000000-0000-4000-8000-104700000101",
+        "version": "2026.04",
+        "version_scheme": "calver",
+        "build": null,
+        "release_date": "2026-04-01",
+        "lifecycle_state": "active",
+        "verification_state": "unverified",
+        "source_id": "synthetic-catalog-source",
+        "source_record_id": "synth-rel-nc-0001"
+      },
+      "sql": "INSERT INTO software_catalog.software_release_versions (release_id, edition_id, version, version_scheme, build, source_id, source_record_id) VALUES ('00000000-0000-4000-8000-104700000903', '{ed_wb_community}', '2026.04', 'calver', NULL, 'synthetic-catalog-source', 'synth-rel-nc-0001');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "constraint": "software_release_versions_identity"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-006-DUPLICATE-RELEASE-WITH-BUILD",
+      "category": "version_scheme_identity",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Duplicate (edition_id, version_scheme, version, build) with matching non-null build is rejected (23505).",
+      "table": "software_release_versions",
+      "row": {
+        "release_id": "00000000-0000-4000-8000-104700000904",
+        "edition_id": "00000000-0000-4000-8000-104700000101",
+        "version": "1.2.3",
+        "version_scheme": "semver",
+        "build": "build-001",
+        "release_date": "2026-01-15",
+        "lifecycle_state": "active",
+        "verification_state": "verified",
+        "source_id": "synthetic-catalog-source",
+        "source_record_id": "synth-rel-nc-0002"
+      },
+      "sql": "INSERT INTO software_catalog.software_release_versions (release_id, edition_id, version, version_scheme, build, source_id, source_record_id) VALUES ('00000000-0000-4000-8000-104700000904', '{ed_wb_community}', '1.2.3', 'semver', 'build-001', 'synthetic-catalog-source', 'synth-rel-nc-0002');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "constraint": "software_release_versions_identity"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-007-INVALID-VERSION-SCHEME",
+      "category": "version_scheme_identity",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "An unsupported version_scheme ('epoch') is rejected by the version_scheme CHECK constraint (23514).",
+      "table": "software_release_versions",
+      "row": {
+        "release_id": "00000000-0000-4000-8000-104700000905",
+        "edition_id": "00000000-0000-4000-8000-104700000101",
+        "version": "1:1.2.3",
+        "version_scheme": "epoch",
+        "build": null,
+        "release_date": null,
+        "lifecycle_state": "unknown",
+        "verification_state": "unverified",
+        "source_id": "synthetic-catalog-source",
+        "source_record_id": "synth-rel-nc-0003"
+      },
+      "sql": "INSERT INTO software_catalog.software_release_versions (release_id, edition_id, version, version_scheme, source_id, source_record_id) VALUES ('00000000-0000-4000-8000-104700000905', '{ed_wb_community}', '1:1.2.3', 'epoch', 'synthetic-catalog-source', 'synth-rel-nc-0003');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "software_release_versions_version_scheme_check"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-008-DUPLICATE-MULTI-LICENSE-EVIDENCE",
+      "category": "multi_license_evidence",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Duplicate (release_id, license_id, license_expression) row on the same release is rejected by software_release_licenses_identity (23505).",
+      "table": "software_release_licenses",
+      "row": {
+        "release_license_id": "00000000-0000-4000-8000-104700000906",
+        "release_id": "00000000-0000-4000-8000-104700000201",
+        "license_id": "00000000-0000-4000-8000-104700000401",
+        "license_expression": "MIT",
+        "license_state": "declared",
+        "evidence_source_id": "synthetic-license-scanner",
+        "evidence_source_record_id": "synth-lic-nc-0001"
+      },
+      "sql": "INSERT INTO software_catalog.software_release_licenses (release_license_id, release_id, license_id, license_expression, license_state, evidence_source_id, evidence_source_record_id) VALUES ('00000000-0000-4000-8000-104700000906', '{rel_wb_semver_b1}', '{lic_mit}', 'MIT', 'declared', 'synthetic-license-scanner', 'synth-lic-nc-0001');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "constraint": "software_release_licenses_identity"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-009-DUPLICATE-UNKNOWN-LICENSE-ON-SAME-RELEASE",
+      "category": "unknown_license_state",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "A second (release_id, NULL, NULL) license row on the same release is rejected by UNIQUE NULLS NOT DISTINCT (23505).",
+      "table": "software_release_licenses",
+      "row": {
+        "release_license_id": "00000000-0000-4000-8000-104700000907",
+        "release_id": "00000000-0000-4000-8000-104700000205",
+        "license_id": null,
+        "license_expression": null,
+        "license_state": "unresolved",
+        "evidence_source_id": "synthetic-license-scanner",
+        "evidence_source_record_id": "synth-lic-nc-0002"
+      },
+      "sql": "INSERT INTO software_catalog.software_release_licenses (release_license_id, release_id, license_id, license_expression, license_state, evidence_source_id, evidence_source_record_id) VALUES ('00000000-0000-4000-8000-104700000907', '{rel_wb_unknown}', NULL, NULL, 'unresolved', 'synthetic-license-scanner', 'synth-lic-nc-0002');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "constraint": "software_release_licenses_identity"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-010-INVALID-LICENSE-STATE",
+      "category": "multi_license_evidence",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "An invalid license_state ('assumed') is rejected by the license_state CHECK constraint (23514).",
+      "table": "software_release_licenses",
+      "row": {
+        "release_license_id": "00000000-0000-4000-8000-104700000908",
+        "release_id": "00000000-0000-4000-8000-104700000202",
+        "license_id": "00000000-0000-4000-8000-104700000401",
+        "license_expression": "MIT",
+        "license_state": "assumed",
+        "evidence_source_id": "synthetic-license-scanner",
+        "evidence_source_record_id": "synth-lic-nc-0003"
+      },
+      "sql": "INSERT INTO software_catalog.software_release_licenses (release_license_id, release_id, license_id, license_expression, license_state, evidence_source_id, evidence_source_record_id) VALUES ('00000000-0000-4000-8000-104700000908', '{rel_wb_semver_b2}', '{lic_mit}', 'MIT', 'assumed', 'synthetic-license-scanner', 'synth-lic-nc-0003');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "software_release_licenses_license_state_check"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-011-LICENSE-WITHOUT-SPDX-OR-REF",
+      "category": "multi_license_evidence",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "A software_licenses row with both spdx_id and license_ref NULL violates software_licenses_spdx_or_ref (23514).",
+      "table": "software_licenses",
+      "row": {
+        "license_id": "00000000-0000-4000-8000-104700000909",
+        "spdx_id": null,
+        "name": "Unnamed Synthetic License",
+        "license_ref": null
+      },
+      "sql": "INSERT INTO software_catalog.software_licenses (license_id, spdx_id, name, license_ref) VALUES ('00000000-0000-4000-8000-104700000909', NULL, 'Unnamed Synthetic License', NULL);",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "software_licenses_spdx_or_ref"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-012-DUPLICATE-SPDX-LICENSE-NULL-REF",
+      "category": "multi_license_evidence",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Duplicate (spdx_id, license_ref) with NULL license_ref violates software_licenses_identity (23505).",
+      "table": "software_licenses",
+      "row": {
+        "license_id": "00000000-0000-4000-8000-104700000910",
+        "spdx_id": "MIT",
+        "name": "MIT Duplicate",
+        "license_ref": null
+      },
+      "sql": "INSERT INTO software_catalog.software_licenses (license_id, spdx_id, name, license_ref) VALUES ('00000000-0000-4000-8000-104700000910', 'MIT', 'MIT Duplicate', NULL);",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "constraint": "software_licenses_identity"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-013-PACKAGE-QUALIFIER-SERIAL-LEAK",
+      "category": "no_unit_data",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Package qualifiers containing serial_number violate software_packages_qualifiers_no_unit_data (23514).",
+      "table": "software_packages",
+      "row": {
+        "package_id": "00000000-0000-4000-8000-104700000911",
+        "release_id": "00000000-0000-4000-8000-104700000201",
+        "package_type": "generic",
+        "namespace": "example-synthetic",
+        "name": "leaky-pkg",
+        "version": "1.2.3",
+        "qualifiers": {"serial_number": "SYNTHETIC-TEST-ONLY"},
+        "canonical_purl": "pkg:generic/example-synthetic/leaky-pkg@1.2.3",
+        "verification_state": "unverified",
+        "source_id": "synthetic-pkg-feed",
+        "source_record_id": "synth-pkg-nc-0003"
+      },
+      "sql": "INSERT INTO software_catalog.software_packages (package_id, release_id, package_type, namespace, name, version, qualifiers, canonical_purl, source_id, source_record_id) VALUES ('00000000-0000-4000-8000-104700000911', '{rel_wb_semver_b1}', 'generic', 'example-synthetic', 'leaky-pkg', '1.2.3', '{\"serial_number\": \"SYNTHETIC-TEST-ONLY\"}'::jsonb, 'pkg:generic/example-synthetic/leaky-pkg@1.2.3', 'synthetic-pkg-feed', 'synth-pkg-nc-0003');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "software_packages_qualifiers_no_unit_data"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-014-PACKAGE-QUALIFIER-NESTED-DEVICE-TENANT-RAW-LEAK",
+      "category": "no_unit_data",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Package qualifiers containing nested device_id, tenant_id, or raw_payload violate software_packages_qualifiers_no_unit_data (23514).",
+      "table": "software_packages",
+      "row": {
+        "package_id": "00000000-0000-4000-8000-104700000912",
+        "release_id": "00000000-0000-4000-8000-104700000201",
+        "package_type": "generic",
+        "namespace": "example-synthetic",
+        "name": "leaky-nested-pkg",
+        "version": "1.2.3",
+        "qualifiers": {"nested": {"device_id": "00000000-0000-4000-8000-10470000d001", "tenant_id": "00000000-0000-4000-8000-10470000t001", "raw_payload": {"synthetic": true}}},
+        "canonical_purl": "pkg:generic/example-synthetic/leaky-nested-pkg@1.2.3",
+        "verification_state": "unverified",
+        "source_id": "synthetic-pkg-feed",
+        "source_record_id": "synth-pkg-nc-0004"
+      },
+      "sql": "INSERT INTO software_catalog.software_packages (package_id, release_id, package_type, namespace, name, version, qualifiers, canonical_purl, source_id, source_record_id) VALUES ('00000000-0000-4000-8000-104700000912', '{rel_wb_semver_b1}', 'generic', 'example-synthetic', 'leaky-nested-pkg', '1.2.3', '{\"nested\": {\"device_id\": \"00000000-0000-4000-8000-10470000d001\", \"tenant_id\": \"00000000-0000-4000-8000-10470000t001\", \"raw_payload\": {\"synthetic\": true}}}'::jsonb, 'pkg:generic/example-synthetic/leaky-nested-pkg@1.2.3', 'synthetic-pkg-feed', 'synth-pkg-nc-0004');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "software_packages_qualifiers_no_unit_data"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-015-PACKAGE-QUALIFIER-NON-OBJECT",
+      "category": "no_unit_data",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Package qualifiers as a JSON array instead of an object violate software_packages_qualifiers_object (23514).",
+      "table": "software_packages",
+      "row": {
+        "package_id": "00000000-0000-4000-8000-104700000913",
+        "release_id": "00000000-0000-4000-8000-104700000201",
+        "package_type": "generic",
+        "namespace": "example-synthetic",
+        "name": "array-qualifiers-pkg",
+        "version": "1.2.3",
+        "qualifiers": ["arch=amd64"],
+        "canonical_purl": "pkg:generic/example-synthetic/array-qualifiers-pkg@1.2.3",
+        "verification_state": "unverified",
+        "source_id": "synthetic-pkg-feed",
+        "source_record_id": "synth-pkg-nc-0005"
+      },
+      "sql": "INSERT INTO software_catalog.software_packages (package_id, release_id, package_type, namespace, name, version, qualifiers, canonical_purl, source_id, source_record_id) VALUES ('00000000-0000-4000-8000-104700000913', '{rel_wb_semver_b1}', 'generic', 'example-synthetic', 'array-qualifiers-pkg', '1.2.3', '[\"arch=amd64\"]'::jsonb, 'pkg:generic/example-synthetic/array-qualifiers-pkg@1.2.3', 'synthetic-pkg-feed', 'synth-pkg-nc-0005');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "software_packages_qualifiers_object"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-016-DANGLING-RELEASE-FK",
+      "category": "package_collision",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Inserting a package referencing a non-existent release_id violates software_packages_release_id_fkey (23503).",
+      "table": "software_packages",
+      "row": {
+        "package_id": "00000000-0000-4000-8000-104700000914",
+        "release_id": "00000000-0000-4000-8000-104700009999",
+        "package_type": "pypi",
+        "namespace": null,
+        "name": "orphan-synth-pkg",
+        "version": "0.0.1",
+        "qualifiers": {},
+        "canonical_purl": "pkg:pypi/orphan-synth-pkg@0.0.1",
+        "verification_state": "unverified",
+        "source_id": "synthetic-pkg-feed",
+        "source_record_id": "synth-pkg-nc-0006"
+      },
+      "sql": "INSERT INTO software_catalog.software_packages (package_id, release_id, package_type, name, version, canonical_purl, source_id, source_record_id) VALUES ('00000000-0000-4000-8000-104700000914', '{missing_release_id}', 'pypi', 'orphan-synth-pkg', '0.0.1', 'pkg:pypi/orphan-synth-pkg@0.0.1', 'synthetic-pkg-feed', 'synth-pkg-nc-0006');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23503",
+        "constraint": "software_packages_release_id_fkey"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-017-DUPLICATE-PRODUCT-NULL-FAMILY",
+      "category": "product_aliases_ecosystems",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Duplicate (publisher, product_name, NULL) product identity is rejected by UNIQUE NULLS NOT DISTINCT (23505).",
+      "table": "software_products",
+      "row": {
+        "product_id": "00000000-0000-4000-8000-104700000915",
+        "publisher": "Example Synthetic Publisher",
+        "product_name": "Synthetic Workbench",
+        "family": null,
+        "lifecycle_state": "active",
+        "verification_state": "unverified",
+        "source_id": "synthetic-catalog-source",
+        "source_record_id": "synth-prod-nc-0001"
+      },
+      "sql": "INSERT INTO software_catalog.software_products (product_id, publisher, product_name, family, source_id, source_record_id) VALUES ('00000000-0000-4000-8000-104700000915', 'Example Synthetic Publisher', 'Synthetic Workbench', NULL, 'synthetic-catalog-source', 'synth-prod-nc-0001');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "constraint": "software_products_identity"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-TBL-018-DUPLICATE-PLATFORM-ARCH",
+      "category": "platform_compatibility",
+      "kind": "constraint_violation",
+      "synthetic": true,
+      "description": "Duplicate (release_id, platform, architecture) row violates software_release_platforms_pkey (23505).",
+      "table": "software_release_platforms",
+      "row": {
+        "release_id": "00000000-0000-4000-8000-104700000201",
+        "platform": "linux",
+        "architecture": "x86_64"
+      },
+      "sql": "INSERT INTO software_catalog.software_release_platforms (release_id, platform, architecture) VALUES ('{rel_wb_semver_b1}', 'linux', 'x86_64');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23505",
+        "constraint": "software_release_platforms_pkey"
+      }
+    },
+    {
+      "control_id": "NC-SWCAT-DDL-001-DROP-CANONICAL-PURL-UNIQUE",
+      "category": "package_collision",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing canonical_purl uniqueness constraint from DDL is caught by software_catalog_tables.static_checks.",
+      "target": "forward",
+      "old_snippet": "CONSTRAINT software_packages_canonical_purl_unique UNIQUE (canonical_purl)",
+      "new_snippet": "canonical_purl_non_unique text NULL",
+      "expected_problem_substring": "canonical_purl uniqueness missing"
+    },
+    {
+      "control_id": "NC-SWCAT-DDL-002-WEAKEN-ALIAS-PRIMARY-KEY",
+      "category": "product_aliases_ecosystems",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing ecosystem from the alias primary key is caught by software_catalog_tables.static_checks.",
+      "target": "forward",
+      "old_snippet": "PRIMARY KEY (product_id, ecosystem, alias)",
+      "new_snippet": "PRIMARY KEY (product_id, alias)",
+      "expected_problem_substring": "alias primary key must be ecosystem-scoped"
+    },
+    {
+      "control_id": "NC-SWCAT-DDL-003-DROP-VERSION-SCHEME-FROM-RELEASE-IDENTITY",
+      "category": "version_scheme_identity",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Dropping version_scheme from release uniqueness is caught by software_catalog_tables.static_checks.",
+      "target": "forward",
+      "old_snippet": "UNIQUE NULLS NOT DISTINCT (edition_id, version_scheme, version, build)",
+      "new_snippet": "UNIQUE NULLS NOT DISTINCT (edition_id, version)",
+      "expected_problem_substring": "release identity must include version_scheme and build"
+    },
+    {
+      "control_id": "NC-SWCAT-DDL-004-DROP-CALVER-VERSION-SCHEME",
+      "category": "version_scheme_identity",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing 'calver' from version_scheme CHECK is caught by software_catalog_tables.static_checks.",
+      "target": "forward",
+      "old_snippet": "CHECK (version_scheme IN ('semver', 'calver', 'custom', 'unknown'))",
+      "new_snippet": "CHECK (version_scheme IN ('semver', 'custom', 'unknown'))",
+      "expected_problem_substring": "version_scheme CHECK missing calver"
+    },
+    {
+      "control_id": "NC-SWCAT-DDL-005-REQUIRE-NOT-NULL-LICENSE-ID",
+      "category": "unknown_license_state",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Disallowing NULL license_id breaks unknown/unresolved license states and is caught by static_checks.",
+      "target": "forward",
+      "old_snippet": "license_id uuid NULL REFERENCES software_catalog.software_licenses (license_id) ON DELETE RESTRICT,",
+      "new_snippet": "license_id uuid NOT NULL REFERENCES software_catalog.software_licenses (license_id) ON DELETE RESTRICT,",
+      "expected_problem_substring": "unknown license state must allow NULL license_id and expression"
+    },
+    {
+      "control_id": "NC-SWCAT-DDL-006-DROP-UNRESOLVED-LICENSE-STATE",
+      "category": "unknown_license_state",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Removing 'unresolved' from license_state CHECK is caught by software_catalog_tables.static_checks.",
+      "target": "forward",
+      "old_snippet": "CHECK (license_state IN ('declared', 'inferred', 'unknown', 'unresolved'))",
+      "new_snippet": "CHECK (license_state IN ('declared', 'inferred', 'unknown'))",
+      "expected_problem_substring": "license_state CHECK missing unresolved"
+    },
+    {
+      "control_id": "NC-SWCAT-DDL-007-MISSING-WRITER-GRANT",
+      "category": "no_unit_data",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Dropping the uad_sw_catalog_writer grant is caught by static_checks.",
+      "target": "forward",
+      "old_snippet": "TO uad_sw_catalog_writer;",
+      "new_snippet": "TO PUBLIC;",
+      "expected_problem_substring": "missing grant fragment: TO uad_sw_catalog_writer;"
+    },
+    {
+      "control_id": "NC-SWCAT-DDL-008-INCOMPLETE-ROLLBACK",
+      "category": "package_collision",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "description": "Omitting software_packages from rollback DDL is caught by static_checks.",
+      "target": "rollback",
+      "old_snippet": "DROP TABLE IF EXISTS software_catalog.software_packages CASCADE;\n",
+      "new_snippet": "",
+      "expected_problem_substring": "rollback does not drop software_catalog.software_packages"
+    },
+    {
+      "control_id": "NC-SWCAT-MOD-001-VERSION-SCHEME-TUPLE-DRIFT",
+      "category": "version_scheme_identity",
+      "kind": "module_mutation",
+      "synthetic": true,
+      "description": "Mutating parent T01 VERSION_SCHEMES to drop 'calver' fails to detect NC-SWCAT-DDL-004.",
+      "old_snippet": "VERSION_SCHEMES = (\"semver\", \"calver\", \"custom\", \"unknown\")",
+      "new_snippet": "VERSION_SCHEMES = (\"semver\", \"custom\", \"unknown\")",
+      "paired_ddl_control": "NC-SWCAT-DDL-004-DROP-CALVER-VERSION-SCHEME"
+    },
+    {
+      "control_id": "NC-SWCAT-MOD-002-LICENSE-STATE-TUPLE-DRIFT",
+      "category": "unknown_license_state",
+      "kind": "module_mutation",
+      "synthetic": true,
+      "description": "Mutating parent T01 LICENSE_STATES to drop 'unresolved' fails to detect NC-SWCAT-DDL-006.",
+      "old_snippet": "LICENSE_STATES = (\"declared\", \"inferred\", \"unknown\", \"unresolved\")",
+      "new_snippet": "LICENSE_STATES = (\"declared\", \"inferred\", \"unknown\")",
+      "paired_ddl_control": "NC-SWCAT-DDL-006-DROP-UNRESOLVED-LICENSE-STATE"
+    }
+  ]
+}

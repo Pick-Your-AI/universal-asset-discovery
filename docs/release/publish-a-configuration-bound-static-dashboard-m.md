@@ -35,3 +35,12 @@
 python3 -B deploy/dashboard/e17_wp12_publish_a_configuration_bound_static_dashboard_m.py validate-rollout --json
 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp12_publish_a_configuration_bound_static_dashboard_m.py
 ```
+
+## 5. ST01 Verification Fixture & Contract Suite
+
+- **Synthetic scenario matrix:** [`tests/fixtures/release/e17-wp12-st01/cache-and-runtime-config-cases.json`](../../tests/fixtures/release/e17-wp12-st01/cache-and-runtime-config-cases.json) covers public-only config projection across `dev`, `staging`, and `production`, content-hash validation, SemVer API compatibility fallback (`426`), wrong-route assets (`409`), seeded/injected secret markers (`403`), missing chunks (`404`), and stale cached index checks (`409`).
+- **ST01 contract suite:** [`tests/contracts/test_e17_wp12_st01_cache_and_runtime_config.py`](../../tests/contracts/test_e17_wp12_st01_cache_and_runtime_config.py) exercises every synthetic scenario and negative control against `deploy/dashboard/e17_wp12_publish_a_configuration_bound_static_dashboard_m.py` and `deploy/dashboard/rollout.yaml` 100% offline.
+
+```sh
+PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp12_st01_cache_and_runtime_config.py tests/contracts/test_e17_wp12_publish_a_configuration_bound_static_dashboard_m.py
+```

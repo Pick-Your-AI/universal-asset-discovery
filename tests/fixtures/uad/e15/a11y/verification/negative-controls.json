@@ -1,0 +1,883 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 1177,
+  "work_item": "UAD-E15-WP19-T01-ST01",
+  "parent_work_item": "UAD-E15-WP19-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for E15-19 accessibility verification (UAD-E15-WP19-T01-ST01, #1177): task-path & three-collections denials, Axe & WCAG 2.2 focus violations, live-region & privacy leakage rejections, manual assistive-device non-substitution & failure controls, and boundary/fixture validation.",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "controls": [
+    {
+      "control_id": "NC-A11Y-001-TASK-PATH-AND-THREE-COLLECTIONS",
+      "category": "task_path_access_and_three_collections",
+      "synthetic": true,
+      "description": "Rejects unauthorized private-plane access, invalid tenant/membership states, tenant context on shared catalog, unit fields in shared catalog, cross-tenant rows, duplicate/empty row keys, and unsupported navigation keys.",
+      "access_cases": [
+        {
+          "case_id": "unknown-task-path",
+          "task_id": "nonexistent-task-path",
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "expected_exception": "A11yVerificationError",
+          "expected_code": "unknown_task_path"
+        },
+        {
+          "case_id": "private-missing-tenant-context",
+          "task_id": "inventory-devices-table",
+          "tenant_id": null,
+          "membership": null,
+          "scopes": ["tenant:read"],
+          "expected_allowed": false,
+          "expected_code": "tenant_context_required",
+          "expected_http_status": 401,
+          "expected_error_code": "UAD_AUTH_UNAUTHENTICATED"
+        },
+        {
+          "case_id": "private-invalid-tenant-id",
+          "task_id": "inventory-devices-table",
+          "tenant_id": "not-a-valid-uuid",
+          "membership": {"status": "active", "tenant_id": "not-a-valid-uuid"},
+          "scopes": ["tenant:read"],
+          "expected_exception": "A11yVerificationError",
+          "expected_code": "invalid_tenant_id"
+        },
+        {
+          "case_id": "private-missing-membership-mapping",
+          "task_id": "inventory-devices-table",
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "membership": null,
+          "scopes": ["tenant:read"],
+          "expected_allowed": false,
+          "expected_code": "membership_missing",
+          "expected_http_status": 403,
+          "expected_error_code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "case_id": "private-invalid-membership-status",
+          "task_id": "inventory-devices-table",
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "membership": {"status": "paused", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "expected_exception": "A11yVerificationError",
+          "expected_code": "invalid_membership_status"
+        },
+        {
+          "case_id": "private-revoked-membership",
+          "task_id": "inventory-devices-table",
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "membership": {"status": "revoked", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "expected_allowed": false,
+          "expected_code": "membership_revoked",
+          "expected_http_status": 403,
+          "expected_error_code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "case_id": "private-expired-membership",
+          "task_id": "scoped-search",
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "membership": {"status": "expired", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "expected_allowed": false,
+          "expected_code": "membership_expired",
+          "expected_http_status": 403,
+          "expected_error_code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "case_id": "private-missing-membership-status",
+          "task_id": "query-filters",
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "membership": {"status": "missing", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "expected_allowed": false,
+          "expected_code": "membership_missing",
+          "expected_http_status": 403,
+          "expected_error_code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "case_id": "private-tenant-mismatch",
+          "task_id": "installations-list",
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "membership": {"status": "active", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"},
+          "scopes": ["tenant:read"],
+          "expected_allowed": false,
+          "expected_code": "tenant_mismatch",
+          "expected_http_status": 403,
+          "expected_error_code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "case_id": "private-missing-tenant-read-scope",
+          "task_id": "device-details-evidence",
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["catalog:read"],
+          "expected_allowed": false,
+          "expected_code": "missing_scope",
+          "expected_http_status": 403,
+          "expected_error_code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "case_id": "shared-catalog-missing-catalog-read-scope",
+          "task_id": "hardware-catalog-compare",
+          "tenant_id": null,
+          "membership": null,
+          "scopes": ["tenant:read"],
+          "expected_allowed": false,
+          "expected_code": "missing_scope",
+          "expected_http_status": 403,
+          "expected_error_code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "case_id": "shared-catalog-rejects-tenant-id",
+          "task_id": "hardware-catalog-compare",
+          "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "membership": null,
+          "scopes": ["catalog:read"],
+          "expected_exception": "A11yVerificationError",
+          "expected_code": "tenant_context_on_shared_catalog"
+        },
+        {
+          "case_id": "shared-catalog-rejects-membership",
+          "task_id": "software-catalog-compare",
+          "tenant_id": null,
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["catalog:read"],
+          "expected_exception": "A11yVerificationError",
+          "expected_code": "tenant_context_on_shared_catalog"
+        },
+        {
+          "case_id": "shared-catalog-rejects-unit-serial-field",
+          "task_id": "hardware-catalog-compare",
+          "tenant_id": null,
+          "membership": null,
+          "scopes": ["catalog:read"],
+          "shared_record": {
+            "row_key": "cat-hw-unit-leak",
+            "label": "Leaked Hardware Entry",
+            "serial_number": "EXAMPLE-SERIAL-0001"
+          },
+          "expected_exception": "A11yVerificationError",
+          "expected_code": "unit_record_in_shared_catalog"
+        },
+        {
+          "case_id": "shared-catalog-rejects-unit-mac-and-raw-payload",
+          "task_id": "software-catalog-compare",
+          "tenant_id": null,
+          "membership": null,
+          "scopes": ["catalog:read"],
+          "shared_record": {
+            "row_key": "cat-sw-unit-leak",
+            "label": "Leaked Software Entry",
+            "mac_address": "02:00:00:00:00:01",
+            "raw_payload": {"sample": true}
+          },
+          "expected_exception": "A11yVerificationError",
+          "expected_code": "unit_record_in_shared_catalog"
+        }
+      ],
+      "navigator_error_cases": [
+        {
+          "case_id": "cross-tenant-row-in-private-navigator",
+          "task_id": "inventory-devices-table",
+          "use_tenant": true,
+          "rows": [
+            {
+              "row_key": "row-example-foreign",
+              "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              "label": "Foreign Tenant Device",
+              "status": "online",
+              "provenance": "verified",
+              "passive_only": true
+            }
+          ],
+          "expected_code": "cross_tenant_record"
+        },
+        {
+          "case_id": "unit-field-in-shared-catalog-navigator",
+          "task_id": "hardware-catalog-compare",
+          "use_tenant": false,
+          "rows": [
+            {
+              "row_key": "cat-hw-unit-leak",
+              "device_id": "example-unit-01",
+              "label": "Leaked Hardware Unit",
+              "status": "evidenced",
+              "provenance": "verified",
+              "passive_only": true
+            }
+          ],
+          "expected_code": "unit_record_in_shared_catalog"
+        },
+        {
+          "case_id": "duplicate-row-key",
+          "task_id": "inventory-devices-table",
+          "use_tenant": true,
+          "rows": [
+            {
+              "row_key": "row-example-dup",
+              "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              "label": "Node Alpha",
+              "status": "online",
+              "provenance": "verified",
+              "passive_only": true
+            },
+            {
+              "row_key": "row-example-dup",
+              "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              "label": "Node Bravo",
+              "status": "online",
+              "provenance": "verified",
+              "passive_only": true
+            }
+          ],
+          "expected_code": "invalid_row_key"
+        },
+        {
+          "case_id": "empty-row-key",
+          "task_id": "inventory-devices-table",
+          "use_tenant": true,
+          "rows": [
+            {
+              "row_key": "   ",
+              "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              "label": "Node Blank Key",
+              "status": "online",
+              "provenance": "verified",
+              "passive_only": true
+            }
+          ],
+          "expected_code": "invalid_row_key"
+        }
+      ],
+      "unsupported_keys": ["F12", "Meta+K", "Insert"]
+    },
+    {
+      "control_id": "NC-A11Y-002-AXE-AND-FOCUS-VIOLATIONS",
+      "category": "axe_structural_and_focus_violations",
+      "synthetic": true,
+      "description": "Detects WCAG 2.2 AA Axe structural violations, shell landmark/skip-link/live-region defects, table/combobox ARIA errors, focus indicator/target-size/contrast failures, and non-synthetic Axe fixtures.",
+      "axe_failure_cases": [
+        {
+          "case_id": "axe-missing-shell-contract",
+          "omit_shell_contract": true,
+          "expected_violations": ["contract", "missing_table_role", "missing_table_caption", "missing_table_scope_headers", "empty_axe_nodes"],
+          "fixture": {
+            "synthetic": true,
+            "task_id": "inventory-devices-table",
+            "semantics": {},
+            "nodes": [],
+            "announcements": []
+          }
+        },
+        {
+          "case_id": "axe-missing-main-landmark-and-skip-not-first",
+          "mutate_shell": ["remove_main", "skip_not_first"],
+          "expected_violations": ["missing_landmark", "main_target", "skip_link"],
+          "fixture": {
+            "synthetic": true,
+            "task_id": "inventory-devices-table",
+            "semantics": {
+              "role": "table",
+              "has_caption": true,
+              "has_column_headers": true,
+              "has_row_headers": true
+            },
+            "nodes": [
+              {
+                "id": "row-0",
+                "accessible_name": "Workstation Alpha",
+                "focus_visible": true,
+                "focus_outline_px": 2,
+                "focus_contrast_ratio": 4.5,
+                "focus_obscured": false,
+                "target_size_px": 44,
+                "focus_trapped": false,
+                "non_color_only": true,
+                "text_contrast_ratio": 5.0
+              }
+            ],
+            "announcements": []
+          }
+        },
+        {
+          "case_id": "axe-table-missing-caption-and-scope-headers",
+          "mutate_shell": [],
+          "expected_violations": ["missing_table_caption", "missing_table_scope_headers"],
+          "fixture": {
+            "synthetic": true,
+            "task_id": "hardware-catalog-compare",
+            "semantics": {
+              "role": "table",
+              "has_caption": false,
+              "has_column_headers": false,
+              "has_row_headers": true
+            },
+            "nodes": [
+              {
+                "id": "row-0",
+                "accessible_name": "Example CPU Family X1",
+                "focus_visible": true,
+                "focus_outline_px": 2,
+                "focus_contrast_ratio": 4.5,
+                "focus_obscured": false,
+                "target_size_px": 44,
+                "focus_trapped": false,
+                "non_color_only": true,
+                "text_contrast_ratio": 5.0
+              }
+            ],
+            "announcements": []
+          }
+        },
+        {
+          "case_id": "axe-combobox-missing-role-attrs-and-name",
+          "mutate_shell": [],
+          "expected_violations": ["missing_combobox_role", "missing_combobox_attrs", "missing_accessible_name:search-input"],
+          "fixture": {
+            "synthetic": true,
+            "task_id": "scoped-search",
+            "semantics": {
+              "role": "textbox",
+              "aria_controls": "",
+              "aria_expanded": null
+            },
+            "nodes": [
+              {
+                "id": "search-input",
+                "accessible_name": "   ",
+                "focus_visible": true,
+                "focus_outline_px": 2,
+                "focus_contrast_ratio": 4.5,
+                "focus_obscured": false,
+                "target_size_px": 44,
+                "focus_trapped": false,
+                "non_color_only": true,
+                "text_contrast_ratio": 5.0
+              }
+            ],
+            "announcements": []
+          }
+        },
+        {
+          "case_id": "axe-all-focus-target-color-and-contrast-violations",
+          "mutate_shell": [],
+          "expected_violations": [
+            "focus_invisible",
+            "focus_contrast",
+            "focus_obscured",
+            "target_size",
+            "focus_trapped",
+            "color_only",
+            "text_contrast"
+          ],
+          "fixture": {
+            "synthetic": true,
+            "task_id": "query-filters",
+            "semantics": {"role": "search"},
+            "nodes": [
+              {
+                "id": "filter-chip-remove",
+                "accessible_name": "Remove filter Status is Online",
+                "focus_visible": false,
+                "focus_outline_px": 1,
+                "focus_contrast_ratio": 2.4,
+                "focus_obscured": true,
+                "target_size_px": 32,
+                "focus_trapped": true,
+                "non_color_only": false,
+                "text_contrast_ratio": 3.1
+              }
+            ],
+            "announcements": []
+          }
+        },
+        {
+          "case_id": "axe-invalid-announcement-inside-fixture",
+          "mutate_shell": [],
+          "expected_violations": ["assertive_alert_required", "aria_atomic_required"],
+          "fixture": {
+            "synthetic": true,
+            "task_id": "device-details-evidence",
+            "semantics": {"role": "region"},
+            "nodes": [
+              {
+                "id": "source-evidence-toggle",
+                "accessible_name": "Show source evidence",
+                "focus_visible": true,
+                "focus_outline_px": 2,
+                "focus_contrast_ratio": 4.5,
+                "focus_obscured": false,
+                "target_size_px": 44,
+                "focus_trapped": false,
+                "non_color_only": true,
+                "text_contrast_ratio": 5.0
+              }
+            ],
+            "announcements": [
+              {
+                "status": "denied",
+                "role": "status",
+                "aria_live": "polite",
+                "aria_atomic": false,
+                "aria_busy": false,
+                "non_color_only": true,
+                "message": "Access denied."
+              }
+            ]
+          }
+        }
+      ],
+      "axe_exception_cases": [
+        {
+          "case_id": "axe-non-mapping-fixture",
+          "fixture": ["not-a-mapping"],
+          "expected_code": "invalid_axe_fixture"
+        },
+        {
+          "case_id": "axe-non-synthetic-fixture",
+          "fixture": {
+            "synthetic": false,
+            "task_id": "inventory-devices-table",
+            "nodes": []
+          },
+          "expected_code": "non_synthetic_fixture"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-A11Y-003-ANNOUNCEMENT-AND-PRIVACY-GUARDS",
+      "category": "announcement_and_privacy_guards",
+      "synthetic": true,
+      "description": "Rejects invalid live-region announcement attributes and blocks private UUIDs, emails, MACs, hex strings, opaque handles, key=value tokens, and forbidden private JSON keys.",
+      "invalid_announcements": [
+        {
+          "case_id": "empty-announcement-message",
+          "announcement": {
+            "status": "ready",
+            "role": "status",
+            "aria_live": "polite",
+            "aria_atomic": true,
+            "aria_busy": false,
+            "non_color_only": true,
+            "message": "   "
+          },
+          "expected_issues": ["empty_announcement"]
+        },
+        {
+          "case_id": "denied-must-be-assertive-alert",
+          "announcement": {
+            "status": "denied",
+            "role": "status",
+            "aria_live": "polite",
+            "aria_atomic": true,
+            "aria_busy": false,
+            "non_color_only": true,
+            "message": "Access denied."
+          },
+          "expected_issues": ["assertive_alert_required"]
+        },
+        {
+          "case_id": "loading-must-be-polite-busy",
+          "announcement": {
+            "status": "loading",
+            "role": "alert",
+            "aria_live": "assertive",
+            "aria_atomic": false,
+            "aria_busy": false,
+            "non_color_only": false,
+            "message": "Loading content."
+          },
+          "expected_issues": [
+            "aria_atomic_required",
+            "aria_busy_mismatch",
+            "color_only_status",
+            "polite_status_required"
+          ]
+        },
+        {
+          "case_id": "unknown-announcement-status",
+          "announcement": {
+            "status": "unexpected",
+            "role": "status",
+            "aria_live": "polite",
+            "aria_atomic": true,
+            "aria_busy": false,
+            "non_color_only": true,
+            "message": "Unexpected status."
+          },
+          "expected_issues": ["unknown_announcement_status"]
+        }
+      ],
+      "private_text_samples": [
+        {
+          "case_id": "uuid-in-text",
+          "text": "Row 1 of 2: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_code": "private_value_in_a11y_output"
+        },
+        {
+          "case_id": "email-in-text",
+          "text": "Owner user@example.invalid on row 1",
+          "expected_code": "private_value_in_a11y_output"
+        },
+        {
+          "case_id": "mac-address-in-text",
+          "text": "Interface 02:11:22:33:44:55 offline",
+          "expected_code": "private_value_in_a11y_output"
+        },
+        {
+          "case_id": "long-hex-in-text",
+          "text": "Digest 0123456789abcdef0123",
+          "expected_code": "private_value_in_a11y_output"
+        },
+        {
+          "case_id": "opaque-device-handle-in-text",
+          "text": "Device dev_0123456789abcdef is online",
+          "expected_code": "private_handle_in_a11y_output"
+        },
+        {
+          "case_id": "opaque-tenant-handle-in-text",
+          "text": "Tenant tnt_0123456789abcdef selected",
+          "expected_code": "private_handle_in_a11y_output"
+        },
+        {
+          "case_id": "serial-prefix-in-text",
+          "text": "Asset serial:EXAMPLE-1234",
+          "expected_code": "private_token_in_a11y_output"
+        },
+        {
+          "case_id": "tenant-id-prefix-in-text",
+          "text": "Scoped tenant_id=example-tnt-1",
+          "expected_code": "private_token_in_a11y_output"
+        },
+        {
+          "case_id": "raw-payload-prefix-in-text",
+          "text": "Debug raw_payload:example-excerpt",
+          "expected_code": "private_token_in_a11y_output"
+        }
+      ],
+      "private_key_payloads": [
+        {
+          "case_id": "axe-fixture-with-tenant-id-key",
+          "target": "axe",
+          "payload": {
+            "synthetic": true,
+            "task_id": "inventory-devices-table",
+            "tenant_id": "example-tenant-forbidden"
+          },
+          "expected_code": "private_key_forbidden"
+        },
+        {
+          "case_id": "manual-evidence-with-serial-number-key",
+          "target": "manual",
+          "payload": {
+            "synthetic": true,
+            "device_profiles": ["nvda_firefox_windows"],
+            "serial_number": "EXAMPLE-SERIAL-FORBIDDEN",
+            "checks": {}
+          },
+          "expected_code": "private_key_forbidden"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-A11Y-004-MANUAL-EVIDENCE-AND-NON-SUBSTITUTION",
+      "category": "manual_checklist_and_non_substitution",
+      "synthetic": true,
+      "description": "Enforces that automated Axe results never substitute for manual assistive-device evidence, rejects failed/incomplete/non-screen-reader/unsanitized checklists, and surfaces denied/task-mismatch failures.",
+      "non_substitution_cases": [
+        {
+          "case_id": "axe-pass-without-manual-evidence-not-ready",
+          "task_id": "inventory-devices-table",
+          "use_tenant": true,
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "axe_case_id": "axe-pass-inventory-table",
+          "manual_evidence": null,
+          "substitute_automated_for_manual": false,
+          "expected": {
+            "acceptance_ready": false,
+            "acceptance_status": "incomplete_device_evidence",
+            "blocking_reason": "manual_assistive_device_evidence_required",
+            "can_substitute_for_device_evidence": false
+          }
+        },
+        {
+          "case_id": "axe-pass-with-failed-manual-checks",
+          "task_id": "inventory-devices-table",
+          "use_tenant": true,
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "axe_case_id": "axe-pass-inventory-table",
+          "substitute_automated_for_manual": false,
+          "manual_evidence": {
+            "synthetic": true,
+            "tester_handle": "example-a11y-reviewer",
+            "device_profiles": ["nvda_firefox_windows"],
+            "checks": {
+              "CHK-KB-01": {"status": "passed", "notes": "Synthetic verification: skip link ok."},
+              "CHK-KB-02": {"status": "passed", "notes": "Synthetic verification: keyboard ok."},
+              "CHK-KB-03": {"status": "passed", "notes": "Synthetic verification: focus visible."},
+              "CHK-ROW-01": {"status": "passed", "notes": "Synthetic verification: arrow keys move focus."},
+              "CHK-ROW-02": {"status": "failed", "notes": "Synthetic failure control: focus dropped after filter mutation."},
+              "CHK-SR-01": {"status": "failed", "notes": "Synthetic failure control: unverified provenance label omitted."},
+              "CHK-SR-02": {"status": "passed", "notes": "Synthetic verification: live regions announced."},
+              "CHK-SR-03": {"status": "passed", "notes": "Synthetic verification: disclosure state spoken."}
+            }
+          },
+          "expected": {
+            "acceptance_ready": false,
+            "acceptance_status": "failed_manual_device_evidence",
+            "blocking_reason": "manual_device_check_failed",
+            "manual_status": "failed",
+            "failed_checks": ["CHK-ROW-02", "CHK-SR-01"],
+            "can_substitute_for_device_evidence": false
+          }
+        },
+        {
+          "case_id": "axe-pass-with-incomplete-not-run-and-blocked-checks",
+          "task_id": "inventory-devices-table",
+          "use_tenant": true,
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "axe_case_id": "axe-pass-inventory-table",
+          "substitute_automated_for_manual": false,
+          "manual_evidence": {
+            "synthetic": true,
+            "tester_handle": "example-a11y-reviewer",
+            "device_profiles": ["voiceover_ios"],
+            "checks": {
+              "CHK-KB-01": {"status": "passed", "notes": "Synthetic verification: skip link ok."},
+              "CHK-KB-02": {"status": "passed", "notes": "Synthetic verification: keyboard ok."},
+              "CHK-KB-03": {"status": "passed", "notes": "Synthetic verification: focus visible."},
+              "CHK-ROW-01": {"status": "passed", "notes": "Synthetic verification: row focus moves."},
+              "CHK-ROW-02": {"status": "passed", "notes": "Synthetic verification: focus recovers."},
+              "CHK-SR-01": {"status": "passed", "notes": "Synthetic verification: row status spoken."},
+              "CHK-SR-02": {"status": "not_run", "notes": "Pending mobile VoiceOver alert check."},
+              "CHK-SR-03": {"status": "blocked", "notes": "Blocked on disclosure test panel."}
+            }
+          },
+          "expected": {
+            "acceptance_ready": false,
+            "acceptance_status": "incomplete_device_evidence",
+            "blocking_reason": "manual_device_checks_incomplete",
+            "manual_status": "incomplete",
+            "unexercised_checks": ["CHK-SR-02", "CHK-SR-03"],
+            "can_substitute_for_device_evidence": false
+          }
+        },
+        {
+          "case_id": "axe-pass-with-missing-check-entries",
+          "task_id": "inventory-devices-table",
+          "use_tenant": true,
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "axe_case_id": "axe-pass-inventory-table",
+          "substitute_automated_for_manual": false,
+          "manual_evidence": {
+            "synthetic": true,
+            "tester_handle": "example-a11y-reviewer",
+            "device_profiles": ["orca_firefox_linux"],
+            "checks": {
+              "CHK-KB-01": {"status": "passed", "notes": "Synthetic verification: skip link ok."}
+            }
+          },
+          "expected": {
+            "acceptance_ready": false,
+            "acceptance_status": "incomplete_device_evidence",
+            "blocking_reason": "manual_device_checks_incomplete",
+            "manual_status": "incomplete",
+            "missing_checks": [
+              "CHK-KB-02",
+              "CHK-KB-03",
+              "CHK-ROW-01",
+              "CHK-ROW-02",
+              "CHK-SR-01",
+              "CHK-SR-02",
+              "CHK-SR-03"
+            ],
+            "can_substitute_for_device_evidence": false
+          }
+        },
+        {
+          "case_id": "axe-fail-blocks-acceptance-even-with-passing-manual",
+          "task_id": "query-filters",
+          "use_tenant": true,
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "axe_control_case_id": "axe-all-focus-target-color-and-contrast-violations",
+          "manual_case_id": "manual-pass-nvda-and-voiceover-macos",
+          "substitute_automated_for_manual": false,
+          "expected": {
+            "acceptance_ready": false,
+            "acceptance_status": "failed_automated_axe",
+            "blocking_reason": "axe_violations_present",
+            "can_substitute_for_device_evidence": false
+          }
+        },
+        {
+          "case_id": "denied-access-blocks-verification-acceptance",
+          "task_id": "inventory-devices-table",
+          "use_tenant": true,
+          "membership": {"status": "revoked", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "axe_case_id": "axe-pass-inventory-table",
+          "manual_case_id": "manual-pass-nvda-and-voiceover-macos",
+          "substitute_automated_for_manual": false,
+          "expected": {
+            "acceptance_ready": false,
+            "acceptance_status": "denied",
+            "blocking_reason": "membership_revoked"
+          }
+        },
+        {
+          "case_id": "explicit-substitution-flag-raises",
+          "task_id": "inventory-devices-table",
+          "use_tenant": true,
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "axe_case_id": "axe-pass-inventory-table",
+          "manual_evidence": null,
+          "substitute_automated_for_manual": true,
+          "expected_exception": "A11yVerificationError",
+          "expected_code": "automated_cannot_substitute_for_device_evidence"
+        },
+        {
+          "case_id": "task-id-mismatch-raises",
+          "task_id": "installations-list",
+          "use_tenant": true,
+          "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+          "scopes": ["tenant:read"],
+          "axe_case_id": "axe-pass-inventory-table",
+          "manual_evidence": null,
+          "substitute_automated_for_manual": false,
+          "expected_exception": "A11yVerificationError",
+          "expected_code": "task_id_mismatch"
+        }
+      ],
+      "manual_validation_error_cases": [
+        {
+          "case_id": "manual-non-mapping",
+          "evidence": ["not-a-mapping"],
+          "expected_code": "invalid_manual_evidence"
+        },
+        {
+          "case_id": "manual-non-synthetic",
+          "evidence": {
+            "synthetic": false,
+            "device_profiles": ["nvda_firefox_windows"],
+            "checks": {}
+          },
+          "expected_code": "non_synthetic_fixture"
+        },
+        {
+          "case_id": "manual-empty-device-profiles",
+          "evidence": {
+            "synthetic": true,
+            "device_profiles": [],
+            "checks": {}
+          },
+          "expected_code": "missing_device_profile"
+        },
+        {
+          "case_id": "manual-unknown-device-profile",
+          "evidence": {
+            "synthetic": true,
+            "device_profiles": ["unknown_sr_profile"],
+            "checks": {}
+          },
+          "expected_code": "unknown_device_profile"
+        },
+        {
+          "case_id": "manual-keyboard-only-without-screen-reader",
+          "evidence": {
+            "synthetic": true,
+            "device_profiles": ["keyboard_only_desktop"],
+            "checks": {}
+          },
+          "expected_code": "missing_screen_reader_profile"
+        },
+        {
+          "case_id": "manual-checks-not-a-mapping",
+          "evidence": {
+            "synthetic": true,
+            "device_profiles": ["nvda_firefox_windows"],
+            "checks": []
+          },
+          "expected_code": "invalid_manual_checks"
+        },
+        {
+          "case_id": "manual-invalid-check-status",
+          "evidence": {
+            "synthetic": true,
+            "device_profiles": ["nvda_firefox_windows"],
+            "checks": {
+              "CHK-KB-01": {"status": "skipped", "notes": "Synthetic invalid status."}
+            }
+          },
+          "expected_code": "invalid_check_status"
+        },
+        {
+          "case_id": "manual-passed-check-missing-notes",
+          "evidence": {
+            "synthetic": true,
+            "device_profiles": ["nvda_firefox_windows"],
+            "checks": {
+              "CHK-KB-01": {"status": "passed", "notes": "   "}
+            }
+          },
+          "expected_code": "missing_check_evidence_notes"
+        },
+        {
+          "case_id": "manual-notes-contain-private-serial",
+          "evidence": {
+            "synthetic": true,
+            "device_profiles": ["nvda_firefox_windows"],
+            "checks": {
+              "CHK-SR-01": {"status": "passed", "notes": "Spoke serial_number=EXAMPLE-123456"}
+            }
+          },
+          "expected_code": "private_token_in_a11y_output"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-A11Y-005-BOUNDARY-AND-FIXTURE-VALIDATION",
+      "category": "boundary_and_fixture_validation",
+      "synthetic": true,
+      "description": "Rejects ambiguous HTTP status / error_code mappings and non-synthetic fixture files.",
+      "ambiguous_error_cases": [
+        {
+          "case_id": "http-403-with-401-code",
+          "http_status": 403,
+          "error_code": "UAD_AUTH_UNAUTHENTICATED",
+          "expected_code": "ambiguous_error_mapping"
+        },
+        {
+          "case_id": "http-503-with-429-code",
+          "http_status": 503,
+          "error_code": "UAD_RATE_LIMITED",
+          "expected_code": "ambiguous_error_mapping"
+        }
+      ],
+      "non_synthetic_fixture_payloads": [
+        {
+          "case_id": "fixture-synthetic-false",
+          "payload": {"synthetic": false, "description": "Non-synthetic control"},
+          "expected_code": "non_synthetic_fixture"
+        },
+        {
+          "case_id": "fixture-synthetic-omitted",
+          "payload": {"description": "Missing synthetic flag"},
+          "expected_code": "non_synthetic_fixture"
+        }
+      ]
+    }
+  ]
+}

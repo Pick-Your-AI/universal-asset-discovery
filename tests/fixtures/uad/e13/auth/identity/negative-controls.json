@@ -1,0 +1,247 @@
+{
+  "contract": "uad.e13.auth.identity",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E13-WP02-T01-ST01",
+  "issue": 943,
+  "parent_issue": 913,
+  "synthetic": true,
+  "note": "Synthetic negative controls for UAD-E13-WP02-T01-ST01 (#943). Covers in-memory check-removal mutations, error-envelope leak/contract controls, and boundary controls with zero real credentials or telemetry.",
+  "mutation_controls": [
+    {
+      "name": "remove-key-rollover-window-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "        if not key_record.is_valid_at(now, self.max_rollover_grace_seconds):\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "rollover-key-rejected-past-grace",
+        "rollover-key-clamped-by-max-grace-cap",
+        "key-not-yet-active",
+        "key-negative-rollover-grace-rejected"
+      ],
+      "expect": "mutated resolver fails to deny expired or inactive signing keys"
+    },
+    {
+      "name": "remove-max-rollover-grace-cap",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/models.py",
+      "target_snippet": "        effective_grace = min(self.rollover_grace_seconds, max_rollover_grace_seconds)\n",
+      "replacement_snippet": "        effective_grace = self.rollover_grace_seconds\n",
+      "affected_cases": [
+        "rollover-key-clamped-by-max-grace-cap"
+      ],
+      "expect": "mutated key record fails to clamp oversized rollover_grace_seconds"
+    },
+    {
+      "name": "remove-signature-verification-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "        if not hmac.compare_digest(provided_sig, expected_sig):\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "invalid-signature"
+      ],
+      "expect": "mutated resolver accepts invalid HMAC signature"
+    },
+    {
+      "name": "remove-issuer-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "        if claims.get(\"iss\") != self.expected_issuer:\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "issuer-mismatch"
+      ],
+      "expect": "mutated resolver accepts untrusted issuer"
+    },
+    {
+      "name": "remove-audience-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "        if not aud_valid:\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "audience-mismatch"
+      ],
+      "expect": "mutated resolver accepts wrong-audience token"
+    },
+    {
+      "name": "remove-expiry-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "        if now_ts > float(exp) + self.max_clock_skew_seconds:\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "expired-token-beyond-skew"
+      ],
+      "expect": "mutated resolver accepts expired token"
+    },
+    {
+      "name": "remove-not-before-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "            if not isinstance(nbf, (int, float)) or now_ts + self.max_clock_skew_seconds < float(nbf):\n",
+      "replacement_snippet": "            if False:\n",
+      "affected_cases": [
+        "not-before-in-future-beyond-skew"
+      ],
+      "expect": "mutated resolver accepts token before nbf"
+    },
+    {
+      "name": "remove-interactive-mixed-claims-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "            if any(k in claims for k in _COLLECTOR_ONLY_CLAIMS):\n",
+      "replacement_snippet": "            if False:\n",
+      "affected_cases": [
+        "mixed-claims-interactive-with-device"
+      ],
+      "expect": "mutated resolver fails to reject collector claims on interactive token"
+    },
+    {
+      "name": "remove-collector-mixed-claims-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "        if any(k in claims for k in _INTERACTIVE_ONLY_CLAIMS):\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "mixed-claims-collector-with-session"
+      ],
+      "expect": "mutated resolver fails to reject interactive claims on collector token"
+    },
+    {
+      "name": "remove-revocation-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "        if record.revoked:\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "store-collector-revoked",
+        "store-session-revoked"
+      ],
+      "expect": "mutated resolver accepts revoked session and collector credentials"
+    },
+    {
+      "name": "remove-stored-tenant-mismatch-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "        if record.tenant_id != expected_tenant_id:\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "store-tenant-mismatch"
+      ],
+      "expect": "mutated resolver ignores stored tenant mismatch"
+    },
+    {
+      "name": "remove-stored-device-mismatch-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "        if expected_device_id is not None and record.device_id != expected_device_id:\n",
+      "replacement_snippet": "        if False:\n",
+      "affected_cases": [
+        "store-device-mismatch"
+      ],
+      "expect": "mutated resolver ignores stored device mismatch"
+    },
+    {
+      "name": "remove-authorize-principal-type-check",
+      "synthetic": true,
+      "target_file": "services/api/auth/identity/resolver.py",
+      "target_snippet": "    if allowed_principal_types is not None and principal.principal_type not in allowed_principal_types:\n",
+      "replacement_snippet": "    if False:\n",
+      "affected_authz_cases": [
+        "authz-interactive-denied-on-collector-route",
+        "authz-collector-denied-on-interactive-route"
+      ],
+      "expect": "mutated authorize_principal allows cross-kind principal usage"
+    }
+  ],
+  "envelope_negative_controls": [
+    {
+      "name": "reject-forbidden-leak-key-secret",
+      "synthetic": true,
+      "envelope": {
+        "schema_version": "1.0.0",
+        "request_id": "req-synthetic-leak-01",
+        "error": {
+          "code": "UAD_AUTH_UNAUTHENTICATED",
+          "category": "authentication",
+          "http_status": 401,
+          "message": "Authentication credentials are missing or invalid.",
+          "retryable": false,
+          "details": {"secret": "placeholder-leak-test-value"}
+        }
+      },
+      "expect_error_code": "UAD_REQ_INVALID_FORMAT"
+    },
+    {
+      "name": "reject-forbidden-leak-key-stack-trace",
+      "synthetic": true,
+      "envelope": {
+        "schema_version": "1.0.0",
+        "request_id": "req-synthetic-leak-02",
+        "error": {
+          "code": "UAD_AUTH_UNAUTHENTICATED",
+          "category": "authentication",
+          "http_status": 401,
+          "message": "Authentication credentials are missing or invalid.",
+          "retryable": false,
+          "details": {"nested": {"stack_trace": "synthetic-traceback-placeholder"}}
+        }
+      },
+      "expect_error_code": "UAD_REQ_INVALID_FORMAT"
+    },
+    {
+      "name": "reject-ambiguous-status-mapping",
+      "synthetic": true,
+      "envelope": {
+        "schema_version": "1.0.0",
+        "request_id": "req-synthetic-status-01",
+        "error": {
+          "code": "UAD_AUTH_UNAUTHENTICATED",
+          "category": "authentication",
+          "http_status": 403,
+          "message": "Authentication credentials are missing or invalid.",
+          "retryable": false,
+          "details": {}
+        }
+      },
+      "expect_error_code": "UAD_REQ_INVALID_FORMAT"
+    },
+    {
+      "name": "reject-envelope-with-data-field",
+      "synthetic": true,
+      "envelope": {
+        "schema_version": "1.0.0",
+        "request_id": "req-synthetic-data-01",
+        "data": {"ok": true},
+        "error": {
+          "code": "UAD_AUTH_FORBIDDEN",
+          "category": "authorization",
+          "http_status": 403,
+          "message": "Principal lacks permission for this operation.",
+          "retryable": false,
+          "details": {}
+        }
+      },
+      "expect_error_code": "UAD_REQ_INVALID_FORMAT"
+    },
+    {
+      "name": "reject-invalid-request-id",
+      "synthetic": true,
+      "envelope": {
+        "schema_version": "1.0.0",
+        "request_id": "bad",
+        "error": {
+          "code": "UAD_AUTH_TENANT_MISMATCH",
+          "category": "authorization",
+          "http_status": 403,
+          "message": "Access denied for the requested tenant boundary.",
+          "retryable": false,
+          "details": {}
+        }
+      },
+      "expect_error_code": "UAD_REQ_INVALID_FORMAT"
+    }
+  ]
+}

@@ -1,0 +1,443 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 1181,
+  "work_item": "UAD-E15-WP21-T01-ST01",
+  "parent_work_item": "UAD-E15-WP21-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic fail-closed negative controls for E15-21 UI testing journeys (UAD-E15-WP21-T01-ST01, #1181), covering three-collections boundaries, consent/compute separation, collector principal export denial, masked snapshot leak rejection, browser coverage honesty, ambiguous error mapping, stale async fencing, and non-synthetic fixture rejection.",
+  "now_epoch": 1773100805,
+  "now_utc": "2026-03-10T00:00:05Z",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "tenant_c": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+  },
+  "journey_security_controls": [
+    {
+      "id": "shared-catalog-rejects-tenant-context",
+      "synthetic": true,
+      "focus": "passing tenant_id to shared catalog fails closed",
+      "operation": "navigate_catalog_with_tenant",
+      "kind": "hardware",
+      "pass_tenant_context": true,
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "tenant_context_on_shared_catalog",
+      "expected_http_status": 403
+    },
+    {
+      "id": "shared-catalog-rejects-unit-record",
+      "synthetic": true,
+      "focus": "unit-specific serial_number in shared catalog fails closed",
+      "operation": "navigate_catalog_with_unit_record",
+      "kind": "hardware",
+      "override_catalog_doc": {
+        "serial_number": "SYNTHETIC-TEST-LEAK-01"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "unit_record_in_shared_catalog",
+      "expected_http_status": 400
+    },
+    {
+      "id": "consent-rejects-bundled-compute",
+      "synthetic": true,
+      "focus": "bundling passive_discovery and compute_participation fails closed with zero workload dispatch",
+      "operation": "consent_bundled_compute",
+      "action_params": {
+        "grant_id": "grant-synthetic-bundled-fail",
+        "purpose": "passive_discovery",
+        "scope_type": "tenant",
+        "source": {
+          "origin_channel": "dashboard_ui",
+          "actor_role": "tenant_admin",
+          "actor_label": "Synthetic Org Admin",
+          "source_id": "src_synthetic_dashboard",
+          "source_record_id": "rec-synthetic-fail",
+          "collector_version": "ui-synthetic-1.0.0",
+          "schema_version": "1.0.0",
+          "verification_state": "verified",
+          "confidence_tier": "verified"
+        },
+        "bundle_with_compute": true,
+        "confirmed": true
+      },
+      "expected_exception": "ConsentInterfaceSecurityError",
+      "expected_code": "bundled_consent_forbidden",
+      "expected_workload_dispatch_count": 0
+    },
+    {
+      "id": "export-rejects-collector-principal",
+      "synthetic": true,
+      "focus": "collector_service requesting interactive export fails closed",
+      "operation": "export_as_collector",
+      "actor_key": "actor_collector",
+      "action_params": {
+        "export_id": "exp_synthetic_collector_denied"
+      },
+      "expected_exception": "ExportSecurityError",
+      "expected_code": "collector_principal_forbidden",
+      "expected_http_status": 403
+    },
+    {
+      "id": "coverage-rejects-live-browser-claim",
+      "synthetic": true,
+      "focus": "claiming live_browser_verified=True in offline harness fails closed",
+      "operation": "coverage_claim_live_browser",
+      "claim_live_browser": true,
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "browser_coverage_limit_misrepresented",
+      "expected_http_status": 400
+    },
+    {
+      "id": "coverage-rejects-falsified-capability",
+      "synthetic": true,
+      "focus": "marking live_dom_rendering as exercised in offline harness fails closed",
+      "operation": "coverage_override_capability",
+      "claimed_exercised_override": [
+        "live_dom_rendering"
+      ],
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "browser_coverage_limit_misrepresented",
+      "expected_http_status": 400
+    },
+    {
+      "id": "boundary-rejects-ambiguous-error-code",
+      "synthetic": true,
+      "focus": "mismatched HTTP status 403 and UAD_AUTH_UNAUTHENTICATED fails closed",
+      "operation": "resolve_boundary_state",
+      "kwargs": {
+        "http_status": 403,
+        "error_code": "UAD_AUTH_UNAUTHENTICATED"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "ambiguous_error_mapping",
+      "expected_http_status": 400
+    },
+    {
+      "id": "boundary-rejects-ambiguous-denial-code",
+      "synthetic": true,
+      "focus": "mismatched denial_http_status 401 and UAD_AUTH_FORBIDDEN fails closed",
+      "operation": "resolve_boundary_state",
+      "kwargs": {
+        "allowed": false,
+        "denial_http_status": 401,
+        "denial_code": "UAD_AUTH_FORBIDDEN"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "ambiguous_error_mapping",
+      "expected_http_status": 400
+    },
+    {
+      "id": "boundary-rejects-unknown-error-code",
+      "synthetic": true,
+      "focus": "non-canonical error code on cataloged status 500 fails closed",
+      "operation": "resolve_boundary_state",
+      "kwargs": {
+        "http_status": 500,
+        "error_code": "SYNTHETIC_NONEXISTENT_CODE"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "unknown_error_code",
+      "expected_http_status": 400
+    }
+  ],
+  "snapshot_masking_controls": [
+    {
+      "id": "snapshot-rejects-unmasked-restricted-field",
+      "synthetic": true,
+      "focus": "unmasked serial_number in snapshot fails closed",
+      "operation": "assert_snapshot_masked",
+      "payload": {
+        "serial_number": "SYNTHETIC-TEST-UNMASKED-01"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "unmasked_restricted_field"
+    },
+    {
+      "id": "snapshot-rejects-unmasked-tenant-id",
+      "synthetic": true,
+      "focus": "unmasked tenant_id in snapshot fails closed",
+      "operation": "assert_snapshot_masked",
+      "payload": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "unmasked_restricted_field"
+    },
+    {
+      "id": "snapshot-rejects-unmasked-cursor-field",
+      "synthetic": true,
+      "focus": "unmasked pagination cursor in snapshot fails closed",
+      "operation": "assert_snapshot_masked",
+      "payload": {
+        "cursor": "opaque-cursor-placeholder-01"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "unmasked_cursor_field"
+    },
+    {
+      "id": "snapshot-rejects-raw-payload-leak",
+      "synthetic": true,
+      "focus": "raw_payload key in snapshot fails closed",
+      "operation": "assert_snapshot_masked",
+      "payload": {
+        "raw_payload": "synthetic-test-raw-placeholder"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "snapshot_private_leak_detected"
+    },
+    {
+      "id": "snapshot-rejects-credential-key-leak",
+      "synthetic": true,
+      "focus": "api_key in snapshot fails closed",
+      "operation": "assert_snapshot_masked",
+      "payload": {
+        "api_key": "test-placeholder-api-key-0001"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "snapshot_private_leak_detected"
+    },
+    {
+      "id": "snapshot-rejects-inline-uuid-leak",
+      "synthetic": true,
+      "focus": "unmasked UUID inside snapshot text fails closed",
+      "operation": "assert_snapshot_masked",
+      "payload": {
+        "message": "Synthetic unit uuid 11111111-1111-4111-8111-111111111101"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "snapshot_private_leak_detected"
+    },
+    {
+      "id": "snapshot-rejects-inline-email-leak",
+      "synthetic": true,
+      "focus": "unmasked email inside snapshot text fails closed",
+      "operation": "assert_snapshot_masked",
+      "payload": {
+        "message": "Synthetic contact example-user@example.invalid"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "snapshot_private_leak_detected"
+    },
+    {
+      "id": "snapshot-rejects-inline-mac-leak",
+      "synthetic": true,
+      "focus": "unmasked MAC address inside snapshot text fails closed",
+      "operation": "assert_snapshot_masked",
+      "payload": {
+        "message": "Synthetic interface 02:00:00:00:00:99"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "snapshot_private_leak_detected"
+    },
+    {
+      "id": "snapshot-rejects-inline-private-handle-leak",
+      "synthetic": true,
+      "focus": "unmasked tnt_ handle inside snapshot text fails closed",
+      "operation": "assert_snapshot_masked",
+      "payload": {
+        "message": "Synthetic private handle tnt_0123456789abcdef"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "snapshot_private_leak_detected"
+    },
+    {
+      "id": "snapshot-rejects-inline-private-assignment-leak",
+      "synthetic": true,
+      "focus": "unmasked key=value serial assignment inside snapshot text fails closed",
+      "operation": "assert_snapshot_masked",
+      "payload": {
+        "message": "Synthetic note serial=SYNTHETIC-TEST-LEAK-99"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "snapshot_private_leak_detected"
+    },
+    {
+      "id": "compare-snapshots-rejects-unmasked-actual",
+      "synthetic": true,
+      "focus": "compare_masked_snapshots rejects unmasked actual snapshot before diffing",
+      "operation": "compare_masked_snapshots",
+      "actual": {
+        "serial_number": "SYNTHETIC-TEST-LEAK-02"
+      },
+      "expected": {
+        "serial_number": "[MASKED]"
+      },
+      "expected_exception": "JourneySecurityError",
+      "expected_code": "unmasked_restricted_field"
+    }
+  ],
+  "tenant_switch_and_async_fencing_controls": [
+    {
+      "id": "async-rejects-stale-epoch",
+      "synthetic": true,
+      "focus": "delayed async response from prior tenant_epoch=1 is discarded after switch to tenant_b (epoch=2)",
+      "operation": "deliver_async_response",
+      "switch_to": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "response_epoch": 1,
+      "response_seq": 2,
+      "response_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "expected_accepted": false,
+      "expected_discarded": true,
+      "expected_reason": "stale_epoch_or_tenant"
+    },
+    {
+      "id": "async-rejects-superseded-seq",
+      "synthetic": true,
+      "focus": "delayed async response with superseded request_seq is discarded even at matching epoch and tenant",
+      "operation": "deliver_async_response",
+      "switch_to": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "response_epoch": 2,
+      "response_seq": 0,
+      "response_tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "expected_accepted": false,
+      "expected_discarded": true,
+      "expected_reason": "stale_epoch_or_tenant"
+    },
+    {
+      "id": "async-rejects-mismatched-tenant-id",
+      "synthetic": true,
+      "focus": "async response tagged with tenant_a is discarded after switching to tenant_b",
+      "operation": "deliver_async_response",
+      "switch_to": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "response_epoch": 2,
+      "response_seq": 99,
+      "response_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_accepted": false,
+      "expected_discarded": true,
+      "expected_reason": "stale_epoch_or_tenant"
+    },
+    {
+      "id": "switch-tenant-rejects-invalid-tenant-uuid",
+      "synthetic": true,
+      "focus": "switching to malformed non-UUID tenant identifier fails closed",
+      "operation": "switch_tenant",
+      "new_tenant_id": "not-a-valid-tenant-uuid",
+      "expected_exception": "ValueError"
+    }
+  ],
+  "contract_validation_controls": [
+    {
+      "id": "boundary-rejects-negative-elapsed-ms",
+      "synthetic": true,
+      "operation": "resolve_boundary_state",
+      "kwargs": {
+        "loading": true,
+        "elapsed_ms": -1
+      },
+      "expected_exception": "JourneyContractError",
+      "expected_code": "invalid_elapsed_ms"
+    },
+    {
+      "id": "boundary-rejects-bool-elapsed-ms",
+      "synthetic": true,
+      "operation": "resolve_boundary_state",
+      "kwargs": {
+        "loading": true,
+        "elapsed_ms": true
+      },
+      "expected_exception": "JourneyContractError",
+      "expected_code": "invalid_elapsed_ms"
+    },
+    {
+      "id": "session-rejects-snapshot-before-render",
+      "synthetic": true,
+      "operation": "capture_before_render",
+      "expected_exception": "JourneyContractError",
+      "expected_code": "no_active_view"
+    },
+    {
+      "id": "backend-rejects-unknown-tenant",
+      "synthetic": true,
+      "operation": "tenant_bundle",
+      "tenant_alias_or_id": "tenant_unknown_synthetic",
+      "expected_exception": "JourneyContractError",
+      "expected_code": "unknown_tenant"
+    },
+    {
+      "id": "backend-rejects-negative-clock-delta",
+      "synthetic": true,
+      "operation": "advance_clock",
+      "seconds": -5,
+      "expected_exception": "JourneyContractError",
+      "expected_code": "invalid_clock_delta"
+    },
+    {
+      "id": "backend-rejects-invalid-catalog-kind",
+      "synthetic": true,
+      "operation": "fetch_catalog",
+      "kind": "telemetry",
+      "expected_exception": "JourneyContractError",
+      "expected_code": "invalid_catalog_kind"
+    },
+    {
+      "id": "backend-rejects-invalid-consent-action",
+      "synthetic": true,
+      "operation": "run_consent_action",
+      "action": "auto_grant_all",
+      "expected_exception": "JourneyContractError",
+      "expected_code": "invalid_consent_action"
+    },
+    {
+      "id": "backend-rejects-invalid-export-action",
+      "synthetic": true,
+      "operation": "run_export_action",
+      "action": "bulk_raw_dump",
+      "expected_exception": "JourneyContractError",
+      "expected_code": "invalid_export_action"
+    },
+    {
+      "id": "journey-rejects-unknown-step-action",
+      "synthetic": true,
+      "operation": "run_journey_step",
+      "action": "trigger_compute_workload",
+      "expected_exception": "JourneyContractError",
+      "expected_code": "unknown_journey_action"
+    }
+  ],
+  "fixture_loader_controls": [
+    {
+      "id": "reject-non-synthetic-false",
+      "synthetic": true,
+      "operation": "load_fixture",
+      "payload": {
+        "synthetic": false
+      },
+      "expected_exception": "JourneyContractError",
+      "expected_code": "invalid_fixture"
+    },
+    {
+      "id": "reject-missing-synthetic-flag",
+      "synthetic": true,
+      "operation": "load_fixture",
+      "payload": {
+        "description": "missing synthetic flag"
+      },
+      "expected_exception": "JourneyContractError",
+      "expected_code": "invalid_fixture"
+    },
+    {
+      "id": "reject-missing-required-keys",
+      "synthetic": true,
+      "operation": "load_fixture",
+      "payload": {
+        "synthetic": true,
+        "description": "incomplete fixture"
+      },
+      "expected_exception": "JourneyContractError",
+      "expected_code": "invalid_fixture"
+    },
+    {
+      "id": "backend-rejects-non-synthetic-dict",
+      "synthetic": true,
+      "operation": "init_backend",
+      "payload": {
+        "synthetic": false
+      },
+      "expected_exception": "JourneyContractError",
+      "expected_code": "non_synthetic_fixture"
+    }
+  ]
+}

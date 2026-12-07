@@ -1,0 +1,242 @@
+{
+  "contract": "uad.e14.backup.strategy",
+  "contract_version": "1.0.0",
+  "issue": 1101,
+  "work_item": "UAD-E14-WP15-T01-ST01",
+  "parent_issue": 1082,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "valid_manifest_expect": {
+    "manifest_file": "manifest_valid.json",
+    "backup_id": "uad-backup-synthetic-2026-02-01",
+    "environment": "production",
+    "method": "base_backup_with_wal",
+    "retention_class": "platform_backups",
+    "schemas": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "validate_manifest_problems": [],
+    "hygiene_scan_findings": [],
+    "promotable": true
+  },
+  "dummy_dump_cases": [
+    {
+      "name": "default-dummy-5-rows",
+      "database": "uad_backup_test_dummy",
+      "environment": "local_test",
+      "rows_per_table": 5,
+      "backup_id": "uad-backup-dummy-5",
+      "created_at": "2026-02-01T00:00:00+00:00",
+      "verified_at": "2026-02-01T00:05:00+00:00",
+      "server_version": "sqlite-dummy",
+      "method": "logical_dump",
+      "recovery_point": {
+        "snapshot_at": "2026-02-01T00:00:00+00:00"
+      },
+      "encryption": {
+        "encrypted": false,
+        "reason": "local synthetic test artifact; never stored"
+      },
+      "expected": {
+        "schemas": [
+          "user_data",
+          "hardware_catalog",
+          "software_catalog"
+        ],
+        "table_names": [
+          "hardware_catalog.products",
+          "software_catalog.software_products",
+          "user_data.devices"
+        ],
+        "rows_per_table": 5,
+        "validate_manifest_problems": [],
+        "verify_artifact_problems": [],
+        "verify_tables_problems": [],
+        "validate_receipt_problems": [],
+        "hygiene_scan_findings": [],
+        "promotable": true
+      }
+    },
+    {
+      "name": "minimal-dummy-2-rows",
+      "database": "uad_backup_test_min_01",
+      "environment": "local_test",
+      "rows_per_table": 2,
+      "backup_id": "uad-backup-dummy-2",
+      "created_at": "2026-02-01T01:00:00+00:00",
+      "verified_at": "2026-02-01T01:05:00+00:00",
+      "server_version": "sqlite-dummy",
+      "method": "logical_dump",
+      "recovery_point": {
+        "snapshot_at": "2026-02-01T01:00:00+00:00"
+      },
+      "encryption": {
+        "encrypted": false,
+        "reason": "synthetic minimal local test dump"
+      },
+      "expected": {
+        "schemas": [
+          "user_data",
+          "hardware_catalog",
+          "software_catalog"
+        ],
+        "table_names": [
+          "hardware_catalog.products",
+          "software_catalog.software_products",
+          "user_data.devices"
+        ],
+        "rows_per_table": 2,
+        "validate_manifest_problems": [],
+        "verify_artifact_problems": [],
+        "verify_tables_problems": [],
+        "validate_receipt_problems": [],
+        "hygiene_scan_findings": [],
+        "promotable": true
+      }
+    },
+    {
+      "name": "empty-dummy-0-rows",
+      "database": "uad_backup_test_empty",
+      "environment": "local_test",
+      "rows_per_table": 0,
+      "backup_id": "uad-backup-dummy-0",
+      "created_at": "2026-02-01T02:00:00+00:00",
+      "verified_at": "2026-02-01T02:05:00+00:00",
+      "server_version": "sqlite-dummy",
+      "method": "logical_dump",
+      "recovery_point": {
+        "snapshot_at": "2026-02-01T02:00:00+00:00"
+      },
+      "encryption": {
+        "encrypted": false,
+        "reason": "synthetic zero-row schema check"
+      },
+      "expected": {
+        "schemas": [
+          "user_data",
+          "hardware_catalog",
+          "software_catalog"
+        ],
+        "table_names": [
+          "hardware_catalog.products",
+          "software_catalog.software_products",
+          "user_data.devices"
+        ],
+        "rows_per_table": 0,
+        "validate_manifest_problems": [],
+        "verify_artifact_problems": [],
+        "verify_tables_problems": [],
+        "validate_receipt_problems": [],
+        "hygiene_scan_findings": [],
+        "promotable": true
+      }
+    }
+  ],
+  "encryption_valid_cases": [
+    {
+      "name": "prod-aes-256-gcm-kms",
+      "set": {},
+      "expect_problems": []
+    },
+    {
+      "name": "prod-chacha20-poly1305-vault",
+      "set": {
+        "/encryption/scheme": "chacha20-poly1305",
+        "/encryption/kms": {
+          "provider": "synthetic-vault",
+          "key_ref": "vault://synthetic-vault/uad/backup",
+          "key_version": "v4"
+        }
+      },
+      "expect_problems": []
+    },
+    {
+      "name": "staging-age-x25519-kms",
+      "set": {
+        "/environment": "staging",
+        "/encryption/scheme": "age-x25519",
+        "/encryption/kms": {
+          "provider": "synthetic-kms",
+          "key_ref": "kms://synthetic-kms/uad-staging",
+          "key_version": "2",
+          "wrapped_key_ref": "kms://synthetic-kms/uad-staging/wrap-01"
+        }
+      },
+      "expect_problems": []
+    },
+    {
+      "name": "local-test-unencrypted-reason",
+      "set": {
+        "/environment": "local_test",
+        "/encryption": {
+          "encrypted": false,
+          "reason": "synthetic local test without kms"
+        }
+      },
+      "expect_problems": []
+    },
+    {
+      "name": "local-test-encrypted-valid",
+      "set": {
+        "/environment": "local_test"
+      },
+      "expect_problems": []
+    },
+    {
+      "name": "staging-logical-dump-valid",
+      "set": {
+        "/environment": "staging",
+        "/method": "logical_dump",
+        "/recovery_point": {
+          "snapshot_at": "2026-02-01T02:00:00+00:00",
+          "lsn_at_start": "0/3000028"
+        }
+      },
+      "expect_problems": []
+    }
+  ],
+  "restore_reconciliation_expect": {
+    "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+    "backup_id": "uad-backup-synthetic-2026-02-01",
+    "hold_id": "hold-synthetic",
+    "ttl_days": 30,
+    "sweep_at": "2026-02-25T00:00:00+00:00",
+    "advance_days": 18,
+    "restore_at": "2026-03-15T00:00:00+00:00",
+    "expected_counts": {
+      "kept": 1,
+      "removed": 2,
+      "held": 1
+    }
+  },
+  "least_privilege_sql_contract": {
+    "role_name": "uad_backup_reader",
+    "required_forward_clauses": [
+      "CREATE ROLE uad_backup_reader NOLOGIN BYPASSRLS;",
+      "GRANT USAGE ON SCHEMA user_data, hardware_catalog, software_catalog TO uad_backup_reader;",
+      "GRANT SELECT ON ALL TABLES IN SCHEMA user_data, hardware_catalog, software_catalog TO uad_backup_reader;",
+      "GRANT SELECT ON ALL SEQUENCES IN SCHEMA user_data, hardware_catalog, software_catalog TO uad_backup_reader;"
+    ],
+    "required_rollback_clauses": [
+      "DROP OWNED BY uad_backup_reader",
+      "DROP ROLE uad_backup_reader"
+    ],
+    "forbidden_operations": [
+      "pg_basebackup",
+      "archive_command",
+      "aws s3",
+      "gsutil",
+      "boto3",
+      "azcopy",
+      "restic",
+      "ALTER SYSTEM",
+      "REPLICATION",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ]
+  }
+}

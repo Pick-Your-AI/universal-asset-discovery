@@ -1,0 +1,435 @@
+{
+  "contract": "uad.e14.retention.policy",
+  "contract_version": "1.0.0",
+  "issue": 1099,
+  "work_item": "UAD-E14-WP14-T01-ST01",
+  "parent_work_item": "UAD-E14-WP14-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E14-WP14-T01-ST01 verifying fail-closed missing/incomplete policy rejections, naive/backwards VirtualClock rejections, legal hold scope/tenant isolation errors, catalog collection exclusion, SQL schema constraints, DDL contract mutations, and retention_policy.py invariant mutations.",
+  "controls": [
+    {
+      "control_id": "NC-RET-001-MISSING-TENANT-POLICY-SWEEP-FAILS-CLOSED",
+      "category": "fail_closed_policy",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "Sweeping when any record belongs to an unconfigured tenant raises PolicyError and leaves all records, tombstones, and audit_counts unchanged.",
+      "scenario": "missing_policy_sweep",
+      "tenant_id": "00000000-0000-4000-8000-10990000000c",
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "no retention policy"
+      }
+    },
+    {
+      "control_id": "NC-RET-002-MISSING-TENANT-POLICY-RESTORE-FAILS-CLOSED",
+      "category": "fail_closed_policy",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "reconcile_restore fails closed with PolicyError when the snapshot includes a record for a tenant without a policy.",
+      "scenario": "missing_policy_restore",
+      "tenant_id": "00000000-0000-4000-8000-10990000000c",
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "no retention policy"
+      }
+    },
+    {
+      "control_id": "NC-RET-003-INCOMPLETE-POLICY-MISSING-CLASS",
+      "category": "fail_closed_policy",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "TenantPolicy omitting any of the four RetentionClass entries raises PolicyError (no default durations).",
+      "scenario": "incomplete_policy",
+      "tenant_id": "00000000-0000-4000-8000-10990000000a",
+      "omitted_class": "platform_backups",
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "no TTL for"
+      }
+    },
+    {
+      "control_id": "NC-RET-004-EMPTY-TENANT-ID-REJECTED",
+      "category": "fail_closed_policy",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "TenantPolicy with an empty tenant_id raises PolicyError.",
+      "scenario": "empty_tenant_id",
+      "tenant_id": "",
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "tenant_id is empty"
+      }
+    },
+    {
+      "control_id": "NC-RET-005-NEGATIVE-TTL-REJECTED",
+      "category": "fail_closed_policy",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "TenantPolicy with a negative timedelta TTL raises PolicyError.",
+      "scenario": "negative_ttl",
+      "tenant_id": "00000000-0000-4000-8000-10990000000a",
+      "bad_class": "raw_data",
+      "ttl_days": -1,
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "invalid TTL"
+      }
+    },
+    {
+      "control_id": "NC-RET-006-NON-TIMEDELTA-TTL-REJECTED",
+      "category": "fail_closed_policy",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "TenantPolicy with a non-timedelta TTL (e.g. raw integer) raises PolicyError.",
+      "scenario": "non_timedelta_ttl",
+      "tenant_id": "00000000-0000-4000-8000-10990000000a",
+      "bad_class": "raw_data",
+      "ttl_value": 30,
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "invalid TTL"
+      }
+    },
+    {
+      "control_id": "NC-RET-007-NEGATIVE-CONSENT-GRACE-REJECTED",
+      "category": "fail_closed_policy",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "TenantPolicy with negative consent_grace raises PolicyError.",
+      "scenario": "negative_consent_grace",
+      "tenant_id": "00000000-0000-4000-8000-10990000000a",
+      "consent_grace_days": -2,
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "negative consent_grace"
+      }
+    },
+    {
+      "control_id": "NC-RET-008-NAIVE-VIRTUAL-CLOCK-START-REJECTED",
+      "category": "virtual_clock",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "VirtualClock rejects timezone-naive start datetimes with PolicyError.",
+      "scenario": "naive_clock_start",
+      "naive_timestamp": "2026-01-01T00:00:00",
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "naive datetime"
+      }
+    },
+    {
+      "control_id": "NC-RET-009-VIRTUAL-CLOCK-BACKWARDS-REJECTED",
+      "category": "virtual_clock",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "VirtualClock.advance rejects negative deltas with ValueError.",
+      "scenario": "clock_backwards",
+      "delta_days": -1,
+      "expect": {
+        "ok": false,
+        "exception": "ValueError",
+        "message_substring": "does not go backwards"
+      }
+    },
+    {
+      "control_id": "NC-RET-010-NAIVE-RECORD-TIMESTAMP-REJECTED",
+      "category": "virtual_clock",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "Evaluating a record with a naive created_at timestamp fails closed with PolicyError.",
+      "scenario": "naive_record_created_at",
+      "naive_timestamp": "2026-01-01T00:00:00",
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "naive datetime"
+      }
+    },
+    {
+      "control_id": "NC-RET-011-HOLD-TENANT-SCOPE-WITH-TARGET-REJECTED",
+      "category": "legal_hold",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "A tenant-scoped LegalHold carrying a non-null target_id raises PolicyError.",
+      "scenario": "invalid_legal_hold",
+      "hold": {
+        "hold_id": "hold-synthetic-bad-1",
+        "tenant_id": "00000000-0000-4000-8000-10990000000a",
+        "scope": "tenant",
+        "target_id": "00000000-0000-4000-8000-109900000d01"
+      },
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "target_id must be set exactly"
+      }
+    },
+    {
+      "control_id": "NC-RET-012-HOLD-DEVICE-SCOPE-WITHOUT-TARGET-REJECTED",
+      "category": "legal_hold",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "A device-scoped LegalHold with target_id=null raises PolicyError.",
+      "scenario": "invalid_legal_hold",
+      "hold": {
+        "hold_id": "hold-synthetic-bad-2",
+        "tenant_id": "00000000-0000-4000-8000-10990000000a",
+        "scope": "device",
+        "target_id": null
+      },
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "target_id must be set exactly"
+      }
+    },
+    {
+      "control_id": "NC-RET-013-HOLD-RECORD-SCOPE-WITHOUT-TARGET-REJECTED",
+      "category": "legal_hold",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "A record-scoped LegalHold with target_id=null raises PolicyError.",
+      "scenario": "invalid_legal_hold",
+      "hold": {
+        "hold_id": "hold-synthetic-bad-3",
+        "tenant_id": "00000000-0000-4000-8000-10990000000a",
+        "scope": "record",
+        "target_id": null
+      },
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "target_id must be set exactly"
+      }
+    },
+    {
+      "control_id": "NC-RET-014-HOLD-UNKNOWN-SCOPE-REJECTED",
+      "category": "legal_hold",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "A LegalHold with an unknown scope ('subject') raises PolicyError.",
+      "scenario": "invalid_legal_hold",
+      "hold": {
+        "hold_id": "hold-synthetic-bad-4",
+        "tenant_id": "00000000-0000-4000-8000-10990000000a",
+        "scope": "subject",
+        "target_id": "synthetic-subject-1"
+      },
+      "expect": {
+        "ok": false,
+        "exception": "PolicyError",
+        "message_substring": "unknown scope"
+      }
+    },
+    {
+      "control_id": "NC-RET-015-DUPLICATE-RECORD-ID-REJECTED",
+      "category": "engine_integrity",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "Adding a duplicate record_id to RetentionEngine raises ValueError.",
+      "scenario": "duplicate_record",
+      "record_id": "00000000-0000-4000-9000-109900000001",
+      "expect": {
+        "ok": false,
+        "exception": "ValueError",
+        "message_substring": "duplicate record"
+      }
+    },
+    {
+      "control_id": "NC-RET-016-CROSS-TENANT-HOLD-DOES-NOT-PROTECT",
+      "category": "legal_hold",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "A tenant-wide LegalHold on tenant_beta never protects records owned by tenant_alpha.",
+      "scenario": "cross_tenant_hold",
+      "record_tenant": "00000000-0000-4000-8000-10990000000a",
+      "hold_tenant": "00000000-0000-4000-8000-10990000000b",
+      "advance_days": 31,
+      "expect": {
+        "ok": true,
+        "action": "expired_ttl"
+      }
+    },
+    {
+      "control_id": "NC-RET-017-CATALOG-CLASSES-EXCLUDED-FROM-RETENTION",
+      "category": "three_collections",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "hardware_catalog and software_catalog are not valid RetentionClass values and are never expired by tenant retention.",
+      "scenario": "catalog_class_rejected",
+      "rejected_classes": [
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "expect": {
+        "ok": false,
+        "exception": "ValueError"
+      }
+    },
+    {
+      "control_id": "NC-RET-018-FUTURE-EFFECTIVE-TOMBSTONE-NOT-PREMATURE",
+      "category": "lineage_tombstone",
+      "kind": "engine_validation",
+      "synthetic": true,
+      "description": "A tombstone whose effective_at is in the future relative to clock.now() does not remove a fresh un-expired record during reconcile_restore.",
+      "scenario": "future_tombstone_restore",
+      "expect": {
+        "ok": true,
+        "bucket": "kept"
+      }
+    },
+    {
+      "control_id": "NC-RET-SQL-001-TENANT-HOLD-WITH-TARGET-CHECK",
+      "category": "sql_schema",
+      "kind": "sql_constraint_check",
+      "synthetic": true,
+      "description": "retention_schema.sql enforces legal_holds_target_matches_scope CHECK ((scope = 'tenant') = (target_id IS NULL)).",
+      "table": "legal_holds",
+      "required_pattern": "CONSTRAINT legal_holds_target_matches_scope CHECK ((scope = 'tenant') = (target_id IS NULL))",
+      "sql": "INSERT INTO user_data.legal_holds (hold_id, tenant_id, scope, target_id, reason, placed_at, released_at) VALUES ('00000000-0000-4000-8000-109900009001', '00000000-0000-4000-8000-10990000000a', 'tenant', '00000000-0000-4000-8000-109900000d01', 'synthetic-nc', '2026-01-01T00:00:00+00:00', NULL);",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "legal_holds_target_matches_scope"
+      }
+    },
+    {
+      "control_id": "NC-RET-SQL-002-AUDIT-LOG-TOMBSTONE-REJECTED",
+      "category": "sql_schema",
+      "kind": "sql_constraint_check",
+      "synthetic": true,
+      "description": "retention_tombstones CHECK restricts record_class to raw_data, projected_history, and platform_backups, excluding audit_logs.",
+      "table": "retention_tombstones",
+      "required_pattern": "CHECK (record_class IN ('raw_data', 'projected_history', 'platform_backups'))",
+      "sql": "INSERT INTO user_data.retention_tombstones (tombstone_id, tenant_id, record_class, record_id, payload_sha256, reason, effective_at) VALUES ('00000000-0000-4000-8000-109900009002', '00000000-0000-4000-8000-10990000000a', 'audit_logs', '00000000-0000-4000-9000-109900000003', '1ade0e75640457fda1f69db3ed451215aab2bd39f80fd27d903e251602a8ec4f', 'expired_ttl', '2027-02-05T00:00:00+00:00');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "retention_tombstones_record_class_check"
+      }
+    },
+    {
+      "control_id": "NC-RET-SQL-003-INVALID-TOMBSTONE-REASON-REJECTED",
+      "category": "sql_schema",
+      "kind": "sql_constraint_check",
+      "synthetic": true,
+      "description": "retention_tombstones CHECK rejects reasons outside ('expired_ttl', 'expired_consent').",
+      "table": "retention_tombstones",
+      "required_pattern": "reason text NOT NULL CHECK (reason IN ('expired_ttl', 'expired_consent'))",
+      "sql": "INSERT INTO user_data.retention_tombstones (tombstone_id, tenant_id, record_class, record_id, payload_sha256, reason, effective_at) VALUES ('00000000-0000-4000-8000-109900009003', '00000000-0000-4000-8000-10990000000a', 'raw_data', '00000000-0000-4000-9000-109900000001', 'd46218dd23f831e41a1fc49b947bdacbc1699e02745d6bbdccd0cb3a067ea813', 'retained', '2027-02-05T00:00:00+00:00');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "retention_tombstones_reason_check"
+      }
+    },
+    {
+      "control_id": "NC-RET-SQL-004-MALFORMED-SHA256-REJECTED",
+      "category": "sql_schema",
+      "kind": "sql_constraint_check",
+      "synthetic": true,
+      "description": "retention_tombstones CHECK enforces lowercase 64-hex payload_sha256.",
+      "table": "retention_tombstones",
+      "required_pattern": "payload_sha256 char(64) NOT NULL CHECK (payload_sha256 ~ '^[0-9a-f]{64}$')",
+      "sql": "INSERT INTO user_data.retention_tombstones (tombstone_id, tenant_id, record_class, record_id, payload_sha256, reason, effective_at) VALUES ('00000000-0000-4000-8000-109900009004', '00000000-0000-4000-8000-10990000000a', 'raw_data', '00000000-0000-4000-9000-109900000001', 'synthetic-not-a-64-hex-sha256', 'expired_ttl', '2027-02-05T00:00:00+00:00');",
+      "expect": {
+        "ok": false,
+        "sqlstate": "23514",
+        "constraint": "retention_tombstones_payload_sha256_check"
+      }
+    },
+    {
+      "control_id": "NC-RET-SQL-005-MISSING-FORCE-RLS-MUTATION",
+      "category": "ddl_contract",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "target": "forward",
+      "description": "Removing FORCE ROW LEVEL SECURITY on user_data.retention_tombstones is detected by DDL contract verification.",
+      "old_snippet": "ALTER TABLE user_data.retention_tombstones FORCE ROW LEVEL SECURITY;",
+      "new_snippet": "-- removed FORCE ROW LEVEL SECURITY on retention_tombstones",
+      "expected_problem_substring": "FORCE ROW LEVEL SECURITY"
+    },
+    {
+      "control_id": "NC-RET-SQL-006-ADDED-PAYLOAD-COLUMN-MUTATION",
+      "category": "ddl_contract",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "target": "forward",
+      "description": "Adding a payload jsonb column to retention_tombstones violates the payload-free tombstone contract.",
+      "old_snippet": "    effective_at timestamptz NOT NULL,",
+      "new_snippet": "    effective_at timestamptz NOT NULL,\n    payload jsonb NULL,",
+      "expected_problem_substring": "forbidden payload column"
+    },
+    {
+      "control_id": "NC-RET-SQL-007-MISSING-ROLLBACK-DROP-MUTATION",
+      "category": "ddl_contract",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "target": "rollback",
+      "description": "Omitting DROP TABLE IF EXISTS user_data.retention_audit_counts from rollback is detected.",
+      "old_snippet": "DROP TABLE IF EXISTS user_data.retention_audit_counts;",
+      "new_snippet": "-- omitted DROP TABLE user_data.retention_audit_counts",
+      "expected_problem_substring": "missing DROP TABLE"
+    },
+    {
+      "control_id": "NC-RET-SQL-008-WORKER-MUTATION-GRANT-REJECTED",
+      "category": "ddl_contract",
+      "kind": "ddl_mutation",
+      "synthetic": true,
+      "target": "forward",
+      "description": "Granting DELETE to uad_retention_worker violates append-only tombstone/audit-count worker least privilege.",
+      "old_snippet": "GRANT SELECT, INSERT ON user_data.retention_tombstones, user_data.retention_audit_counts TO uad_retention_worker;",
+      "new_snippet": "GRANT SELECT, INSERT, DELETE ON user_data.retention_tombstones, user_data.retention_audit_counts TO uad_retention_worker;",
+      "expected_problem_substring": "forbidden grant/DML"
+    },
+    {
+      "control_id": "NC-RET-MOD-001-HOLD-NO-LONGER-WINS-OVER-CONSENT",
+      "category": "module_invariant",
+      "kind": "module_mutation",
+      "synthetic": true,
+      "description": "Mutating RetentionEngine.decide so holds are ignored fails the legal-hold precedence invariant.",
+      "old_snippet": "        for hold in self.holds.values() if honor_holds else ():\n            if hold.covers(record, at):\n                return Decision(record.record_id, Action.HELD, hold.hold_id)",
+      "new_snippet": "        for hold in ():\n            if hold.covers(record, at):\n                return Decision(record.record_id, Action.HELD, hold.hold_id)",
+      "expect": {
+        "ok": false,
+        "broken_invariant": "legal_hold_precedence"
+      }
+    },
+    {
+      "control_id": "NC-RET-MOD-002-AUDIT-LOG-EMITS-TOMBSTONE",
+      "category": "module_invariant",
+      "kind": "module_mutation",
+      "synthetic": true,
+      "description": "Mutating TOMBSTONED to include RetentionClass.AUDIT_LOGS violates the audit_logs no-tombstone invariant.",
+      "old_snippet": "TOMBSTONED = frozenset({RetentionClass.RAW_DATA, RetentionClass.PROJECTED_HISTORY,\n                        RetentionClass.PLATFORM_BACKUPS})",
+      "new_snippet": "TOMBSTONED = frozenset({RetentionClass.RAW_DATA, RetentionClass.PROJECTED_HISTORY,\n                        RetentionClass.AUDIT_LOGS, RetentionClass.PLATFORM_BACKUPS})",
+      "expect": {
+        "ok": false,
+        "broken_invariant": "audit_logs_no_tombstone"
+      }
+    },
+    {
+      "control_id": "NC-RET-MOD-003-MISSING-POLICY-DOES-NOT-FAIL-CLOSED",
+      "category": "module_invariant",
+      "kind": "module_mutation",
+      "synthetic": true,
+      "description": "Mutating decide() so missing tenant policy returns RETAINED instead of raising PolicyError violates fail-closed policy enforcement.",
+      "old_snippet": "        if policy is None:\n            raise PolicyError(f\"no retention policy for tenant {record.tenant_id}\")",
+      "new_snippet": "        if policy is None:\n            return Decision(record.record_id, Action.RETAINED, \"unsafe default\")",
+      "expect": {
+        "ok": false,
+        "broken_invariant": "fail_closed_missing_policy"
+      }
+    }
+  ]
+}

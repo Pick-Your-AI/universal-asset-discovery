@@ -1,0 +1,448 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 989,
+  "work_item": "UAD-E13-WP09-T01-ST01",
+  "parent_work_item": "UAD-E13-WP09-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "controls": [
+    {
+      "control_id": "NC-HW-001-UNIT-SERIAL-SCHEMA-REJECTION",
+      "category": "unit_serial_schema_rejection",
+      "synthetic": true,
+      "description": "Catalog schema validator and HardwareCatalogStore reject unit-level serials and physical-unit / tenant fields at any depth with leak: prefix.",
+      "operation": "dataset_patch_rejection",
+      "patches": [
+        {
+          "case_id": "unit-serial-on-revision",
+          "patch": [
+            {"op": "set", "path": ["revisions", 0, "unit_serial"], "value": "EXAMPLE-SYNTHETIC-SERIAL-01"}
+          ],
+          "expected_error": "leak:"
+        },
+        {
+          "case_id": "nested-board-serial-in-evidence",
+          "patch": [
+            {"op": "set", "path": ["specifications", 3, "evidence", 0, "board_serial_number"], "value": "EXAMPLE-SYNTHETIC-BOARD-02"}
+          ],
+          "expected_error": "leak:"
+        },
+        {
+          "case_id": "chassis-serial-on-product",
+          "patch": [
+            {"op": "set", "path": ["products", 0, "chassis_serial"], "value": "EXAMPLE-SYNTHETIC-CHASSIS-03"}
+          ],
+          "expected_error": "leak:"
+        },
+        {
+          "case_id": "device-id-on-product",
+          "patch": [
+            {"op": "set", "path": ["products", 1, "device_id"], "value": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}
+          ],
+          "expected_error": "leak:"
+        },
+        {
+          "case_id": "tenant-id-on-identifier",
+          "patch": [
+            {"op": "set", "path": ["identifiers", 0, "tenant_id"], "value": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"}
+          ],
+          "expected_error": "leak:"
+        },
+        {
+          "case_id": "mac-address-on-alias",
+          "patch": [
+            {"op": "set", "path": ["aliases", 0, "mac_address"], "value": "02:00:00:00:00:01"}
+          ],
+          "expected_error": "leak:"
+        },
+        {
+          "case_id": "smbios-uuid-on-vendor",
+          "patch": [
+            {"op": "set", "path": ["vendors", 0, "smbios_uuid"], "value": "11111111-2222-4333-8444-555555555555"}
+          ],
+          "expected_error": "leak:"
+        },
+        {
+          "case_id": "raw-payload-on-spec",
+          "patch": [
+            {"op": "set", "path": ["specifications", 0, "raw_payload"], "value": "synthetic-raw-unit-payload"}
+          ],
+          "expected_error": "leak:"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-HW-002-AMBIGUOUS-REVISION-AND-UNKNOWN-SPEC-SCHEMA-GUARDS",
+      "category": "ambiguous_revisions_and_unknown_specs",
+      "synthetic": true,
+      "description": "Catalog schema validator and HardwareCatalogStore reject guessed unresolved revision labels, duplicate unresolved revisions, non-null unknown specs, unverified evidence rights, missing required specs, and ambiguous vendor aliases.",
+      "operation": "dataset_patch_rejection",
+      "patches": [
+        {
+          "case_id": "guessed-label-on-unresolved-revision",
+          "patch": [
+            {"op": "set", "path": ["revisions", 2, "revision_label"], "value": "C2"}
+          ],
+          "expected_error": "revision:"
+        },
+        {
+          "case_id": "evidenced-revision-missing-label",
+          "patch": [
+            {"op": "set", "path": ["revisions", 0, "revision_label"], "value": ""}
+          ],
+          "expected_error": "revision:"
+        },
+        {
+          "case_id": "duplicate-unresolved-revision-per-product",
+          "patch": [
+            {
+              "op": "append",
+              "path": ["revisions"],
+              "value": {
+                "id": "uad-hw-rev:synthetic-silicon/nova-x100/unresolved-dup",
+                "product_id": "uad-hw-prod:synthetic-silicon/nova-x100",
+                "revision_label": null,
+                "revision_status": "unresolved",
+                "evidence": [
+                  {
+                    "kind": "publisher_document",
+                    "source": "synthetic-catalog-placeholder",
+                    "terms": null,
+                    "rights": "synthetic",
+                    "retrieved_at": "2026-01-01T00:00:00Z"
+                  }
+                ]
+              }
+            }
+          ],
+          "expected_error": "duplicate:"
+        },
+        {
+          "case_id": "unknown-spec-with-non-null-value",
+          "patch": [
+            {"op": "set", "path": ["specifications", 2, "value"], "value": 2400000000}
+          ],
+          "expected_error": "unknown value:"
+        },
+        {
+          "case_id": "measured-spec-with-publisher-document-only",
+          "patch": [
+            {"op": "set", "path": ["specifications", 7, "evidence", 0, "kind"], "value": "publisher_document"}
+          ],
+          "expected_error": "evidence kind:"
+        },
+        {
+          "case_id": "unknown-spec-name",
+          "patch": [
+            {"op": "set", "path": ["specifications", 0, "name"], "value": "unregistered_metric"}
+          ],
+          "expected_error": "unknown spec:"
+        },
+        {
+          "case_id": "wrong-spec-unit",
+          "patch": [
+            {"op": "set", "path": ["specifications", 3, "unit"], "value": "GHz"}
+          ],
+          "expected_error": "unit:"
+        },
+        {
+          "case_id": "missing-required-cpu-spec",
+          "patch": [
+            {"op": "delete", "path": ["specifications", 2]}
+          ],
+          "expected_error": "missing required spec:"
+        },
+        {
+          "case_id": "uncleared-rights-on-product",
+          "patch": [
+            {"op": "set", "path": ["products", 0, "evidence", 0, "rights"], "value": "not_cleared"}
+          ],
+          "expected_error": "rights not cleared:"
+        },
+        {
+          "case_id": "unknown-rights-on-vendor",
+          "patch": [
+            {"op": "set", "path": ["vendors", 1, "evidence", 0, "rights"], "value": "unknown"}
+          ],
+          "expected_error": "rights not cleared:"
+        },
+        {
+          "case_id": "cleared-evidence-missing-terms",
+          "patch": [
+            {"op": "set", "path": ["identifiers", 0, "evidence", 0, "terms"], "value": null}
+          ],
+          "expected_error": "terms missing:"
+        },
+        {
+          "case_id": "ambiguous-duplicate-alias-within-vendor",
+          "patch": [
+            {
+              "op": "append",
+              "path": ["aliases"],
+              "value": {
+                "id": "uad-hw-als:synthetic-nova-x100-dup",
+                "product_id": "uad-hw-prod:synthetic-silicon/nova-x100",
+                "alias": "x100-syn",
+                "evidence": [
+                  {
+                    "kind": "publisher_document",
+                    "source": "synthetic-datasheet-silicon",
+                    "terms": null,
+                    "rights": "synthetic",
+                    "retrieved_at": "2026-01-01T00:00:00Z"
+                  }
+                ]
+              }
+            }
+          ],
+          "expected_error": "duplicate:"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-HW-003-PHYSICAL-UNIT-QUERY-PARAMETERS-DENIED",
+      "category": "unit_serial_schema_rejection",
+      "synthetic": true,
+      "description": "Catalog endpoints reject physical-unit and serial query parameters with 400 UAD_REQ_INVALID_FORMAT.",
+      "operation": "request_denial",
+      "requests": [
+        {
+          "case_id": "serial-number-query",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "serial_number=EXAMPLE-SYNTHETIC-01",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "board-serial-query",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/revisions",
+          "query": "board_serial=EXAMPLE-SYNTHETIC-02",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "device-id-query",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "device_id=15941709-aeca-49bd-bad5-7bda6f21a620",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "device-uuid-query",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/revisions",
+          "query": "device_uuid=15941709-aeca-49bd-bad5-7bda6f21a620",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "hostname-query",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "hostname=synthetic-host-01.invalid",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "mac-address-query",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/identifiers",
+          "query": "mac_address=02:00:00:00:00:01",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "raw-value-query",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "raw_value=synthetic-raw",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "smbios-uuid-query",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "smbios_uuid=11111111-2222-4333-8444-555555555555",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-HW-004-TENANT-CONTEXT-AND-PLANE-ISOLATION",
+      "category": "tenant_plane_isolation",
+      "synthetic": true,
+      "description": "Shared catalog plane rejects tenant query parameters, private-plane RequestContext, missing catalog:read scope, and write methods.",
+      "operation": "request_denial",
+      "requests": [
+        {
+          "case_id": "tenant-id-query-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-100000000001",
+          "expected_status": 403,
+          "expected_code": "UAD_AUTH_TENANT_MISMATCH"
+        },
+        {
+          "case_id": "tenant-uuid-query-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/revisions",
+          "query": "tenant_uuid=aaaaaaaa-aaaa-4aaa-8aaa-100000000001",
+          "expected_status": 403,
+          "expected_code": "UAD_AUTH_TENANT_MISMATCH"
+        },
+        {
+          "case_id": "private-plane-context-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "context_plane": "private_user_device",
+          "context_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-100000000001",
+          "principal_tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-100000000001",
+          "expected_status": 403,
+          "expected_code": "UAD_AUTH_TENANT_MISMATCH"
+        },
+        {
+          "case_id": "missing-catalog-read-scope-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "scopes": ["ingest:write"],
+          "expected_status": 403,
+          "expected_code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "case_id": "post-method-rejected",
+          "method": "POST",
+          "path": "/api/v1/hardware/catalog/products",
+          "expected_status": 403,
+          "expected_code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "case_id": "patch-method-rejected",
+          "method": "PATCH",
+          "path": "/api/v1/hardware/catalog/products",
+          "expected_status": 403,
+          "expected_code": "UAD_AUTH_FORBIDDEN"
+        },
+        {
+          "case_id": "delete-method-rejected",
+          "method": "DELETE",
+          "path": "/api/v1/hardware/catalog/products",
+          "expected_status": 403,
+          "expected_code": "UAD_AUTH_FORBIDDEN"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-HW-005-QUERY-IDENTIFIER-AND-PATH-VALIDATION",
+      "category": "input_and_cursor_validation",
+      "synthetic": true,
+      "description": "Rejects malformed identifiers, unpaired namespace/value, invalid categories, duplicate/unknown query parameters, out-of-range limits, path traversal, and invalid cursors.",
+      "operation": "request_denial",
+      "requests": [
+        {
+          "case_id": "identifier-uppercase-pci-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/identifiers",
+          "query": "namespace=pci&value=FFF0:0100",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "identifier-missing-value-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/identifiers",
+          "query": "namespace=pci",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "identifier-missing-namespace-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/identifiers",
+          "query": "value=fff0:0100",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "unknown-query-parameter-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "sort=title",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "invalid-category-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "category=printer",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "invalid-vendor-prefix-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "vendor_id=synthetic-silicon",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "duplicate-query-parameter-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "limit=1&limit=2",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "limit-above-max-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "limit=201",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "path-traversal-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products/../revisions",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_FORMAT"
+        },
+        {
+          "case_id": "invalid-cursor-rejected",
+          "method": "GET",
+          "path": "/api/v1/hardware/catalog/products",
+          "query": "cursor=synthetic-invalid-cursor",
+          "expected_status": 400,
+          "expected_code": "UAD_REQ_INVALID_CURSOR"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-HW-006-RESPONSE-LEAK-AND-RIGHTS-FAIL-CLOSED",
+      "category": "unit_serial_schema_rejection",
+      "synthetic": true,
+      "description": "Runtime response leak guard and evidence rights gate fail closed with 500 UAD_INTERNAL and zero leaked fields if unpublishable rights or unit/serial keys appear in store state.",
+      "operation": "runtime_fail_closed",
+      "expected": {
+        "http_status": 500,
+        "code": "UAD_INTERNAL",
+        "forbidden_response_tokens": [
+          "serial",
+          "device_id",
+          "tenant_id",
+          "mac_address",
+          "not_cleared"
+        ]
+      }
+    }
+  ]
+}

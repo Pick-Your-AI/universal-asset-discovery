@@ -1,0 +1,602 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e13.isolation.tenant",
+  "contract_version": "1.0.0",
+  "issue": 1037,
+  "work_item": "UAD-E13-WP20-T01-ST01",
+  "parent_work_item": "UAD-E13-WP20-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E13-WP20-T01-ST01 (#1037): invalid principal provenance, missing scope fail-closed guards, client tenant override rejections, pooled connection context leaks, export/job bound refusals, non-leaking problem documents, and invariant-removal mutation controls.",
+  "request_id": "synthetic-req-e13-wp20-st01-nc",
+  "controls": [
+    {
+      "control_id": "NC-ISO-001-NONE-PRINCIPAL-REFUSED",
+      "category": "scope_provenance",
+      "synthetic": true,
+      "kind": "scope_refusal",
+      "description": "None cannot be used as a verified principal to create a TenantScope.",
+      "principal_mode": "literal",
+      "principal_value": null,
+      "expected": {
+        "reason": "invalid_tenant_scope",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-002-SPOOFED-DICT-PRINCIPAL-REFUSED",
+      "category": "scope_provenance",
+      "synthetic": true,
+      "kind": "scope_refusal",
+      "description": "Plain dict payload carrying tenant_id cannot fabricate a TenantScope.",
+      "principal_mode": "literal",
+      "principal_value": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      },
+      "expected": {
+        "reason": "invalid_tenant_scope",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-003-MALFORMED-UUID-PRINCIPAL-REFUSED",
+      "category": "scope_provenance",
+      "synthetic": true,
+      "kind": "scope_refusal",
+      "description": "Principal with non-UUID tenant_id fails closed.",
+      "principal_mode": "principal_with_tenant",
+      "tenant_id": "not-a-synthetic-uuid",
+      "expected": {
+        "reason": "invalid_tenant_scope",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-004-UPPERCASE-UUID-PRINCIPAL-REFUSED",
+      "category": "scope_provenance",
+      "synthetic": true,
+      "kind": "scope_refusal",
+      "description": "Non-canonical uppercase tenant UUID is rejected.",
+      "principal_mode": "principal_with_tenant",
+      "tenant_id": "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+      "expected": {
+        "reason": "invalid_tenant_scope",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-005-EMPTY-TENANT-PRINCIPAL-REFUSED",
+      "category": "scope_provenance",
+      "synthetic": true,
+      "kind": "scope_refusal",
+      "description": "Principal with empty tenant_id string is rejected.",
+      "principal_mode": "principal_with_tenant",
+      "tenant_id": "",
+      "expected": {
+        "reason": "invalid_tenant_scope",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-006-CLIENT-TENANT-MISMATCH-REFUSED",
+      "category": "client_override",
+      "synthetic": true,
+      "kind": "client_match_refusal",
+      "description": "Client-supplied tenant_beta disagrees with verified tenant_alpha scope.",
+      "tenant_ref": "tenant_alpha",
+      "client_value": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "expected": {
+        "reason": "tenant_override_rejected",
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "http_status": 403
+      }
+    },
+    {
+      "control_id": "NC-ISO-007-CLIENT-TENANT-MALFORMED-REFUSED",
+      "category": "client_override",
+      "synthetic": true,
+      "kind": "client_match_refusal",
+      "description": "Malformed client-supplied tenant value is rejected.",
+      "tenant_ref": "tenant_alpha",
+      "client_value": "garbage-tenant-value",
+      "expected": {
+        "reason": "tenant_override_rejected",
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "http_status": 403
+      }
+    },
+    {
+      "control_id": "NC-ISO-008-QUERY-PLAN-CROSS-TENANT-OVERRIDE-REFUSED",
+      "category": "client_override",
+      "synthetic": true,
+      "kind": "query_refusal",
+      "description": "Query plan carrying tenant_beta under tenant_alpha scope is rejected.",
+      "tenant_ref": "tenant_alpha",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979",
+        "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+      },
+      "expected": {
+        "reason": "tenant_override_rejected",
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "http_status": 403
+      }
+    },
+    {
+      "control_id": "NC-ISO-009-QUERY-PLAN-MALFORMED-TENANT-REFUSED",
+      "category": "client_override",
+      "synthetic": true,
+      "kind": "query_refusal",
+      "description": "Query plan carrying malformed tenant_id string is rejected.",
+      "tenant_ref": "tenant_alpha",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979",
+        "tenant_id": "invalid-uuid"
+      },
+      "expected": {
+        "reason": "tenant_override_rejected",
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "http_status": 403
+      }
+    },
+    {
+      "control_id": "NC-ISO-010-POOLED-EXECUTE-CROSS-TENANT-OVERRIDE-REFUSED",
+      "category": "client_override",
+      "synthetic": true,
+      "kind": "pooled_refusal",
+      "description": "Pooled connection leased to tenant_alpha rejects query plan overriding to tenant_beta.",
+      "action": "execute_with_override",
+      "tenant_ref": "tenant_alpha",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979",
+        "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+      },
+      "expected": {
+        "reason": "tenant_override_rejected",
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "http_status": 403
+      }
+    },
+    {
+      "control_id": "NC-ISO-011-JOB-SPEC-CROSS-TENANT-REFUSED",
+      "category": "client_override",
+      "synthetic": true,
+      "kind": "job_enqueue_refusal",
+      "description": "Job spec carrying top-level cross-tenant tenant_id is rejected at enqueue.",
+      "tenant_ref": "tenant_alpha",
+      "job_id": "job-synthetic-nc-011",
+      "job_spec": {
+        "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "query_plan": {
+          "object_id": "cafebabe-0000-4000-8000-000000009979"
+        }
+      },
+      "expected": {
+        "reason": "tenant_override_rejected",
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "http_status": 403
+      }
+    },
+    {
+      "control_id": "NC-ISO-012-JOB-SPEC-SAME-TENANT-HINT-REFUSED",
+      "category": "client_override",
+      "synthetic": true,
+      "kind": "job_enqueue_refusal",
+      "description": "Job spec carrying any top-level tenant_id (even matching principal) is rejected.",
+      "tenant_ref": "tenant_alpha",
+      "job_id": "job-synthetic-nc-012",
+      "job_spec": {
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "query_plan": {
+          "object_id": "cafebabe-0000-4000-8000-000000009979"
+        }
+      },
+      "expected": {
+        "reason": "tenant_override_rejected",
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "http_status": 403
+      }
+    },
+    {
+      "control_id": "NC-ISO-013-JOB-QUERY-PLAN-TENANT-REFUSED",
+      "category": "client_override",
+      "synthetic": true,
+      "kind": "job_enqueue_refusal",
+      "description": "Job query_plan carrying tenant_id is rejected at enqueue.",
+      "tenant_ref": "tenant_alpha",
+      "job_id": "job-synthetic-nc-013",
+      "job_spec": {
+        "query_plan": {
+          "object_id": "cafebabe-0000-4000-8000-000000009979",
+          "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        }
+      },
+      "expected": {
+        "reason": "tenant_override_rejected",
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "http_status": 403
+      }
+    },
+    {
+      "control_id": "NC-ISO-014-EXPORT-CLIENT-TENANT-MISMATCH-REFUSED",
+      "category": "client_override",
+      "synthetic": true,
+      "kind": "export_refusal",
+      "description": "Export request carrying tenant_beta under tenant_alpha scope is rejected.",
+      "tenant_ref": "tenant_alpha",
+      "spec": {
+        "page_size": 100,
+        "cursor": null,
+        "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+      },
+      "expected": {
+        "reason": "tenant_override_rejected",
+        "code": "UAD_AUTH_TENANT_MISMATCH",
+        "http_status": 403
+      }
+    },
+    {
+      "control_id": "NC-ISO-015-UNBOUND-QUERY-REFUSED",
+      "category": "missing_scope",
+      "synthetic": true,
+      "kind": "query_refusal",
+      "description": "Query without bound TenantScope fails closed.",
+      "tenant_ref": null,
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979"
+      },
+      "expected": {
+        "reason": "tenant_scope_missing",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-016-UNSTARTED-TRANSACTION-STATEMENT-REFUSED",
+      "category": "missing_scope",
+      "synthetic": true,
+      "kind": "transaction_refusal",
+      "description": "Statement outside active transaction fails closed.",
+      "sequence": ["statement"],
+      "expected": {
+        "reason": "tenant_scope_missing",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-017-UNSTARTED-TRANSACTION-COMMIT-REFUSED",
+      "category": "missing_scope",
+      "synthetic": true,
+      "kind": "transaction_refusal",
+      "description": "Commit outside active transaction fails closed.",
+      "sequence": ["commit"],
+      "expected": {
+        "reason": "tenant_scope_missing",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-018-POST-COMMIT-TRANSACTION-STATEMENT-REFUSED",
+      "category": "missing_scope",
+      "synthetic": true,
+      "kind": "transaction_refusal",
+      "description": "Statement after commit (when scope has reset) fails closed.",
+      "tenant_ref": "tenant_alpha",
+      "sequence": ["begin", "commit", "statement"],
+      "expected": {
+        "reason": "tenant_scope_missing",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-019-POST-ROLLBACK-TRANSACTION-STATEMENT-REFUSED",
+      "category": "missing_scope",
+      "synthetic": true,
+      "kind": "transaction_refusal",
+      "description": "Statement after rollback (when scope has reset) fails closed.",
+      "tenant_ref": "tenant_alpha",
+      "sequence": ["begin", "rollback", "statement"],
+      "expected": {
+        "reason": "tenant_scope_missing",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-020-UNLEASED-POOLED-CONNECTION-EXECUTE-REFUSED",
+      "category": "missing_scope",
+      "synthetic": true,
+      "kind": "pooled_refusal",
+      "description": "Executing on an unleased pooled connection context fails closed.",
+      "action": "execute_unleased",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979"
+      },
+      "expected": {
+        "reason": "tenant_scope_missing",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-021-POST-RELEASE-POOLED-CONNECTION-EXECUTE-REFUSED",
+      "category": "missing_scope",
+      "synthetic": true,
+      "kind": "pooled_refusal",
+      "description": "Executing on a pooled connection after release() fails closed.",
+      "action": "execute_after_release",
+      "tenant_ref": "tenant_alpha",
+      "plan": {
+        "object_id": "cafebabe-0000-4000-8000-000000009979"
+      },
+      "expected": {
+        "reason": "tenant_scope_missing",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-022-WORKER-DICT-JOB-WITHOUT-SCOPE-REFUSED",
+      "category": "missing_scope",
+      "synthetic": true,
+      "kind": "job_run_refusal",
+      "description": "Worker receiving a plain dict job without TenantBoundJob/TenantScope fails closed.",
+      "job_payload": {
+        "job_id": "synthetic-unscoped-dict-job",
+        "query_plan": {
+          "object_id": "cafebabe-0000-4000-8000-000000009979"
+        }
+      },
+      "expected": {
+        "reason": "tenant_scope_missing",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-023-WORKER-NONE-JOB-REFUSED",
+      "category": "missing_scope",
+      "synthetic": true,
+      "kind": "job_run_refusal",
+      "description": "Worker receiving None job fails closed.",
+      "job_payload": null,
+      "expected": {
+        "reason": "tenant_scope_missing",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-024-EXPORT-WITHOUT-SCOPE-REFUSED",
+      "category": "missing_scope",
+      "synthetic": true,
+      "kind": "export_refusal",
+      "description": "Bounded export without bound TenantScope fails closed.",
+      "tenant_ref": null,
+      "spec": {
+        "page_size": 100,
+        "cursor": null,
+        "tenant_id": null
+      },
+      "expected": {
+        "reason": "tenant_scope_missing",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-025-POOLED-LEASE-WITHOUT-RELEASE-CROSS-TENANT-REFUSED",
+      "category": "pooled_context_leak",
+      "synthetic": true,
+      "kind": "pooled_refusal",
+      "description": "Leasing pooled context to tenant_beta while tenant_alpha is still bound fails closed.",
+      "action": "lease_without_release",
+      "first_tenant_ref": "tenant_alpha",
+      "second_tenant_ref": "tenant_beta",
+      "expected": {
+        "reason": "pooled_context_leak",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-026-POOLED-LEASE-WITHOUT-RELEASE-SAME-TENANT-REFUSED",
+      "category": "pooled_context_leak",
+      "synthetic": true,
+      "kind": "pooled_refusal",
+      "description": "Double-leasing pooled context to the same tenant without release fails closed.",
+      "action": "lease_without_release",
+      "first_tenant_ref": "tenant_alpha",
+      "second_tenant_ref": "tenant_alpha",
+      "expected": {
+        "reason": "pooled_context_leak",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-027-TRANSACTION-REENTRANT-BEGIN-REFUSED",
+      "category": "pooled_context_leak",
+      "synthetic": true,
+      "kind": "transaction_refusal",
+      "description": "Starting a nested/re-entrant TenantTransaction while one is active fails closed.",
+      "tenant_ref": "tenant_alpha",
+      "second_tenant_ref": "tenant_beta",
+      "sequence": ["begin", "begin_second"],
+      "expected": {
+        "reason": "pooled_context_leak",
+        "code": "UAD_INTERNAL",
+        "http_status": 500
+      }
+    },
+    {
+      "control_id": "NC-ISO-028-EXPORT-MISSING-PAGE-SIZE-REFUSED",
+      "category": "bounded_limits",
+      "synthetic": true,
+      "kind": "export_refusal",
+      "description": "Export without page_size fails closed.",
+      "tenant_ref": "tenant_alpha",
+      "spec": {
+        "page_size": null,
+        "cursor": null,
+        "tenant_id": null
+      },
+      "expected": {
+        "reason": "export_bound_exceeded",
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "http_status": 400
+      }
+    },
+    {
+      "control_id": "NC-ISO-029-EXPORT-ZERO-PAGE-SIZE-REFUSED",
+      "category": "bounded_limits",
+      "synthetic": true,
+      "kind": "export_refusal",
+      "description": "Export with page_size=0 fails closed.",
+      "tenant_ref": "tenant_alpha",
+      "spec": {
+        "page_size": 0,
+        "cursor": null,
+        "tenant_id": null
+      },
+      "expected": {
+        "reason": "export_bound_exceeded",
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "http_status": 400
+      }
+    },
+    {
+      "control_id": "NC-ISO-030-EXPORT-NEGATIVE-PAGE-SIZE-REFUSED",
+      "category": "bounded_limits",
+      "synthetic": true,
+      "kind": "export_refusal",
+      "description": "Export with negative page_size fails closed.",
+      "tenant_ref": "tenant_alpha",
+      "spec": {
+        "page_size": -5,
+        "cursor": null,
+        "tenant_id": null
+      },
+      "expected": {
+        "reason": "export_bound_exceeded",
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "http_status": 400
+      }
+    },
+    {
+      "control_id": "NC-ISO-031-EXPORT-OVER-HARD-CAP-REFUSED",
+      "category": "bounded_limits",
+      "synthetic": true,
+      "kind": "export_refusal",
+      "description": "Export with page_size > HARD_ROW_CAP (10001) fails closed.",
+      "tenant_ref": "tenant_alpha",
+      "spec": {
+        "page_size": 10001,
+        "cursor": null,
+        "tenant_id": null
+      },
+      "expected": {
+        "reason": "export_bound_exceeded",
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "http_status": 400
+      }
+    },
+    {
+      "control_id": "NC-ISO-032-EXPORT-EMPTY-CURSOR-REFUSED",
+      "category": "bounded_limits",
+      "synthetic": true,
+      "kind": "export_refusal",
+      "description": "Export with empty cursor string fails closed.",
+      "tenant_ref": "tenant_alpha",
+      "spec": {
+        "page_size": 100,
+        "cursor": "",
+        "tenant_id": null
+      },
+      "expected": {
+        "reason": "export_bound_exceeded",
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "http_status": 400
+      }
+    },
+    {
+      "control_id": "NC-ISO-033-JOB-PAYLOAD-OVER-BOUND-REFUSED",
+      "category": "bounded_limits",
+      "synthetic": true,
+      "kind": "job_payload_refusal",
+      "description": "Job payload exceeding DEFAULT_MAX_JOB_PAYLOAD_BYTES (262144) is rejected.",
+      "tenant_ref": "tenant_alpha",
+      "job_id": "job-synthetic-nc-033",
+      "payload_target_bytes": 262145,
+      "expected": {
+        "reason": "export_bound_exceeded",
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "http_status": 400
+      }
+    },
+    {
+      "control_id": "NC-ISO-034-MUTATION-DISABLE-CLIENT-TENANT-CHECK",
+      "category": "source_mutation",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Removing client tenant mismatch assertion in TenantBoundQuery allows cross-tenant query override.",
+      "module_file": "tenant_query.py",
+      "old_snippet": "        if \"tenant_id\" in plan:\n            # Client-supplied tenant filter: tolerated only when equal; the\n            # enforced value always comes from the scope.\n            assert_client_tenant_matches(self.scope, plan[\"tenant_id\"])\n",
+      "new_snippet": "        if False and \"tenant_id\" in plan:\n            assert_client_tenant_matches(self.scope, plan[\"tenant_id\"])\n",
+      "target_control": "NC-ISO-008-QUERY-PLAN-CROSS-TENANT-OVERRIDE-REFUSED"
+    },
+    {
+      "control_id": "NC-ISO-035-MUTATION-DISABLE-POOLED-RESET-CHECK",
+      "category": "source_mutation",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Removing pooled lease guard allows silent tenant context overwrite without release().",
+      "module_file": "tenant_query.py",
+      "old_snippet": "        if self._scope is not None:\n            raise ScopeError(\"pooled_context_leak\", \"connection_leased_without_reset\")\n",
+      "new_snippet": "        if False and self._scope is not None:\n            raise ScopeError(\"pooled_context_leak\", \"connection_leased_without_reset\")\n",
+      "target_control": "NC-ISO-025-POOLED-LEASE-WITHOUT-RELEASE-CROSS-TENANT-REFUSED"
+    },
+    {
+      "control_id": "NC-ISO-036-MUTATION-DISABLE-RELEASE-CLEAR",
+      "category": "source_mutation",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Skipping self._scope = None in release() causes post-release execution not to fail closed.",
+      "module_file": "tenant_query.py",
+      "old_snippet": "    def release(self) -> None:\n        self._scope = None\n",
+      "new_snippet": "    def release(self) -> None:\n        pass\n",
+      "target_control": "NC-ISO-021-POST-RELEASE-POOLED-CONNECTION-EXECUTE-REFUSED"
+    },
+    {
+      "control_id": "NC-ISO-037-MUTATION-DISABLE-JOB-SPEC-TENANT-CHECK",
+      "category": "source_mutation",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Removing job_spec tenant_id rejection allows client tenant hint in background job spec.",
+      "module_file": "tenant_job.py",
+      "old_snippet": "    if \"tenant_id\" in spec:\n        raise ScopeError(\"tenant_override_rejected\", \"job_spec_carries_client_tenant\")\n",
+      "new_snippet": "    if False and \"tenant_id\" in spec:\n        raise ScopeError(\"tenant_override_rejected\", \"job_spec_carries_client_tenant\")\n",
+      "target_control": "NC-ISO-011-JOB-SPEC-CROSS-TENANT-REFUSED"
+    },
+    {
+      "control_id": "NC-ISO-038-MUTATION-DISABLE-EXPORT-HARD-CAP",
+      "category": "source_mutation",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Removing HARD_ROW_CAP check allows unbounded export page_size above 10000.",
+      "module_file": "tenant_export.py",
+      "old_snippet": "    if page_size > HARD_ROW_CAP:\n        raise ScopeError(\"export_bound_exceeded\", \"export_page_over_hard_cap\")\n",
+      "new_snippet": "    if False and page_size > HARD_ROW_CAP:\n        raise ScopeError(\"export_bound_exceeded\", \"export_page_over_hard_cap\")\n",
+      "target_control": "NC-ISO-031-EXPORT-OVER-HARD-CAP-REFUSED"
+    }
+  ]
+}

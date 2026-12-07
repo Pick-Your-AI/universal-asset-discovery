@@ -1,0 +1,474 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e15.home.overview",
+  "contract_version": "1.0.0",
+  "issue": 1111,
+  "work_item": "UAD-E15-WP02-T01-ST01",
+  "parent_work_item": "UAD-E15-WP02-T01",
+  "parent_issue": 1087,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E15-WP02-T01-ST01 (#1111): tenant boundary violations, cross-tenant and missing-tenant item isolation, private value leaks in announcements, malformed contract payloads, invalid fixture metadata, and coverage invariants.",
+  "controls": [
+    {
+      "control_id": "NC-E15-02-001-PAYLOAD-TENANT-MISMATCH",
+      "category": "tenant_isolation",
+      "synthetic": true,
+      "kind": "build_security_error",
+      "description": "Payload belonging to tenant_b while active session is tenant_a must fail closed before rendering.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]
+      ],
+      "expected": {
+        "security_error": "tenant_scope_mismatch"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-002-CROSS-TENANT-DEVICE-ITEM",
+      "category": "tenant_isolation",
+      "synthetic": true,
+      "kind": "section_cross_tenant_denied",
+      "description": "Foreign tenant item in devices marks only devices denied with cross_tenant_record, strips items, and prevents foreign value bleed.",
+      "current_tenant": "tenant_a",
+      "target_section": "devices",
+      "forbidden_substrings": [
+        "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "Example Laptop"
+      ],
+      "patch": [
+        ["sections", "devices", "items", 0, "tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]
+      ],
+      "expected": {
+        "page_status": "partial",
+        "section_status": "denied",
+        "section_reason": "cross_tenant_record",
+        "section_items_len": 0,
+        "section_count": 0,
+        "aria_role": "alert",
+        "aria_live": "assertive",
+        "focus": "alert-region",
+        "sibling_sections_ready": ["software_installs", "observations"]
+      }
+    },
+    {
+      "control_id": "NC-E15-02-003-MISSING-TENANT-ON-ITEM",
+      "category": "tenant_isolation",
+      "synthetic": true,
+      "kind": "section_cross_tenant_denied",
+      "description": "Item missing tenant_id marks software_installs denied with cross_tenant_record and omits the record from rendered output.",
+      "current_tenant": "tenant_a",
+      "target_section": "software_installs",
+      "forbidden_substrings": [
+        "Example Editor"
+      ],
+      "patch": [
+        ["sections", "software_installs", "items", 0, "tenant_id", "__delete__"]
+      ],
+      "expected": {
+        "page_status": "partial",
+        "section_status": "denied",
+        "section_reason": "cross_tenant_record",
+        "section_items_len": 0,
+        "section_count": 0,
+        "aria_role": "alert",
+        "aria_live": "assertive",
+        "focus": "alert-region",
+        "sibling_sections_ready": ["devices", "observations"]
+      }
+    },
+    {
+      "control_id": "NC-E15-02-004-TENANT-ID-LEAKED-IN-SOURCE-MESSAGE",
+      "category": "message_privacy",
+      "synthetic": true,
+      "kind": "build_security_error",
+      "description": "Active tenant_id appearing in a section source (and thus live-region announcement) raises identifier_in_message.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "source", "inventory-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"]
+      ],
+      "expected": {
+        "security_error": "identifier_in_message"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-005-PRIVATE-EMAIL-LEAKED-IN-SOURCE-MESSAGE",
+      "category": "message_privacy",
+      "synthetic": true,
+      "kind": "build_security_error",
+      "description": "Email-shaped string appearing in a section source raises private_value_in_message.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "source", "synthetic-user@example.invalid"]
+      ],
+      "expected": {
+        "security_error": "private_value_in_message"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-006-PRIVATE-MAC-LEAKED-IN-SOURCE-MESSAGE",
+      "category": "message_privacy",
+      "synthetic": true,
+      "kind": "build_security_error",
+      "description": "MAC-address-shaped string appearing in a section source raises private_value_in_message.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "source", "synthetic-00:11:22:33:44:55"]
+      ],
+      "expected": {
+        "security_error": "private_value_in_message"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-007-PRIVATE-UUID-LEAKED-IN-SOURCE-MESSAGE",
+      "category": "message_privacy",
+      "synthetic": true,
+      "kind": "build_security_error",
+      "description": "Device UUID appearing in a section source raises private_value_in_message.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "source", "device-15941709-aeca-49bd-bad5-7bda6f21a620"]
+      ],
+      "expected": {
+        "security_error": "private_value_in_message"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-008-INVALID-PAYLOAD-TENANT-UUID",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Non-UUID payload tenant_id fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["tenant_id", "not-a-uuid"]
+      ],
+      "expected": {
+        "error_substring": "payload.tenant_id"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-009-INVALID-GENERATED-AT",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Non-ISO generated_at fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["generated_at", "yesterday"]
+      ],
+      "expected": {
+        "error_substring": "generated_at"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-010-MISSING-REQUIRED-SECTION",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Deleting a required overview section fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "__delete__"]
+      ],
+      "expected": {
+        "error_substring": "payload.sections must have exactly"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-011-UNKNOWN-EXTRA-SECTION",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Adding an unknown section fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "extra_section", {"source": "synthetic", "refreshed_at": null, "status": "ok", "count": 0, "sources": {"reported": 1, "expected": 1}, "items": []}]
+      ],
+      "expected": {
+        "error_substring": "payload.sections must have exactly"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-012-EXTRA-SECTION-FIELD",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Adding an unexpected key inside a section fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "extra_field", true]
+      ],
+      "expected": {
+        "error_substring": "sections.devices must have exactly"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-013-EMPTY-SOURCE-STRING",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Whitespace-only source name fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "source", "   "]
+      ],
+      "expected": {
+        "error_substring": "sections.devices.source must be non-empty"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-014-COUNT-LESS-THAN-ITEMS",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Section count smaller than item list length fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "count", 1]
+      ],
+      "expected": {
+        "error_substring": "count is smaller than the item list"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-015-NEGATIVE-COUNT",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Negative section count fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "count", -1]
+      ],
+      "expected": {
+        "error_substring": "count must be an integer >= 0"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-016-INVALID-RAW-STATUS",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Unsupported raw section status fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "status", "fine"]
+      ],
+      "expected": {
+        "error_substring": "unsupported raw status"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-017-REPORTED-EXCEEDS-EXPECTED",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "sources.reported exceeding sources.expected fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "sources", "reported", 3]
+      ],
+      "expected": {
+        "error_substring": "sources_reported cannot exceed sources_expected"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-018-ZERO-EXPECTED-SOURCES",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "sources.expected == 0 fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "sources", "reported", 0],
+        ["sections", "devices", "sources", "expected", 0]
+      ],
+      "expected": {
+        "error_substring": "sources_expected must be > 0"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-019-FUTURE-REFRESH-TIME",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Refresh timestamp beyond MAX_CLOCK_SKEW_SECONDS fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "refreshed_at", "2026-01-01T00:02:00Z"]
+      ],
+      "expected": {
+        "error_substring": "refresh time is in the future"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-020-INVALID-REFRESH-TIMESTAMP",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Unparseable section refreshed_at fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "refreshed_at", "not-a-timestamp"]
+      ],
+      "expected": {
+        "error_substring": "invalid timestamp"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-021-MISSING-REQUIRED-ITEM-FIELD",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Device item missing required display_name fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "items", 0, "display_name", "__delete__"]
+      ],
+      "expected": {
+        "error_substring": "items[0].display_name must be a non-empty string"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-022-INVALID-ITEM-TIMESTAMP",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Malformed item last_seen_at fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "devices", "items", 0, "last_seen_at", "never"]
+      ],
+      "expected": {
+        "error_substring": "items[0].last_seen_at"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-023-NEGATIVE-OBSERVATION-RECORD-COUNT",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Negative observation item record_count fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "observations", "items", 0, "record_count", -2]
+      ],
+      "expected": {
+        "error_substring": "items[0].record_count must be an integer >= 0"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-024-BOOL-OBSERVATION-RECORD-COUNT",
+      "category": "contract_validation",
+      "synthetic": true,
+      "kind": "build_contract_error",
+      "description": "Boolean observation item record_count fails closed with OverviewContractError.",
+      "current_tenant": "tenant_a",
+      "patch": [
+        ["sections", "observations", "items", 0, "record_count", true]
+      ],
+      "expected": {
+        "error_substring": "items[0].record_count must be an integer >= 0"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-025-NON-SYNTHETIC-FIXTURE-REJECTED",
+      "category": "fixture_hygiene",
+      "synthetic": true,
+      "kind": "load_fixture_error",
+      "description": "load_fixture refuses any fixture where synthetic is not true.",
+      "fixture_document": {
+        "synthetic": false,
+        "tenants": {},
+        "base_payload": {},
+        "cases": []
+      },
+      "expected": {
+        "error_substring": "fixture must be a synthetic object"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-026-DUPLICATE-CASE-ID-REJECTED",
+      "category": "fixture_hygiene",
+      "synthetic": true,
+      "kind": "load_fixture_error",
+      "description": "load_fixture refuses duplicate case IDs.",
+      "fixture_document": {
+        "synthetic": true,
+        "tenants": {},
+        "base_payload": {},
+        "cases": [
+          {"id": "dup-case", "patch": [], "expected": {}},
+          {"id": "dup-case", "patch": [], "expected": {}}
+        ]
+      },
+      "expected": {
+        "error_substring": "fixture case ids must be unique"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-027-MISSING-PATCH-REJECTED",
+      "category": "fixture_hygiene",
+      "synthetic": true,
+      "kind": "load_fixture_error",
+      "description": "load_fixture refuses a case missing a patch list.",
+      "fixture_document": {
+        "synthetic": true,
+        "tenants": {},
+        "base_payload": {},
+        "cases": [
+          {"id": "no-patch", "expected": {}}
+        ]
+      },
+      "expected": {
+        "error_substring": "needs a patch list"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-028-ZERO-WITH-MISSING-SOURCE-NEVER-EMPTY",
+      "category": "coverage_invariant",
+      "synthetic": true,
+      "kind": "classifier_invariant",
+      "description": "Zero count with missing expected source must classify as unknown, never empty.",
+      "classify_args": {
+        "raw_status": "ok",
+        "count": 0,
+        "refreshed_at": "2026-01-01T00:00:00Z",
+        "now": 1767225600,
+        "sources_reported": 1,
+        "sources_expected": 2
+      },
+      "expected": {
+        "forbidden_status": "empty",
+        "required_status": "unknown",
+        "required_coverage": "unknown",
+        "count_is_lower_bound": false,
+        "reason": "source_missing"
+      }
+    },
+    {
+      "control_id": "NC-E15-02-029-ZERO-WITH-UNKNOWN-REFRESH-NEVER-EMPTY",
+      "category": "coverage_invariant",
+      "synthetic": true,
+      "kind": "classifier_invariant",
+      "description": "Zero count with null refreshed_at must classify as unknown, never empty.",
+      "classify_args": {
+        "raw_status": "ok",
+        "count": 0,
+        "refreshed_at": null,
+        "now": 1767225600,
+        "sources_reported": 2,
+        "sources_expected": 2
+      },
+      "expected": {
+        "forbidden_status": "empty",
+        "required_status": "unknown",
+        "required_freshness": "unknown",
+        "count_is_lower_bound": false,
+        "reason": "refresh_time_unknown"
+      }
+    }
+  ]
+}

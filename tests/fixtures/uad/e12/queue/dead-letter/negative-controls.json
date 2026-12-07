@@ -1,0 +1,179 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 929,
+  "work_item": "UAD-E12-WP14-T01-ST01",
+  "parent_work_item": "UAD-E12-WP14-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "controls": [
+    {
+      "control_id": "NC-DLQ-001-DENIED-ACCESS-FOR-UNPRIVILEGED-ROLES",
+      "category": "denied_access",
+      "synthetic": true,
+      "description": "Every non-privileged or unknown role must fail closed with HTTP 403 for both review and requeue and emit zero audit events.",
+      "operation": "access_matrix_denial",
+      "roles": [
+        null,
+        "",
+        "collector",
+        "viewer",
+        "service_account",
+        "auditor",
+        "unknown_role"
+      ],
+      "operator_only_requeue_role": "operator",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "record_id": "dl-synthetic-alpha-001",
+      "correction_digest": "f100000000000000000000000000000000000000000000000000000000000001",
+      "expected": {
+        "must_deny": true,
+        "error_type": "DeadLetterAccessError",
+        "http_status": 403,
+        "message": "permission_denied",
+        "audit_events_added": 0
+      }
+    },
+    {
+      "control_id": "NC-DLQ-002-NO-REPLAY-WITHOUT-CORRECTION",
+      "category": "replay_without_correction",
+      "synthetic": true,
+      "description": "Replaying with the original payload_digest or empty correction_digest must be refused; requeue_attempts and correction_digest remain untouched.",
+      "operation": "replay_without_correction",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "record_id": "dl-synthetic-alpha-001",
+      "role": "tenant_admin",
+      "bad_correction_digests": [
+        "1010101010101010101010101010101010101010101010101010101010101010",
+        ""
+      ],
+      "expected": {
+        "must_deny": true,
+        "error_type": "RequeueDenied",
+        "reason": "replay_without_correction",
+        "requeue_attempts": 0,
+        "correction_digest": null,
+        "audit_events_added": 0
+      }
+    },
+    {
+      "control_id": "NC-DLQ-003-NO-RECOVERY-PAST-BOUND",
+      "category": "bounded_recovery",
+      "synthetic": true,
+      "description": "Recovery beyond max_requeue_attempts (3) must be denied even with a fresh correction_digest; attempt count never exceeds 3.",
+      "operation": "bounded_recovery_overflow",
+      "tenant_id": "11111111-1111-4111-8111-111111111111",
+      "record_id": "dl-synthetic-alpha-001",
+      "role": "tenant_admin",
+      "valid_correction_digests": [
+        "f200000000000000000000000000000000000000000000000000000000000001",
+        "f200000000000000000000000000000000000000000000000000000000000002",
+        "f200000000000000000000000000000000000000000000000000000000000003"
+      ],
+      "overflow_correction_digest": "f200000000000000000000000000000000000000000000000000000000000004",
+      "expected": {
+        "must_deny": true,
+        "error_type": "RequeueDenied",
+        "reason": "bounded_recovery_exceeded",
+        "max_requeue_attempts": 3,
+        "audit_events_added_on_overflow": 0
+      }
+    },
+    {
+      "control_id": "NC-DLQ-004-NO-CROSS-TENANT-EXISTENCE-LEAK",
+      "category": "denied_access",
+      "synthetic": true,
+      "description": "Cross-tenant requeue and nonexistent record requeue must produce identical reason and audit_reason with zero state mutation.",
+      "operation": "cross_tenant_indistinguishable",
+      "attacker_tenant_id": "22222222-2222-4222-8222-222222222222",
+      "victim_record_id": "dl-synthetic-alpha-001",
+      "nonexistent_record_id": "dl-synthetic-does-not-exist",
+      "role": "tenant_admin",
+      "correction_digest": "f300000000000000000000000000000000000000000000000000000000000001",
+      "expected": {
+        "must_deny": true,
+        "error_type": "RequeueDenied",
+        "reason": "not_found_or_cross_tenant",
+        "audit_reason": "requeue_target_mismatch",
+        "audit_events_added": 0
+      }
+    },
+    {
+      "control_id": "NC-DLQ-005-NO-RAW-PAYLOAD-OR-SECRET-IN-LOGS-OR-REVIEW",
+      "category": "redacted_logs",
+      "synthetic": true,
+      "description": "Raw payload and credential markers supplied in input metadata are never persisted in quarantine review output or audit logs.",
+      "operation": "redacted_logs",
+      "record": {
+        "record_id": "dl-synthetic-redaction-001",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "device_id": "aaaa3333-aaaa-4aaa-8aaa-aaaaaaaa3333",
+        "source_namespace": "boinc",
+        "source_id": "synthetic-boinc-collector-03",
+        "source_record_id": "src-synthetic-redact-01",
+        "reason": "permanent_failure",
+        "last_error_code": "secret_present",
+        "payload_digest": "f400000000000000000000000000000000000000000000000000000000000001",
+        "payload_size": 512,
+        "attempts_used": 1,
+        "dead_lettered_at": "2026-06-01T15:00:00Z",
+        "raw_payload": "synthetic-secret-placeholder-never-stored",
+        "payload": "synthetic-raw-body-placeholder"
+      },
+      "correction_digest": "f400000000000000000000000000000000000000000000000000000000000002",
+      "operator_id": "op-synthetic-redact-check",
+      "expected": {
+        "review_payload": "[REDACTED]",
+        "forbidden_review_substrings": [
+          "synthetic-secret-placeholder-never-stored",
+          "synthetic-raw-body-placeholder"
+        ],
+        "forbidden_audit_substrings": [
+          "synthetic-secret-placeholder-never-stored",
+          "synthetic-raw-body-placeholder",
+          "f400000000000000",
+          "op-synthetic-redact-check",
+          "secret_present",
+          "[REDACTED]",
+          "payload"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-DLQ-006-REJECT-MISSING-METADATA",
+      "category": "invalid_quarantine",
+      "synthetic": true,
+      "description": "Quarantining a record missing required routing/digest metadata fails closed with DeadLetterError(missing_metadata).",
+      "operation": "quarantine_invalid",
+      "omit_keys": [
+        "tenant_id",
+        "device_id",
+        "source_namespace",
+        "source_id",
+        "source_record_id",
+        "reason",
+        "last_error_code",
+        "payload_digest"
+      ],
+      "expected": {
+        "must_reject": true,
+        "error_type": "DeadLetterError",
+        "reason": "missing_metadata"
+      }
+    },
+    {
+      "control_id": "NC-DLQ-007-REJECT-NEGATIVE-SIZE-AND-DUPLICATE-ID",
+      "category": "invalid_quarantine",
+      "synthetic": true,
+      "description": "Negative payload_size and duplicate record_id are rejected without mutating existing records or audit history.",
+      "operation": "quarantine_negative_size_and_duplicate",
+      "negative_payload_size": -1,
+      "duplicate_record_id": "dl-synthetic-alpha-001",
+      "expected": {
+        "negative_size_reason": "invalid_payload_size",
+        "duplicate_reason": "duplicate_record"
+      }
+    }
+  ]
+}

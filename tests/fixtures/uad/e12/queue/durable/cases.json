@@ -1,0 +1,486 @@
+{
+  "contract": "uad.e12.queue.durable",
+  "contract_doc": "docs/architecture/contracts/e12-12-queue-durable.md",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E12-WP12-T01-ST01",
+  "issue": 925,
+  "parent_issue": 904,
+  "synthetic": true,
+  "note": "SYNTHETIC TEST FIXTURE ONLY: simulated DB crash, slow tenant, lost lease, and repeated delivery scenarios for the durable queue adapter. Contains zero live telemetry, real device identifiers, or credentials.",
+  "context": {
+    "tenants": {
+      "tenant_a": "00000000-0000-4000-8000-00000000000a",
+      "tenant_b": "00000000-0000-4000-8000-00000000000b",
+      "tenant_c": "00000000-0000-4000-8000-00000000000c"
+    },
+    "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+    "source_namespace": "boinc",
+    "kind": "observation",
+    "postgresql_user_data_tables": [
+      "raw_receipts",
+      "outbox",
+      "dead_letters",
+      "tenant_service",
+      "processed"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ST01-DB-CRASH-BEFORE-OUTBOX-INSERT",
+      "category": "simulated_db_crash",
+      "synthetic": true,
+      "description": "Child process dies via os._exit(9) after inserting into raw_receipts and before inserting into outbox; transaction rolls back completely and retry stores once.",
+      "config": {
+        "base_clock": 1000.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 5,
+        "max_inflight_per_tenant": 1
+      },
+      "input": {
+        "crash_point": "before_outbox_insert",
+        "exit_code": 9,
+        "envelope_id": "00000000-0000-4000-9000-000000000101",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "1111111111111111111111111111111111111111111111111111111111111101",
+        "kind": "observation"
+      },
+      "expected": {
+        "child_exit_code": 9,
+        "at_crash_counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 0
+        },
+        "after_retry_counts": {
+          "ready": 1,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 1
+        },
+        "retry_message_id": 1
+      }
+    },
+    {
+      "case_id": "ST01-DB-CRASH-AFTER-ENQUEUE-COMMIT",
+      "category": "simulated_db_crash",
+      "synthetic": true,
+      "description": "Child process commits enqueue (raw_receipts + outbox) and immediately dies via os._exit(9); reopened store retains both rows and delivers normally.",
+      "config": {
+        "base_clock": 1000.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 5,
+        "max_inflight_per_tenant": 1
+      },
+      "input": {
+        "crash_point": "after_enqueue_commit",
+        "exit_code": 9,
+        "envelope_id": "00000000-0000-4000-9000-000000000102",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "1111111111111111111111111111111111111111111111111111111111111102",
+        "kind": "observation",
+        "recovery_worker_id": "synthetic-worker-recovery"
+      },
+      "expected": {
+        "child_exit_code": 9,
+        "at_crash_counts": {
+          "ready": 1,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 1
+        },
+        "after_ack_counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 1,
+          "dead": 0,
+          "receipts": 1
+        },
+        "delivered_attempts": 1
+      }
+    },
+    {
+      "case_id": "ST01-WORKER-CRASH-HOLDING-LEASE",
+      "category": "simulated_db_crash",
+      "synthetic": true,
+      "description": "Worker process leases a message and dies via os._exit(9); message remains leased before expiry and redelivers at expiry with attempts incremented.",
+      "config": {
+        "base_clock": 1000.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 5,
+        "max_inflight_per_tenant": 1
+      },
+      "input": {
+        "crash_point": "worker_after_lease",
+        "exit_code": 9,
+        "crashing_worker_id": "synthetic-worker-crashing",
+        "recovery_worker_id": "synthetic-worker-takeover",
+        "before_expiry_offset": 29.0,
+        "at_expiry_offset": 30.0,
+        "envelope_id": "00000000-0000-4000-9000-000000000103",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "1111111111111111111111111111111111111111111111111111111111111103"
+      },
+      "expected": {
+        "child_exit_code": 9,
+        "at_crash_counts": {
+          "ready": 0,
+          "leased": 1,
+          "done": 0,
+          "dead": 0,
+          "receipts": 1
+        },
+        "before_expiry_lease_acquired": false,
+        "at_expiry_lease_acquired": true,
+        "redelivery_attempts": 2,
+        "after_ack_counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 1,
+          "dead": 0,
+          "receipts": 1
+        }
+      }
+    },
+    {
+      "case_id": "ST01-SLOW-TENANT-INFLIGHT-CAP",
+      "category": "slow_tenant",
+      "synthetic": true,
+      "description": "Slow tenant A holds its max_inflight_per_tenant=1 live lease without acking; worker-2 skips A's older queued messages and serves tenant B; worker-3 gets None.",
+      "config": {
+        "base_clock": 2000.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 5,
+        "max_inflight_per_tenant": 1
+      },
+      "input": {
+        "enqueues": [
+          {
+            "envelope_id": "00000000-0000-4000-9000-000000000201",
+            "tenant_id": "00000000-0000-4000-8000-00000000000a",
+            "raw_sha256": "2222222222222222222222222222222222222222222222222222222222222201"
+          },
+          {
+            "envelope_id": "00000000-0000-4000-9000-000000000202",
+            "tenant_id": "00000000-0000-4000-8000-00000000000a",
+            "raw_sha256": "2222222222222222222222222222222222222222222222222222222222222202"
+          },
+          {
+            "envelope_id": "00000000-0000-4000-9000-000000000203",
+            "tenant_id": "00000000-0000-4000-8000-00000000000a",
+            "raw_sha256": "2222222222222222222222222222222222222222222222222222222222222203"
+          },
+          {
+            "envelope_id": "00000000-0000-4000-9000-000000000204",
+            "tenant_id": "00000000-0000-4000-8000-00000000000b",
+            "raw_sha256": "2222222222222222222222222222222222222222222222222222222222222204"
+          }
+        ],
+        "workers": [
+          "synthetic-worker-1",
+          "synthetic-worker-2",
+          "synthetic-worker-3"
+        ]
+      },
+      "expected": {
+        "worker_leases": [
+          {
+            "worker": "synthetic-worker-1",
+            "tenant_id": "00000000-0000-4000-8000-00000000000a",
+            "envelope_id": "00000000-0000-4000-9000-000000000201"
+          },
+          {
+            "worker": "synthetic-worker-2",
+            "tenant_id": "00000000-0000-4000-8000-00000000000b",
+            "envelope_id": "00000000-0000-4000-9000-000000000204"
+          },
+          {
+            "worker": "synthetic-worker-3",
+            "tenant_id": null,
+            "envelope_id": null
+          }
+        ],
+        "counts": {
+          "ready": 2,
+          "leased": 2,
+          "done": 0,
+          "dead": 0,
+          "receipts": 4
+        }
+      }
+    },
+    {
+      "case_id": "ST01-FAILING-TENANT-NON-STARVATION",
+      "category": "slow_tenant",
+      "synthetic": true,
+      "description": "Tenant A enqueues 4 messages first and nacks every delivery; tenant B enqueues 4 messages and acks every delivery; B is served alternately at positions 1, 3, 5, 7 without starvation.",
+      "config": {
+        "base_clock": 2100.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 3,
+        "max_inflight_per_tenant": 1,
+        "backoff_base": 0.0,
+        "backoff_cap": 300.0
+      },
+      "input": {
+        "tenant_a_count": 4,
+        "tenant_b_count": 4,
+        "failing_tenant": "00000000-0000-4000-8000-00000000000a",
+        "healthy_tenant": "00000000-0000-4000-8000-00000000000b",
+        "error_message": "synthetic failing tenant A error"
+      },
+      "expected": {
+        "healthy_tenant_positions": [1, 3, 5, 7],
+        "final_counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 4,
+          "dead": 4,
+          "receipts": 8
+        }
+      }
+    },
+    {
+      "case_id": "ST01-LEAST-RECENTLY-SERVED-FAIRNESS",
+      "category": "slow_tenant",
+      "synthetic": true,
+      "description": "Three healthy tenants with queued backlogs rotate strictly by least-recently-served order even when max_inflight_per_tenant exceeds 1.",
+      "config": {
+        "base_clock": 2200.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 5,
+        "max_inflight_per_tenant": 10
+      },
+      "input": {
+        "tenant_order": [
+          "00000000-0000-4000-8000-00000000000a",
+          "00000000-0000-4000-8000-00000000000b",
+          "00000000-0000-4000-8000-00000000000c"
+        ],
+        "messages_per_tenant": 2
+      },
+      "expected": {
+        "served_sequence": ["A", "B", "C", "A", "B", "C"],
+        "final_counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 6,
+          "dead": 0,
+          "receipts": 6
+        }
+      }
+    },
+    {
+      "case_id": "ST01-LOST-LEASE-AND-REPEATED-DELIVERY-APPLY-ONCE",
+      "category": "lost_lease",
+      "synthetic": true,
+      "description": "Slow worker stalls past lease expiry; fast worker takes over with fresh token, applies effect once via apply_once, and acks; stale worker cannot renew, ack, nack, or re-apply effect.",
+      "config": {
+        "base_clock": 3000.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 5,
+        "max_inflight_per_tenant": 1
+      },
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000301",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "3333333333333333333333333333333333333333333333333333333333333301",
+        "slow_worker": "synthetic-worker-slow",
+        "fast_worker": "synthetic-worker-fast",
+        "consumer": "synthetic-projector",
+        "stall_seconds": 31.0
+      },
+      "expected": {
+        "slow_attempts": 1,
+        "fast_attempts": 2,
+        "token_changed": true,
+        "fast_apply_once": true,
+        "fast_ack": true,
+        "stale_renew_error": "LeaseLost",
+        "stale_ack": false,
+        "stale_nack": false,
+        "stale_apply_once": false,
+        "projection_count": 1,
+        "final_counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 1,
+          "dead": 0,
+          "receipts": 1
+        }
+      }
+    },
+    {
+      "case_id": "ST01-LEASE-RENEWAL-EXTENDS-OWNERSHIP",
+      "category": "lost_lease",
+      "synthetic": true,
+      "description": "Worker renews its lease before expiry, retaining ownership past the initial expiry window until ack.",
+      "config": {
+        "base_clock": 3100.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 5,
+        "max_inflight_per_tenant": 1
+      },
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000302",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "3333333333333333333333333333333333333333333333333333333333333302",
+        "renew_after_seconds": 20.0,
+        "check_other_worker_after_seconds": 20.0
+      },
+      "expected": {
+        "other_worker_lease_acquired": false,
+        "renewed_expires_at": 3150.0,
+        "ack_result": true,
+        "final_counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 1,
+          "dead": 0,
+          "receipts": 1
+        }
+      }
+    },
+    {
+      "case_id": "ST01-POISON-REPEATED-LEASE-EXPIRY-DEAD-LETTER",
+      "category": "lost_lease",
+      "synthetic": true,
+      "description": "Message whose workers repeatedly time out reaches max_attempts via lease expiries and moves to dead_letters.",
+      "config": {
+        "base_clock": 3200.0,
+        "lease_seconds": 10.0,
+        "max_attempts": 2,
+        "max_inflight_per_tenant": 1
+      },
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000303",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "3333333333333333333333333333333333333333333333333333333333333303",
+        "worker_id": "synthetic-worker-poison"
+      },
+      "expected": {
+        "deliveries_before_dead": 2,
+        "dead_letter_error": "lease expired after 2 deliveries",
+        "final_counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 0,
+          "dead": 1,
+          "receipts": 1
+        }
+      }
+    },
+    {
+      "case_id": "ST01-REPEATED-ENQUEUE-IDEMPOTENT",
+      "category": "repeated_delivery",
+      "synthetic": true,
+      "description": "Re-enqueuing the identical envelope and receipt digest returns the same message_id without creating duplicate receipts or outbox rows.",
+      "config": {
+        "base_clock": 4000.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 5,
+        "max_inflight_per_tenant": 1
+      },
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000401",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "4444444444444444444444444444444444444444444444444444444444444401",
+        "repeat_count": 3
+      },
+      "expected": {
+        "all_message_ids_equal": true,
+        "counts": {
+          "ready": 1,
+          "leased": 0,
+          "done": 0,
+          "dead": 0,
+          "receipts": 1
+        }
+      }
+    },
+    {
+      "case_id": "ST01-FAILED-APPLY-ONCE-ROLLS-BACK-MARKER",
+      "category": "repeated_delivery",
+      "synthetic": true,
+      "description": "When the consumer effect raises inside apply_once, the processed marker rolls back atomically so the next delivery runs the effect once.",
+      "config": {
+        "base_clock": 4100.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 5,
+        "max_inflight_per_tenant": 1
+      },
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000402",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "4444444444444444444444444444444444444444444444444444444444444402",
+        "consumer": "synthetic-projector",
+        "effect_error": "synthetic consumer effect failure"
+      },
+      "expected": {
+        "first_apply_raises": "RuntimeError",
+        "second_apply_returns": true,
+        "third_apply_returns": false,
+        "projection_count": 1
+      }
+    },
+    {
+      "case_id": "ST01-BACKOFF-DEAD-LETTER-AND-REQUEUE-LINEAGE",
+      "category": "repeated_delivery",
+      "synthetic": true,
+      "description": "Repeated nack deliveries follow exponential backoff (1s, 2s), move to dead_letters at max_attempts=3 preserving lineage and raw receipt, and requeue_dead resets attempts to 1 on next lease.",
+      "config": {
+        "base_clock": 4200.0,
+        "lease_seconds": 30.0,
+        "max_attempts": 3,
+        "max_inflight_per_tenant": 1,
+        "backoff_base": 1.0,
+        "backoff_cap": 300.0
+      },
+      "input": {
+        "envelope_id": "00000000-0000-4000-9000-000000000403",
+        "tenant_id": "00000000-0000-4000-8000-00000000000a",
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+        "source_namespace": "boinc",
+        "raw_sha256": "4444444444444444444444444444444444444444444444444444444444444403",
+        "expected_backoff_delays": [1.0, 2.0]
+      },
+      "expected": {
+        "dead_letter": {
+          "envelope_id": "00000000-0000-4000-9000-000000000403",
+          "tenant_id": "00000000-0000-4000-8000-00000000000a",
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+          "source_namespace": "boinc",
+          "attempts": 3,
+          "last_error": "synthetic failure 3"
+        },
+        "dead_counts": {
+          "ready": 0,
+          "leased": 0,
+          "done": 0,
+          "dead": 1,
+          "receipts": 1
+        },
+        "requeued_attempts": 1
+      }
+    }
+  ]
+}

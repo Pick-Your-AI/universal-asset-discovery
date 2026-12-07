@@ -1,0 +1,573 @@
+{
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contract": "uad.e15.evidence.source",
+  "issue": 1163,
+  "work_item": "UAD-E15-WP12-T01-ST01",
+  "description": "Synthetic negative controls for E15-12 source attribution and evidence panel (UAD-E15-WP12-T01-ST01, #1163). Covers URL/query security rejections, route contract errors, fail-closed payload validation errors, fixture validation errors, denial privacy invariants, raw-redaction/tombstone invariants, and passive-only invariants.",
+  "controls": [
+    {
+      "id": "route-rejects-tenant-uuid",
+      "category": "route_security",
+      "description": "Tenant UUID selection key in route path must raise EvidenceSecurityError.",
+      "path": "/devices/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/evidence/source",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-device-uuid",
+      "category": "route_security",
+      "description": "Device UUID selection key in route path must raise EvidenceSecurityError.",
+      "path": "/devices/15941709-aeca-49bd-bad5-7bda6f21a620/evidence/source",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-mac-address",
+      "category": "route_security",
+      "description": "MAC address in route path must raise EvidenceSecurityError.",
+      "path": "/devices/02:00:00:00:00:01/evidence/source",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-email",
+      "category": "route_security",
+      "description": "Email address in route path must raise EvidenceSecurityError.",
+      "path": "/devices/synthetic.user@example.invalid/evidence/source",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-long-hex-handle",
+      "category": "route_security",
+      "description": "Bare 32-hex identifier without dev_ prefix triggers long_hex EvidenceSecurityError.",
+      "path": "/devices/0123456789abcdef0123456789abcdef/evidence/source",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-query-tenant-id",
+      "category": "route_security",
+      "description": "Query parameter tenant_id must raise EvidenceSecurityError.",
+      "path": "/devices/{selection_key}/evidence/source?tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-query-device-id",
+      "category": "route_security",
+      "description": "Query parameter device_id must raise EvidenceSecurityError.",
+      "path": "/devices/{selection_key}/evidence/source?device_id=synthetic-dev-001",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-query-serial",
+      "category": "route_security",
+      "description": "Query parameter serial must raise EvidenceSecurityError.",
+      "path": "/devices/{selection_key}/evidence/source?serial=SYNTHETIC-SERIAL-001",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-query-raw-excerpt",
+      "category": "route_security",
+      "description": "Query parameter raw_excerpt must raise EvidenceSecurityError.",
+      "path": "/devices/{selection_key}/evidence/source?raw_excerpt=true",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-query-include-raw",
+      "category": "route_security",
+      "description": "Query parameter include_raw must raise EvidenceSecurityError.",
+      "path": "/devices/{selection_key}/evidence/source?include_raw=true",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-query-decrypt",
+      "category": "route_security",
+      "description": "Query parameter decrypt must raise EvidenceSecurityError.",
+      "path": "/devices/{selection_key}/evidence/source?decrypt=true",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-query-execute",
+      "category": "route_security",
+      "description": "Query parameter execute must raise EvidenceSecurityError.",
+      "path": "/devices/{selection_key}/evidence/source?execute=collect",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-private-value-in-field-query",
+      "category": "route_security",
+      "description": "UUID value in allowlisted field query param raises EvidenceSecurityError.",
+      "path": "/devices/{selection_key}/evidence/source?field=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "private_value_in_url"
+    },
+    {
+      "id": "route-rejects-serial-like-handle",
+      "category": "route_contract",
+      "description": "Non-opaque serial-like handle raises non-security EvidenceContractError.",
+      "path": "/devices/SYNTHETIC-SERIAL-001/evidence/source",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-missing-evidence-suffix",
+      "category": "route_contract",
+      "description": "Route without /evidence/source suffix raises EvidenceContractError.",
+      "path": "/devices/{selection_key}",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-extra-segment",
+      "category": "route_contract",
+      "description": "Extra trailing path segment raises EvidenceContractError.",
+      "path": "/devices/{selection_key}/evidence/source/raw",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-path-traversal",
+      "category": "route_contract",
+      "description": "Path traversal segment raises EvidenceContractError.",
+      "path": "/devices/{selection_key}/../evidence/source",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-url-scheme",
+      "category": "route_contract",
+      "description": "Full URL with scheme raises EvidenceContractError.",
+      "path": "https://example.invalid/devices/{selection_key}/evidence/source",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-url-fragment",
+      "category": "route_contract",
+      "description": "Route containing URL fragment raises EvidenceContractError.",
+      "path": "/devices/{selection_key}/evidence/source#panel",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-duplicate-query-key",
+      "category": "route_contract",
+      "description": "Duplicate query key raises EvidenceContractError.",
+      "path": "/devices/{selection_key}/evidence/source?panel=open&panel=closed",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-unknown-query-key",
+      "category": "route_contract",
+      "description": "Unknown query key raises EvidenceContractError.",
+      "path": "/devices/{selection_key}/evidence/source?tab=claims",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-unsupported-field-filter",
+      "category": "route_contract",
+      "description": "Field query filter outside allowlist raises EvidenceContractError.",
+      "path": "/devices/{selection_key}/evidence/source?field=serial_number",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-invalid-panel-state",
+      "category": "route_contract",
+      "description": "Invalid panel query value raises EvidenceContractError.",
+      "path": "/devices/{selection_key}/evidence/source?panel=expanded",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "route-rejects-invalid-conflicts-only",
+      "category": "route_contract",
+      "description": "Non-boolean conflicts_only query value raises EvidenceContractError.",
+      "path": "/devices/{selection_key}/evidence/source?conflicts_only=yes",
+      "expected_error": "EvidenceContractError",
+      "must_not_be_security_error": true
+    },
+    {
+      "id": "payload-cross-tenant-claim",
+      "category": "payload_validation",
+      "description": "Claim carrying another tenant_id must raise EvidenceSecurityError.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "tenant_id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]],
+      "expected_error": "EvidenceSecurityError",
+      "expected_code": "cross_tenant_claim"
+    },
+    {
+      "id": "payload-non-mapping-root",
+      "category": "payload_validation",
+      "description": "Non-object root payload fails closed with EvidenceContractError.",
+      "operation": "replace_payload",
+      "payload": "not-a-dict",
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-extra-top-level-key",
+      "category": "payload_validation",
+      "description": "Unexpected top-level payload key fails closed.",
+      "operation": "patch",
+      "patch": [["unexpected_key", true]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-empty-sources",
+      "category": "payload_validation",
+      "description": "Empty device.sources map fails closed.",
+      "operation": "patch",
+      "patch": [["device", "sources", {}]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-too-many-sources",
+      "category": "payload_validation",
+      "description": "More than MAX_SOURCES (10) declared sources fails closed.",
+      "operation": "add_many_sources",
+      "count": 11,
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-unsupported-source-status",
+      "category": "payload_validation",
+      "description": "Source status outside allowed enum fails closed.",
+      "operation": "patch",
+      "patch": [["device", "sources", "fleet", "status", "healthy"]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-naive-observed-at",
+      "category": "payload_validation",
+      "description": "Naive observed_at timestamp without UTC offset fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "observed_at", "2026-03-09T10:00:00"]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-invalid-ingested-at",
+      "category": "payload_validation",
+      "description": "Malformed ingested_at timestamp fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "ingested_at", "not-an-iso-instant"]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-duplicate-claim-id",
+      "category": "payload_validation",
+      "description": "Duplicate claim_id across claims fails closed.",
+      "operation": "duplicate_first_claim",
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-unsupported-claim-field",
+      "category": "payload_validation",
+      "description": "Claim field outside allowlist fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "field", "bios_password"]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-undeclared-source-id",
+      "category": "payload_validation",
+      "description": "Claim referencing an undeclared source_id fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "source_id", "undeclared_source"]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-unsupported-confidence-tier",
+      "category": "payload_validation",
+      "description": "Unsupported confidence_tier fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "confidence_tier", "high"]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-unsupported-precision",
+      "category": "payload_validation",
+      "description": "Unsupported precision value fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "precision", "approximate"]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-unsupported-claim-non-null-value",
+      "category": "payload_validation",
+      "description": "Claim marked unsupported=true with non-null value fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "unsupported", true]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-non-scalar-claim-value",
+      "category": "payload_validation",
+      "description": "Nested object as claim value fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "value", {"cores": 8}]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-tombstone-accessible-true",
+      "category": "payload_validation",
+      "description": "Retention tombstone with accessible=true fails closed.",
+      "operation": "patch",
+      "patch": [
+        [
+          "device",
+          "claims",
+          0,
+          "retention_tombstone",
+          {
+            "tombstone_id": "tomb-synthetic-bad-1",
+            "record_class": "raw_data",
+            "reason": "expired_ttl",
+            "effective_at": "2026-03-08T00:00:00Z",
+            "accessible": true
+          }
+        ]
+      ],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-tombstone-invalid-record-class",
+      "category": "payload_validation",
+      "description": "Retention tombstone with unknown record_class fails closed.",
+      "operation": "patch",
+      "patch": [
+        [
+          "device",
+          "claims",
+          0,
+          "retention_tombstone",
+          {
+            "tombstone_id": "tomb-synthetic-bad-2",
+            "record_class": "analytics_export",
+            "reason": "expired_ttl",
+            "effective_at": "2026-03-08T00:00:00Z",
+            "accessible": false
+          }
+        ]
+      ],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-tombstone-invalid-reason",
+      "category": "payload_validation",
+      "description": "Retention tombstone with unknown reason fails closed.",
+      "operation": "patch",
+      "patch": [
+        [
+          "device",
+          "claims",
+          0,
+          "retention_tombstone",
+          {
+            "tombstone_id": "tomb-synthetic-bad-3",
+            "record_class": "raw_data",
+            "reason": "manual_delete",
+            "effective_at": "2026-03-08T00:00:00Z",
+            "accessible": false
+          }
+        ]
+      ],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-evidenced-revision-null-label",
+      "category": "payload_validation",
+      "description": "Evidenced catalog_match with null revision_label fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "catalog_match", "revision_label", null]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-unknown-revision-with-label",
+      "category": "payload_validation",
+      "description": "Unknown revision_status carrying non-null revision_label fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "catalog_match", "revision_status", "unknown"]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-unmatched-catalog-with-id",
+      "category": "payload_validation",
+      "description": "Unmatched catalog_match carrying non-null catalog_id fails closed.",
+      "operation": "patch",
+      "patch": [
+        [
+          "device",
+          "claims",
+          0,
+          "catalog_match",
+          {
+            "status": "unmatched",
+            "catalog_id": "uad-hw-prod:example-silicon/model-x100",
+            "match_confidence": null,
+            "revision_status": "unknown",
+            "revision_label": null
+          }
+        ]
+      ],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-missing-collector-version",
+      "category": "payload_validation",
+      "description": "Evidence missing required collector_version fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "evidence", "collector_version", "__delete__"]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "payload-unknown-non-forbidden-evidence-key",
+      "category": "payload_validation",
+      "description": "Unknown non-forbidden key inside evidence fails closed.",
+      "operation": "patch",
+      "patch": [["device", "claims", 0, "evidence", "unexpected_meta", "x"]],
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "fixture-non-synthetic",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixture where synthetic is not true.",
+      "fixture_payload": {
+        "synthetic": false,
+        "tenants": {},
+        "now": "2026-03-10T00:00:00Z",
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "cases": [{"id": "example", "patch": [], "expected": {}}],
+        "routes": [{"id": "r1", "path": "/devices/{selection_key}/evidence/source", "expected": {}}],
+        "states": [{"id": "s1", "input": {}, "expected": {}}]
+      },
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "fixture-missing-cases",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixture missing required cases key.",
+      "fixture_payload": {
+        "synthetic": true,
+        "tenants": {},
+        "now": "2026-03-10T00:00:00Z",
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "routes": [{"id": "r1"}],
+        "states": [{"id": "s1"}]
+      },
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "fixture-empty-cases",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects fixture with empty cases list.",
+      "fixture_payload": {
+        "synthetic": true,
+        "tenants": {},
+        "now": "2026-03-10T00:00:00Z",
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "cases": [],
+        "routes": [{"id": "r1"}],
+        "states": [{"id": "s1"}]
+      },
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "fixture-duplicate-case-id",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects duplicate case ids.",
+      "fixture_payload": {
+        "synthetic": true,
+        "tenants": {},
+        "now": "2026-03-10T00:00:00Z",
+        "selection_key": "dev_0123456789abcdef0123456789abcdef",
+        "base": {},
+        "cases": [{"id": "dup"}, {"id": "dup"}],
+        "routes": [{"id": "r1"}],
+        "states": [{"id": "s1"}]
+      },
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "fixture-invalid-json",
+      "category": "fixture_validation",
+      "description": "load_fixture rejects malformed JSON text.",
+      "raw_text": "{not valid json",
+      "expected_error": "EvidenceContractError"
+    },
+    {
+      "id": "denial-privacy-no-stale-content-or-identifiers",
+      "category": "denial_privacy_invariant",
+      "description": "Denied documents must omit panel, fields, sources, tenant IDs, claim IDs, raw refs, and tombstones.",
+      "denied_case_ids": [
+        "revoked-membership",
+        "expired-membership",
+        "missing-membership",
+        "missing-scope",
+        "tenant-mismatch",
+        "selection-mismatch",
+        "denied-with-tombstone-and-raw-excerpt"
+      ],
+      "forbidden_substrings": [
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "ref_synthetic_cpu_1",
+        "c_cpu_1",
+        "tomb-synthetic-denied-005",
+        "SYNTHETIC-DENIED-RAW-EXCERPT-005"
+      ]
+    },
+    {
+      "id": "raw-redaction-and-tombstone-invariant",
+      "category": "raw_redaction_invariant",
+      "description": "Every authorized panel never returns raw payloads or raw excerpts and hides tombstoned/expired raw_ref_id.",
+      "forbidden_keys": [
+        "raw_excerpt",
+        "raw_payload",
+        "raw_value",
+        "raw_blob",
+        "ciphertext",
+        "payload_bytes",
+        "serial_number",
+        "unit_serial",
+        "mac_addr",
+        "ip_addr",
+        "hostname",
+        "device_id",
+        "email",
+        "username",
+        "account_id"
+      ]
+    },
+    {
+      "id": "passive-only-and-three-collections-invariant",
+      "category": "passive_only_invariant",
+      "description": "Every rendered document enforces user_data isolation, passive-only capabilities, and zero imperative action keys.",
+      "forbidden_keys": [
+        "mdm_command",
+        "command",
+        "execute",
+        "install",
+        "remove",
+        "lock",
+        "wipe",
+        "decrypt",
+        "export_raw"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e14.testing.consistency",
+  "contract_version": "1.0.0",
+  "issue": 1107,
+  "work_item": "UAD-E14-WP18-T01-ST01",
+  "parent_work_item": "UAD-E14-WP18-T01",
+  "parent_issue": 1085,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic consistency-testing cases for UAD-E14-WP18-T01-ST01 (#1107) covering snapshot rollback+reapply reconciliation, cross-schema boundaries, append-only triggers, SQL RLS and transaction isolation tests, and deterministic seed constants. All data is synthetic.",
+  "tenants": {
+    "a": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+    "b": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0002"
+  },
+  "devices": {
+    "a": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000a",
+    "b": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000b"
+  },
+  "seed": {
+    "expected_counts": {
+      "user_data.tenants": 2,
+      "user_data.devices": 2,
+      "user_data.raw_envelopes": 2,
+      "user_data.observations": 2,
+      "user_data.device_identifiers": 2,
+      "user_data.software_installations": 2,
+      "hardware_catalog.vendors": 1,
+      "hardware_catalog.products": 1,
+      "software_catalog.software_products": 1
+    }
+  },
+  "append_only_tables": [
+    "user_data.device_identifiers",
+    "user_data.consent_events",
+    "user_data.device_lifecycle_events",
+    "user_data.device_variables",
+    "user_data.software_installations"
+  ],
+  "forbidden_catalog_columns": [
+    "tenant_id",
+    "device_id",
+    "serial_number",
+    "raw_payload"
+  ],
+  "rls_expectations": {
+    "a": "1",
+    "b": "1",
+    "unset": "0"
+  },
+  "synthetic_constants": {
+    "observation_a": "1a2b3c4d-0000-4000-8000-000000001085",
+    "observation_b": "1a2b3c4d-0000-4000-8000-000000001086",
+    "envelope_a": "2b3c4d5e-0000-4000-8000-000000001085",
+    "envelope_b": "2b3c4d5e-0000-4000-8000-000000001086",
+    "install_a": "3c4d5e6f-0000-4000-8000-000000001085",
+    "install_b": "3c4d5e6f-0000-4000-8000-000000001086",
+    "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+    "raw_json": "{\"p_ncpus\": 8}",
+    "raw_sha256": "552a67035b54cf392756214917c5036df0d6d8dcc5ed92b52cab6c4538aba8f4",
+    "collector_version": "boinc-passive-synthetic-1a",
+    "schema_version": "1.0.0",
+    "source_records": {
+      "a": "consistency-a",
+      "b": "consistency-b"
+    },
+    "device_identifier": {
+      "namespace": "boinc",
+      "identifier": "consistency-token"
+    },
+    "catalog": {
+      "hardware_vendor_id": "uad-hw-ven:consistency",
+      "hardware_product_id": "uad-hw-prod:consistency",
+      "software_publisher": "SyntheticPub",
+      "software_product_name": "SyntheticApp",
+      "software_source_id": "synthetic-source",
+      "software_source_record_id": "consistency-0001"
+    }
+  },
+  "cases": [
+    {
+      "id": "CONS-001",
+      "name": "snapshot-integrity-rollback-reapply",
+      "category": "snapshot_integrity",
+      "synthetic": true,
+      "description": "Apply full 6-layer stack, seed synthetic scenario, capture snapshot 1, execute full 6-layer rollback (0 schemas remaining), reapply stack and reseed, capture snapshot 2 and verify byte-identical reconciliation.",
+      "expected": {
+        "snapshots_equal": true,
+        "post_rollback_schema_count": "0",
+        "fk_violations": "0",
+        "catalog_unit_columns": "0",
+        "enum_types": "0"
+      }
+    },
+    {
+      "id": "CONS-002",
+      "name": "cross-schema-boundary-isolation",
+      "category": "cross_schema_boundary",
+      "synthetic": true,
+      "description": "Verify zero cross-schema foreign keys, zero PG ENUM types, and zero tenant/unit columns in hardware_catalog and software_catalog via invariant functions.",
+      "schemas": [
+        "user_data",
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "expected": {
+        "fk_violations": "0",
+        "catalog_unit_columns": "0",
+        "enum_types": "0"
+      }
+    },
+    {
+      "id": "CONS-003",
+      "name": "append-only-history-triggers",
+      "category": "append_only",
+      "synthetic": true,
+      "description": "Verify UPDATE, DELETE, and TRUNCATE are refused with SQLSTATE 42501 ('append-only') across all five append_only_tables while row counts remain unchanged.",
+      "operations": [
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE"
+      ],
+      "expected": {
+        "sqlstate": "42501",
+        "message_substring": "append-only",
+        "rewrites_refused": 15,
+        "rows_unchanged": true
+      }
+    },
+    {
+      "id": "CONS-004",
+      "name": "sql-isolation-rls-tenant-read",
+      "category": "sql_isolation",
+      "synthetic": true,
+      "description": "Verify RLS isolation on user_data.observations: tenant A reads 1 row, tenant B reads 1 row, unset uad.tenant_id reads 0 rows, and uad_tenant_reader cannot read user_data.raw_envelopes.",
+      "role": "uad_tenant_reader",
+      "probes": [
+        {
+          "label": "a",
+          "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+          "expected_count": "1"
+        },
+        {
+          "label": "b",
+          "tenant_id": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0002",
+          "expected_count": "1"
+        },
+        {
+          "label": "unset",
+          "tenant_id": "",
+          "expected_count": "0"
+        }
+      ],
+      "expected": {
+        "reads": {
+          "a": "1",
+          "b": "1",
+          "unset": "0"
+        },
+        "raw_envelopes_reader_denied_sqlstate": "42501"
+      }
+    },
+    {
+      "id": "CONS-005",
+      "name": "sql-isolation-rls-cross-tenant-write",
+      "category": "sql_isolation",
+      "synthetic": true,
+      "description": "Verify uad_ingest_writer with uad.tenant_id set to tenant A cannot insert an observation belonging to tenant B (RLS WITH CHECK refusal 42501).",
+      "role": "uad_ingest_writer",
+      "session_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "row_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0002",
+      "row_device": "5f1c9a4f-3d2e-4f60-9b0c-1d2e3f40000b",
+      "row_envelope": "2b3c4d5e-0000-4000-8000-000000001086",
+      "source_record_id": "cross-tenant",
+      "expected": {
+        "accepted": false,
+        "sqlstate": "42501",
+        "message_keywords": [
+          "tenant",
+          "policy",
+          "row-level"
+        ],
+        "cross_tenant_write_refused": true
+      }
+    },
+    {
+      "id": "CONS-006",
+      "name": "sql-isolation-shared-identifier-across-tenants",
+      "category": "sql_isolation",
+      "synthetic": true,
+      "description": "Verify device_identifiers PK (tenant_id, namespace, identifier) allows identical synthetic identifier ('boinc', 'consistency-token') in tenant A and tenant B independently without cross-tenant RLS bleed.",
+      "namespace": "boinc",
+      "identifier": "consistency-token",
+      "expected": {
+        "total_rows_as_owner": "2",
+        "tenant_a_visible": "1",
+        "tenant_b_visible": "1",
+        "unset_visible": "0"
+      }
+    },
+    {
+      "id": "CONS-007",
+      "name": "sql-isolation-concurrent-tx-snapshot-read",
+      "category": "sql_isolation",
+      "synthetic": true,
+      "description": "Verify transaction isolation: an uncommitted insert in Tx1 for tenant A is invisible to a concurrent reader Tx2 (REPEATABLE READ / READ COMMITTED) and invisible to tenant B even after Tx1 commits.",
+      "writer_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0001",
+      "other_tenant": "0d1a5d43-6c4e-4f41-9a55-1f6f0e5a0002",
+      "envelope_id": "2b3c4d5e-0000-4000-8000-000000001097",
+      "observation_id": "1a2b3c4d-0000-4000-8000-000000001097",
+      "source_record_id": "consistency-tx-iso-synthetic",
+      "expected": {
+        "tx2_before_commit_tenant_a_count": "1",
+        "tx2_after_tx1_rollback_tenant_a_count": "1",
+        "tx2_after_tx1_commit_tenant_a_count": "2",
+        "tx2_after_tx1_commit_tenant_b_count": "1",
+        "tx2_after_tx1_commit_unset_count": "0"
+      }
+    }
+  ]
+}
