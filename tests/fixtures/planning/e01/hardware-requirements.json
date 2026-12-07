@@ -4,6 +4,64 @@
  "synthetic_only": true,
  "contains_real_pii_or_serials": false,
  "note": "Synthetic only: invented devices, models and sources; the serial number in E01-HW-017 is a labelled synthetic placeholder that the contract refuses. Expected errors were written by hand from docs/planning/e01/hardware-requirements.md; one was corrected after the first run: E01-HW-010 also fails the whole-number rule (5.4 is not an integer count of Hz).",
+ "work_item": "UAD-E01-WP04-T02",
+ "issue": 183,
+ "parent": {
+  "id": "UAD-E01-WP04",
+  "issue": 60
+ },
+ "subtask": {
+  "id": "UAD-E01-WP04-T02-ST01",
+  "issue": 209
+ },
+ "live_operations": false,
+ "contains_credentials": false,
+ "contains_device_or_user_telemetry": false,
+ "passive_only": true,
+ "compute_opt_in_required": true,
+ "three_collections_boundary": {
+  "collections": [
+   "user_data",
+   "hardware_catalog",
+   "software_catalog"
+  ],
+  "observed_hardware_collection": "user_data",
+  "product_spec_collection": "hardware_catalog",
+  "software_collection": "software_catalog",
+  "unit_specific_records_stay_in": "user_data",
+  "catalog_copy_into_observed_forbidden": true,
+  "unit_keys_in_product_spec_forbidden": true
+ },
+ "unsupported_platforms_and_permissions": [
+  {
+   "id": "boinc_host_info_missing_fields",
+   "category": "unsupported_platform_source",
+   "unknown_reason": "source_unsupported",
+   "description": "Sources such as BOINC host info do not report architecture, CPU sockets, physical cores, or hybrid core-type split; those fields remain status=unknown with unknown_reason=source_unsupported.",
+   "live_pass": false
+  },
+  {
+   "id": "unprivileged_frequency_read",
+   "category": "insufficient_permission",
+   "unknown_reason": "permission_denied",
+   "description": "When an unprivileged passive collector lacks permission to read cpu.advertised_max_frequency or GPU memory counters, the field stays status=unknown with unknown_reason=permission_denied.",
+   "live_pass": false
+  },
+  {
+   "id": "third_core_type_taxonomy_unsupported",
+   "category": "unsupported_schema_variant",
+   "error_code": "core_types_invalid:cpu.core_types",
+   "description": "Current minimum field contract accepts only performance and efficiency in cpu.core_types; any third core type (e.g. low_power_efficiency) is refused fail-closed pending PM decision.",
+   "live_pass": false
+  },
+  {
+   "id": "live_probe_and_compute_without_opt_in",
+   "category": "forbidden_live_or_active_operation",
+   "error_code": "live_operations_forbidden",
+   "description": "Passive discovery never starts, probes, or benchmarks hardware, carries zero credentials or device/user telemetry, and requires separate opt-in before compute participation.",
+   "live_pass": false
+  }
+ ],
  "cases": [
   {
    "case_id": "E01-HW-001-HYBRID-CPU-6P8E",
@@ -245,7 +303,35 @@
       "gpu1"
      ]
     }
-   }
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": true,
+    "errors": [],
+    "vram": {
+     "status": "known",
+     "bytes": 12884901888,
+     "counted": [
+      "gpu1"
+     ]
+    },
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": null
   },
   {
    "case_id": "E01-HW-002-HYBRID-SPLIT-UNKNOWN",
@@ -477,7 +563,37 @@
       "gpu1"
      ]
     }
-   }
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [
+     "source_unsupported"
+    ],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": true,
+    "errors": [],
+    "vram": {
+     "status": "known",
+     "bytes": 12884901888,
+     "counted": [
+      "gpu1"
+     ]
+    },
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": null
   },
   {
    "case_id": "E01-HW-003-HYBRID-SPLIT-MISMATCH",
@@ -715,6 +831,42 @@
      "core_type_cores_mismatch:cpu.core_types",
      "core_type_threads_mismatch:cpu.core_types"
     ]
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": false,
+    "errors": [
+     "core_type_cores_mismatch:cpu.core_types",
+     "core_type_threads_mismatch:cpu.core_types"
+    ],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": {
+    "refused": true,
+    "disposition": "refused_whole",
+    "error_codes": [
+     "core_type_cores_mismatch:cpu.core_types",
+     "core_type_threads_mismatch:cpu.core_types"
+    ],
+    "record_adjusted": false,
+    "converted_to_unknown": false,
+    "rescaled": false,
+    "stripped_instead_of_refused": false
    }
   },
   {
@@ -957,7 +1109,35 @@
       "gpu1"
      ]
     }
-   }
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": true,
+    "errors": [],
+    "vram": {
+     "status": "known",
+     "bytes": 12884901888,
+     "counted": [
+      "gpu1"
+     ]
+    },
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": null
   },
   {
    "case_id": "E01-HW-005-IGPU-ONLY",
@@ -1142,7 +1322,33 @@
      "bytes": null,
      "counted": []
     }
-   }
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": true,
+    "errors": [],
+    "vram": {
+     "status": "none_dedicated",
+     "bytes": null,
+     "counted": []
+    },
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": null
   },
   {
    "case_id": "E01-HW-006-UNKNOWN-VRAM",
@@ -1381,7 +1587,38 @@
       "gpu1"
      ]
     }
-   }
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [
+     "not_reported"
+    ],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": true,
+    "errors": [],
+    "vram": {
+     "status": "unknown",
+     "bytes": null,
+     "counted": [],
+     "unknown_for": [
+      "gpu1"
+     ]
+    },
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": null
   },
   {
    "case_id": "E01-HW-007-UNKNOWN-VRAM-AS-ZERO",
@@ -1614,6 +1851,40 @@
     "errors": [
      "quantity_not_positive_integer:gpus[1].memory.size"
     ]
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": false,
+    "errors": [
+     "quantity_not_positive_integer:gpus[1].memory.size"
+    ],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": {
+    "refused": true,
+    "disposition": "refused_whole",
+    "error_codes": [
+     "quantity_not_positive_integer:gpus[1].memory.size"
+    ],
+    "record_adjusted": false,
+    "converted_to_unknown": false,
+    "rescaled": false,
+    "stripped_instead_of_refused": false
    }
   },
   {
@@ -1852,6 +2123,44 @@
      "unknown_has_value:architecture",
      "unknown_reason_missing:cpu.sockets"
     ]
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [
+     "not_reported"
+    ],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": false,
+    "errors": [
+     "unknown_has_value:architecture",
+     "unknown_reason_missing:cpu.sockets"
+    ],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": {
+    "refused": true,
+    "disposition": "refused_whole",
+    "error_codes": [
+     "unknown_has_value:architecture",
+     "unknown_reason_missing:cpu.sockets"
+    ],
+    "record_adjusted": false,
+    "converted_to_unknown": false,
+    "rescaled": false,
+    "stripped_instead_of_refused": false
    }
   },
   {
@@ -2084,6 +2393,40 @@
     "errors": [
      "evidence_missing:cpu.model"
     ]
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": false,
+    "errors": [
+     "evidence_missing:cpu.model"
+    ],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": false
+   },
+   "failure_state": {
+    "refused": true,
+    "disposition": "refused_whole",
+    "error_codes": [
+     "evidence_missing:cpu.model"
+    ],
+    "record_adjusted": false,
+    "converted_to_unknown": false,
+    "rescaled": false,
+    "stripped_instead_of_refused": false
    }
   },
   {
@@ -2314,6 +2657,44 @@
      "unit_invalid:cpu.advertised_max_frequency",
      "unit_missing:memory.total"
     ]
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": false,
+    "errors": [
+     "quantity_not_positive_integer:cpu.advertised_max_frequency",
+     "unit_invalid:cpu.advertised_max_frequency",
+     "unit_missing:memory.total"
+    ],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": {
+    "refused": true,
+    "disposition": "refused_whole",
+    "error_codes": [
+     "quantity_not_positive_integer:cpu.advertised_max_frequency",
+     "unit_invalid:cpu.advertised_max_frequency",
+     "unit_missing:memory.total"
+    ],
+    "record_adjusted": false,
+    "converted_to_unknown": false,
+    "rescaled": false,
+    "stripped_instead_of_refused": false
    }
   },
   {
@@ -2533,6 +2914,42 @@
      "field_missing:cpu.logical_threads",
      "field_missing:gpus[1].memory.type"
     ]
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": false,
+    "errors": [
+     "field_missing:cpu.logical_threads",
+     "field_missing:gpus[1].memory.type"
+    ],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": {
+    "refused": true,
+    "disposition": "refused_whole",
+    "error_codes": [
+     "field_missing:cpu.logical_threads",
+     "field_missing:gpus[1].memory.type"
+    ],
+    "record_adjusted": false,
+    "converted_to_unknown": false,
+    "rescaled": false,
+    "stripped_instead_of_refused": false
    }
   },
   {
@@ -2766,6 +3183,41 @@
     "errors": [
      "observed_from_catalog:gpus[1].memory.size"
     ]
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "hardware_catalog:hwcat-gpu-0001",
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": false,
+    "errors": [
+     "observed_from_catalog:gpus[1].memory.size"
+    ],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": {
+    "refused": true,
+    "disposition": "refused_whole",
+    "error_codes": [
+     "observed_from_catalog:gpus[1].memory.size"
+    ],
+    "record_adjusted": false,
+    "converted_to_unknown": false,
+    "rescaled": false,
+    "stripped_instead_of_refused": false
    }
   },
   {
@@ -3012,6 +3464,40 @@
     "errors": [
      "product_data_in_observed:product_refs[0].specs"
     ]
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": false,
+    "errors": [
+     "product_data_in_observed:product_refs[0].specs"
+    ],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": {
+    "refused": true,
+    "disposition": "refused_whole",
+    "error_codes": [
+     "product_data_in_observed:product_refs[0].specs"
+    ],
+    "record_adjusted": false,
+    "converted_to_unknown": false,
+    "rescaled": false,
+    "stripped_instead_of_refused": false
    }
   },
   {
@@ -3257,7 +3743,38 @@
       "gpu1"
      ]
     }
-   }
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [
+     "not_reported"
+    ],
+    "permission_scope": "passive_read_only"
+   },
+   "observed": {
+    "accepted": true,
+    "errors": [],
+    "vram": {
+     "status": "unknown",
+     "bytes": null,
+     "counted": [],
+     "unknown_for": [
+      "gpu1"
+     ]
+    },
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": null
   },
   {
    "case_id": "E01-HW-015-ARM-UNKNOWN-ARCH-FIELDS",
@@ -3373,7 +3890,37 @@
      "bytes": null,
      "counted": []
     }
-   }
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "user_data",
+    "sources": [
+     "synthetic:osquery"
+    ],
+    "unknown_reasons_present": [
+     "not_reported",
+     "permission_denied",
+     "source_unsupported"
+    ],
+    "permission_scope": "unprivileged_passive_read_only"
+   },
+   "observed": {
+    "accepted": true,
+    "errors": [],
+    "vram": {
+     "status": "none_dedicated",
+     "bytes": null,
+     "counted": []
+    },
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": null
   },
   {
    "case_id": "E01-HW-016-PRODUCT-SPEC-VALID",
@@ -3407,7 +3954,31 @@
    },
    "expected": {
     "errors": []
-   }
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "hardware_catalog",
+    "sources": [
+     "synthetic:datasheet"
+    ],
+    "unknown_reasons_present": [
+     "not_evidenced"
+    ],
+    "permission_scope": "catalog_curator_read_only"
+   },
+   "observed": {
+    "accepted": true,
+    "errors": [],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": true
+   },
+   "failure_state": null
   },
   {
    "case_id": "E01-HW-017-PRODUCT-SPEC-WITH-UNIT-DATA",
@@ -3446,6 +4017,46 @@
      "unit_key_in_product_spec:device_uuid",
      "unit_key_in_product_spec:identifiers.serial_number"
     ]
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "hardware_catalog",
+    "sources": [
+     "synthetic:datasheet"
+    ],
+    "unknown_reasons_present": [
+     "not_evidenced"
+    ],
+    "permission_scope": "catalog_curator_read_only"
+   },
+   "observed": {
+    "accepted": false,
+    "errors": [
+     "spec_source_missing:specs.memory_size",
+     "unit_key_in_product_spec:device_uuid",
+     "unit_key_in_product_spec:identifiers.serial_number"
+    ],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": false
+   },
+   "failure_state": {
+    "refused": true,
+    "disposition": "refused_whole",
+    "error_codes": [
+     "spec_source_missing:specs.memory_size",
+     "unit_key_in_product_spec:device_uuid",
+     "unit_key_in_product_spec:identifiers.serial_number"
+    ],
+    "record_adjusted": false,
+    "converted_to_unknown": false,
+    "rescaled": false,
+    "stripped_instead_of_refused": false
    }
   },
   {
@@ -3481,7 +4092,1464 @@
     "errors": [
      "revision_source_missing:revision"
     ]
+   },
+   "preconditions": {
+    "passive_only": true,
+    "live_operations": false,
+    "credentials_present": false,
+    "device_or_user_telemetry_present": false,
+    "compute_participation_opted_in": false,
+    "target_collection": "hardware_catalog",
+    "sources": [
+     "synthetic:datasheet"
+    ],
+    "unknown_reasons_present": [],
+    "permission_scope": "catalog_curator_read_only"
+   },
+   "observed": {
+    "accepted": false,
+    "errors": [
+     "revision_source_missing:revision"
+    ],
+    "vram": null,
+    "live_pass": false,
+    "record_adjusted": false,
+    "source_lineage_preserved": false
+   },
+   "failure_state": {
+    "refused": true,
+    "disposition": "refused_whole",
+    "error_codes": [
+     "revision_source_missing:revision"
+    ],
+    "record_adjusted": false,
+    "converted_to_unknown": false,
+    "rescaled": false,
+    "stripped_instead_of_refused": false
    }
   }
- ]
+ ],
+ "acceptance_evidence": {
+  "work_item": "UAD-E01-WP04-T02",
+  "subtask": "UAD-E01-WP04-T02-ST01",
+  "issue": 183,
+  "subtask_issue": 209,
+  "live_pass": false,
+  "synthetic_replay_only": true,
+  "boundary_cases": [
+   {
+    "case_id": "E01-HW-B01-MULTI-DGPU-PARTIAL-UNKNOWN-VRAM",
+    "kind": "boundary",
+    "description": "Boundary: two discrete GPUs where gpu1 reports 8 GiB dedicated and gpu2 has unknown VRAM; total VRAM must stay unknown and never emit a partial 8 GiB sum.",
+    "collection": "user_data",
+    "preconditions": {
+     "passive_only": true,
+     "live_operations": false,
+     "credentials_present": false,
+     "device_or_user_telemetry_present": false,
+     "compute_participation_opted_in": false,
+     "target_collection": "user_data",
+     "sources": [
+      "synthetic:osquery"
+     ],
+     "unknown_reasons_present": [
+      "not_reported"
+     ],
+     "permission_scope": "passive_read_only"
+    },
+    "record": {
+     "record_type": "observed_device_hardware",
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-00000000b001",
+     "architecture": {
+      "status": "reported",
+      "value": "x86_64",
+      "evidence": {
+       "source_id": "synthetic:osquery",
+       "source_record_id": "hw-1",
+       "observed_at": "2026-06-15T12:00:00Z"
+      }
+     },
+     "cpu": {
+      "vendor": {
+       "status": "reported",
+       "value": "GenuineIntel",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "model": {
+       "status": "reported",
+       "value": "Synthetic Hybrid Core i7",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "sockets": {
+       "status": "reported",
+       "value": 1,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "physical_cores": {
+       "status": "reported",
+       "value": 14,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "logical_threads": {
+       "status": "reported",
+       "value": 20,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "core_types": {
+       "status": "reported",
+       "value": [
+        {
+         "type": "performance",
+         "cores": 6,
+         "threads": 12
+        },
+        {
+         "type": "efficiency",
+         "cores": 8,
+         "threads": 8
+        }
+       ],
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "advertised_max_frequency": {
+       "status": "reported",
+       "value": 5400000000,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "Hz",
+       "raw": {
+        "value": 5.4,
+        "unit": "GHz"
+       }
+      }
+     },
+     "memory": {
+      "total": {
+       "status": "reported",
+       "value": 34359738368,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "B",
+       "raw": {
+        "value": 32,
+        "unit": "GiB"
+       }
+      }
+     },
+     "gpus": [
+      {
+       "slot": "gpu0",
+       "kind": {
+        "status": "reported",
+        "value": "integrated",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic Intel",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic Iris Xe",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "reported",
+         "value": "shared",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "reported",
+         "value": 17179869184,
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         },
+         "unit": "B",
+         "raw": {
+          "value": 16,
+          "unit": "GiB"
+         }
+        }
+       }
+      },
+      {
+       "slot": "gpu1",
+       "kind": {
+        "status": "reported",
+        "value": "discrete",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-b01",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic AMD",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-b01",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic Radeon RX",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-b01",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "reported",
+         "value": "dedicated",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-b01",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "reported",
+         "value": 8589934592,
+         "unit": "B",
+         "raw": {
+          "value": 8,
+          "unit": "GiB"
+         },
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-b01",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        }
+       }
+      },
+      {
+       "slot": "gpu2",
+       "kind": {
+        "status": "reported",
+        "value": "discrete",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-b01",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic Vendor B",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-b01",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic Accelerator X",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-b01",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "reported",
+         "value": "dedicated",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-b01",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "unknown",
+         "value": null,
+         "unknown_reason": "not_reported",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-b01",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        }
+       }
+      }
+     ],
+     "product_refs": []
+    },
+    "expected": {
+     "errors": [],
+     "vram": {
+      "status": "unknown",
+      "bytes": null,
+      "counted": [],
+      "unknown_for": [
+       "gpu2"
+      ]
+     }
+    },
+    "observed": {
+     "accepted": true,
+     "errors": [],
+     "vram": {
+      "status": "unknown",
+      "bytes": null,
+      "counted": [],
+      "unknown_for": [
+       "gpu2"
+      ]
+     },
+     "live_pass": false,
+     "record_adjusted": false,
+     "source_lineage_preserved": true
+    },
+    "failure_state": null
+   },
+   {
+    "case_id": "E01-HW-B02-IGPU-DGPU-UNKNOWN-MEM-TYPE",
+    "kind": "boundary",
+    "description": "Boundary: iGPU on 16 GiB shared memory plus dGPU with unknown memory.type (source_unsupported); total VRAM must be unknown rather than assuming shared or zero.",
+    "collection": "user_data",
+    "preconditions": {
+     "passive_only": true,
+     "live_operations": false,
+     "credentials_present": false,
+     "device_or_user_telemetry_present": false,
+     "compute_participation_opted_in": false,
+     "target_collection": "user_data",
+     "sources": [
+      "synthetic:boinc",
+      "synthetic:osquery"
+     ],
+     "unknown_reasons_present": [
+      "source_unsupported"
+     ],
+     "permission_scope": "passive_read_only"
+    },
+    "record": {
+     "record_type": "observed_device_hardware",
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-00000000b002",
+     "architecture": {
+      "status": "reported",
+      "value": "x86_64",
+      "evidence": {
+       "source_id": "synthetic:osquery",
+       "source_record_id": "hw-1",
+       "observed_at": "2026-06-15T12:00:00Z"
+      }
+     },
+     "cpu": {
+      "vendor": {
+       "status": "reported",
+       "value": "GenuineIntel",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "model": {
+       "status": "reported",
+       "value": "Synthetic Hybrid Core i7",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "sockets": {
+       "status": "reported",
+       "value": 1,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "physical_cores": {
+       "status": "reported",
+       "value": 14,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "logical_threads": {
+       "status": "reported",
+       "value": 20,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "core_types": {
+       "status": "reported",
+       "value": [
+        {
+         "type": "performance",
+         "cores": 6,
+         "threads": 12
+        },
+        {
+         "type": "efficiency",
+         "cores": 8,
+         "threads": 8
+        }
+       ],
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "advertised_max_frequency": {
+       "status": "reported",
+       "value": 5400000000,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "Hz",
+       "raw": {
+        "value": 5.4,
+        "unit": "GHz"
+       }
+      }
+     },
+     "memory": {
+      "total": {
+       "status": "reported",
+       "value": 34359738368,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "B",
+       "raw": {
+        "value": 32,
+        "unit": "GiB"
+       }
+      }
+     },
+     "gpus": [
+      {
+       "slot": "gpu0",
+       "kind": {
+        "status": "reported",
+        "value": "integrated",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic Intel",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic Iris Xe",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "reported",
+         "value": "shared",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "reported",
+         "value": 17179869184,
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         },
+         "unit": "B",
+         "raw": {
+          "value": 16,
+          "unit": "GiB"
+         }
+        }
+       }
+      },
+      {
+       "slot": "gpu1",
+       "kind": {
+        "status": "reported",
+        "value": "discrete",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic NVIDIA",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic RTX 4070",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "unknown",
+         "value": null,
+         "unknown_reason": "source_unsupported",
+         "evidence": {
+          "source_id": "synthetic:boinc",
+          "source_record_id": "hw-b02",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "unknown",
+         "value": null,
+         "unknown_reason": "source_unsupported",
+         "evidence": {
+          "source_id": "synthetic:boinc",
+          "source_record_id": "hw-b02",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        }
+       }
+      }
+     ],
+     "product_refs": []
+    },
+    "expected": {
+     "errors": [],
+     "vram": {
+      "status": "unknown",
+      "bytes": null,
+      "counted": [],
+      "unknown_for": [
+       "gpu1"
+      ]
+     }
+    },
+    "observed": {
+     "accepted": true,
+     "errors": [],
+     "vram": {
+      "status": "unknown",
+      "bytes": null,
+      "counted": [],
+      "unknown_for": [
+       "gpu1"
+      ]
+     },
+     "live_pass": false,
+     "record_adjusted": false,
+     "source_lineage_preserved": true
+    },
+    "failure_state": null
+   },
+   {
+    "case_id": "E01-HW-B03-HYBRID-THREE-CORE-TYPES-UNSUPPORTED",
+    "kind": "boundary",
+    "description": "Boundary: hybrid CPU reporting a third core type (low_power_efficiency) outside the current contract set {performance, efficiency} is refused fail-closed even when totals match.",
+    "collection": "user_data",
+    "preconditions": {
+     "passive_only": true,
+     "live_operations": false,
+     "credentials_present": false,
+     "device_or_user_telemetry_present": false,
+     "compute_participation_opted_in": false,
+     "target_collection": "user_data",
+     "sources": [
+      "synthetic:osquery"
+     ],
+     "unknown_reasons_present": [],
+     "permission_scope": "passive_read_only"
+    },
+    "record": {
+     "record_type": "observed_device_hardware",
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-00000000b003",
+     "architecture": {
+      "status": "reported",
+      "value": "x86_64",
+      "evidence": {
+       "source_id": "synthetic:osquery",
+       "source_record_id": "hw-1",
+       "observed_at": "2026-06-15T12:00:00Z"
+      }
+     },
+     "cpu": {
+      "vendor": {
+       "status": "reported",
+       "value": "GenuineIntel",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "model": {
+       "status": "reported",
+       "value": "Synthetic Hybrid Core i7",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "sockets": {
+       "status": "reported",
+       "value": 1,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "physical_cores": {
+       "status": "reported",
+       "value": 16,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "logical_threads": {
+       "status": "reported",
+       "value": 22,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "core_types": {
+       "status": "reported",
+       "value": [
+        {
+         "type": "performance",
+         "cores": 6,
+         "threads": 12
+        },
+        {
+         "type": "efficiency",
+         "cores": 8,
+         "threads": 8
+        },
+        {
+         "type": "low_power_efficiency",
+         "cores": 2,
+         "threads": 2
+        }
+       ],
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "advertised_max_frequency": {
+       "status": "reported",
+       "value": 5400000000,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "Hz",
+       "raw": {
+        "value": 5.4,
+        "unit": "GHz"
+       }
+      }
+     },
+     "memory": {
+      "total": {
+       "status": "reported",
+       "value": 34359738368,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "B",
+       "raw": {
+        "value": 32,
+        "unit": "GiB"
+       }
+      }
+     },
+     "gpus": [
+      {
+       "slot": "gpu0",
+       "kind": {
+        "status": "reported",
+        "value": "integrated",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic Intel",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic Iris Xe",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "reported",
+         "value": "shared",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "reported",
+         "value": 17179869184,
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         },
+         "unit": "B",
+         "raw": {
+          "value": 16,
+          "unit": "GiB"
+         }
+        }
+       }
+      },
+      {
+       "slot": "gpu1",
+       "kind": {
+        "status": "reported",
+        "value": "discrete",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic NVIDIA",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic RTX 4070",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "reported",
+         "value": "dedicated",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "reported",
+         "value": 12884901888,
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         },
+         "unit": "B",
+         "raw": {
+          "value": 12288,
+          "unit": "MiB"
+         }
+        }
+       }
+      }
+     ],
+     "product_refs": []
+    },
+    "expected": {
+     "errors": [
+      "core_types_invalid:cpu.core_types"
+     ]
+    },
+    "observed": {
+     "accepted": false,
+     "errors": [
+      "core_types_invalid:cpu.core_types"
+     ],
+     "vram": null,
+     "live_pass": false,
+     "record_adjusted": false,
+     "source_lineage_preserved": true
+    },
+    "failure_state": {
+     "refused": true,
+     "disposition": "refused_whole",
+     "error_codes": [
+      "core_types_invalid:cpu.core_types"
+     ],
+     "record_adjusted": false,
+     "converted_to_unknown": false,
+     "rescaled": false,
+     "stripped_instead_of_refused": false
+    }
+   },
+   {
+    "case_id": "E01-HW-B04-PERMISSION-DENIED-PASSIVE-OPT-OUT",
+    "kind": "boundary",
+    "description": "Boundary: unprivileged passive discovery lacks permission for cpu.advertised_max_frequency (permission_denied) and source lacks core_types (source_unsupported) while remaining passive without compute opt-in.",
+    "collection": "user_data",
+    "preconditions": {
+     "passive_only": true,
+     "live_operations": false,
+     "credentials_present": false,
+     "device_or_user_telemetry_present": false,
+     "compute_participation_opted_in": false,
+     "target_collection": "user_data",
+     "sources": [
+      "synthetic:osquery"
+     ],
+     "unknown_reasons_present": [
+      "permission_denied",
+      "source_unsupported"
+     ],
+     "permission_scope": "unprivileged_passive_read_only"
+    },
+    "record": {
+     "record_type": "observed_device_hardware",
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-00000000b004",
+     "architecture": {
+      "status": "reported",
+      "value": "x86_64",
+      "evidence": {
+       "source_id": "synthetic:osquery",
+       "source_record_id": "hw-1",
+       "observed_at": "2026-06-15T12:00:00Z"
+      }
+     },
+     "cpu": {
+      "vendor": {
+       "status": "reported",
+       "value": "GenuineIntel",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "model": {
+       "status": "reported",
+       "value": "Synthetic Hybrid Core i7",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "sockets": {
+       "status": "reported",
+       "value": 1,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "physical_cores": {
+       "status": "reported",
+       "value": 14,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "logical_threads": {
+       "status": "reported",
+       "value": 20,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "core_types": {
+       "status": "unknown",
+       "value": null,
+       "unknown_reason": "source_unsupported",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-b04",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "advertised_max_frequency": {
+       "status": "unknown",
+       "value": null,
+       "unknown_reason": "permission_denied",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-b04",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      }
+     },
+     "memory": {
+      "total": {
+       "status": "reported",
+       "value": 34359738368,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "B",
+       "raw": {
+        "value": 32,
+        "unit": "GiB"
+       }
+      }
+     },
+     "gpus": [
+      {
+       "slot": "gpu0",
+       "kind": {
+        "status": "reported",
+        "value": "integrated",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic Intel",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic Iris Xe",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "reported",
+         "value": "shared",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "reported",
+         "value": 17179869184,
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         },
+         "unit": "B",
+         "raw": {
+          "value": 16,
+          "unit": "GiB"
+         }
+        }
+       }
+      },
+      {
+       "slot": "gpu1",
+       "kind": {
+        "status": "reported",
+        "value": "discrete",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic NVIDIA",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic RTX 4070",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "reported",
+         "value": "dedicated",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "reported",
+         "value": 12884901888,
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         },
+         "unit": "B",
+         "raw": {
+          "value": 12288,
+          "unit": "MiB"
+         }
+        }
+       }
+      }
+     ],
+     "product_refs": []
+    },
+    "expected": {
+     "errors": [],
+     "vram": {
+      "status": "known",
+      "bytes": 12884901888,
+      "counted": [
+       "gpu1"
+      ]
+     }
+    },
+    "observed": {
+     "accepted": true,
+     "errors": [],
+     "vram": {
+      "status": "known",
+      "bytes": 12884901888,
+      "counted": [
+       "gpu1"
+      ]
+     },
+     "live_pass": false,
+     "record_adjusted": false,
+     "source_lineage_preserved": true
+    },
+    "failure_state": null
+   },
+   {
+    "case_id": "E01-HW-B05-LIVE-PROBE-CREDENTIALS-TELEMETRY-REFUSED",
+    "kind": "boundary",
+    "description": "Boundary: attempt to inject live hardware probe, credentials, device/user telemetry, or compute participation without separate opt-in is refused fail-closed before ingestion.",
+    "collection": "user_data",
+    "preconditions": {
+     "passive_only": false,
+     "live_operations": true,
+     "credentials_present": true,
+     "device_or_user_telemetry_present": true,
+     "compute_participation_opted_in": true,
+     "separate_compute_opt_in_granted": false,
+     "target_collection": "user_data",
+     "sources": [
+      "synthetic:forbidden-live-probe"
+     ],
+     "unknown_reasons_present": [],
+     "permission_scope": "forbidden_live_or_credentialed"
+    },
+    "record": {
+     "record_type": "observed_device_hardware",
+     "device_uuid": "dddddddd-dddd-4ddd-8ddd-00000000b005",
+     "architecture": {
+      "status": "reported",
+      "value": "x86_64",
+      "evidence": {
+       "source_id": "synthetic:osquery",
+       "source_record_id": "hw-1",
+       "observed_at": "2026-06-15T12:00:00Z"
+      }
+     },
+     "cpu": {
+      "vendor": {
+       "status": "reported",
+       "value": "GenuineIntel",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "model": {
+       "status": "reported",
+       "value": "Synthetic Hybrid Core i7",
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "sockets": {
+       "status": "reported",
+       "value": 1,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "physical_cores": {
+       "status": "reported",
+       "value": 14,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "logical_threads": {
+       "status": "reported",
+       "value": 20,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "count"
+      },
+      "core_types": {
+       "status": "reported",
+       "value": [
+        {
+         "type": "performance",
+         "cores": 6,
+         "threads": 12
+        },
+        {
+         "type": "efficiency",
+         "cores": 8,
+         "threads": 8
+        }
+       ],
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       }
+      },
+      "advertised_max_frequency": {
+       "status": "reported",
+       "value": 5400000000,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "Hz",
+       "raw": {
+        "value": 5.4,
+        "unit": "GHz"
+       }
+      }
+     },
+     "memory": {
+      "total": {
+       "status": "reported",
+       "value": 34359738368,
+       "evidence": {
+        "source_id": "synthetic:osquery",
+        "source_record_id": "hw-1",
+        "observed_at": "2026-06-15T12:00:00Z"
+       },
+       "unit": "B",
+       "raw": {
+        "value": 32,
+        "unit": "GiB"
+       }
+      }
+     },
+     "gpus": [
+      {
+       "slot": "gpu0",
+       "kind": {
+        "status": "reported",
+        "value": "integrated",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic Intel",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic Iris Xe",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "reported",
+         "value": "shared",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "reported",
+         "value": 17179869184,
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         },
+         "unit": "B",
+         "raw": {
+          "value": 16,
+          "unit": "GiB"
+         }
+        }
+       }
+      },
+      {
+       "slot": "gpu1",
+       "kind": {
+        "status": "reported",
+        "value": "discrete",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "vendor": {
+        "status": "reported",
+        "value": "Synthetic NVIDIA",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "model": {
+        "status": "reported",
+        "value": "Synthetic RTX 4070",
+        "evidence": {
+         "source_id": "synthetic:osquery",
+         "source_record_id": "hw-1",
+         "observed_at": "2026-06-15T12:00:00Z"
+        }
+       },
+       "memory": {
+        "type": {
+         "status": "reported",
+         "value": "dedicated",
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         }
+        },
+        "size": {
+         "status": "reported",
+         "value": 12884901888,
+         "evidence": {
+          "source_id": "synthetic:osquery",
+          "source_record_id": "hw-1",
+          "observed_at": "2026-06-15T12:00:00Z"
+         },
+         "unit": "B",
+         "raw": {
+          "value": 12288,
+          "unit": "MiB"
+         }
+        }
+       }
+      }
+     ],
+     "product_refs": []
+    },
+    "expected": {
+     "errors": [
+      "live_operations_forbidden",
+      "credentials_forbidden",
+      "device_telemetry_forbidden",
+      "compute_opt_in_missing"
+     ]
+    },
+    "observed": {
+     "accepted": false,
+     "errors": [
+      "live_operations_forbidden",
+      "credentials_forbidden",
+      "device_telemetry_forbidden",
+      "compute_opt_in_missing"
+     ],
+     "vram": null,
+     "live_pass": false,
+     "record_adjusted": false,
+     "source_lineage_preserved": true
+    },
+    "failure_state": {
+     "refused": true,
+     "disposition": "refused_before_ingestion",
+     "error_codes": [
+      "live_operations_forbidden",
+      "credentials_forbidden",
+      "device_telemetry_forbidden",
+      "compute_opt_in_missing"
+     ],
+     "record_adjusted": false,
+     "converted_to_unknown": false,
+     "rescaled": false,
+     "stripped_instead_of_refused": false
+    }
+   }
+  ]
+ }
 }
