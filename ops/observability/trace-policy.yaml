@@ -1,0 +1,293 @@
+# Scrubbed Trace Propagation Policy (UAD-E17-WP15-T01, #1292)
+# Links synthetic collector ingress, queue consumption, and database work using
+# export-safe propagated context with sampling, baggage filtering, and redaction.
+# Synthetic-only reference specification; operational approval is never implied.
+
+schema_version: "1.0.0"
+policy_id: uad-e17-wp15-scrubbed-trace-propagation
+work_item: UAD-E17-WP15-T01
+issue_ref: 1292
+parent_ref: 1271
+synthetic_only: true
+operational_approval_granted: false
+
+architectural_invariants:
+  three_collections:
+    - user_data
+    - hardware_catalog
+    - software_catalog
+  unit_records_confined_to: user_data
+  preserve_source_payload_lineage: true
+  keep_unverified_fields_explicit: true
+  passive_discovery_only: true
+  compute_opt_in_required: true
+  compute_execution_controls_present: false
+
+boundaries:
+  - boundary_id: collector_ingress
+    order: 1
+    trust_zone: TZ-2
+    service_role: role_collector_ingest
+    interface_name: interface_ingest_submit
+    span_kind: SERVER
+    accepted_headers:
+      - traceparent
+      - tracestate
+      - baggage
+    emitted_headers:
+      - traceparent
+      - tracestate
+      - baggage
+    missing_context_behavior: new_safe_root
+    async_link_on_handoff: false
+    allowed_attributes:
+      - uad.boundary
+      - uad.stage
+      - uad.outcome
+      - uad.source_namespace
+      - uad.schema_version
+      - uad.root_reason
+      - uad.sampled
+      - uad.baggage_dropped_count
+      - uad.synthetic_only
+  - boundary_id: queue_consumption
+    order: 2
+    trust_zone: TZ-3
+    service_role: role_normalization_matcher
+    interface_name: durable_ingest_queue
+    span_kind: CONSUMER
+    accepted_headers:
+      - traceparent
+      - tracestate
+      - baggage
+    emitted_headers:
+      - traceparent
+      - tracestate
+      - baggage
+    missing_context_behavior: new_safe_root
+    async_link_on_handoff: true
+    deduplicate_parent_links: true
+    allowed_attributes:
+      - uad.boundary
+      - uad.stage
+      - uad.outcome
+      - uad.source_namespace
+      - uad.schema_version
+      - uad.queue_delay_ms
+      - uad.root_reason
+      - uad.sampled
+      - uad.baggage_dropped_count
+      - uad.synthetic_only
+  - boundary_id: database_work
+    order: 3
+    trust_zone: TZ-5
+    service_role: role_user_data_writer
+    interface_name: postgres_three_collections
+    span_kind: CLIENT
+    accepted_headers:
+      - traceparent
+      - tracestate
+      - baggage
+    emitted_headers: []
+    missing_context_behavior: new_safe_root
+    async_link_on_handoff: false
+    allowed_collections:
+      - user_data
+      - hardware_catalog
+      - software_catalog
+    allowed_db_operations:
+      - INSERT
+      - SELECT
+      - UPDATE
+    allowed_tables:
+      - user_data.raw_envelopes
+      - user_data.observations
+      - hardware_catalog.hardware_products
+      - software_catalog.software_releases
+    allowed_attributes:
+      - uad.boundary
+      - uad.stage
+      - uad.outcome
+      - uad.source_namespace
+      - db.system
+      - db.schema
+      - db.operation
+      - db.table
+      - uad.root_reason
+      - uad.sampled
+      - uad.baggage_dropped_count
+      - uad.synthetic_only
+
+context_propagation:
+  wire_format: w3c_trace_context_and_baggage
+  traceparent_regex: "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+  rejected_traceparent_versions:
+    - ff
+  reject_all_zero_ids: true
+  trace_id_derivation: hmac_sha256_or_csprng_128bit
+  never_derive_trace_id_from_raw_identifiers: true
+  missing_or_invalid_incoming_context:
+    action: create_new_safe_root
+    parent_span_id: null
+    clear_untrusted_links: true
+    root_reason_tag: uad.root_reason
+  tracestate:
+    mode: allowlist_only
+    allowed_vendor_keys:
+      - uad_env
+      - uad_policy_v
+    max_entries: 4
+    max_bytes: 128
+  async_continuity:
+    record_producer_link_on_consumer_span: true
+    deduplicate_links_by:
+      - trace_id
+      - span_id
+    max_links_per_span: 8
+
+sampling:
+  sampler_type: parent_based_head_tail_safe
+  default_ratio: 0.1
+  environment_ratios:
+    dev: 1.0
+    local_lab_synthetic: 1.0
+    staging: 0.25
+    production: 0.05
+  respect_parent_sampled_flag: true
+  error_tail_override: true
+  max_spans_per_trace: 64
+  max_attributes_per_span: 16
+  max_attribute_value_length: 120
+  rate_limit_spans_per_second: 100
+
+baggage_filtering:
+  mode: strict_allowlist_fail_closed
+  strip_before_propagation: true
+  strip_before_export: true
+  unknown_key_action: drop_and_count
+  max_entries: 8
+  max_bytes: 512
+  allowed_keys:
+    uad.env:
+      - dev
+      - local_lab_synthetic
+      - staging
+      - production
+    uad.source_namespace:
+      - boinc
+      - fah
+      - osquery
+      - fleet
+      - other
+    uad.schema_version:
+      - v1
+      - "1.0.0"
+    uad.ingest_stage:
+      - collector_ingress
+      - queue_consumption
+      - database_work
+    uad.synthetic_mode:
+      - "true"
+      - "false"
+  forbidden_keys:
+    - tenant_id
+    - tenant
+    - org_id
+    - user_id
+    - subject_id
+    - device_id
+    - device_uuid
+    - serial_number
+    - unit_serial
+    - hostname
+    - mac_address
+    - ip_address
+    - email
+    - username
+    - authorization
+    - cookie
+    - token
+    - secret
+    - password
+    - api_key
+    - raw_body
+    - raw_value
+    - raw_payload
+    - source_payload
+    - sql
+    - sql_query
+    - sql_values
+    - db_statement
+    - db_bind_values
+    - receipt_id
+    - source_record_id
+    - observation_id
+    - session_id
+  forbidden_key_prefixes:
+    - private.
+    - private_
+    - fake_private_
+    - x-private-
+    - internal.secret.
+    - tenant.
+    - user.
+    - device.
+    - sql.
+
+scrubbing:
+  fail_closed_export_gate: true
+  forbid_sql_values: true
+  forbid_raw_source_bodies: true
+  forbid_tenant_identifiers: true
+  forbid_untrusted_baggage: true
+  forbidden_attribute_keys:
+    - db.statement
+    - db.query.text
+    - db.bind_values
+    - sql
+    - sql_values
+    - raw_value
+    - raw_body
+    - raw_payload
+    - http.request.body
+    - http.response.body
+    - message.body
+    - tenant_id
+    - tenant
+    - user_id
+    - subject_id
+    - device_id
+    - device_uuid
+    - serial_number
+    - unit_serial
+    - hostname
+    - mac_address
+    - ip_address
+    - email
+    - receipt_id
+    - source_record_id
+    - observation_id
+    - authorization
+    - cookie
+    - token
+    - secret
+    - password
+    - api_key
+  max_error_length: 120
+  redact_patterns:
+    - uuid
+    - email
+    - ipv4
+    - hex_digest_32_plus
+    - jwt
+    - credential_assignment
+    - sql_literal_or_dml
+
+exporter:
+  local_recorder_mode: in_memory_synthetic_only
+  fail_open_on_exporter_error: true
+  retry_ingestion_on_export_failure: false
+  max_export_attempts: 1
+  max_queue_size: 256
+  export_timeout_ms: 500
+  drop_policy: drop_oldest_and_count
