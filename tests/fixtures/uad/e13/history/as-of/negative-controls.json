@@ -1,0 +1,567 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "uad.e13.history.as-of",
+  "contract_version": "1.0.0",
+  "issue": 1027,
+  "work_item": "UAD-E13-WP15-T01-ST01",
+  "parent_work_item": "UAD-E13-WP15-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "description": "Synthetic negative controls for UAD-E13-WP15-T01-ST01 (#1027): time-format/timezone/range refusals, tenancy/authorization boundary refusals, and invariant-removal mutation controls.",
+  "controls": [
+    {
+      "control_id": "NC-HIST-001-NAIVE-TIMESTAMP-REFUSED",
+      "category": "timezone_boundary",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Naive timestamp without Z or explicit offset is refused.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "2026-03-02T00:00:00"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "valid_at_not_explicit_offset"
+      }
+    },
+    {
+      "control_id": "NC-HIST-002-ZONE-NAME-REFUSED",
+      "category": "timezone_boundary",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Named timezone bracket notation is refused.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "2026-03-02T00:00:00[Europe/Oslo]"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "valid_at_not_explicit_offset"
+      }
+    },
+    {
+      "control_id": "NC-HIST-003-DATE-ONLY-START-REFUSED",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Date-only window start without time and explicit offset is refused.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "window",
+        "start": "2026-03-01",
+        "end": "2026-03-02T00:00:00Z"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "start_not_explicit_offset"
+      }
+    },
+    {
+      "control_id": "NC-HIST-004-LOWERCASE-TZ-REFUSED",
+      "category": "timezone_boundary",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Lowercase t/z separators are refused as non-canonical offset syntax.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "2026-03-02t00:00:00z"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "valid_at_not_explicit_offset"
+      }
+    },
+    {
+      "control_id": "NC-HIST-005-IMPOSSIBLE-DATE-REFUSED",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Impossible calendar date 2026-02-30 is refused.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "2026-02-30T00:00:00Z"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "valid_at_invalid"
+      }
+    },
+    {
+      "control_id": "NC-HIST-006-IMPOSSIBLE-OFFSET-REFUSED",
+      "category": "timezone_boundary",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Out-of-bounds UTC offset +25:00 is refused.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "window",
+        "start": "2026-03-01T00:00:00+25:00",
+        "end": "2026-03-02T00:00:00Z"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "start_invalid"
+      }
+    },
+    {
+      "control_id": "NC-HIST-007-BEFORE-1970-REFUSED",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Instant before 1970-01-01T00:00:00Z is refused.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "1969-12-31T23:59:59Z"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "valid_at_out_of_range"
+      }
+    },
+    {
+      "control_id": "NC-HIST-008-OFFSET-PAST-YEAR-9999-REFUSED",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Negative offset pushing instant past 9999-12-31T23:59:59Z is refused.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "9999-12-31T23:59:59-01:00"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "valid_at_out_of_range"
+      }
+    },
+    {
+      "control_id": "NC-HIST-009-VALID-AT-IN-FUTURE-REFUSED",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "valid_at after server_now is refused.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "2026-03-11T00:00:00Z"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "valid_at_in_future"
+      }
+    },
+    {
+      "control_id": "NC-HIST-010-KNOWN-AT-IN-FUTURE-REFUSED",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "known_at after server_now is refused.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "2026-03-02T00:00:00Z",
+        "known_at": "2026-04-01T00:00:00Z"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "known_at_in_future"
+      }
+    },
+    {
+      "control_id": "NC-HIST-011-MISSING-VALID-AT-REFUSED",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Missing valid_at is refused with valid_at_required.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": null
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "valid_at_required"
+      }
+    },
+    {
+      "control_id": "NC-HIST-012-MISSING-WINDOW-BOUND-REFUSED",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Missing window end is refused with window_required.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "window",
+        "start": "2026-03-01T00:00:00Z",
+        "end": null
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "window_required"
+      }
+    },
+    {
+      "control_id": "NC-HIST-013-WINDOW-REVERSED-REFUSED",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Reversed window start > end is refused.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "window",
+        "start": "2026-03-02T00:00:00Z",
+        "end": "2026-03-01T00:00:00Z"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "window_empty_or_reversed"
+      }
+    },
+    {
+      "control_id": "NC-HIST-014-WINDOW-EMPTY-CROSS-OFFSET-REFUSED",
+      "category": "timezone_boundary",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Window start and end representing the same UTC instant across offsets (00:00Z vs 01:00+01:00) is refused as empty.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "window",
+        "start": "2026-03-01T00:00:00Z",
+        "end": "2026-03-01T01:00:00+01:00"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "window_empty_or_reversed"
+      }
+    },
+    {
+      "control_id": "NC-HIST-015-WINDOW-TOO-LONG-REFUSED",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Window exceeding 366 days is refused with window_too_long.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "window",
+        "start": "2025-03-01T23:59:59Z",
+        "end": "2026-03-03T00:00:00Z"
+      },
+      "expected": {
+        "status": 400,
+        "code": "UAD_REQ_INVALID_FORMAT",
+        "reason": "window_too_long"
+      }
+    },
+    {
+      "control_id": "NC-HIST-016-FOREIGN-VS-UNKNOWN-DEVICE-INDISTINGUISHABLE",
+      "category": "tenancy_isolation",
+      "synthetic": true,
+      "kind": "indistinguishable_404",
+      "description": "Tenant B asking for Tenant A's device gets the exact same 404 UAD_RESOURCE_NOT_FOUND problem shape as asking for an unknown device.",
+      "foreign_request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "b2222222-2222-4222-8222-222222222222",
+        "principal_tenant_id": "b2222222-2222-4222-8222-222222222222",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "2026-03-02T00:00:00Z"
+      },
+      "unknown_request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d9999999-9999-4999-8999-999999999999",
+        "op": "as_of",
+        "valid_at": "2026-03-02T00:00:00Z"
+      },
+      "expected": {
+        "status": 404,
+        "code": "UAD_RESOURCE_NOT_FOUND"
+      }
+    },
+    {
+      "control_id": "NC-HIST-017-TENANT-MISMATCH-REFUSED",
+      "category": "tenancy_isolation",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Principal tenant differing from context tenant is refused with 403 UAD_AUTH_TENANT_MISMATCH.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "b2222222-2222-4222-8222-222222222222",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "2026-03-02T00:00:00Z"
+      },
+      "expected": {
+        "status": 403,
+        "code": "UAD_AUTH_TENANT_MISMATCH"
+      }
+    },
+    {
+      "control_id": "NC-HIST-018-SHARED-PLANE-REFUSED",
+      "category": "tenancy_isolation",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Private history reads executed on shared_catalog plane are refused with 403 UAD_AUTH_TENANT_MISMATCH.",
+      "request": {
+        "plane": "shared_catalog",
+        "principal_kind": "interactive_user",
+        "scopes": ["tenant:read"],
+        "tenant_id": null,
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "2026-03-02T00:00:00Z"
+      },
+      "expected": {
+        "status": 403,
+        "code": "UAD_AUTH_TENANT_MISMATCH"
+      }
+    },
+    {
+      "control_id": "NC-HIST-019-COLLECTOR-PRINCIPAL-REFUSED",
+      "category": "tenancy_isolation",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Collector service principal is refused on interactive history read endpoint.",
+      "request": {
+        "principal_kind": "collector_service",
+        "scopes": ["tenant:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "as_of",
+        "valid_at": "2026-03-02T00:00:00Z"
+      },
+      "expected": {
+        "status": 403,
+        "code": "UAD_AUTH_FORBIDDEN"
+      }
+    },
+    {
+      "control_id": "NC-HIST-020-MISSING-SCOPE-REFUSED",
+      "category": "tenancy_isolation",
+      "synthetic": true,
+      "kind": "request_refusal",
+      "description": "Interactive user lacking tenant:read scope is refused on window read.",
+      "request": {
+        "principal_kind": "interactive_user",
+        "scopes": ["catalog:read"],
+        "tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "principal_tenant_id": "a1111111-1111-4111-8111-111111111111",
+        "device_id": "d1a00001-1111-4111-8111-111111111111",
+        "op": "window",
+        "start": "2026-03-01T00:00:00Z",
+        "end": "2026-03-02T00:00:00Z"
+      },
+      "expected": {
+        "status": 403,
+        "code": "UAD_AUTH_FORBIDDEN"
+      }
+    },
+    {
+      "control_id": "NC-HIST-021-MUTATION-DEFAULT-KNOWN-AT",
+      "category": "late_ingestion",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Dropping default known_at = valid_at (falling back to clock) breaks asof-default-known-at-is-valid-at.",
+      "target_case": "asof-default-known-at-is-valid-at",
+      "old_snippet": "        valid, known = times[\"valid_at\"], times.get(\"known_at\", times[\"valid_at\"])\n",
+      "new_snippet": "        valid, known = times[\"valid_at\"], times.get(\"known_at\", self.clock())\n"
+    },
+    {
+      "control_id": "NC-HIST-022-MUTATION-KNOWN-AT-FILTER",
+      "category": "same_observation_time",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Removing ingested_at > known_at guard breaks same-observation-time-before-late-ingestion.",
+      "target_case": "same-observation-time-before-late-ingestion",
+      "old_snippet": "        if record.ingested_at > known_at:\n            continue\n",
+      "new_snippet": ""
+    },
+    {
+      "control_id": "NC-HIST-023-MUTATION-EXPLICIT-OFFSET",
+      "category": "timezone_boundary",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Removing _INSTANT explicit-offset regex guard breaks naive timestamp refusal.",
+      "target_control": "NC-HIST-001-NAIVE-TIMESTAMP-REFUSED",
+      "old_snippet": "    if not isinstance(value, str) or not _INSTANT.fullmatch(value):\n",
+      "new_snippet": "    if not isinstance(value, str):\n"
+    },
+    {
+      "control_id": "NC-HIST-024-MUTATION-EXCLUSIVE-WINDOW-END",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Changing exclusive window end (< hi) to inclusive (<= hi) breaks window-start-inclusive-end-exclusive.",
+      "target_case": "window-start-inclusive-end-exclusive",
+      "old_snippet": "                           and lo <= r.observed_at < hi), key=Record.order_key)\n",
+      "new_snippet": "                           and lo <= r.observed_at <= hi), key=Record.order_key)\n"
+    },
+    {
+      "control_id": "NC-HIST-025-MUTATION-LATE-FOR-WINDOW-BOUNDARY",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Changing late_for_window >= hi to > hi misses sh9 ingested exactly at window end.",
+      "target_case": "window-utc-range",
+      "old_snippet": "            items.append(dict(r.evidence(), attribute=r.attribute, late_for_window=r.ingested_at >= hi,",
+      "new_snippet": "            items.append(dict(r.evidence(), attribute=r.attribute, late_for_window=r.ingested_at > hi,"
+    },
+    {
+      "control_id": "NC-HIST-026-MUTATION-NO-FUTURE-GUARD",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Disabling future instant rejection breaks NC-HIST-009-VALID-AT-IN-FUTURE-REFUSED.",
+      "target_control": "NC-HIST-009-VALID-AT-IN-FUTURE-REFUSED",
+      "old_snippet": "            if parsed[name] > now:\n",
+      "new_snippet": "            if False:\n"
+    },
+    {
+      "control_id": "NC-HIST-027-MUTATION-TENANT-DEVICE-CHECK",
+      "category": "tenancy_isolation",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Checking device existence without tenant ownership breaks NC-HIST-016 foreign-device 404 isolation.",
+      "target_control": "NC-HIST-016-FOREIGN-VS-UNKNOWN-DEVICE-INDISTINGUISHABLE",
+      "old_snippet": "        if self.devices.get(device_id) != context.tenant_id:      # foreign and unknown look the same\n",
+      "new_snippet": "        if device_id not in self.devices:\n"
+    },
+    {
+      "control_id": "NC-HIST-028-MUTATION-LATEST-REVISION",
+      "category": "late_ingestion",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Ignoring revision comparison breaks correction-shown-with-evidence-when-known-now.",
+      "target_case": "correction-shown-with-evidence-when-known-now",
+      "old_snippet": "        if key not in latest or record.revision > latest[key].revision:\n",
+      "new_snippet": "        if key not in latest:\n"
+    },
+    {
+      "control_id": "NC-HIST-029-MUTATION-LATER-EVIDENCE-OMITTED",
+      "category": "late_ingestion",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Suppressing later_evidence breaks asof-default-known-at-is-valid-at.",
+      "target_case": "asof-default-known-at-is-valid-at",
+      "old_snippet": "        later = [r.evidence(valid) for r in bearing(rows, valid, known)]\n",
+      "new_snippet": "        later = []\n"
+    },
+    {
+      "control_id": "NC-HIST-030-MUTATION-MOVED-CORRECTION-BEARING",
+      "category": "late_ingestion",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Omitting known_keys from bearing() hides late corrections moving observed_at past valid_at.",
+      "target_case": "late-correction-moving-observed-time-is-shown",
+      "old_snippet": "                        or (r.source_id, r.source_record_id, r.attribute) in known_keys)), key=Record.order_key)\n",
+      "new_snippet": "                        )), key=Record.order_key)\n"
+    },
+    {
+      "control_id": "NC-HIST-031-MUTATION-SUPERSEDED-WINDOW-ROWS",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Selecting window rows from latest.values() drops superseded revisions in window-utc-range.",
+      "target_case": "window-utc-range",
+      "old_snippet": "        selected = sorted((r for r in rows if r.ingested_at <= known and r.observed_at is not None\n",
+      "new_snippet": "        selected = sorted((r for r in latest.values() if r.ingested_at <= known and r.observed_at is not None\n"
+    },
+    {
+      "control_id": "NC-HIST-032-MUTATION-IMPOSSIBLE-DATE-GUARD",
+      "category": "utc_range",
+      "synthetic": true,
+      "kind": "module_mutation",
+      "description": "Catching KeyError instead of ValueError lets impossible date parse errors escape.",
+      "target_control": "NC-HIST-005-IMPOSSIBLE-DATE-REFUSED",
+      "old_snippet": "    except ValueError:\n        raise TimeRejected(f\"{name}_invalid\") from None",
+      "new_snippet": "    except KeyError:\n        raise TimeRejected(f\"{name}_invalid\") from None"
+    }
+  ]
+}
