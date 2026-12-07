@@ -1,0 +1,200 @@
+{
+  "contract": "uad.e11.android.work_profile",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E11-WP04-T01",
+  "issue": 775,
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "pinned_platform": {
+    "platform_version": "Android 15",
+    "api_level": 35
+  },
+  "identities": {
+    "tenant_id": "11111111-1111-4111-8111-111111110775",
+    "other_tenant_id": "11111111-1111-4111-8111-111111110999",
+    "device_id": "22222222-2222-4222-8222-222222220775",
+    "other_device_id": "22222222-2222-4222-8222-222222220888",
+    "personal_enrollment_uuid": "33333333-3333-4333-8333-333333330000",
+    "work_enrollment_uuid": "33333333-3333-4333-8333-333333330010",
+    "other_device_work_enrollment_uuid": "33333333-3333-4333-8333-333333330888",
+    "source_id": "44444444-4444-4444-8444-444444440775"
+  },
+  "build_info": {
+    "build.MODEL": "Synthetic Pixel Reference",
+    "build.MANUFACTURER": "ExampleVendor",
+    "build.HARDWARE": "synthetic_soc",
+    "build.DEVICE": "example_device",
+    "build.BRAND": "example",
+    "build.VERSION.RELEASE": "15",
+    "build.VERSION.SDK_INT": 35,
+    "build.SUPPORTED_ABIS": ["arm64-v8a"]
+  },
+  "synthetic_packages": [
+    {
+      "package_name": "com.example.collab.suite",
+      "profile_id": 0,
+      "profile_scope": "personal",
+      "version_code": 40200,
+      "version_name": "4.2.0",
+      "app_label": "Synthetic Notes",
+      "installer_package": "com.example.store",
+      "visibility_exempt": false
+    },
+    {
+      "package_name": "com.example.browser.mobile",
+      "profile_id": 0,
+      "profile_scope": "personal",
+      "version_code": 120001,
+      "version_name": "120.0.1",
+      "app_label": "Example Browser",
+      "installer_package": "com.example.store",
+      "visibility_exempt": false
+    },
+    {
+      "package_name": "com.example.personal.hidden",
+      "profile_id": 0,
+      "profile_scope": "personal",
+      "version_code": 100,
+      "version_name": "1.0.0",
+      "app_label": "Personal Undeclared App",
+      "installer_package": "com.example.sideload",
+      "visibility_exempt": false
+    },
+    {
+      "package_name": "com.example.collab.suite",
+      "profile_id": 10,
+      "profile_scope": "work",
+      "version_code": 40200,
+      "version_name": "4.2.0",
+      "app_label": "Synthetic Notes",
+      "installer_package": "com.example.managed.play",
+      "visibility_exempt": false
+    },
+    {
+      "package_name": "com.example.browser.mobile",
+      "profile_id": 10,
+      "profile_scope": "work",
+      "version_code": 121000,
+      "version_name": "121.0.0-enterprise",
+      "app_label": "Example Browser",
+      "installer_package": "com.example.managed.play",
+      "visibility_exempt": false
+    },
+    {
+      "package_name": "com.example.work.vault",
+      "profile_id": 10,
+      "profile_scope": "work",
+      "version_code": 905,
+      "version_name": null,
+      "app_label": "Synthetic Notes",
+      "installer_package": null,
+      "visibility_exempt": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "dual-profile-same-package-distinct-observations",
+      "kind": "positive",
+      "tags": ["dual-profile", "duplicate-package-name", "duplicate-display-name", "three-collections"],
+      "summary": "Same package_name under personal (0) and work (10) produces distinct user_data observations",
+      "personal_context": {
+        "profile_scope": "personal",
+        "profile_id": 0,
+        "enrollment": "work_profile",
+        "api_level": 35,
+        "target_sdk": 35,
+        "observed_at": "2026-12-06T10:00:00Z",
+        "ingested_at": "2026-12-06T10:00:05Z",
+        "granted_permissions": [],
+        "declared_queries_packages": ["com.example.collab.suite", "com.example.browser.mobile"]
+      },
+      "work_context": {
+        "profile_scope": "work",
+        "profile_id": 10,
+        "enrollment": "profile_owner",
+        "api_level": 35,
+        "target_sdk": 35,
+        "observed_at": "2026-12-06T10:01:00Z",
+        "ingested_at": "2026-12-06T10:01:05Z",
+        "granted_permissions": ["android.permission.QUERY_ALL_PACKAGES"],
+        "declared_queries_packages": []
+      },
+      "expected": {
+        "personal_packages": ["com.example.browser.mobile", "com.example.collab.suite"],
+        "work_packages": ["com.example.browser.mobile", "com.example.collab.suite", "com.example.work.vault"],
+        "personal_cross_profile_excluded_count": 3,
+        "work_cross_profile_excluded_count": 3,
+        "shared_package_distinct_observation_ids": true,
+        "unverified_version_name_package": "com.example.work.vault"
+      }
+    },
+    {
+      "id": "work-profile-removal-invalidates-only-work-scope",
+      "kind": "positive",
+      "tags": ["revocation", "profile-removal", "personal-preserved"],
+      "summary": "ACTION_MANAGED_PROFILE_REMOVED invalidates only work observations while personal stays active",
+      "revocation": {
+        "profile_id": 10,
+        "revoked_at": "2026-12-06T11:00:00Z",
+        "reason": "managed_profile_removed_by_user",
+        "signal": "ACTION_MANAGED_PROFILE_REMOVED"
+      },
+      "post_removal_personal_observed_at": "2026-12-06T11:05:00Z",
+      "post_removal_personal_ingested_at": "2026-12-06T11:05:05Z",
+      "expected": {
+        "invalidated_work_count": 3,
+        "preserved_personal_count": 2,
+        "active_work_after_removal": 0,
+        "active_personal_after_removal": 2,
+        "historical_total_retained": 5
+      }
+    },
+    {
+      "id": "duplicate-package-same-profile-rejected",
+      "kind": "negative",
+      "tags": ["duplicate-package-name", "fail-closed"],
+      "summary": "Duplicate package_name inside the same profile_id fails closed",
+      "expected_error_code": "duplicate_package_in_same_profile"
+    },
+    {
+      "id": "post-removal-work-collection-blocked",
+      "kind": "negative",
+      "tags": ["revocation", "fail-closed", "boundary"],
+      "summary": "Collection attempt targeting removed work profile at or after revoked_at fails closed",
+      "attempt_observed_at": "2026-12-06T11:00:00Z",
+      "attempt_ingested_at": "2026-12-06T11:00:05Z",
+      "expected_status": "revoked",
+      "expected_reason": "work_profile_removed"
+    },
+    {
+      "id": "personal-profile-cannot-be-revoked-as-work",
+      "kind": "negative",
+      "tags": ["revocation", "fail-closed"],
+      "summary": "Work-profile removal refuses profile_id=0 personal scope",
+      "expected_error_code": "personal_profile_not_revocable_by_work_removal"
+    },
+    {
+      "id": "work-scope-unmanaged-enrollment-rejected",
+      "kind": "negative",
+      "tags": ["scope-validation", "fail-closed"],
+      "summary": "Work profile scope requires work_profile or profile_owner enrollment",
+      "expected_error_code": "unsupported_enrollment_for_work_profile"
+    },
+    {
+      "id": "passive-phase1-control-or-compute-rejected",
+      "kind": "negative",
+      "tags": ["passive-only", "fail-closed"],
+      "summary": "Device control, profile wipe, or compute opt-in fails closed",
+      "forbidden_actions": ["wipe_managed_profile", "workload_start", "device_control"],
+      "expected_error_code": "passive_phase1_violation"
+    },
+    {
+      "id": "cross-tenant-and-other-device-isolation",
+      "kind": "negative",
+      "tags": ["tenant-isolation", "multi-device"],
+      "summary": "Foreign tenant queries return zero records; removing work on device A leaves device B work active",
+      "expected_foreign_tenant_count": 0
+    }
+  ]
+}
