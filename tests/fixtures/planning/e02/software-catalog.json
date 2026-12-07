@@ -3,6 +3,71 @@
   "contract_version": "1.0.0",
   "synthetic": true,
   "note": "Synthetic only: Example Publisher and Example Editor are invented. Negative cases are patches applied to the valid catalog.",
+  "work_item": "UAD-E02-WP05-T02",
+  "issue": 242,
+  "parent": {
+    "id": "UAD-E02-WP05",
+    "issue": 80
+  },
+  "subtask": {
+    "id": "UAD-E02-WP05-T02-ST01",
+    "issue": 271
+  },
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_credentials": false,
+  "contains_device_or_user_telemetry": false,
+  "passive_only": true,
+  "compute_opt_in_required": true,
+  "three_collections_boundary": {
+    "collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "software_catalog_owns": [
+      "publishers",
+      "products",
+      "editions",
+      "releases",
+      "packages",
+      "license_claims"
+    ],
+    "unit_specific_records_stay_in": "user_data",
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_kept_explicit": true,
+    "separate_compute_opt_in_required": true
+  },
+  "unsupported_platforms_and_permissions": [
+    {
+      "id": "unconfirmed_purl_ecosystem",
+      "category": "unsupported_platform",
+      "error_prefix": "purl type not allowed:",
+      "description": "Unconfirmed PURL types such as brew or winget are rejected until pinned; use generic or fail closed rather than guessing.",
+      "live_pass": false
+    },
+    {
+      "id": "unsupported_os_platform",
+      "category": "unsupported_platform",
+      "failure_state": "unsupported_platform",
+      "description": "Requests or targets for unsupported OS/platform identifiers are flagged unsupported and never coerced or marked as a live pass.",
+      "live_pass": false
+    },
+    {
+      "id": "insufficient_source_permission",
+      "category": "insufficient_permission",
+      "failure_state": "permission_denied",
+      "description": "When a source repository or license manifest denies read access, status stays inaccessible/unresolved and never records a live pass.",
+      "live_pass": false
+    },
+    {
+      "id": "live_or_unconsented_compute_operation",
+      "category": "forbidden_live_or_active_operation",
+      "failure_state": "live_operations_forbidden",
+      "description": "Catalog validation runs offline without credentials or telemetry, and compute participation requires a separate explicit opt-in.",
+      "live_pass": false
+    }
+  ],
   "catalog": {
     "publishers": [
       {"id": "uad-sw-pub:example-publisher", "name": "Example Publisher", "evidence": [{"source": "synthetic-publisher-notes", "retrieved_at": "2026-01-01T00:00:00Z", "locator": "about"}]}
@@ -57,5 +122,1280 @@
   "current_license": [
     {"subject_id": "uad-sw-rel:example-editor-community-2.1.0", "expect_claim": "uad-sw-lic:community-2.1.0-b"},
     {"subject_id": "uad-sw-rel:example-editor-enterprise-2.1.0", "expect_claim": "uad-sw-lic:enterprise-2.1.0"}
+  ],
+  "cases": [
+    {
+      "case_id": "E02-SW-001-VALID-BASE-CATALOG",
+      "kind": "positive",
+      "description": "Baseline synthetic software_catalog dataset passes all model, evidence, PURL, and SPDX invariants with zero unit telemetry.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": []
+      },
+      "expected": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "expected_error_prefix": null,
+        "entity_counts": {
+          "publishers": 1,
+          "products": 1,
+          "editions": 2,
+          "releases": 3,
+          "packages": 5,
+          "license_claims": 5
+        }
+      },
+      "observed": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "entity_counts": {
+          "publishers": 1,
+          "products": 1,
+          "editions": 2,
+          "releases": 3,
+          "packages": 5,
+          "license_claims": 5
+        },
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "E02-SW-002-VERSION-REUSE-ACROSS-OS",
+      "kind": "positive",
+      "description": "One release (Community 2.1.0) is reused across linux (deb, rpm), any (pypi), and windows (generic) packages.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [],
+        "query": {
+          "release_id": "uad-sw-rel:example-editor-community-2.1.0"
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "expected_error_prefix": null,
+        "release_count": 1,
+        "package_count": 4,
+        "operating_systems": ["any", "linux", "windows"]
+      },
+      "observed": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "release_count": 1,
+        "package_count": 4,
+        "operating_systems": ["any", "linux", "windows"],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "E02-SW-003-VERSION-REUSE-ACROSS-EDITIONS",
+      "kind": "positive",
+      "description": "The same raw version 2.1.0 in Community and Enterprise editions creates two distinct releases.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [],
+        "query": {
+          "version_raw": "2.1.0"
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "expected_error_prefix": null,
+        "release_count": 2,
+        "edition_ids": [
+          "uad-sw-ed:example-editor-community",
+          "uad-sw-ed:example-editor-enterprise"
+        ]
+      },
+      "observed": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "release_count": 2,
+        "edition_ids": [
+          "uad-sw-ed:example-editor-community",
+          "uad-sw-ed:example-editor-enterprise"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "E02-SW-004-SUPERSEDING-LICENSE-EVIDENCE",
+      "kind": "positive",
+      "description": "A superseding resolved license claim replaces an earlier unresolved claim while retaining full claim history.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [],
+        "query": {
+          "subject_id": "uad-sw-rel:example-editor-community-2.1.0"
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "expected_error_prefix": null,
+        "current_claim_id": "uad-sw-lic:community-2.1.0-b",
+        "retained_claim_ids": [
+          "uad-sw-lic:community-2.1.0-a",
+          "uad-sw-lic:community-2.1.0-b"
+        ]
+      },
+      "observed": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "current_claim_id": "uad-sw-lic:community-2.1.0-b",
+        "retained_claim_ids": [
+          "uad-sw-lic:community-2.1.0-a",
+          "uad-sw-lic:community-2.1.0-b"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "E02-SW-005-OPAQUE-VERSION-AND-DUAL-SPDX",
+      "kind": "positive",
+      "description": "Opaque editionless release nightly-20260101 and compound SPDX expression MIT OR Apache-2.0 validate without coercion.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [],
+        "query": {
+          "subject_id": "uad-sw-rel:example-editor-nightly-20260101"
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "expected_error_prefix": null,
+        "current_claim_id": "uad-sw-lic:nightly",
+        "version_scheme": "opaque",
+        "version_state": "opaque"
+      },
+      "observed": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "current_claim_id": "uad-sw-lic:nightly",
+        "version_scheme": "opaque",
+        "version_state": "opaque",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "E02-SW-006-SPDX-UNKNOWN-VALUES-KEPT-AND-BLOCKED",
+      "kind": "boundary",
+      "description": "SPDX-unknown statuses (unresolved, noassertion, conflicting) are preserved explicitly and never allow redistribution.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": []
+      },
+      "expected": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "expected_error_prefix": null,
+        "unknown_statuses": ["conflicting", "noassertion", "unresolved"],
+        "all_redistribution_blocked": true
+      },
+      "observed": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "unknown_statuses": ["conflicting", "noassertion", "unresolved"],
+        "all_redistribution_blocked": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "E02-SW-007-PURL-CANONICALIZATION-AND-GENERIC-FALLBACK",
+      "kind": "boundary",
+      "description": "Generic PURL supports macOS distribution alongside linux/windows/any while canonical_purl normalizes pypi underscores and casing.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "macos",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [
+          {
+            "op": "append",
+            "path": ["packages"],
+            "value": {
+              "id": "pkg:generic/example-publisher/example-editor@2.1.0?arch=arm64&os=macos",
+              "release_id": "uad-sw-rel:example-editor-community-2.1.0",
+              "os": "macos",
+              "arch": "arm64",
+              "evidence": [{"source": "synthetic-publisher-notes", "retrieved_at": "2026-01-01T00:00:00Z", "locator": "macos-download"}]
+            }
+          }
+        ],
+        "purl_sample": "pkg:PyPI/Example_Editor@2.1.0?OS=any"
+      },
+      "expected": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "expected_error_prefix": null,
+        "canonical_purl_sample": "pkg:pypi/example-editor@2.1.0?os=any",
+        "operating_systems": ["any", "linux", "macos", "windows"]
+      },
+      "observed": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "canonical_purl_sample": "pkg:pypi/example-editor@2.1.0?os=any",
+        "operating_systems": ["any", "linux", "macos", "windows"],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "E02-SW-008-SAME-TIMESTAMP-SUPERSESSION-BOUNDARY",
+      "kind": "boundary",
+      "description": "Boundary where superseding claim effective_from equals the replaced claim timestamp (not earlier) remains accepted.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [
+          {
+            "op": "set",
+            "path": ["license_claims", 1, "effective_from"],
+            "value": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "query": {
+          "subject_id": "uad-sw-rel:example-editor-community-2.1.0"
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "expected_error_prefix": null,
+        "current_claim_id": "uad-sw-lic:community-2.1.0-b"
+      },
+      "observed": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "current_claim_id": "uad-sw-lic:community-2.1.0-b",
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "E02-SW-009-EDITION-NULL-VS-NAMED-BOUNDARY",
+      "kind": "boundary",
+      "description": "Same raw version 2.1.0 with edition_id=null forms a third unique release distinct from Community and Enterprise editions.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [
+          {
+            "op": "append",
+            "path": ["releases"],
+            "value": {
+              "id": "uad-sw-rel:example-editor-unscoped-2.1.0",
+              "product_id": "uad-sw-prod:example-editor",
+              "edition_id": null,
+              "version_raw": "2.1.0",
+              "version_scheme": "semver",
+              "version_state": "comparable",
+              "evidence": [{"source": "synthetic-publisher-notes", "retrieved_at": "2026-01-01T00:00:00Z", "locator": "releases/2.1.0-base"}],
+              "effective_from": "2026-01-01T00:00:00Z"
+            }
+          }
+        ],
+        "query": {
+          "version_raw": "2.1.0"
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "expected_error_prefix": null,
+        "release_count": 3
+      },
+      "observed": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "release_count": 3,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "E02-SW-010-PASSIVE-ONLY-NO-COMPUTE-OPT-IN",
+      "kind": "boundary",
+      "description": "Passive catalog inspection succeeds offline without compute opt-in and denies compute participation by default.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": []
+      },
+      "expected": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "expected_error_prefix": null,
+        "compute_participation_allowed": false,
+        "source_lineage_preserved": true
+      },
+      "observed": {
+        "accepted": true,
+        "status": "valid",
+        "errors": [],
+        "compute_participation_allowed": false,
+        "source_lineage_preserved": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": null
+    },
+    {
+      "case_id": "E02-SW-011-INSTALL-ID-LEAK",
+      "kind": "negative",
+      "negative_case_name": "install-id-leak",
+      "description": "installation_id placed inside software_catalog packages is rejected to preserve three-collection isolation.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "linux",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["packages", 0, "installation_id"], "value": "0ff65684-8a0f-45bd-ab89-9d42a939e16a"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "leak:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "unit_or_tenant_leak_in_software_catalog"
+    },
+    {
+      "case_id": "E02-SW-012-TENANT-ID-LEAK",
+      "kind": "negative",
+      "negative_case_name": "tenant-id-leak",
+      "description": "tenant_id placed on a release in software_catalog is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["releases", 0, "tenant_id"], "value": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "leak:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "unit_or_tenant_leak_in_software_catalog"
+    },
+    {
+      "case_id": "E02-SW-013-NESTED-SERIAL-LEAK",
+      "kind": "negative",
+      "negative_case_name": "nested-serial-leak",
+      "description": "Nested license_serial inside evidence is rejected at arbitrary depth.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "windows",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["packages", 3, "evidence", 0, "license_serial"], "value": "SYNTHETIC-NOT-A-SERIAL"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "leak:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "unit_or_tenant_leak_in_software_catalog"
+    },
+    {
+      "case_id": "E02-SW-014-DEVICE-ID-LEAK",
+      "kind": "negative",
+      "negative_case_name": "device-id-leak",
+      "description": "device_id placed on a license_claim in software_catalog is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["license_claims", 0, "device_id"], "value": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "leak:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "unit_or_tenant_leak_in_software_catalog"
+    },
+    {
+      "case_id": "E02-SW-015-NON-CANONICAL-PURL-CASE",
+      "kind": "negative",
+      "negative_case_name": "non-canonical-purl-case",
+      "description": "Non-canonical uppercase PURL type and deb package name are rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "linux",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["packages", 0, "id"], "value": "pkg:DEB/debian/Example-Editor@2.1.0?arch=amd64"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "non-canonical purl:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "non_canonical_purl"
+    },
+    {
+      "case_id": "E02-SW-016-NON-CANONICAL-PURL-QUALIFIER-ORDER",
+      "kind": "negative",
+      "negative_case_name": "non-canonical-purl-qualifier-order",
+      "description": "Unsorted PURL qualifiers (?os=windows&arch=x86_64) are rejected as non-canonical.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "windows",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["packages", 3, "id"], "value": "pkg:generic/example-publisher/example-editor@2.1.0?os=windows&arch=x86_64"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "non-canonical purl:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "non_canonical_purl"
+    },
+    {
+      "case_id": "E02-SW-017-PURL-TYPE-NOT-ALLOWED",
+      "kind": "negative",
+      "negative_case_name": "purl-type-not-allowed",
+      "description": "Unconfirmed PURL type brew is rejected fail-closed as unsupported ecosystem.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "macos",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["packages", 2, "id"], "value": "pkg:brew/example-editor@2.1.0"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "unsupported",
+        "expected_error_prefix": "purl type not allowed:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "unsupported",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "unsupported_purl_type"
+    },
+    {
+      "case_id": "E02-SW-018-PURL-VERSION-DIFFERS",
+      "kind": "negative",
+      "negative_case_name": "purl-version-differs",
+      "description": "Package PURL version differing from linked release version_raw is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "any",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["packages", 2, "id"], "value": "pkg:pypi/example-editor@2.1.1"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "purl version differs from release:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "purl_release_version_mismatch"
+    },
+    {
+      "case_id": "E02-SW-019-PACKAGE-WITHOUT-RELEASE",
+      "kind": "negative",
+      "negative_case_name": "package-without-release",
+      "description": "Package referencing a non-existent release_id is rejected as a dangling reference.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "linux",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["packages", 1, "release_id"], "value": "uad-sw-rel:missing"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "dangling reference:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "dangling_catalog_reference"
+    },
+    {
+      "case_id": "E02-SW-020-DUPLICATE-RELEASE-SAME-EDITION-VERSION",
+      "kind": "negative",
+      "negative_case_name": "duplicate-release-same-edition-version",
+      "description": "Duplicate release for the same product, edition, and version_raw is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "append", "path": ["releases"], "value": {"id": "uad-sw-rel:duplicate", "product_id": "uad-sw-prod:example-editor", "edition_id": "uad-sw-ed:example-editor-community", "version_raw": "2.1.0", "version_scheme": "semver", "version_state": "comparable", "evidence": [{"source": "synthetic-publisher-notes", "retrieved_at": "2026-01-01T00:00:00Z", "locator": "releases/2.1.0"}], "effective_from": "2026-01-01T00:00:00Z"}}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "duplicate release:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "duplicate_release_identity"
+    },
+    {
+      "case_id": "E02-SW-021-OPAQUE-VERSION-CLAIMED-COMPARABLE",
+      "kind": "negative",
+      "negative_case_name": "opaque-version-claimed-comparable",
+      "description": "Opaque version_scheme marked with version_state=comparable is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["releases", 2, "version_state"], "value": "comparable"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "opaque version cannot be comparable:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "opaque_version_marked_comparable"
+    },
+    {
+      "case_id": "E02-SW-022-RESOLVED-WITH-NOASSERTION",
+      "kind": "negative",
+      "negative_case_name": "resolved-with-noassertion",
+      "description": "Resolved license claim carrying NOASSERTION is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["license_claims", 2, "status"], "value": "resolved"}, {"op": "set", "path": ["license_claims", 2, "redistribution"], "value": "allowed_with_notices"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "resolved claim needs a valid SPDX expression:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "invalid_resolved_spdx_expression"
+    },
+    {
+      "case_id": "E02-SW-023-INVALID-SPDX-SYNTAX",
+      "kind": "negative",
+      "negative_case_name": "invalid-spdx-syntax",
+      "description": "Malformed SPDX expression MIT OR is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["license_claims", 4, "spdx_expression"], "value": "MIT OR"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "resolved claim needs a valid SPDX expression:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "invalid_resolved_spdx_expression"
+    },
+    {
+      "case_id": "E02-SW-024-UNRESOLVED-ALLOWS-REDISTRIBUTION",
+      "kind": "negative",
+      "negative_case_name": "unresolved-allows-redistribution",
+      "description": "Conflicting or unresolved license claim with redistribution=allowed_with_notices is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "any",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["license_claims", 3, "redistribution"], "value": "allowed_with_notices"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "unresolved license cannot allow redistribution:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "unresolved_license_redistribution_forbidden"
+    },
+    {
+      "case_id": "E02-SW-025-UNRESOLVED-WITH-EXPRESSION",
+      "kind": "negative",
+      "negative_case_name": "unresolved-with-expression",
+      "description": "Unresolved license claim carrying an SPDX expression is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["license_claims", 0, "spdx_expression"], "value": "MIT"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "unresolved claim must not carry an expression:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "unresolved_claim_carries_expression"
+    },
+    {
+      "case_id": "E02-SW-026-SUPERSEDES-OTHER-SUBJECT",
+      "kind": "negative",
+      "negative_case_name": "supersedes-other-subject",
+      "description": "Superseding claim targeting a claim on a different subject_id is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["license_claims", 1, "supersedes"], "value": "uad-sw-lic:enterprise-2.1.0"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "supersedes a claim on another subject:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "cross_subject_supersession"
+    },
+    {
+      "case_id": "E02-SW-027-SUPERSEDING-CLAIM-EARLIER",
+      "kind": "negative",
+      "negative_case_name": "superseding-claim-earlier",
+      "description": "Superseding claim with effective_from earlier than the replaced claim is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["license_claims", 1, "effective_from"], "value": "2025-12-01T00:00:00Z"}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "superseding claim is earlier than the claim it replaces:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "superseding_claim_earlier"
+    },
+    {
+      "case_id": "E02-SW-028-CLAIM-WITHOUT-EVIDENCE",
+      "kind": "negative",
+      "negative_case_name": "claim-without-evidence",
+      "description": "License claim with empty evidence list is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [{"op": "set", "path": ["license_claims", 4, "evidence"], "value": []}]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "no evidence:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "missing_evidence"
+    },
+    {
+      "case_id": "E02-SW-029-UNSUPPORTED-PLATFORM-PRECONDITION",
+      "kind": "negative",
+      "description": "Unsupported target platform is flagged unsupported fail-closed rather than treated as valid or live pass.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "plan9",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": []
+      },
+      "expected": {
+        "accepted": false,
+        "status": "unsupported",
+        "expected_error_prefix": "unsupported_platform:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "unsupported",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "unsupported_platform"
+    },
+    {
+      "case_id": "E02-SW-030-PERMISSION-DENIED-SOURCE",
+      "kind": "negative",
+      "description": "Denied read permission on upstream source metadata yields inaccessible status and never a live pass.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "linux",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "denied",
+          "source_id": "synthetic-private-repo"
+        },
+        "patch": []
+      },
+      "expected": {
+        "accepted": false,
+        "status": "inaccessible",
+        "expected_error_prefix": "permission_denied:"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "inaccessible",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "permission_denied"
+    },
+    {
+      "case_id": "E02-SW-031-LIVE-OPERATIONS-FORBIDDEN",
+      "kind": "negative",
+      "description": "Live network or active operations are refused before catalog validation.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": true,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": []
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "live_operations_forbidden"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "live_operations_forbidden"
+    },
+    {
+      "case_id": "E02-SW-032-CREDENTIALS-FORBIDDEN",
+      "kind": "negative",
+      "description": "Credentials supplied in preconditions are refused fail-closed.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": true,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": []
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "credentials_forbidden"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "credentials_forbidden"
+    },
+    {
+      "case_id": "E02-SW-033-COMPUTE-WITHOUT-OPT-IN-REFUSED",
+      "kind": "negative",
+      "description": "Compute participation requested without separate opt-in is refused.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": true,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": []
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "compute_opt_in_missing"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "compute_opt_in_missing"
+    },
+    {
+      "case_id": "E02-SW-034-SUPERSESSION-CYCLE-REFUSED",
+      "kind": "negative",
+      "description": "Cyclic supersedes chain between license claims is rejected.",
+      "input": {
+        "preconditions": {
+          "synthetic_only": true,
+          "live_operations": false,
+          "credentials_present": false,
+          "device_or_user_telemetry_present": false,
+          "compute_opt_in": false,
+          "compute_requested": false,
+          "target_collection": "software_catalog",
+          "platform": "multi",
+          "supported_platforms": ["linux", "windows", "macos", "any"],
+          "permission": "read_only"
+        },
+        "patch": [
+          {
+            "op": "set",
+            "path": ["license_claims", 0, "supersedes"],
+            "value": "uad-sw-lic:community-2.1.0-b"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "status": "refused",
+        "expected_error_prefix": "supersedes cycle at"
+      },
+      "observed": {
+        "accepted": false,
+        "status": "refused",
+        "error_prefix_matched": true,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      },
+      "failure_state": "supersession_cycle"
+    }
   ]
 }
