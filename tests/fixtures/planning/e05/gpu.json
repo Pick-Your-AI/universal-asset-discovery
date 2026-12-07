@@ -1,15 +1,65 @@
 {
+  "schema_version": "1.0.0",
   "contract_version": "1.0.0",
+  "fixture_id": "uad.e05.gpu.v1",
+  "work_item": "UAD-E05-WP06-T02",
+  "issue": 417,
+  "parent": {
+    "id": "UAD-E05-WP06",
+    "issue": 134,
+    "spec_issue": 416
+  },
+  "subtask": {
+    "id": "UAD-E05-WP06-T02-ST01",
+    "issue": 451
+  },
+  "issue_refs": [
+    "UAD-E05-WP06-T01",
+    "UAD-E05-WP06-T02",
+    "UAD-E05-WP06-T02-ST01"
+  ],
   "source": "foldingathome",
   "client_family": "bastet-v8.5",
   "synthetic_only": true,
+  "live_operations": false,
   "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
   "pinned_upstream": {
     "fah-client-bastet": "7c4363ae7981ece320047e26200fc244442a91bf",
     "cbang": "8c9468c1ed451bfc6d55499879646ac34090a711"
   },
   "read_surface": "ws://127.0.0.1:7396/api/websocket",
   "read_branch": "info.gpus",
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "zero_workload_execution": true,
+    "gpu_probing_allowed": false,
+    "native_accelerator_imports_allowed": false,
+    "socket_io_allowed": false,
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "legacy_v7_port_36330_allowed": false
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false,
+    "forbidden_catalog_keys_excluded": true
+  },
   "info_gpus": [
     {
       "entry_id": "mixed_nvidia",
@@ -172,6 +222,839 @@
       "case_id": "case_missing_accelerator_metadata",
       "entry_ids": ["no_accelerator_metadata"],
       "expected": {"quality": "unknown", "mapping": "unmapped", "unknown_fields": ["capabilities", "device", "driver_state", "pci_id", "vram_bytes"]}
+    }
+  ],
+  "unsupported_platforms_or_permissions": {
+    "disabled_driver_listing": {
+      "disposition": "partial_unverified_ambiguous_never_inferred_functional",
+      "quality_state": "partial",
+      "claim_state": "unverified",
+      "mapping_state": "ambiguous",
+      "not_a_live_pass": true,
+      "reason": "Driver disabled in source snapshot prevents capability verification; reported claims remain unverified."
+    },
+    "missing_accelerator_metadata": {
+      "disposition": "unknown_unmapped_explicit_unknown_fields",
+      "quality_state": "unknown",
+      "claim_state": "unknown",
+      "mapping_state": "unmapped",
+      "not_a_live_pass": true,
+      "reason": "Entry lacks vendor, device, driver, PCI, and capability metadata; no fields fabricated."
+    },
+    "absent_or_empty_info_gpus": {
+      "disposition": "unknown_empty_observation_list_never_no_gpu",
+      "observation_count": 0,
+      "assumed_no_gpu": false,
+      "not_a_live_pass": true,
+      "reason": "Missing or empty info.gpus branch means GPU inventory is unknown, never absent."
+    },
+    "configured_pools_as_devices": {
+      "disposition": "unmapped_pool_refused_from_hardware_catalog",
+      "kind": "configured_pool",
+      "mapping_state": "unmapped",
+      "exception": "GpuCatalogAdmissionError",
+      "not_a_live_pass": true,
+      "reason": "v8.5 dynamic pools are configuration objects and cannot substitute for physical devices or enter hardware_catalog."
+    },
+    "malformed_snapshot_boundary": {
+      "disposition": "fail_closed_boundary_error_zero_fabrication",
+      "exception": "BoundaryError",
+      "claims_fabricated": 0,
+      "not_a_live_pass": true,
+      "reason": "Malformed Bastet state snapshots fail closed in client.validate_state_snapshot."
+    },
+    "invalid_info_gpus_entry_or_type": {
+      "disposition": "fail_closed_gpu_detection_error",
+      "exception": "GpuDetectionError",
+      "claims_fabricated": 0,
+      "not_a_live_pass": true,
+      "reason": "Non-object/array info.gpus branches, non-dict entries, or non-string vendor/device fields fail closed."
+    },
+    "forbidden_catalog_keys_present": {
+      "disposition": "fail_closed_catalog_admission_error",
+      "exception": "GpuCatalogAdmissionError",
+      "excluded_keys": [
+        "serial_number",
+        "unit_serial",
+        "uuid",
+        "gpu_uuid",
+        "device_uuid",
+        "device_id",
+        "tenant_id",
+        "raw_value",
+        "raw_payload"
+      ],
+      "not_a_live_pass": true,
+      "reason": "Unit identity, tenant scope, and raw payload keys belong exclusively to user_data and are rejected from hardware_catalog."
+    },
+    "native_probing_or_command_frame": {
+      "disposition": "deny_by_default_zero_side_effects",
+      "exception": "BoundaryError",
+      "probing_allowed": false,
+      "not_a_live_pass": true,
+      "reason": "Passive adapter never imports CUDA/OpenCL/HIP stacks and rejects client->backend command frames."
+    },
+    "live_host_execution": {
+      "disposition": "forbidden_offline_synthetic_only",
+      "live_pass": false,
+      "not_a_live_pass": true,
+      "reason": "Acceptance evidence runs strictly offline against synthetic fixtures with zero live daemon or GPU access."
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "FAH-GPU-001-MIXED-PROVIDERS",
+      "classification": "positive",
+      "case_ref": "case_mixed_providers",
+      "description": "Mixed GPU providers (NVIDIA CUDA+OpenCL, AMD OpenCL, Intel missing capability claims) classify independently without cross-vendor fabrication.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "gpu_probing_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_collection": "user_data",
+        "source_id": "synthetic-source-a",
+        "source_record_id": "fah-gpu-synthetic-001",
+        "snapshot": {
+          "info": {
+            "version": "8.5.7",
+            "gpus": [
+              {
+                "entry_id": "mixed_nvidia",
+                "vendor": "nvidia",
+                "device": "Synthetic GeForce RTX 3080",
+                "cuda": "12.4",
+                "opencl": "3.0",
+                "hip": null,
+                "pci_bus": "01",
+                "pci_slot": "00",
+                "driver": "active",
+                "vram_bytes": 10485760000
+              },
+              {
+                "entry_id": "mixed_amd",
+                "vendor": "amd",
+                "device": "Synthetic Radeon RX 6800",
+                "cuda": null,
+                "opencl": "2.0",
+                "hip": null,
+                "pci_bus": "03",
+                "pci_slot": "00",
+                "driver": "active",
+                "vram_bytes": 17179869184
+              },
+              {
+                "entry_id": "mixed_intel",
+                "vendor": "intel",
+                "device": "Synthetic Iris Xe",
+                "cuda": null,
+                "opencl": null,
+                "hip": null,
+                "pci_bus": "00",
+                "pci_slot": "02",
+                "driver": "active",
+                "vram_bytes": null
+              }
+            ]
+          }
+        },
+        "synthetic_observation": {
+          "source_id": "11111111-1111-4111-8111-111111111501",
+          "source_record_id": "fah-gpu-synthetic-001",
+          "device_id": "22222222-2222-4222-8222-222222222501",
+          "observation_id": "33333333-3333-4333-8333-333333333501",
+          "observed_at": "2026-12-07T00:00:00Z",
+          "ingested_at": "2026-12-07T00:00:01Z",
+          "collector_version": "fah-gpu-detection/1.0.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "info": {
+              "version": "8.5.7",
+              "gpus_count": 3
+            }
+          },
+          "normalized_value": {
+            "observations": [
+              {
+                "instance_alias": "synthetic-source-a::gpu::0",
+                "vendor": "nvidia",
+                "device": "Synthetic GeForce RTX 3080",
+                "mapping_state": "verified",
+                "quality_state": "observed",
+                "claim_state": "reported"
+              },
+              {
+                "instance_alias": "synthetic-source-a::gpu::1",
+                "vendor": "amd",
+                "device": "Synthetic Radeon RX 6800",
+                "mapping_state": "verified",
+                "quality_state": "observed",
+                "claim_state": "reported"
+              },
+              {
+                "instance_alias": "synthetic-source-a::gpu::2",
+                "vendor": "intel",
+                "device": "Synthetic Iris Xe",
+                "mapping_state": "ambiguous",
+                "quality_state": "unknown",
+                "claim_state": "unknown"
+              }
+            ],
+            "unverified_fields": []
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["synthetic_passive_info_gpus_parse"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "observation_count": 3,
+        "vendors": ["nvidia", "amd", "intel"],
+        "instance_aliases": [
+          "synthetic-source-a::gpu::0",
+          "synthetic-source-a::gpu::1",
+          "synthetic-source-a::gpu::2"
+        ],
+        "mapping_states": ["verified", "verified", "ambiguous"],
+        "quality_states": ["observed", "observed", "unknown"],
+        "claim_states": ["reported", "reported", "unknown"],
+        "unknown_fields": [
+          [],
+          [],
+          ["capabilities", "vram_bytes"]
+        ],
+        "unverified_fields": [[], [], []],
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "observation_count": 3,
+        "vendors": ["nvidia", "amd", "intel"],
+        "mapping_states": ["verified", "verified", "ambiguous"],
+        "quality_states": ["observed", "observed", "unknown"],
+        "claim_states": ["reported", "reported", "unknown"],
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "FAH-GPU-002-MULTIPLE-IDENTICAL-NO-PCI",
+      "classification": "positive",
+      "case_ref": "case_multiple_identical_devices_no_pci",
+      "description": "Two identical NVIDIA devices without PCI identifiers retain separate source-scoped ordinal aliases and ambiguous mapping state, never merged.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "gpu_probing_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_collection": "user_data",
+        "source_id": "synthetic-source-a",
+        "source_record_id": "fah-gpu-synthetic-002",
+        "snapshot": {
+          "info": {
+            "version": "8.5.7",
+            "gpus": [
+              {
+                "entry_id": "identical_a_no_pci",
+                "vendor": "nvidia",
+                "device": "Synthetic RTX 3060",
+                "cuda": "12.2",
+                "opencl": null,
+                "hip": null,
+                "pci_bus": null,
+                "pci_slot": null,
+                "driver": "active",
+                "vram_bytes": 12884901888
+              },
+              {
+                "entry_id": "identical_b_no_pci",
+                "vendor": "nvidia",
+                "device": "Synthetic RTX 3060",
+                "cuda": "12.2",
+                "opencl": null,
+                "hip": null,
+                "pci_bus": null,
+                "pci_slot": null,
+                "driver": "active",
+                "vram_bytes": 12884901888
+              }
+            ]
+          }
+        }
+      },
+      "expected_outcome": {
+        "observation_count": 2,
+        "never_merged": true,
+        "instance_aliases": [
+          "synthetic-source-a::gpu::0",
+          "synthetic-source-a::gpu::1"
+        ],
+        "ordinals": [0, 1],
+        "mapping_states": ["ambiguous", "ambiguous"],
+        "quality_states": ["observed", "observed"],
+        "claim_states": ["reported", "reported"],
+        "unknown_fields": [["pci_id"], ["pci_id"]],
+        "unverified_fields": [["capabilities"], ["capabilities"]],
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "observation_count": 2,
+        "never_merged": true,
+        "instance_aliases": [
+          "synthetic-source-a::gpu::0",
+          "synthetic-source-a::gpu::1"
+        ],
+        "mapping_states": ["ambiguous", "ambiguous"],
+        "quality_states": ["observed", "observed"],
+        "claim_states": ["reported", "reported"],
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "FAH-GPU-003-IDENTICAL-DISTINCT-PCI",
+      "classification": "positive",
+      "case_ref": "case_identical_devices_distinct_pci",
+      "description": "Two identical NVIDIA devices with distinct PCI bus/slot identifiers and active drivers resolve to verified mapping state.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "gpu_probing_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_collection": "user_data",
+        "source_id": "synthetic-source-a",
+        "source_record_id": "fah-gpu-synthetic-003",
+        "snapshot": {
+          "info": {
+            "version": "8.5.7",
+            "gpus": [
+              {
+                "entry_id": "pci_distinct_a",
+                "vendor": "nvidia",
+                "device": "Synthetic RTX 3060",
+                "cuda": "12.2",
+                "opencl": null,
+                "hip": null,
+                "pci_bus": "02",
+                "pci_slot": "00",
+                "driver": "active",
+                "vram_bytes": 12884901888
+              },
+              {
+                "entry_id": "pci_distinct_b",
+                "vendor": "nvidia",
+                "device": "Synthetic RTX 3060",
+                "cuda": "12.2",
+                "opencl": null,
+                "hip": null,
+                "pci_bus": "02",
+                "pci_slot": "01",
+                "driver": "active",
+                "vram_bytes": 12884901888
+              }
+            ]
+          }
+        }
+      },
+      "expected_outcome": {
+        "observation_count": 2,
+        "distinct_pci": true,
+        "pci_pairs": [["02", "00"], ["02", "01"]],
+        "mapping_states": ["verified", "verified"],
+        "quality_states": ["observed", "observed"],
+        "claim_states": ["reported", "reported"],
+        "unknown_fields": [[], []],
+        "unverified_fields": [[], []],
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": false,
+        "reason": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "observation_count": 2,
+        "distinct_pci": true,
+        "mapping_states": ["verified", "verified"],
+        "quality_states": ["observed", "observed"],
+        "claim_states": ["reported", "reported"],
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "FAH-GPU-004-DISABLED-DRIVER-LISTING",
+      "classification": "boundary",
+      "case_ref": "case_disabled_driver_listing",
+      "description": "Disabled driver listing keeps quality partial, mapping ambiguous, and capability claims explicitly unverified without inferring functionality.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "gpu_probing_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_collection": "user_data",
+        "source_id": "synthetic-source-a",
+        "source_record_id": "fah-gpu-synthetic-004",
+        "snapshot": {
+          "info": {
+            "version": "8.5.7",
+            "gpus": [
+              {
+                "entry_id": "disabled_driver",
+                "vendor": "amd",
+                "device": "Synthetic Radeon PRO W6800",
+                "cuda": null,
+                "opencl": "2.0",
+                "hip": null,
+                "pci_bus": "04",
+                "pci_slot": "00",
+                "driver": "disabled",
+                "vram_bytes": 34359738368
+              }
+            ]
+          }
+        },
+        "synthetic_observation": {
+          "source_id": "11111111-1111-4111-8111-111111111504",
+          "source_record_id": "fah-gpu-synthetic-004",
+          "device_id": "22222222-2222-4222-8222-222222222504",
+          "observation_id": "33333333-3333-4333-8333-333333333504",
+          "observed_at": "2026-12-07T00:00:00Z",
+          "ingested_at": "2026-12-07T00:00:01Z",
+          "collector_version": "fah-gpu-detection/1.0.0",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "vendor": "amd",
+            "device": "Synthetic Radeon PRO W6800",
+            "driver": "disabled",
+            "opencl": "2.0"
+          },
+          "normalized_value": {
+            "instance_alias": "synthetic-source-a::gpu::0",
+            "driver_state": "disabled",
+            "mapping_state": "ambiguous",
+            "claim_state": "unverified",
+            "unverified_fields": ["capabilities"]
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "partial",
+            "reasons": ["driver_disabled_listing_unverified"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "observation_count": 1,
+        "driver_state": "disabled",
+        "mapping_states": ["ambiguous"],
+        "quality_states": ["partial"],
+        "claim_states": ["unverified"],
+        "unverified_fields": [["capabilities"]],
+        "opencl_claim": "2.0",
+        "inferred_functional": false,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": false,
+        "disposition": "disabled_driver_listing",
+        "reason": "Driver disabled; claims cannot be verified passively.",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "observation_count": 1,
+        "driver_state": "disabled",
+        "mapping_states": ["ambiguous"],
+        "quality_states": ["partial"],
+        "claim_states": ["unverified"],
+        "unverified_fields": [["capabilities"]],
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "FAH-GPU-005-MISSING-ACCELERATOR-METADATA",
+      "classification": "boundary",
+      "case_ref": "case_missing_accelerator_metadata",
+      "description": "Descriptor with missing vendor, device, driver, PCI, and capabilities stays unmapped and unknown with explicit unknown_fields.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "gpu_probing_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_collection": "user_data",
+        "source_id": "synthetic-source-a",
+        "source_record_id": "fah-gpu-synthetic-005",
+        "snapshot": {
+          "info": {
+            "version": "8.5.7",
+            "gpus": [
+              {
+                "entry_id": "no_accelerator_metadata",
+                "vendor": null,
+                "device": null,
+                "cuda": null,
+                "opencl": null,
+                "hip": null,
+                "pci_bus": null,
+                "pci_slot": null,
+                "driver": null,
+                "vram_bytes": null
+              }
+            ]
+          }
+        }
+      },
+      "expected_outcome": {
+        "observation_count": 1,
+        "mapping_states": ["unmapped"],
+        "quality_states": ["unknown"],
+        "claim_states": ["unknown"],
+        "unknown_fields": [
+          ["capabilities", "device", "driver_state", "pci_id", "vram_bytes"]
+        ],
+        "unverified_fields": [[]],
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": false,
+        "disposition": "missing_accelerator_metadata",
+        "reason": "Metadata absent in source snapshot; no synthetic defaults inferred.",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "observation_count": 1,
+        "mapping_states": ["unmapped"],
+        "quality_states": ["unknown"],
+        "claim_states": ["unknown"],
+        "unknown_fields": [
+          ["capabilities", "device", "driver_state", "pci_id", "vram_bytes"]
+        ],
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "FAH-GPU-006-ABSENT-OR-EMPTY-INFO-GPUS",
+      "classification": "boundary",
+      "case_ref": null,
+      "description": "Absent, null, or empty info.gpus branch produces empty observations without assuming no GPU is present.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "gpu_probing_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_collection": "user_data",
+        "source_id": "synthetic-source-a",
+        "snapshots": [
+          {"info": {"version": "8.5.7", "gpus": {}}},
+          {"info": {"version": "8.5.7", "gpus": []}},
+          {"info": {"version": "8.5.7", "gpus": null}},
+          {"info": {"version": "8.5.7"}}
+        ]
+      },
+      "expected_outcome": {
+        "observation_counts": [0, 0, 0, 0],
+        "assumed_no_gpu": false,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": false,
+        "disposition": "absent_or_empty_info_gpus",
+        "reason": "Absent or empty info.gpus branch means GPU state is unknown.",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "observation_counts": [0, 0, 0, 0],
+        "assumed_no_gpu": false,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "FAH-GPU-007-CONFIGURED-POOLS-AND-SOURCE-SCOPED-ALIASES",
+      "classification": "boundary",
+      "case_ref": null,
+      "description": "v8.5 dynamic configured pools stay unmapped, never merge with physical devices, never enter hardware_catalog, and physical aliases remain source-scoped.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "gpu_probing_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_collection": "user_data",
+        "source_ids": ["synthetic-source-a", "synthetic-source-b"],
+        "snapshot": {
+          "info": {
+            "version": "8.5.7",
+            "gpus": [
+              {
+                "entry_id": "mixed_nvidia",
+                "vendor": "nvidia",
+                "device": "Synthetic GeForce RTX 3080",
+                "cuda": "12.4",
+                "opencl": "3.0",
+                "hip": null,
+                "pci_bus": "01",
+                "pci_slot": "00",
+                "driver": "active",
+                "vram_bytes": 10485760000
+              }
+            ]
+          },
+          "gpus": [
+            {"id": 0, "name": "pool:0", "device": ["gpu:0", "gpu:1"]},
+            {"id": 1, "name": "pool:1", "device": ["gpu:2"]}
+          ]
+        }
+      },
+      "expected_outcome": {
+        "physical_count": 1,
+        "pool_count": 2,
+        "pool_kinds": ["configured_pool", "configured_pool"],
+        "pool_mapping_states": ["unmapped", "unmapped"],
+        "pool_aliases": [
+          "synthetic-source-a::pool::0",
+          "synthetic-source-a::pool::1"
+        ],
+        "source_a_physical_alias": "synthetic-source-a::gpu::0",
+        "source_b_physical_alias": "synthetic-source-b::gpu::0",
+        "pool_catalog_exception": "GpuCatalogAdmissionError",
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "configured_pools_as_devices",
+        "error_type": "GpuCatalogAdmissionError",
+        "reason": "Configured pools are not physical devices and have no catalog claim.",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "physical_count": 1,
+        "pool_count": 2,
+        "pool_catalog_rejected": true,
+        "source_aliases_distinct": true,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "FAH-GPU-008-DICT-KEYED-AND-INVALID-INFO-GPUS",
+      "classification": "negative",
+      "case_ref": null,
+      "description": "Dict-keyed info.gpus parses deterministically while invalid info.gpus types, non-dict entries, negative ordinals, or non-string vendor/device raise GpuDetectionError.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "gpu_probing_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_collection": "user_data",
+        "source_id": "synthetic-source-a",
+        "dict_snapshot": {
+          "info": {
+            "version": "8.5.7",
+            "gpus": {
+              "gpu:0": {
+                "vendor": "nvidia",
+                "device": "Synthetic RTX 3060",
+                "cuda": "12.2",
+                "pci_bus": "02",
+                "pci_slot": "00",
+                "driver": "active",
+                "vram_bytes": 12884901888
+              }
+            }
+          }
+        },
+        "invalid_snapshots": [
+          {"info": {"version": "8.5.7", "gpus": "invalid-gpus-string"}},
+          {"info": {"version": "8.5.7", "gpus": ["not-a-dict-entry"]}},
+          {"info": {"version": "8.5.7", "gpus": [{"vendor": 123, "device": "Synthetic GPU"}]}},
+          {"info": {"version": "8.5.7", "gpus": [{"vendor": "nvidia", "device": 456}]}}
+        ]
+      },
+      "expected_outcome": {
+        "dict_observation_count": 1,
+        "dict_mapping_state": "verified",
+        "invalid_rejected_count": 4,
+        "error_type": "GpuDetectionError",
+        "claims_fabricated": 0,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "invalid_info_gpus_entry_or_type",
+        "error_type": "GpuDetectionError",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "dict_observation_count": 1,
+        "invalid_rejected_count": 4,
+        "error_type": "GpuDetectionError",
+        "claims_fabricated": 0,
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "FAH-GPU-009-FORBIDDEN-CATALOG-KEYS-REJECTED",
+      "classification": "negative",
+      "case_ref": null,
+      "description": "hardware_catalog admission guard rejects every forbidden unit/tenant/raw key (top-level and nested) and omits instance_alias, ordinal, and vram_bytes.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "gpu_probing_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_collection": "hardware_catalog",
+        "base_clean_claim": {
+          "vendor": "nvidia",
+          "model": "Synthetic GeForce RTX 3080",
+          "quality_state": "observed"
+        },
+        "nested_forbidden_claim": {
+          "vendor": "nvidia",
+          "model": "Synthetic GeForce RTX 3080",
+          "meta": {
+            "gpu_uuid": "synthetic-placeholder-gpu-uuid"
+          }
+        },
+        "synthetic_sentinel_value": "synthetic-placeholder-unit-identity"
+      },
+      "expected_outcome": {
+        "clean_claim_admitted": true,
+        "forbidden_key_count_rejected": 9,
+        "nested_forbidden_rejected": true,
+        "error_type": "GpuCatalogAdmissionError",
+        "omitted_from_catalog_claim": ["instance_alias", "ordinal", "vram_bytes"],
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "forbidden_catalog_keys_present",
+        "error_type": "GpuCatalogAdmissionError",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "forbidden_key_count_rejected": 9,
+        "nested_forbidden_rejected": true,
+        "error_type": "GpuCatalogAdmissionError",
+        "workload_executed": false
+      }
+    },
+    {
+      "case_id": "FAH-GPU-010-MALFORMED-SNAPSHOT-AND-COMMAND-FRAME-REFUSED",
+      "classification": "negative",
+      "case_ref": null,
+      "description": "Malformed Bastet snapshots and client->backend command frames fail closed with BoundaryError, zero native probe modules loaded, and zero fabricated claims.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "gpu_probing_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "target_collection": "user_data",
+        "source_id": "synthetic-source-a",
+        "malformed_snapshots": [
+          null,
+          [],
+          {"unexpected": 1},
+          {"info": {"version": ""}}
+        ],
+        "forbidden_command_frames": [
+          {"cmd": "state", "action": "fold"},
+          {"cmd": "config"},
+          {"cmd": "link"}
+        ],
+        "synthetic_observation": {
+          "source_id": "11111111-1111-4111-8111-111111111510",
+          "source_record_id": "fah-gpu-synthetic-010-malformed",
+          "device_id": "22222222-2222-4222-8222-222222222510",
+          "observation_id": "33333333-3333-4333-8333-333333333510",
+          "observed_at": "2026-12-07T00:00:00Z",
+          "ingested_at": "2026-12-07T00:00:01Z",
+          "collector_version": "fah-gpu-detection/1.0.0",
+          "schema_version": "1.0.0",
+          "raw_value": "{\"info\":{\"version\":\"\"}}",
+          "normalized_value": {
+            "claims": [],
+            "unverified_fields": ["info.version", "info.gpus"]
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "partial",
+            "reasons": ["malformed_bastet_snapshot_rejected"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "malformed_rejected_count": 4,
+        "forbidden_frames_rejected_count": 3,
+        "error_type": "BoundaryError",
+        "claims_fabricated": 0,
+        "runtime_crashed": false,
+        "native_probe_modules_loaded": false,
+        "quality_state": "partial",
+        "workload_executed": false
+      },
+      "failure_state": {
+        "failed": true,
+        "disposition": "malformed_snapshot_boundary",
+        "error_type": "BoundaryError",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "malformed_rejected_count": 4,
+        "forbidden_frames_rejected_count": 3,
+        "error_type": "BoundaryError",
+        "claims_fabricated": 0,
+        "runtime_crashed": false,
+        "native_probe_modules_loaded": false,
+        "workload_executed": false
+      }
     }
   ]
 }
