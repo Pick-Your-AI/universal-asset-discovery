@@ -49,6 +49,23 @@ Every declared interface specifies caller role, data classification, allowed rea
 | `interface_user_lifecycle` | `role_user_api` | User Data API | `tenant_restricted` | `read_tenant_devices`, `export_subject_observations` | `record_consent_revocation`, `request_subject_deletion` | `403/404`: reject missing or cross-tenant `(tenant_id, subject_id)` authorization; audit without logging payloads |
 | `interface_release_gate` | `role_release_ops` | Release & Migration Pipeline | `release_integrity` | `read_sbom_and_license_attestations` | `publish_signed_release_manifest` | `412/blocked`: halt release if signature missing, SBOM incomplete, or license compatibility fails |
 
+### Data classification tiers and fail-closed boundary rules
+
+Each declared interface binds its caller role to one explicit data classification tier:
+
+- `tenant_confidential`: Enrollment policy and revocable device-binding metadata scoped to a single tenant (`interface_enroll_device`); never exposed to public catalogs or unauthenticated callers.
+- `tenant_restricted`: Tenant-owned observations, platform-generated `device_id` UUIDs, lawful-purpose physical unit serials, consent records, and deletion tombstones scoped by `(tenant_id, subject_id)` RLS inside `user_data`; never copied into `hardware_catalog`, `software_catalog`, or payload logs.
+- `catalog_public_or_curated`: Shared hardware and software product definitions (`hardware_catalog`, `software_catalog`) stripped of `device_id`, `unit_serial`, `serial_number`, `tenant_id`, `user_id`, and `raw_value`.
+- `release_integrity`: Signed release manifests, SBOMs, license attestations, and schema migration metadata; never grants runtime read or write access to tenant payloads.
+
+Boundary enforcement fails closed with zero partial writes on any of the following conditions:
+1. **Unclassified path or missing interface ID** (`403 / unclassified_interface_rejected`).
+2. **Unrecognized or mismatched data classification** (`403 / unclassified_data_classification_rejected` or `data_classification_mismatch`).
+3. **Unknown service role or role-to-interface mismatch** (`403 / unknown_service_role` or `role_interface_mismatch`).
+4. **Undeclared read or write action** (`403 / undeclared_interface_action`).
+5. **Direct collector-to-database bypass** (`403 / direct_collector_db_access_denied`) or **schema/role matrix denial** (`403 / matrix_permission_denied`).
+6. **Cross-tenant RLS violation** (`403 / cross_tenant_rls_violation`), **forbidden unit identifier in catalog payload** (`400 / forbidden_unit_identifier_in_catalog`), or **unsigned release gate** (`412 / release_gate_precondition_failed`).
+
 ## 4. Defensive defaults and capability states (`UAD-E16-WP02-T01-ST02`)
 
 ### Default-off optional capabilities and bounded limits
