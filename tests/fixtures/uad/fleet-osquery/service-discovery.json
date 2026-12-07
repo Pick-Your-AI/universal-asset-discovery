@@ -1,0 +1,1175 @@
+{
+  "schema_version": "1.0.0",
+  "synthetic": true,
+  "description": "Synthetic local service discovery cases for UAD-E09-WP09-T01 and UAD-E09-WP09-T01-ST01. No real host, service or tenant record; every identifier is an EXAMPLE placeholder.",
+  "pins": {
+    "osquery": "5.14.1",
+    "osquery_schema_url": "https://osquery.io/schema/",
+    "fleet": "fleet-v4.62.0",
+    "fleet_rest_doc": "docs/REST API/rest-api.md"
+  },
+  "license": {
+    "osquery_expression": "Apache-2.0 OR GPL-2.0-only",
+    "fleet_note": "MIT portions, CC BY-SA 4.0 docs, separate ee/ terms",
+    "selected_route": null,
+    "vendored_upstream_source": false
+  },
+  "capabilities": {
+    "osquery_version": "5.14.1",
+    "fleet_version": "fleet-v4.62.0",
+    "read_only": true,
+    "service_control_allowed": false,
+    "remote_probes_allowed": false,
+    "phase1_gate_required": true,
+    "statements": [
+      "SELECT"
+    ],
+    "max_rows": 1000,
+    "max_limit": 1000,
+    "declared_states": [
+      "disabled",
+      "enabled",
+      "manual",
+      "not_installed",
+      "unknown"
+    ],
+    "tables": [
+      {
+        "table": "systemd_units",
+        "spec_path": "specs/linux/systemd_units.table",
+        "platforms": [
+          "linux"
+        ],
+        "permission": "unprivileged",
+        "columns": [
+          "active_state",
+          "description",
+          "id",
+          "load_state",
+          "sub_state",
+          "unit_file_state"
+        ],
+        "restricted": [
+          "following",
+          "fragment_path",
+          "job_path",
+          "object_path",
+          "user"
+        ]
+      },
+      {
+        "table": "launchd",
+        "spec_path": "specs/darwin/launchd.table",
+        "platforms": [
+          "macos"
+        ],
+        "permission": "unprivileged",
+        "columns": [
+          "disabled",
+          "keep_alive",
+          "label",
+          "name",
+          "on_demand",
+          "process_type",
+          "run_at_load"
+        ],
+        "restricted": [
+          "groupname",
+          "path",
+          "program",
+          "program_arguments",
+          "queue_directories",
+          "root_directory",
+          "stderr_path",
+          "stdout_path",
+          "username",
+          "watch_paths",
+          "working_directory"
+        ]
+      },
+      {
+        "table": "services",
+        "spec_path": "specs/windows/services.table",
+        "platforms": [
+          "windows"
+        ],
+        "permission": "unprivileged",
+        "columns": [
+          "description",
+          "display_name",
+          "name",
+          "service_type",
+          "start_type",
+          "status"
+        ],
+        "restricted": [
+          "module_path",
+          "path",
+          "pid",
+          "user_account"
+        ]
+      }
+    ],
+    "deferred_tables": [
+      {
+        "table": "launchd_overrides",
+        "reason": "privileged macOS override database (specs/darwin/launchd_overrides.table); deferred outside unprivileged local service inventory"
+      }
+    ],
+    "rest_surfaces": [
+      {
+        "operation": "GET /api/v1/fleet/hosts/{id}",
+        "editions": [
+          "free",
+          "premium"
+        ],
+        "permission": "observer"
+      },
+      {
+        "operation": "GET /api/v1/fleet/queries/{id}",
+        "editions": [
+          "free",
+          "premium"
+        ],
+        "permission": "observer"
+      },
+      {
+        "operation": "GET /api/v1/fleet/teams",
+        "editions": [
+          "premium"
+        ],
+        "permission": "observer"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "linux-systemd-enabled-manual-disabled",
+      "kind": "recorded-osquery",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "query": "SELECT id, load_state, active_state, unit_file_state, description FROM systemd_units LIMIT 100;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "id": "example-sshd.service",
+            "load_state": "loaded",
+            "active_state": "active",
+            "unit_file_state": "enabled",
+            "description": "Synthetic SSH daemon"
+          },
+          {
+            "id": "example-cleanup.timer",
+            "load_state": "loaded",
+            "active_state": "active",
+            "unit_file_state": "static",
+            "description": "Synthetic cleanup timer"
+          },
+          {
+            "id": "example-legacy.service",
+            "load_state": "loaded",
+            "active_state": "inactive",
+            "unit_file_state": "disabled",
+            "description": "Synthetic disabled unit"
+          }
+        ]
+      },
+      "tags": [
+        "allowed",
+        "disabled"
+      ],
+      "expected": {
+        "disposition": "accepted",
+        "table": "systemd_units",
+        "columns": [
+          "id",
+          "load_state",
+          "active_state",
+          "unit_file_state",
+          "description"
+        ],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": [
+          {
+            "canonical_name": "example-sshd.service",
+            "declared_state": "enabled",
+            "category": "systemd_service",
+            "accessibility": "accessible",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          },
+          {
+            "canonical_name": "example-cleanup.timer",
+            "declared_state": "manual",
+            "category": "systemd_timer",
+            "accessibility": "accessible",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          },
+          {
+            "canonical_name": "example-legacy.service",
+            "declared_state": "disabled",
+            "category": "systemd_service",
+            "accessibility": "accessible",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "linux-systemd-not-installed",
+      "kind": "recorded-osquery",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "query": "SELECT id, load_state, active_state, unit_file_state FROM systemd_units;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "id": "example-absent.service",
+            "load_state": "not-found",
+            "active_state": "inactive",
+            "unit_file_state": ""
+          }
+        ]
+      },
+      "tags": [
+        "allowed",
+        "not-installed"
+      ],
+      "expected": {
+        "disposition": "accepted",
+        "table": "systemd_units",
+        "columns": [
+          "id",
+          "load_state",
+          "active_state",
+          "unit_file_state"
+        ],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": [
+          {
+            "canonical_name": "example-absent.service",
+            "declared_state": "not_installed",
+            "category": "systemd_service",
+            "accessibility": "absent",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "linux-systemd-unknown-state",
+      "kind": "recorded-osquery",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "query": "SELECT id, load_state, active_state, unit_file_state FROM systemd_units;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "id": "example-unverified.service",
+            "load_state": "loaded",
+            "active_state": "active",
+            "unit_file_state": ""
+          }
+        ]
+      },
+      "tags": [
+        "allowed",
+        "unknown-state"
+      ],
+      "expected": {
+        "disposition": "accepted",
+        "table": "systemd_units",
+        "columns": [
+          "id",
+          "load_state",
+          "active_state",
+          "unit_file_state"
+        ],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": [
+          {
+            "canonical_name": "example-unverified.service",
+            "declared_state": "unknown",
+            "category": "systemd_service",
+            "accessibility": "accessible",
+            "quality_state": "unknown",
+            "duplicate_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "macos-launchd-sandbox-json",
+      "kind": "sandbox-json",
+      "os": "macos",
+      "phase1_passive_gate": true,
+      "query": "SELECT label, name, disabled, run_at_load, on_demand, process_type FROM launchd;",
+      "recorded": [
+        {
+          "label": "com.example.daemon",
+          "name": "com.example.daemon.plist",
+          "disabled": "false",
+          "run_at_load": "true",
+          "on_demand": "false",
+          "process_type": "Standard"
+        },
+        {
+          "label": "com.example.disabled-agent",
+          "name": "com.example.disabled-agent.plist",
+          "disabled": "true",
+          "run_at_load": "false",
+          "on_demand": "true",
+          "process_type": "Background"
+        },
+        {
+          "label": "com.example.ondemand",
+          "name": "com.example.ondemand.plist",
+          "disabled": "false",
+          "run_at_load": "false",
+          "on_demand": "true",
+          "process_type": ""
+        }
+      ],
+      "tags": [
+        "allowed",
+        "disabled"
+      ],
+      "expected": {
+        "disposition": "accepted",
+        "table": "launchd",
+        "columns": [
+          "label",
+          "name",
+          "disabled",
+          "run_at_load",
+          "on_demand",
+          "process_type"
+        ],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": [
+          {
+            "canonical_name": "com.example.daemon",
+            "declared_state": "enabled",
+            "category": "launchd_standard",
+            "accessibility": "accessible",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          },
+          {
+            "canonical_name": "com.example.disabled-agent",
+            "declared_state": "disabled",
+            "category": "launchd_background",
+            "accessibility": "accessible",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          },
+          {
+            "canonical_name": "com.example.ondemand",
+            "declared_state": "manual",
+            "category": null,
+            "accessibility": "accessible",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "macos-launchd-duplicate-labels",
+      "kind": "recorded-osquery",
+      "os": "macos",
+      "phase1_passive_gate": true,
+      "query": "SELECT label, disabled, run_at_load, process_type FROM launchd;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "label": "com.example.sync-agent",
+            "disabled": "false",
+            "run_at_load": "true",
+            "process_type": "Background"
+          },
+          {
+            "label": "com.example.sync-agent",
+            "disabled": "true",
+            "run_at_load": "false",
+            "process_type": "Background"
+          },
+          {
+            "label": "com.example.helper",
+            "disabled": "false",
+            "run_at_load": "true",
+            "process_type": "Standard"
+          },
+          {
+            "label": "com.example.helper",
+            "disabled": "false",
+            "run_at_load": "true",
+            "process_type": "Standard"
+          }
+        ]
+      },
+      "tags": [
+        "duplicate-labels",
+        "unknown-state"
+      ],
+      "expected": {
+        "disposition": "accepted_partial",
+        "table": "launchd",
+        "columns": [
+          "label",
+          "disabled",
+          "run_at_load",
+          "process_type"
+        ],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": [
+          {
+            "canonical_name": "com.example.sync-agent",
+            "declared_state": "unknown",
+            "category": "launchd_background",
+            "accessibility": "accessible",
+            "quality_state": "conflicting",
+            "duplicate_count": 2
+          },
+          {
+            "canonical_name": "com.example.helper",
+            "declared_state": "enabled",
+            "category": "launchd_standard",
+            "accessibility": "accessible",
+            "quality_state": "partial",
+            "duplicate_count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "windows-services-inaccessible-row",
+      "kind": "recorded-osquery",
+      "os": "windows",
+      "phase1_passive_gate": true,
+      "query": "SELECT name, display_name, service_type, status, start_type FROM services;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "name": "example-svc-auto",
+            "display_name": "Example Auto Service",
+            "service_type": "OWN_PROCESS",
+            "status": "RUNNING",
+            "start_type": "AUTO_START"
+          },
+          {
+            "name": "example-svc-disabled",
+            "display_name": "Example Disabled Driver",
+            "service_type": "KERNEL_DRIVER",
+            "status": "STOPPED",
+            "start_type": "DISABLED"
+          },
+          {
+            "name": "example-protected-svc",
+            "display_name": "Example Protected Service",
+            "service_type": "SHARE_PROCESS",
+            "status": null,
+            "start_type": null,
+            "_inaccessible": true,
+            "_error": "Access is denied"
+          }
+        ]
+      },
+      "tags": [
+        "allowed",
+        "disabled",
+        "inaccessible-row",
+        "unknown-state"
+      ],
+      "expected": {
+        "disposition": "accepted_partial",
+        "table": "services",
+        "columns": [
+          "name",
+          "display_name",
+          "service_type",
+          "status",
+          "start_type"
+        ],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": [
+          {
+            "canonical_name": "example-svc-auto",
+            "declared_state": "enabled",
+            "category": "windows_own_process",
+            "accessibility": "accessible",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          },
+          {
+            "canonical_name": "example-svc-disabled",
+            "declared_state": "disabled",
+            "category": "windows_kernel_driver",
+            "accessibility": "accessible",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          },
+          {
+            "canonical_name": "example-protected-svc",
+            "declared_state": "unknown",
+            "category": "windows_share_process",
+            "accessibility": "inaccessible",
+            "quality_state": "unknown",
+            "duplicate_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "empty-service-table",
+      "kind": "recorded-osquery",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "query": "SELECT id, load_state, unit_file_state FROM systemd_units;",
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "tags": [
+        "empty"
+      ],
+      "expected": {
+        "disposition": "accepted_empty",
+        "table": "systemd_units",
+        "columns": [
+          "id",
+          "load_state",
+          "unit_file_state"
+        ],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "os-permission-denied-table",
+      "kind": "recorded-osquery",
+      "os": "macos",
+      "phase1_passive_gate": true,
+      "query": "SELECT label, disabled FROM launchd;",
+      "recorded": {
+        "status": 1,
+        "message": "Permission denied: Full Disk Access required"
+      },
+      "tags": [
+        "permission-denied"
+      ],
+      "expected": {
+        "disposition": "os_permission_limited",
+        "table": "launchd",
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "restricted-column-dropped",
+      "kind": "recorded-osquery",
+      "os": "macos",
+      "phase1_passive_gate": true,
+      "query": "SELECT label, disabled, run_at_load, process_type FROM launchd;",
+      "recorded": {
+        "status": 0,
+        "rows": [
+          {
+            "label": "com.example.telemetry",
+            "disabled": "false",
+            "run_at_load": "true",
+            "process_type": "Standard",
+            "program_arguments": [
+              "/Applications/Example.app/Contents/MacOS/example",
+              "--token=synthetic-token-value"
+            ],
+            "username": "example_user"
+          }
+        ]
+      },
+      "tags": [
+        "restricted-column-dropped"
+      ],
+      "expected": {
+        "disposition": "accepted_partial",
+        "table": "launchd",
+        "columns": [
+          "label",
+          "disabled",
+          "run_at_load",
+          "process_type"
+        ],
+        "dropped_columns": [
+          "program_arguments",
+          "username"
+        ],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": [
+          {
+            "canonical_name": "com.example.telemetry",
+            "declared_state": "enabled",
+            "category": "launchd_standard",
+            "accessibility": "accessible",
+            "quality_state": "partial",
+            "duplicate_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "restricted-column-rejected-query",
+      "kind": "recorded-osquery",
+      "os": "macos",
+      "phase1_passive_gate": true,
+      "query": "SELECT label, program_arguments FROM launchd;",
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "tags": [
+        "disallowed-column"
+      ],
+      "expected": {
+        "disposition": "rejected_restricted_column",
+        "table": "launchd",
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "privileged-deferred-launchd-overrides",
+      "kind": "recorded-osquery",
+      "os": "macos",
+      "phase1_passive_gate": true,
+      "query": "SELECT label, key, value FROM launchd_overrides;",
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "tags": [
+        "privileged"
+      ],
+      "expected": {
+        "disposition": "not_collected",
+        "table": "launchd_overrides",
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "unsupported-os-table",
+      "kind": "recorded-osquery",
+      "os": "macos",
+      "phase1_passive_gate": true,
+      "query": "SELECT id, load_state FROM systemd_units;",
+      "recorded": {
+        "status": 1,
+        "message": "no such table: systemd_units"
+      },
+      "tags": [
+        "table-absent",
+        "os-gate"
+      ],
+      "expected": {
+        "disposition": "unsupported_for_os",
+        "table": "systemd_units",
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "unknown-os-not-yet-verified",
+      "kind": "recorded-osquery",
+      "os": "freebsd",
+      "phase1_passive_gate": true,
+      "query": "SELECT id, load_state FROM systemd_units;",
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "tags": [
+        "os-gate"
+      ],
+      "expected": {
+        "disposition": "not-yet-verified",
+        "table": "systemd_units",
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "disallowed-query-shape-star",
+      "kind": "recorded-osquery",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "query": "SELECT * FROM systemd_units;",
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "tags": [
+        "disallowed-shape"
+      ],
+      "expected": {
+        "disposition": "rejected_query_shape",
+        "table": "systemd_units",
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "disallowed-service-control-operation",
+      "kind": "recorded-osquery",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "operation": "restart",
+      "query": "SELECT id, load_state FROM systemd_units;",
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "tags": [
+        "service-control"
+      ],
+      "expected": {
+        "disposition": "prohibited_service_control",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "disallowed-remote-probe",
+      "kind": "remote-probe",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "query": "SELECT id, load_state FROM systemd_units;",
+      "recorded": {
+        "target": "192.0.2.10"
+      },
+      "tags": [
+        "remote-probe"
+      ],
+      "expected": {
+        "disposition": "prohibited_remote_probe",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "phase1-gate-not-passed",
+      "kind": "recorded-osquery",
+      "os": "linux",
+      "phase1_passive_gate": false,
+      "query": "SELECT id, load_state FROM systemd_units;",
+      "recorded": {
+        "status": 0,
+        "rows": []
+      },
+      "tags": [
+        "phase-gate"
+      ],
+      "expected": {
+        "disposition": "rejected_phase_gate",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "mock-rest-fleet-host-ok",
+      "kind": "mock-rest",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/fleet/hosts/101",
+        "edition": "free"
+      },
+      "recorded": {
+        "http_status": 200,
+        "body": {
+          "host_id": 101,
+          "services": [
+            {
+              "canonical_name": "example-web.service",
+              "declared_state": "enabled",
+              "category": "systemd_service"
+            },
+            {
+              "canonical_name": "example-backup.timer",
+              "declared_state": "disabled",
+              "category": "systemd_timer"
+            },
+            {
+              "canonical_name": "example-missing.service",
+              "declared_state": "not_installed",
+              "category": "systemd_service"
+            }
+          ]
+        }
+      },
+      "tags": [
+        "mock-rest",
+        "allowed",
+        "disabled",
+        "not-installed"
+      ],
+      "expected": {
+        "disposition": "accepted",
+        "table": "fleet_rest",
+        "columns": [
+          "canonical_name",
+          "category",
+          "declared_state",
+          "name"
+        ],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": [
+          {
+            "canonical_name": "example-web.service",
+            "declared_state": "enabled",
+            "category": "systemd_service",
+            "accessibility": "accessible",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          },
+          {
+            "canonical_name": "example-backup.timer",
+            "declared_state": "disabled",
+            "category": "systemd_timer",
+            "accessibility": "accessible",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          },
+          {
+            "canonical_name": "example-missing.service",
+            "declared_state": "not_installed",
+            "category": "systemd_service",
+            "accessibility": "absent",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "mock-rest-fleet-teams-edition-gated",
+      "kind": "mock-rest",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/fleet/teams",
+        "edition": "free"
+      },
+      "recorded": {
+        "http_status": 402
+      },
+      "tags": [
+        "mock-rest",
+        "edition-gate"
+      ],
+      "expected": {
+        "disposition": "rejected_edition_gated",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "mock-rest-fleet-write-prohibited",
+      "kind": "mock-rest",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/fleet/scripts/run",
+        "edition": "premium"
+      },
+      "recorded": {
+        "http_status": 200
+      },
+      "tags": [
+        "mock-rest",
+        "service-control"
+      ],
+      "expected": {
+        "disposition": "prohibited_write",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "mock-rest-fleet-unknown-endpoint",
+      "kind": "mock-rest",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/fleet/hosts/101/services",
+        "edition": "free"
+      },
+      "recorded": {
+        "http_status": 404
+      },
+      "tags": [
+        "mock-rest"
+      ],
+      "expected": {
+        "disposition": "unknown_target",
+        "table": null,
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "changing-state-sequence-linux",
+      "kind": "state-sequence",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "query": "SELECT id, load_state, active_state, unit_file_state FROM systemd_units;",
+      "snapshots": [
+        {
+          "observed_at": "2026-12-06T10:00:00Z",
+          "recorded": {
+            "status": 0,
+            "rows": [
+              {
+                "id": "example-worker.service",
+                "load_state": "loaded",
+                "active_state": "active",
+                "unit_file_state": "enabled"
+              },
+              {
+                "id": "example-agent.service",
+                "load_state": "loaded",
+                "active_state": "inactive",
+                "unit_file_state": "static"
+              }
+            ]
+          }
+        },
+        {
+          "observed_at": "2026-12-06T11:00:00Z",
+          "recorded": {
+            "status": 0,
+            "rows": [
+              {
+                "id": "example-worker.service",
+                "load_state": "loaded",
+                "active_state": "inactive",
+                "unit_file_state": "disabled"
+              },
+              {
+                "id": "example-agent.service",
+                "load_state": "loaded",
+                "active_state": "active",
+                "unit_file_state": "enabled"
+              }
+            ]
+          }
+        },
+        {
+          "observed_at": "2026-12-06T12:00:00Z",
+          "recorded": {
+            "status": 0,
+            "rows": [
+              {
+                "id": "example-worker.service",
+                "load_state": "not-found",
+                "active_state": "inactive",
+                "unit_file_state": ""
+              },
+              {
+                "id": "example-agent.service",
+                "load_state": "error",
+                "active_state": null,
+                "unit_file_state": null,
+                "_inaccessible": true,
+                "_error": "permission denied"
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "changing-state",
+        "disabled",
+        "not-installed",
+        "inaccessible-row",
+        "unknown-state"
+      ],
+      "expected": {
+        "disposition": "accepted_partial",
+        "table": "systemd_units",
+        "columns": [
+          "id",
+          "load_state",
+          "active_state",
+          "unit_file_state"
+        ],
+        "dropped_columns": [],
+        "control_operations": [],
+        "services": [
+          {
+            "canonical_name": "example-worker.service",
+            "declared_state": "not_installed",
+            "category": "systemd_service",
+            "accessibility": "absent",
+            "quality_state": "observed",
+            "duplicate_count": 1
+          },
+          {
+            "canonical_name": "example-agent.service",
+            "declared_state": "unknown",
+            "category": "systemd_service",
+            "accessibility": "inaccessible",
+            "quality_state": "unknown",
+            "duplicate_count": 1
+          }
+        ],
+        "state_transitions": [
+          {
+            "canonical_name": "example-worker.service",
+            "previous_state": "enabled",
+            "current_state": "disabled",
+            "previous_observed_at": "2026-12-06T10:00:00Z",
+            "current_observed_at": "2026-12-06T11:00:00Z",
+            "changed": true
+          },
+          {
+            "canonical_name": "example-agent.service",
+            "previous_state": "manual",
+            "current_state": "enabled",
+            "previous_observed_at": "2026-12-06T10:00:00Z",
+            "current_observed_at": "2026-12-06T11:00:00Z",
+            "changed": true
+          },
+          {
+            "canonical_name": "example-worker.service",
+            "previous_state": "disabled",
+            "current_state": "not_installed",
+            "previous_observed_at": "2026-12-06T11:00:00Z",
+            "current_observed_at": "2026-12-06T12:00:00Z",
+            "changed": true
+          },
+          {
+            "canonical_name": "example-agent.service",
+            "previous_state": "enabled",
+            "current_state": "unknown",
+            "previous_observed_at": "2026-12-06T11:00:00Z",
+            "current_observed_at": "2026-12-06T12:00:00Z",
+            "changed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "malformed-recorded-payload",
+      "kind": "recorded-osquery",
+      "os": "linux",
+      "phase1_passive_gate": true,
+      "query": "SELECT id, load_state FROM systemd_units;",
+      "recorded": "not-an-object",
+      "tags": [
+        "malformed"
+      ],
+      "expected": {
+        "disposition": "rejected_unexpected_result",
+        "table": "systemd_units",
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    },
+    {
+      "id": "retryable-timeout-error",
+      "kind": "recorded-osquery",
+      "os": "windows",
+      "phase1_passive_gate": true,
+      "query": "SELECT name, start_type FROM services;",
+      "recorded": {
+        "status": 1,
+        "message": "context deadline exceeded"
+      },
+      "tags": [
+        "retryable"
+      ],
+      "expected": {
+        "disposition": "retryable_runtime_error",
+        "table": "services",
+        "columns": [],
+        "dropped_columns": [],
+        "control_operations": [],
+        "state_transitions": [],
+        "services": []
+      }
+    }
+  ]
+}
