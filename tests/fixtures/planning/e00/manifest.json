@@ -111,5 +111,433 @@
       },
       "expected": {"errors": ["approvals_required"]}
     }
-  ]
+  ],
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "validator_mode": "read_only",
+    "declared_repository": "Pick-Your-AI/universal-asset-discovery",
+    "supported_schema_versions": ["1.0.0"],
+    "unsupported_operations": [
+      "live_github_api_call",
+      "live_project_mutation",
+      "credential_storage"
+    ]
+  },
+  "boundary_cases": [
+    {
+      "case_id": "MANIFEST-008-UNKNOWN-TOP-LEVEL-KEY-REJECTED",
+      "kind": "negative",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "manifest": {
+        "schema_version": "1.0.0",
+        "repo": "Pick-Your-AI/universal-asset-discovery",
+        "project_id": "PVT_kwDOFHg4Xc4Burj6",
+        "live_mode": false,
+        "planned": {"title": "Synthetic Manifest Example"},
+        "approvals": [{"by": "program-owner", "when": "2026-06-01T09:00:00Z"}],
+        "unexpected_top_level_key": "synthetic-example"
+      },
+      "expected": {"errors": ["unknown_key"], "accepted": false},
+      "failure_state": {
+        "rejected": true,
+        "reason": "unknown_key",
+        "apply_blocked": true
+      },
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["unknown_key"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      }
+    },
+    {
+      "case_id": "MANIFEST-009-INVALID-SCHEMA-VERSION-REJECTED",
+      "kind": "negative",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "manifest": {
+        "schema_version": "2.0.0",
+        "repo": "Pick-Your-AI/universal-asset-discovery",
+        "project_id": "PVT_kwDOFHg4Xc4Burj6",
+        "live_mode": false,
+        "planned": {"title": "Synthetic Manifest Example"},
+        "approvals": [{"by": "program-owner", "when": "2026-06-01T09:00:00Z"}]
+      },
+      "expected": {"errors": ["invalid_schema_version"], "accepted": false},
+      "failure_state": {
+        "rejected": true,
+        "reason": "invalid_schema_version",
+        "apply_blocked": true
+      },
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["invalid_schema_version"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      }
+    },
+    {
+      "case_id": "MANIFEST-010-EXPLICIT-LIVE-MODE-READ-ONLY-BOUNDARY",
+      "kind": "boundary",
+      "preconditions": {
+        "read_only": true,
+        "live_operations_allowed": false,
+        "unsupported_permission_or_mode": "live_mutation_disabled_in_read_only_validator"
+      },
+      "manifest": {
+        "schema_version": "1.0.0",
+        "repo": "Pick-Your-AI/universal-asset-discovery",
+        "project_id": "PVT_kwDOFHg4Xc4Burj6",
+        "live_mode": true,
+        "planned": {"title": "Synthetic Manifest Example"},
+        "approvals": [{"by": "program-owner", "when": "2026-06-01T09:00:00Z"}]
+      },
+      "expected": {"errors": [], "accepted": true, "apply_allowed": false},
+      "failure_state": {
+        "rejected": false,
+        "live_apply_blocked": true,
+        "apply_blocked": true,
+        "reason": "read_only_validator_never_applies_live_state",
+        "unsupported_operations": ["live_project_mutation", "github_api_write"]
+      },
+      "observed_outcome": {
+        "status": "validated_read_only_not_live_pass",
+        "errors": [],
+        "read_only_enforced": true,
+        "live_operations_executed": 0,
+        "apply_blocked": true
+      }
+    },
+    {
+      "case_id": "MANIFEST-011-MULTI-GATE-REJECTION-BOUNDARY",
+      "kind": "boundary",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "manifest": {
+        "schema_version": "0.9.0",
+        "repo": "Other-Example/wrong-repo",
+        "project_id": "PVT_kwDOFHg4Xc4Burj6",
+        "planned": [
+          {"key": "title", "value": "A"},
+          {"key": "title", "value": "B"}
+        ],
+        "approvals": [],
+        "extra_key": "synthetic-example"
+      },
+      "expected": {
+        "errors": [
+          "unknown_key",
+          "invalid_schema_version",
+          "wrong_repo",
+          "explicit_live_mode_required",
+          "duplicate_stable_key",
+          "approvals_required"
+        ],
+        "accepted": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "multiple_gate_failures",
+        "apply_blocked": true
+      },
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": [
+          "unknown_key",
+          "invalid_schema_version",
+          "wrong_repo",
+          "explicit_live_mode_required",
+          "duplicate_stable_key",
+          "approvals_required"
+        ],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      }
+    },
+    {
+      "case_id": "MANIFEST-012-UNIQUE-LIST-PLANNED-KEYS-ACCEPTED",
+      "kind": "boundary",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "manifest": {
+        "schema_version": "1.0.0",
+        "repo": "Pick-Your-AI/universal-asset-discovery",
+        "project_id": "PVT_kwDOFHg4Xc4Burj6",
+        "live_mode": false,
+        "planned": [
+          {"key": "title", "value": "Synthetic Example"},
+          {"key": "visibility", "value": "private"}
+        ],
+        "approvals": [{"by": "program-owner", "when": "2026-06-01T09:00:00Z"}]
+      },
+      "expected": {"errors": [], "accepted": true},
+      "failure_state": {
+        "rejected": false,
+        "apply_blocked": true,
+        "reason": "read_only_validator"
+      },
+      "observed_outcome": {
+        "status": "validated_read_only",
+        "errors": [],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      }
+    },
+    {
+      "case_id": "MANIFEST-013-VALUE-DRIFT-DIFF-RENDERED",
+      "kind": "boundary",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "manifest": {
+        "schema_version": "1.0.0",
+        "repo": "Pick-Your-AI/universal-asset-discovery",
+        "project_id": "PVT_kwDOFHg4Xc4Burj6",
+        "live_mode": false,
+        "planned": {
+          "title": "Synthetic Title",
+          "visibility": "private"
+        },
+        "approvals": [{"by": "program-owner", "when": "2026-06-01T09:00:00Z"}]
+      },
+      "observed": {
+        "title": "Synthetic Title",
+        "visibility": "public"
+      },
+      "expected": {
+        "errors": [],
+        "diff_lines": 2,
+        "match_count": 1,
+        "drift_count": 1,
+        "observed_only": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "drift_detected": true,
+        "apply_blocked": true
+      },
+      "observed_outcome": {
+        "status": "drift_reported_read_only",
+        "errors": [],
+        "match_count": 1,
+        "drift_count": 1,
+        "observed_only": [],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      }
+    },
+    {
+      "case_id": "MANIFEST-014-SECRET-MARKER-IN-APPROVALS-REJECTED",
+      "kind": "negative",
+      "preconditions": {"read_only": true, "live_operations_allowed": false},
+      "manifest": {
+        "schema_version": "1.0.0",
+        "repo": "Pick-Your-AI/universal-asset-discovery",
+        "project_id": "PVT_kwDOFHg4Xc4Burj6",
+        "live_mode": false,
+        "planned": {"title": "Synthetic Manifest Example"},
+        "approvals": [
+          {
+            "by": "program-owner",
+            "when": "2026-06-01T09:00:00Z",
+            "note": "synthetic-secret-placeholder-example"
+          }
+        ]
+      },
+      "expected": {"errors": ["secret_marker"], "accepted": false},
+      "failure_state": {
+        "rejected": true,
+        "reason": "secret_marker",
+        "apply_blocked": true
+      },
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["secret_marker"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      }
+    }
+  ],
+  "observed_outcomes": {
+    "MANIFEST-001-VALID-MANIFEST-ACCEPTED": {
+      "input_ref": "cases[0]",
+      "expected": {"errors": [], "accepted": true},
+      "observed_outcome": {
+        "status": "validated_read_only",
+        "errors": [],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": false, "apply_blocked": true, "reason": "read_only_validator"}
+    },
+    "MANIFEST-002-DUPLICATE-STABLE-KEYS-REJECTED": {
+      "input_ref": "cases[1]",
+      "expected": {"errors": ["duplicate_stable_key"], "accepted": false},
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["duplicate_stable_key"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": true, "apply_blocked": true, "reason": "duplicate_stable_key"}
+    },
+    "MANIFEST-003-WRONG-REPO-REJECTED": {
+      "input_ref": "cases[2]",
+      "expected": {"errors": ["wrong_repo"], "accepted": false},
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["wrong_repo"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": true, "apply_blocked": true, "reason": "wrong_repo"}
+    },
+    "MANIFEST-004-LIVE-MODE-NEVER-DEFAULTED": {
+      "input_ref": "cases[3]",
+      "expected": {"errors": ["explicit_live_mode_required"], "accepted": false},
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["explicit_live_mode_required"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": true, "apply_blocked": true, "reason": "explicit_live_mode_required"}
+    },
+    "MANIFEST-005-SECRET-MARKERS-REJECTED": {
+      "input_ref": "cases[4]",
+      "expected": {"errors": ["secret_marker"], "accepted": false},
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["secret_marker"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": true, "apply_blocked": true, "reason": "secret_marker"}
+    },
+    "MANIFEST-006-PLANNED-VS-OBSERVED-DIFF-RENDERED": {
+      "input_ref": "cases[5]",
+      "expected": {"errors": [], "diff_lines": 3, "match_count": 2, "drift_count": 1, "observed_only": ["extra_field"]},
+      "observed_outcome": {
+        "status": "drift_reported_read_only",
+        "errors": [],
+        "match_count": 2,
+        "drift_count": 1,
+        "observed_only": ["extra_field"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": false, "drift_detected": true, "apply_blocked": true}
+    },
+    "MANIFEST-007-APPROVALS-REQUIRED": {
+      "input_ref": "cases[6]",
+      "expected": {"errors": ["approvals_required"], "accepted": false},
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["approvals_required"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": true, "apply_blocked": true, "reason": "approvals_required"}
+    },
+    "MANIFEST-008-UNKNOWN-TOP-LEVEL-KEY-REJECTED": {
+      "input_ref": "boundary_cases[0]",
+      "expected": {"errors": ["unknown_key"], "accepted": false},
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["unknown_key"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": true, "apply_blocked": true, "reason": "unknown_key"}
+    },
+    "MANIFEST-009-INVALID-SCHEMA-VERSION-REJECTED": {
+      "input_ref": "boundary_cases[1]",
+      "expected": {"errors": ["invalid_schema_version"], "accepted": false},
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["invalid_schema_version"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": true, "apply_blocked": true, "reason": "invalid_schema_version"}
+    },
+    "MANIFEST-010-EXPLICIT-LIVE-MODE-READ-ONLY-BOUNDARY": {
+      "input_ref": "boundary_cases[2]",
+      "expected": {"errors": [], "accepted": true, "apply_allowed": false},
+      "observed_outcome": {
+        "status": "validated_read_only_not_live_pass",
+        "errors": [],
+        "read_only_enforced": true,
+        "live_operations_executed": 0,
+        "apply_blocked": true
+      },
+      "failure_state": {
+        "rejected": false,
+        "live_apply_blocked": true,
+        "apply_blocked": true,
+        "reason": "read_only_validator_never_applies_live_state",
+        "unsupported_operations": ["live_project_mutation", "github_api_write"]
+      }
+    },
+    "MANIFEST-011-MULTI-GATE-REJECTION-BOUNDARY": {
+      "input_ref": "boundary_cases[3]",
+      "expected": {
+        "errors": [
+          "unknown_key",
+          "invalid_schema_version",
+          "wrong_repo",
+          "explicit_live_mode_required",
+          "duplicate_stable_key",
+          "approvals_required"
+        ],
+        "accepted": false
+      },
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": [
+          "unknown_key",
+          "invalid_schema_version",
+          "wrong_repo",
+          "explicit_live_mode_required",
+          "duplicate_stable_key",
+          "approvals_required"
+        ],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": true, "apply_blocked": true, "reason": "multiple_gate_failures"}
+    },
+    "MANIFEST-012-UNIQUE-LIST-PLANNED-KEYS-ACCEPTED": {
+      "input_ref": "boundary_cases[4]",
+      "expected": {"errors": [], "accepted": true},
+      "observed_outcome": {
+        "status": "validated_read_only",
+        "errors": [],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": false, "apply_blocked": true, "reason": "read_only_validator"}
+    },
+    "MANIFEST-013-VALUE-DRIFT-DIFF-RENDERED": {
+      "input_ref": "boundary_cases[5]",
+      "expected": {"errors": [], "diff_lines": 2, "match_count": 1, "drift_count": 1, "observed_only": []},
+      "observed_outcome": {
+        "status": "drift_reported_read_only",
+        "errors": [],
+        "match_count": 1,
+        "drift_count": 1,
+        "observed_only": [],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": false, "drift_detected": true, "apply_blocked": true}
+    },
+    "MANIFEST-014-SECRET-MARKER-IN-APPROVALS-REJECTED": {
+      "input_ref": "boundary_cases[6]",
+      "expected": {"errors": ["secret_marker"], "accepted": false},
+      "observed_outcome": {
+        "status": "rejected",
+        "errors": ["secret_marker"],
+        "read_only_enforced": true,
+        "live_operations_executed": 0
+      },
+      "failure_state": {"rejected": true, "apply_blocked": true, "reason": "secret_marker"}
+    }
+  }
 }
