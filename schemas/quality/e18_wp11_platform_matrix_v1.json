@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UAD Evidence and Permission Matrix Schema v1",
+  "description": "Machine-readable schema for UAD-E18-WP11-T01 (#1353) and ST01 (#1375) enumerating per-route OS, architecture, version, emulated-vs-native distinction, supported sources, required permissions, environment stamps, and explicit denied/unsupported records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "work_item",
+    "issue",
+    "parent_work_item",
+    "parent_issue",
+    "subtask_work_item",
+    "subtask_issue",
+    "doc_ref",
+    "synthetic_only",
+    "contains_real_pii_or_serials",
+    "passive_discovery_only",
+    "compute_opt_in_granted",
+    "operational_approval_granted",
+    "collections_boundary",
+    "pinned_inputs",
+    "routes",
+    "denied_cases"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "work_item": { "const": "UAD-E18-WP11-T01" },
+    "issue": { "const": 1353 },
+    "parent_work_item": { "const": "UAD-E18-WP11" },
+    "parent_issue": { "const": 1332 },
+    "subtask_work_item": { "const": "UAD-E18-WP11-T01-ST01" },
+    "subtask_issue": { "const": 1375 },
+    "doc_ref": { "const": "docs/quality/platform-matrix.md" },
+    "synthetic_only": { "const": true },
+    "contains_real_pii_or_serials": { "const": false },
+    "passive_discovery_only": { "const": true },
+    "compute_opt_in_granted": { "const": false },
+    "operational_approval_granted": { "const": false },
+    "collections_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemas",
+        "unit_records_confined_to",
+        "catalog_schemas",
+        "preserve_source_payload_lineage",
+        "explicit_unverified_fields"
+      ],
+      "properties": {
+        "schemas": {
+          "type": "array",
+          "items": { "enum": ["user_data", "hardware_catalog", "software_catalog"] },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "unit_records_confined_to": { "const": "user_data" },
+        "catalog_schemas": {
+          "type": "array",
+          "items": { "enum": ["hardware_catalog", "software_catalog"] },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "preserve_source_payload_lineage": { "const": true },
+        "explicit_unverified_fields": { "const": true }
+      }
+    },
+    "pinned_inputs": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "routes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/platform_route" }
+    },
+    "denied_cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/denied_case" }
+    }
+  },
+  "$defs": {
+    "environment_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runner_kind",
+        "runner_id",
+        "isolated_only",
+        "synthetic_only",
+        "stamped_at"
+      ],
+      "properties": {
+        "runner_kind": {
+          "enum": ["offline", "emulator", "approved-native-host", "unassigned"]
+        },
+        "runner_id": { "type": "string", "minLength": 1 },
+        "isolated_only": { "type": "boolean" },
+        "synthetic_only": { "type": "boolean" },
+        "stamped_at": { "type": "string", "minLength": 1 }
+      }
+    },
+    "route_collection_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit_records_schema",
+        "catalog_unit_fields_allowed",
+        "preserve_source_payload_lineage",
+        "explicit_unverified_fields",
+        "passive_discovery_only",
+        "compute_opt_in_granted"
+      ],
+      "properties": {
+        "unit_records_schema": { "const": "user_data" },
+        "catalog_unit_fields_allowed": { "const": false },
+        "preserve_source_payload_lineage": { "const": true },
+        "explicit_unverified_fields": { "const": true },
+        "passive_discovery_only": { "const": true },
+        "compute_opt_in_granted": { "const": false }
+      }
+    },
+    "platform_route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "route_id",
+        "platform",
+        "os_family",
+        "architecture",
+        "os_version",
+        "execution_mode",
+        "emulated_or_native",
+        "fixture_tier",
+        "evidence_grade",
+        "environment_stamp",
+        "native_proof_present",
+        "supported_sources",
+        "unsupported_sources",
+        "required_permissions",
+        "denied_cases",
+        "reason",
+        "evidence_id",
+        "next_action",
+        "scoped_evidence_refs",
+        "collection_boundary"
+      ],
+      "properties": {
+        "route_id": { "type": "string", "pattern": "^RTE-[A-Z0-9-]+$" },
+        "platform": { "type": "string", "minLength": 1 },
+        "os_family": {
+          "enum": [
+            "windows",
+            "linux",
+            "macos",
+            "android",
+            "ios_ipados",
+            "network",
+            "chromeos",
+            "bsd",
+            "iot_embedded",
+            "virtualization_cloud"
+          ]
+        },
+        "architecture": { "type": "string", "minLength": 1 },
+        "os_version": { "type": "string", "minLength": 1 },
+        "execution_mode": {
+          "enum": ["native", "emulator", "parser-only", "unsupported", "not_run"]
+        },
+        "emulated_or_native": {
+          "enum": ["native", "emulated", "parser-only", "n/a"]
+        },
+        "fixture_tier": {
+          "enum": ["F0", "F1", "F2", "F3", "none"]
+        },
+        "evidence_grade": {
+          "enum": [
+            "offline-synthetic",
+            "offline-replay",
+            "emulator",
+            "approved-native",
+            "none-unverified",
+            "unsupported-excluded"
+          ]
+        },
+        "environment_stamp": { "$ref": "#/$defs/environment_stamp" },
+        "native_proof_present": { "type": "boolean" },
+        "supported_sources": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "unsupported_sources": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "required_permissions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "denied_cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "reason": { "type": "string", "minLength": 1 },
+        "evidence_id": { "type": "string", "minLength": 1 },
+        "next_action": { "type": "string", "minLength": 1 },
+        "scoped_evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "collection_boundary": { "$ref": "#/$defs/route_collection_boundary" }
+      }
+    },
+    "denied_case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "os_family",
+        "platform",
+        "source",
+        "attempted_action",
+        "required_permission",
+        "expected_outcome",
+        "disposition",
+        "reason",
+        "evidence_id"
+      ],
+      "properties": {
+        "case_id": { "type": "string", "pattern": "^DENY-[A-Z0-9-]+$" },
+        "os_family": {
+          "enum": [
+            "windows",
+            "linux",
+            "macos",
+            "android",
+            "ios_ipados",
+            "network",
+            "three_collections"
+          ]
+        },
+        "platform": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "attempted_action": { "type": "string", "minLength": 1 },
+        "required_permission": { "type": "string", "minLength": 1 },
+        "expected_outcome": { "type": "string", "minLength": 1 },
+        "disposition": {
+          "enum": ["expected_fail_blocked", "unsupported", "os_permission_limited"]
+        },
+        "reason": { "type": "string", "minLength": 1 },
+        "evidence_id": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
