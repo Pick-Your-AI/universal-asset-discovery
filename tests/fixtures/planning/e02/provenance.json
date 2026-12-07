@@ -3,6 +3,58 @@
   "contract_version": "1.0.0",
   "synthetic": true,
   "note": "Synthetic only: invented GPU record, host name, UUIDs and URIs. Runs against the in-memory ProvenanceStore in packages/uad_provenance.",
+  "fixture_id": "planning.e02.provenance.v1",
+  "work_item": "UAD-E02-WP11-T02",
+  "issue": 254,
+  "parent": {
+    "id": "UAD-E02-WP11",
+    "issue": 86
+  },
+  "subtask": {
+    "id": "UAD-E02-WP11-T02-ST01",
+    "issue": 277
+  },
+  "synthetic_only": true,
+  "contains_device_or_user_telemetry": false,
+  "contains_credentials": false,
+  "live_operations": false,
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "offline_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "collection_boundaries": {
+      "independent_schemas": [
+        "user_data",
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "unit_specific_schema": "user_data",
+      "catalog_schemas": [
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "raw_evidence_schema": "user_data",
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "separate_compute_opt_in_required": true,
+      "passive_discovery_implies_compute_opt_in": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_object_storage_or_kms": "unsupported_offline_in_memory_only",
+      "live_host_or_gpu_telemetry_collection": "unsupported_offline_synthetic_only",
+      "unsupported_platform_example": "plan9",
+      "unsupported_platform_disposition": "unsupported_platform_no_live_pass",
+      "cross_tenant_raw_or_projection_access": "rejected_EvidenceInaccessible",
+      "disallowed_role_raw_access": "rejected_EvidenceInaccessible",
+      "unretained_raw_bytes_release": "rejected_EvidenceInaccessible_digest_only",
+      "redacted_field_claim": "rejected_ProvenanceError",
+      "permission_tenant_mismatch": "rejected_ProvenanceError",
+      "compute_participation_without_separate_opt_in": "rejected_requires_separate_compute_opt_in"
+    }
+  },
   "cases": [
     {
       "name": "trace-gpu-record-to-raw-hash",
@@ -88,6 +140,570 @@
         {"op": "check_origin", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "/Users/synthetic/Library/BOINC/client_state.xml"}, "expect_error": "InvalidOrigin"},
         {"op": "check_origin", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/../../secrets"}, "expect_error": "InvalidOrigin"}
       ]
+    },
+    {
+      "name": "negative-permission-tenant-mismatch-rejected",
+      "description": "Putting raw evidence whose permission context belongs to another tenant is rejected before writing to the private blob store.",
+      "steps": [
+        {"op": "put_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-gpu-record-perm-mismatch", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}, "raw_text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "permission": {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "retain": true, "expect_error": "ProvenanceError"}
+      ]
+    },
+    {
+      "name": "negative-cross-tenant-project-rejected",
+      "description": "Tenant B cannot create a projection from tenant A's raw evidence reference.",
+      "steps": [
+        {"op": "put_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-gpu-record-1", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}, "raw_text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "retain": true, "as": "raw"},
+        {"op": "project", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "raw": "$raw", "parser": {"id": "fixture-boinc-gpu", "version": "1.0.0"}, "parser_output": {"gpu": {"model": "Example GPU X", "memory_bytes": 8589934592}}, "redact": [], "permission": {"tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "purpose": "passive_discovery", "consent_event_id": "9a14e2b3-5c08-4f12-9d3e-8a6b4c2d1e0f", "allowed_roles": ["provenance_auditor"]}, "expect_error": "EvidenceInaccessible"}
+      ]
+    },
+    {
+      "name": "negative-missing-field-cannot-be-claimed",
+      "description": "Attempting to bind a provenance claim to a field absent from the projection is rejected.",
+      "steps": [
+        {"op": "put_raw", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53", "source_record_id": "synthetic-gpu-record-1", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "boinc/client_state.xml"}, "raw_text": "<coproc_cuda><name>Example GPU X</name><hostname>synthetic-host-a</hostname><globalMemSize>8589934592</globalMemSize></coproc_cuda>", "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "retain": true, "as": "raw"},
+        {"op": "project", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "raw": "$raw", "parser": {"id": "fixture-boinc-gpu", "version": "1.0.0"}, "parser_output": {"gpu": {"model": "Example GPU X", "memory_bytes": 8589934592}, "host": {"hostname": "synthetic-host-a"}}, "redact": ["host.hostname"], "permission": {"tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "purpose": "passive_discovery", "consent_event_id": "3e8c51a9-7f06-4d2b-a4e7-19b0c6d83f52", "allowed_roles": ["provenance_auditor"]}, "as": "p"},
+        {"op": "claim", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "projection": "$p.projection_id", "field": "gpu.nonexistent_field", "expect_error": "ProvenanceError"}
+      ]
+    },
+    {
+      "name": "origin-boundary-rules",
+      "description": "Valid collector URI schemes and relative locators pass; fragments, home-relative/Windows paths, unknown origin kinds, and missing device_local keys fail.",
+      "steps": [
+        {"op": "check_origin", "origin": {"kind": "source_uri", "uri": "boinc://synthetic-host-a/projects/example"}},
+        {"op": "check_origin", "origin": {"kind": "source_uri", "uri": "osquery://synthetic-fleet/packs/hardware"}},
+        {"op": "check_origin", "origin": {"kind": "source_uri", "uri": "fleet://synthetic-org/hosts/1"}},
+        {"op": "check_origin", "origin": {"kind": "source_uri", "uri": "https://synthetic-source.invalid/record/1"}},
+        {"op": "check_origin", "origin": {"kind": "source_uri", "uri": "https://synthetic-source.invalid/record/1#frag"}, "expect_error": "InvalidOrigin"},
+        {"op": "check_origin", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "~synthetic/boinc/client_state.xml"}, "expect_error": "InvalidOrigin"},
+        {"op": "check_origin", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "C:\\boinc\\client_state.xml"}, "expect_error": "InvalidOrigin"},
+        {"op": "check_origin", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": "home/synthetic/client_state.xml"}, "expect_error": "InvalidOrigin"},
+        {"op": "check_origin", "origin": {"kind": "device_local", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "collector": "boinc", "locator": ""}, "expect_error": "InvalidOrigin"},
+        {"op": "check_origin", "origin": {"kind": "unknown_origin_kind", "uri": "boinc://synthetic-host-a/x"}, "expect_error": "InvalidOrigin"}
+      ]
     }
-  ]
+  ],
+  "boundary_cases": [
+    {
+      "case_id": "PROV-001-TRACE-GPU-TO-RAW-HASH",
+      "classification": "positive",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "collector": "boinc",
+        "purpose": "passive_discovery",
+        "allowed_roles": ["provenance_auditor"],
+        "retain": true,
+        "redact": ["host.hostname"],
+        "normalized_field": "gpu.model"
+      },
+      "expected_outcome": {
+        "traced_value": "Example GPU X",
+        "raw_digest_matches_sha256": true,
+        "raw_retained": true,
+        "hostname_redacted_in_projection": true,
+        "raw_bytes_released_to_auditor": true
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "traced_value": "Example GPU X",
+        "raw_digest_matches_sha256": true,
+        "raw_retained": true,
+        "hostname_redacted_in_projection": true,
+        "raw_bytes_released_to_auditor": true,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "PROV-002-CROSS-TENANT-EVIDENCE-REJECTED",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "owning_tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "requesting_tenant_id": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+        "requesting_role": "provenance_auditor",
+        "operations_attempted": ["get_raw", "project", "claim", "trace"]
+      },
+      "expected_outcome": {
+        "get_raw_error": "EvidenceInaccessible",
+        "project_error": "EvidenceInaccessible",
+        "claim_error": "EvidenceInaccessible",
+        "trace_error": "EvidenceInaccessible",
+        "missing_blob_error_identical": true
+      },
+      "failure_state": {
+        "rejected": true,
+        "error": "EvidenceInaccessible",
+        "existence_leaked": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "get_raw_error": "EvidenceInaccessible",
+        "project_error": "EvidenceInaccessible",
+        "claim_error": "EvidenceInaccessible",
+        "trace_error": "EvidenceInaccessible",
+        "missing_blob_error_identical": true,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "PROV-003-DISALLOWED-ROLE-AND-UNRETAINED-RAW",
+      "classification": "boundary",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "owning_tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "allowed_roles": ["provenance_auditor"],
+        "disallowed_role": "analyst",
+        "unretained_mode": true
+      },
+      "expected_outcome": {
+        "disallowed_role_get_raw_error": "EvidenceInaccessible",
+        "unretained_trace_succeeds": true,
+        "unretained_raw_retained_flag": false,
+        "unretained_get_raw_error": "EvidenceInaccessible"
+      },
+      "failure_state": {
+        "rejected": true,
+        "error": "EvidenceInaccessible",
+        "raw_bytes_released": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "disallowed_role_get_raw_error": "EvidenceInaccessible",
+        "unretained_trace_succeeds": true,
+        "unretained_raw_retained_flag": false,
+        "unretained_get_raw_error": "EvidenceInaccessible",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "PROV-004-REPARSE-AND-TAMPER-DETECTION",
+      "classification": "boundary",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "parser_v1": {"id": "fixture-boinc-gpu", "version": "1.0.0"},
+        "parser_v2": {"id": "fixture-boinc-gpu", "version": "1.1.0"},
+        "tamper_target": "projection.fields.gpu"
+      },
+      "expected_outcome": {
+        "reparse_match_id_unchanged": true,
+        "reparse_raw_digest_unchanged": true,
+        "reparse_projection_digest_changed": true,
+        "tamper_trace_error": "LineageMismatch"
+      },
+      "failure_state": {
+        "rejected": true,
+        "error": "LineageMismatch",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "reparse_match_id_unchanged": true,
+        "reparse_raw_digest_unchanged": true,
+        "reparse_projection_digest_changed": true,
+        "tamper_trace_error": "LineageMismatch",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "PROV-005-REDACTED-AND-MISSING-FIELD-CLAIMS-REFUSED",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "redacted_fields": ["host.hostname"],
+        "missing_field": "gpu.nonexistent_field"
+      },
+      "expected_outcome": {
+        "redacted_projection_marker": {"redacted": true},
+        "claim_redacted_error": "ProvenanceError",
+        "claim_missing_error": "ProvenanceError"
+      },
+      "failure_state": {
+        "rejected": true,
+        "error": "ProvenanceError",
+        "placeholder_claim_created": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "redacted_projection_marker": {"redacted": true},
+        "claim_redacted_error": "ProvenanceError",
+        "claim_missing_error": "ProvenanceError",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "PROV-006-UNSUPPORTED-PLATFORM-PERMISSION-AND-COMPUTE-OPT-IN",
+      "classification": "negative",
+      "input_preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "live_pass": false,
+        "unsupported_platform": "plan9",
+        "denied_permission_tenant_mismatch": true,
+        "purpose": "passive_discovery",
+        "separate_compute_opt_in_granted": false
+      },
+      "expected_outcome": {
+        "platform_status": "unsupported",
+        "platform_failure_state": "unsupported_platform",
+        "permission_mismatch_error": "ProvenanceError",
+        "compute_participation_allowed": false,
+        "compute_disposition": "compute_opt_in_required",
+        "unit_records_schema": "user_data",
+        "live_pass": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "not_a_live_pass": true,
+        "unsupported_platform": "plan9",
+        "denied_permission": "permission_tenant_mismatch",
+        "compute_opt_in_missing": true
+      },
+      "observed_outcome": {
+        "platform_status": "unsupported",
+        "platform_failure_state": "unsupported_platform",
+        "permission_mismatch_error": "ProvenanceError",
+        "compute_participation_allowed": false,
+        "compute_disposition": "compute_opt_in_required",
+        "unit_records_schema": "user_data",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E02-WP11-T02",
+    "issue": 254,
+    "subtask": {
+      "id": "UAD-E02-WP11-T02-ST01",
+      "issue": 277
+    },
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "three_collections_separation": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "preserve_source_payload_lineage": true,
+    "unverified_fields_explicit": true,
+    "separate_compute_opt_in_required": true,
+    "case_observations": [
+      {
+        "name": "trace-gpu-record-to-raw-hash",
+        "classification": "positive",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "retain": true,
+          "redact": ["host.hostname"]
+        },
+        "expected_outcome": {
+          "traced_value": "Example GPU X",
+          "raw_digest_matches_sha256": true,
+          "raw_retained": true,
+          "get_raw_succeeds": true
+        },
+        "failure_state": {
+          "rejected": false,
+          "error": null,
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "traced_value": "Example GPU X",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "negative-cross-tenant-evidence-rejected",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "owning_tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "requesting_tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726"
+        },
+        "expected_outcome": {
+          "cross_tenant_get_raw_error": "EvidenceInaccessible",
+          "cross_tenant_trace_error": "EvidenceInaccessible",
+          "cross_tenant_claim_error": "EvidenceInaccessible",
+          "missing_blob_error": "EvidenceInaccessible"
+        },
+        "failure_state": {
+          "rejected": true,
+          "error": "EvidenceInaccessible",
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "error": "EvidenceInaccessible",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "negative-role-not-allowed",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "role": "analyst",
+          "allowed_roles": ["provenance_auditor"]
+        },
+        "expected_outcome": {
+          "get_raw_error": "EvidenceInaccessible"
+        },
+        "failure_state": {
+          "rejected": true,
+          "error": "EvidenceInaccessible",
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "error": "EvidenceInaccessible",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "raw-not-retained-keeps-digest-only",
+        "classification": "boundary",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "retain": false
+        },
+        "expected_outcome": {
+          "trace_raw_retained": false,
+          "trace_value": 8589934592,
+          "get_raw_error": "EvidenceInaccessible"
+        },
+        "failure_state": {
+          "raw_bytes_withheld": true,
+          "error": "EvidenceInaccessible",
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "raw_retained": false,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "reparse-keeps-match-id",
+        "classification": "boundary",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "parser_versions": ["1.0.0", "1.1.0"]
+        },
+        "expected_outcome": {
+          "match_id_unchanged": true,
+          "raw_digest_unchanged": true,
+          "projection_digest_updated": true
+        },
+        "failure_state": {
+          "rejected": false,
+          "error": null,
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "match_id_unchanged": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "negative-redacted-field-cannot-be-claimed",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "redact": ["host.hostname"],
+          "claim_field": "host.hostname"
+        },
+        "expected_outcome": {
+          "claim_error": "ProvenanceError"
+        },
+        "failure_state": {
+          "rejected": true,
+          "error": "ProvenanceError",
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "error": "ProvenanceError",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "negative-tampered-projection-detected",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "tamper_field": "gpu"
+        },
+        "expected_outcome": {
+          "trace_error": "LineageMismatch"
+        },
+        "failure_state": {
+          "rejected": true,
+          "error": "LineageMismatch",
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "error": "LineageMismatch",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "origin-rules",
+        "classification": "boundary",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "checks": 7
+        },
+        "expected_outcome": {
+          "valid_checks": 2,
+          "invalid_checks_error": "InvalidOrigin"
+        },
+        "failure_state": {
+          "invalid_origins_rejected": true,
+          "error": "InvalidOrigin",
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "error": "InvalidOrigin",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "negative-permission-tenant-mismatch-rejected",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "owning_tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "permission_tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726"
+        },
+        "expected_outcome": {
+          "put_raw_error": "ProvenanceError"
+        },
+        "failure_state": {
+          "rejected": true,
+          "error": "ProvenanceError",
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "error": "ProvenanceError",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "negative-cross-tenant-project-rejected",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "owning_tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+          "requesting_tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726"
+        },
+        "expected_outcome": {
+          "project_error": "EvidenceInaccessible"
+        },
+        "failure_state": {
+          "rejected": true,
+          "error": "EvidenceInaccessible",
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "error": "EvidenceInaccessible",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "negative-missing-field-cannot-be-claimed",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "claim_field": "gpu.nonexistent_field"
+        },
+        "expected_outcome": {
+          "claim_error": "ProvenanceError"
+        },
+        "failure_state": {
+          "rejected": true,
+          "error": "ProvenanceError",
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "error": "ProvenanceError",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "name": "origin-boundary-rules",
+        "classification": "boundary",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "checks": 10
+        },
+        "expected_outcome": {
+          "valid_checks": 4,
+          "invalid_checks_error": "InvalidOrigin"
+        },
+        "failure_state": {
+          "invalid_origins_rejected": true,
+          "error": "InvalidOrigin",
+          "not_a_live_pass": true
+        },
+        "observed_outcome": {
+          "failures": 0,
+          "error": "InvalidOrigin",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      }
+    ]
+  }
 }
