@@ -1,6 +1,56 @@
 {
+  "fixture_id": "software-detection.v1",
   "schema_version": "1.0.0",
+  "work_item": "UAD-E03-WP06-T02",
+  "issue": 303,
+  "parent": {
+    "id": "UAD-E03-WP06",
+    "issue": 100
+  },
+  "subtask": {
+    "id": "UAD-E03-WP06-T02-ST01",
+    "issue": 333
+  },
   "description": "Synthetic software capability detection cases for UAD-E03-WP06-T01 (#302): basic package, duplicate entries, side-by-side versions, absent API, private user path redaction, unauthorized source, inaccessible source without removal and alias resolution. All data is synthetic; zero secrets.",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_device_or_user_telemetry": false,
+  "contains_credentials": false,
+  "live_operations": false,
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "offline_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "passive_discovery_only": true,
+    "compute_participation_requires_separate_opt_in": true,
+    "authorized_sources": [
+      "synthetic-package-query",
+      "synthetic-app-inventory",
+      "synthetic-sysinfo"
+    ],
+    "private_path_prefixes": [
+      "/Users/",
+      "/home/",
+      "~/",
+      "/private/",
+      "C:\\Users\\",
+      "\\Users\\"
+    ]
+  },
+  "architectural_constraints": {
+    "collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_specific_records_collection": "user_data",
+    "preserve_source_payload_lineage": true,
+    "keep_unverified_fields_explicit": true,
+    "separate_compute_opt_in_required": true
+  },
   "cases": [
     {
       "case_id": "sd-01-basic-package",
@@ -89,6 +139,497 @@
       "expected": {
         "source_namespaces": ["synthetic-app-inventory"],
         "installed_versions": ["1.0.0"]
+      }
+    }
+  ],
+  "acceptance_cases": [
+    {
+      "case_id": "E03-WP06-SD-001-BASIC-PACKAGE",
+      "kind": "positive",
+      "case_ref": "sd-01-basic-package",
+      "description": "Single authorized occurrence reports one installed version, count 1, and empty side_by_side.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "authorized_sources": ["synthetic-package-query", "synthetic-app-inventory", "synthetic-sysinfo"],
+        "inaccessible_sources": [],
+        "aliases": {}
+      },
+      "input": {
+        "query": {"package": "synthetic-viewer", "platform": "darwin"},
+        "occurrences_ref": "sd-01-basic-package"
+      },
+      "expected": {
+        "installed_versions": ["1.0.0"],
+        "side_by_side": [],
+        "occurrence_count": 1,
+        "source_namespaces": ["synthetic-package-query"],
+        "sources_inaccessible": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "installed_versions": ["1.0.0"],
+        "side_by_side": [],
+        "occurrence_count": 1,
+        "source_namespaces": ["synthetic-package-query"],
+        "sources_inaccessible": []
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-002-DUPLICATE-ENTRIES-COLLAPSE",
+      "kind": "positive",
+      "case_ref": "sd-02-duplicate-entries",
+      "description": "Three identical occurrences collapse into one unique version with empty side_by_side while retaining raw occurrence_count 3.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "authorized_sources": ["synthetic-package-query", "synthetic-app-inventory", "synthetic-sysinfo"],
+        "inaccessible_sources": [],
+        "aliases": {}
+      },
+      "input": {
+        "query": {"package": "synthetic-viewer", "platform": "darwin"},
+        "occurrences_ref": "sd-02-duplicate-entries"
+      },
+      "expected": {
+        "installed_versions": ["1.0.0"],
+        "side_by_side": [],
+        "occurrence_count": 3,
+        "source_namespaces": ["synthetic-package-query"],
+        "sources_inaccessible": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "installed_versions": ["1.0.0"],
+        "side_by_side": [],
+        "occurrence_count": 3,
+        "source_namespaces": ["synthetic-package-query"],
+        "sources_inaccessible": []
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-003-SIDE-BY-SIDE-VERSIONS",
+      "kind": "positive",
+      "case_ref": "sd-03-side-by-side-versions",
+      "description": "Side-by-side versions 1.0.0 and 2.0.0 at distinct public roots report both sorted versions and both (version, public_root) pairs.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "authorized_sources": ["synthetic-package-query", "synthetic-app-inventory", "synthetic-sysinfo"],
+        "inaccessible_sources": [],
+        "aliases": {}
+      },
+      "input": {
+        "query": {"package": "synthetic-runtime", "platform": "darwin"},
+        "occurrences_ref": "sd-03-side-by-side-versions"
+      },
+      "expected": {
+        "installed_versions": ["1.0.0", "2.0.0"],
+        "side_by_side": [["1.0.0", "/opt/synthetic"], ["2.0.0", "/opt/synthetic-2"]],
+        "occurrence_count": 2,
+        "source_namespaces": ["synthetic-package-query"],
+        "sources_inaccessible": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "installed_versions": ["1.0.0", "2.0.0"],
+        "side_by_side": [["1.0.0", "/opt/synthetic"], ["2.0.0", "/opt/synthetic-2"]],
+        "occurrence_count": 2,
+        "source_namespaces": ["synthetic-package-query"],
+        "sources_inaccessible": []
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-004-SAME-VERSION-DUAL-PUBLIC-ROOTS",
+      "kind": "positive",
+      "case_ref": null,
+      "description": "Same version installed under two distinct public roots is reported as side-by-side pairs without duplicating installed_versions.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "authorized_sources": ["synthetic-package-query", "synthetic-app-inventory", "synthetic-sysinfo"],
+        "inaccessible_sources": [],
+        "aliases": {}
+      },
+      "input": {
+        "query": {"package": "synthetic-cli", "platform": "linux"},
+        "occurrences": [
+          {"package": "synthetic-cli", "version": "3.1.0", "platform": "linux", "source_namespace": "synthetic-package-query", "install_root": "/opt/synthetic-a", "architecture": "amd64"},
+          {"package": "synthetic-cli", "version": "3.1.0", "platform": "linux", "source_namespace": "synthetic-sysinfo", "install_root": "/usr/local/synthetic-b", "architecture": "amd64"}
+        ]
+      },
+      "expected": {
+        "installed_versions": ["3.1.0"],
+        "side_by_side": [["3.1.0", "/opt/synthetic-a"], ["3.1.0", "/usr/local/synthetic-b"]],
+        "occurrence_count": 2,
+        "source_namespaces": ["synthetic-package-query", "synthetic-sysinfo"],
+        "sources_inaccessible": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "installed_versions": ["3.1.0"],
+        "side_by_side": [["3.1.0", "/opt/synthetic-a"], ["3.1.0", "/usr/local/synthetic-b"]],
+        "occurrence_count": 2,
+        "source_namespaces": ["synthetic-package-query", "synthetic-sysinfo"],
+        "sources_inaccessible": []
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-005-ABSENT-API-EMPTY-RESULT",
+      "kind": "boundary",
+      "case_ref": "sd-04-absent-api",
+      "description": "Absent API query for an unknown package returns an empty DetectionResult without raising an error or inferring removal.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "authorized_sources": ["synthetic-package-query", "synthetic-app-inventory", "synthetic-sysinfo"],
+        "inaccessible_sources": [],
+        "aliases": {}
+      },
+      "input": {
+        "query": {"package": "synthetic-absent", "platform": "darwin"},
+        "occurrences_ref": "sd-04-absent-api"
+      },
+      "expected": {
+        "installed_versions": [],
+        "side_by_side": [],
+        "occurrence_count": 0,
+        "source_namespaces": [],
+        "sources_inaccessible": []
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "installed_versions": [],
+        "side_by_side": [],
+        "occurrence_count": 0,
+        "source_namespaces": [],
+        "sources_inaccessible": []
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-006-PRIVATE-USER-PATHS-REDACTED",
+      "kind": "boundary",
+      "case_ref": "sd-05-private-user-paths-redacted",
+      "description": "Private user install roots are redacted to null on ingest and never listed in DetectionResult or serialized documents.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "authorized_sources": ["synthetic-package-query", "synthetic-app-inventory", "synthetic-sysinfo"],
+        "inaccessible_sources": [],
+        "aliases": {}
+      },
+      "input": {
+        "query": {"package": "synthetic-viewer", "platform": "darwin"},
+        "occurrences_ref": "sd-05-private-user-paths-redacted"
+      },
+      "expected": {
+        "installed_versions": ["1.0.0", "2.0.0"],
+        "side_by_side": [["1.0.0", null], ["2.0.0", "/opt/synthetic-2"]],
+        "occurrence_count": 2,
+        "no_private_path_in_document": true
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "installed_versions": ["1.0.0", "2.0.0"],
+        "side_by_side": [["1.0.0", null], ["2.0.0", "/opt/synthetic-2"]],
+        "occurrence_count": 2,
+        "no_private_path_in_document": true
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-007-UNAUTHORIZED-SOURCE-REFUSED",
+      "kind": "negative",
+      "case_ref": "sd-06-unauthorized-source",
+      "description": "Unauthorized source namespace is refused fail-closed with SoftwareDetectionError.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "authorized_sources": ["synthetic-package-query", "synthetic-app-inventory", "synthetic-sysinfo"],
+        "inaccessible_sources": [],
+        "aliases": {}
+      },
+      "input": {
+        "query": {"package": "synthetic-viewer", "platform": "darwin"},
+        "occurrences_ref": "sd-06-unauthorized-source"
+      },
+      "expected": {
+        "rejected": true,
+        "error": "unauthorized_source:rogue-scanner"
+      },
+      "failure_state": {
+        "rejected": true,
+        "error": "unauthorized_source:rogue-scanner"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "rejected": true,
+        "error": "unauthorized_source:rogue-scanner"
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-008-INACCESSIBLE-SOURCE-NOT-REMOVAL",
+      "kind": "boundary",
+      "case_ref": "sd-07-inaccessible-source-not-removal",
+      "description": "Inaccessible source keeps prior occurrences intact, marks source status inaccessible, and never implies removal.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "authorized_sources": ["synthetic-package-query", "synthetic-app-inventory", "synthetic-sysinfo"],
+        "inaccessible_sources": ["synthetic-package-query"],
+        "aliases": {}
+      },
+      "input": {
+        "query": {"package": "synthetic-viewer", "platform": "darwin"},
+        "occurrences_ref": "sd-07-inaccessible-source-not-removal"
+      },
+      "expected": {
+        "installed_versions": ["1.0.0"],
+        "occurrence_count": 1,
+        "sources_inaccessible": ["synthetic-package-query"],
+        "source_status": "inaccessible"
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "installed_versions": ["1.0.0"],
+        "occurrence_count": 1,
+        "sources_inaccessible": ["synthetic-package-query"],
+        "source_status": "inaccessible"
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-009-ALIAS-RESOLVES-TO-CANONICAL",
+      "kind": "boundary",
+      "case_ref": "sd-08-alias-resolves-to-canonical",
+      "description": "Authorized alias resolves to canonical source namespace without treating alias sightings as removal.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "authorized_sources": ["synthetic-package-query", "synthetic-app-inventory", "synthetic-sysinfo"],
+        "inaccessible_sources": [],
+        "aliases": {"legacy-scanner": "synthetic-app-inventory"}
+      },
+      "input": {
+        "query": {"package": "synthetic-viewer", "platform": "darwin"},
+        "occurrences_ref": "sd-08-alias-resolves-to-canonical"
+      },
+      "expected": {
+        "installed_versions": ["1.0.0"],
+        "source_namespaces": ["synthetic-app-inventory"],
+        "occurrence_count": 1
+      },
+      "failure_state": {
+        "rejected": false,
+        "error": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "installed_versions": ["1.0.0"],
+        "source_namespaces": ["synthetic-app-inventory"],
+        "occurrence_count": 1
+      }
+    }
+  ],
+  "boundary_cases": [
+    {
+      "case_id": "E03-WP06-SD-BND-001-PRIVATE-PATH-PREFIXES-AND-DOC-GUARD",
+      "kind": "boundary",
+      "description": "All supported private user path prefixes redact to null on ingest, public roots remain intact, and validate_document rejects unredacted private paths.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "private_path_prefixes": ["/Users/", "/home/", "~/", "/private/", "C:\\Users\\", "\\Users\\"]
+      },
+      "input": {
+        "private_paths": [
+          "/Users/example-user/Applications/synthetic-app",
+          "/home/example-user/.local/share/synthetic-app",
+          "~/Applications/synthetic-app",
+          "/private/var/tmp/synthetic-app",
+          "C:\\Users\\example-user\\AppData\\Local\\synthetic-app",
+          "\\Users\\example-user\\synthetic-app"
+        ],
+        "public_paths": [
+          "/opt/synthetic/bin",
+          "/usr/local/synthetic-tools",
+          "/Applications/SyntheticViewer.app"
+        ]
+      },
+      "expected": {
+        "all_private_redacted_to": null,
+        "public_paths_preserved": true,
+        "unredacted_document_rejected": true,
+        "live_pass": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "document_validation_error_substring": "is a private user path"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "all_private_redacted_to": null,
+        "public_paths_preserved": true,
+        "unredacted_document_rejected": true
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-BND-002-PLATFORM-ISOLATION-AND-UNSUPPORTED-PLATFORM",
+      "kind": "boundary",
+      "description": "Platform filtering isolates occurrences per platform; unsupported or unobserved platform returns empty result with live_pass=false and zero live probes.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "unsupported_platform": "plan9-synthetic",
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "ingested_occurrence": {
+          "package": "synthetic-viewer",
+          "version": "1.0.0",
+          "platform": "darwin",
+          "source_namespace": "synthetic-package-query",
+          "install_root": "/opt/synthetic",
+          "architecture": "arm64"
+        },
+        "query_unsupported_platform": "plan9-synthetic",
+        "query_other_platform": "linux"
+      },
+      "expected": {
+        "unsupported_platform_installed_versions": [],
+        "unsupported_platform_occurrence_count": 0,
+        "other_platform_installed_versions": [],
+        "darwin_installed_versions": ["1.0.0"],
+        "live_pass": false,
+        "compute_participation_allowed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": "unsupported_or_unobserved_platform"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "unsupported_platform_installed_versions": [],
+        "unsupported_platform_occurrence_count": 0,
+        "other_platform_installed_versions": [],
+        "darwin_installed_versions": ["1.0.0"],
+        "compute_participation_allowed": false
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-BND-003-DENIED-PERMISSION-AND-UNAUTHORIZED-ALIAS",
+      "kind": "negative",
+      "description": "Refuses unauthorized source namespaces and aliases targeting unauthorized namespaces; inaccessible permissions keep existing records without removal inference.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "unauthorized_source": "rogue-scanner",
+        "unauthorized_alias": {"alias": "synthetic-alias", "canonical": "rogue-scanner"},
+        "denied_permission_source": "synthetic-sysinfo"
+      },
+      "expected": {
+        "unauthorized_source_error": "unauthorized_source:rogue-scanner",
+        "unauthorized_alias_error": "not an authorized source",
+        "denied_source_status": "inaccessible",
+        "live_pass": false,
+        "compute_participation_allowed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "error": "unauthorized_source:rogue-scanner"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "unauthorized_source_rejected": true,
+        "unauthorized_alias_rejected": true,
+        "denied_source_status": "inaccessible",
+        "compute_participation_allowed": false
+      }
+    },
+    {
+      "case_id": "E03-WP06-SD-BND-004-MALFORMED-INPUTS-AND-DOCUMENT-FAIL-CLOSED",
+      "kind": "negative",
+      "description": "Empty required fields, non-Occurrence inputs, non-string install_root, and malformed documents fail closed; valid documents round-trip losslessly.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false
+      },
+      "input": {
+        "empty_package_occurrence": {
+          "package": "",
+          "version": "1.0.0",
+          "platform": "darwin",
+          "source_namespace": "synthetic-package-query",
+          "install_root": null
+        },
+        "non_string_root_occurrence": {
+          "package": "synthetic-viewer",
+          "version": "1.0.0",
+          "platform": "darwin",
+          "source_namespace": "synthetic-package-query",
+          "install_root": 12345
+        },
+        "bad_schema_version": "0.0.1-invalid"
+      },
+      "expected": {
+        "empty_package_rejected": true,
+        "non_string_root_rejected": true,
+        "bad_document_rejected": true,
+        "valid_round_trip_lossless": true,
+        "live_pass": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "error": "occurrence package must be a non-empty string"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "empty_package_rejected": true,
+        "non_string_root_rejected": true,
+        "bad_document_rejected": true,
+        "valid_round_trip_lossless": true
       }
     }
   ]
