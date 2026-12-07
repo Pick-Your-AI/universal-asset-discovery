@@ -31,5 +31,989 @@
       "description": "Previously active opt-in that was revoked; compute denied.",
       "expected_policy": "DENY_COMPUTE"
     }
-  ]
+  ],
+  "fixture_id": "uad.e05.workload_consent.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E05-WP12-T02",
+  "issue": 429,
+  "parent": {
+    "id": "UAD-E05-WP12",
+    "issue": 140,
+    "impl_issue": 428
+  },
+  "subtask": {
+    "id": "UAD-E05-WP12-T02-ST01",
+    "issue": 457
+  },
+  "issue_refs": [
+    "UAD-E05-WP12-T01",
+    "UAD-E05-WP12-T02",
+    "UAD-E05-WP12-T02-ST01"
+  ],
+  "upstream_references": [
+    "https://github.com/FoldingAtHome/fah-client-bastet",
+    "https://github.com/CauldronDevelopmentLLC/cbang"
+  ],
+  "synthetic_only": true,
+  "live_operations": false,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "control_plane_calls_allowed": false,
+    "control_plane_calls": 0,
+    "workload_executed": false,
+    "separate_compute_opt_in_required": true,
+    "passive_discovery_implies_compute_opt_in": false,
+    "default_consent_state": "off",
+    "default_policy": "DENY_COMPUTE"
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "consent_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "observation_envelope_schema_version": "1.0.0",
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "audit_trail_preserved_on_revocation": true,
+    "control_plane_handoff_only": true
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_control_plane_enrollment_or_call": {
+      "supported": false,
+      "disposition": "forbidden_live_control_plane_call",
+      "not_a_live_pass": true,
+      "reason": "This contract phase models consent lifecycle and policy handoff locally with zero control-plane calls."
+    },
+    "live_workload_or_fold_execution": {
+      "supported": false,
+      "disposition": "forbidden_live_execution",
+      "not_a_live_pass": true,
+      "reason": "Passive discovery and consent-contract verification never start, fold, pause, or finish real workloads."
+    },
+    "passive_discovery_as_compute_consent": {
+      "supported": false,
+      "disposition": "denied_requires_separate_opt_in",
+      "not_a_live_pass": true,
+      "reason": "Ordinary passive discovery consent (#426) never implies or authorizes compute participation."
+    },
+    "missing_opt_in_default_off": {
+      "supported": true,
+      "disposition": "denied_default_off",
+      "not_a_live_pass": true,
+      "reason": "A workload with no consent events remains in state=off and resolves to DENY_COMPUTE."
+    },
+    "unconfirmed_pending_opt_in": {
+      "supported": true,
+      "disposition": "denied_pending_owner_confirmation",
+      "not_a_live_pass": true,
+      "reason": "A requested opt-in without explicit owner confirmation remains state=pending and resolves to DENY_COMPUTE."
+    },
+    "stale_or_expired_opt_in": {
+      "supported": true,
+      "disposition": "denied_stale_expired",
+      "not_a_live_pass": true,
+      "reason": "Expired consent transitions to state=expired and stops compute authorization (DENY_COMPUTE) while retaining audit history."
+    },
+    "withdrawn_or_revoked_opt_in": {
+      "supported": true,
+      "disposition": "denied_withdrawn_revoked",
+      "not_a_live_pass": true,
+      "reason": "Revoked consent transitions to state=revoked and stops compute authorization (DENY_COMPUTE) while preserving the full audit trail."
+    },
+    "confirmation_without_pending_request": {
+      "supported": false,
+      "disposition": "rejected_invalid_transition",
+      "not_a_live_pass": true,
+      "reason": "Confirming a workload without an active pending request fails closed with ConsentError."
+    },
+    "owner_confirmation_mismatch": {
+      "supported": false,
+      "disposition": "rejected_owner_mismatch",
+      "not_a_live_pass": true,
+      "reason": "Confirming a pending request with a different owner fails closed with ConsentError and leaves state=pending."
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "WC-001-NEGATIVE-MISSING-OPT-IN-DEFAULT-OFF",
+      "classification": "negative",
+      "focus_area": "missing_opt_in_default_off",
+      "description": "No workload opt-in event exists; state defaults to off and compute is denied with zero control-plane calls.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "control_plane_calls_allowed": false,
+        "passive_discovery_active": true,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "workload_id": "synthetic-fah-fold-001",
+        "owner": "example-owner-001",
+        "events": [],
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000429",
+          "source_record_id": "synthetic-fah-consent-001",
+          "device_id": "00000000-0000-4000-8000-000000001429",
+          "observation_id": "00000000-0000-4000-8000-000000003001",
+          "observed_at": "2026-12-07T00:00:00Z",
+          "ingested_at": "2026-12-07T00:00:01Z",
+          "collector_version": "1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "source": "foldingathome",
+            "workload_id": "synthetic-fah-fold-001",
+            "consent_events": []
+          },
+          "normalized_value": {
+            "state": "off",
+            "policy": "DENY_COMPUTE",
+            "compute_authorized": false,
+            "control_plane_calls": 0
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["default_off_no_opt_in_event"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "state": "off",
+        "compute_authorized": false,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": [],
+        "audit_trail_length": 0,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "denied": true,
+        "reason_code": "MISSING_WORKLOAD_OPT_IN",
+        "not_a_live_pass": true,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "state": "off",
+        "compute_authorized": false,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": []
+      }
+    },
+    {
+      "case_id": "WC-002-BOUNDARY-PENDING-AWAITING-OWNER-CONFIRMATION",
+      "classification": "boundary",
+      "focus_area": "visible_pending_opt_in",
+      "description": "Opt-in is requested and visible as pending, but without explicit owner confirmation compute remains denied.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "control_plane_calls_allowed": false,
+        "passive_discovery_active": true,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "workload_id": "synthetic-fah-fold-002",
+        "owner": "example-owner-002",
+        "events": [
+          {
+            "action": "request",
+            "owner": "example-owner-002",
+            "expires_at": "2026-12-31T23:59:59Z"
+          }
+        ],
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000429",
+          "source_record_id": "synthetic-fah-consent-002",
+          "device_id": "00000000-0000-4000-8000-000000001429",
+          "observation_id": "00000000-0000-4000-8000-000000003002",
+          "observed_at": "2026-12-07T00:01:00Z",
+          "ingested_at": "2026-12-07T00:01:01Z",
+          "collector_version": "1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "source": "foldingathome",
+            "workload_id": "synthetic-fah-fold-002",
+            "action": "request"
+          },
+          "normalized_value": {
+            "state": "pending",
+            "policy": "DENY_COMPUTE",
+            "compute_authorized": false,
+            "control_plane_calls": 0
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "partial",
+            "reasons": ["awaiting_owner_confirmation"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "state": "pending",
+        "compute_authorized": false,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending"],
+        "audit_trail_length": 1,
+        "expires_at": "2026-12-31T23:59:59Z",
+        "workload_executed": false
+      },
+      "failure_state": {
+        "denied": true,
+        "reason_code": "PENDING_OWNER_CONFIRMATION",
+        "not_a_live_pass": true,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "state": "pending",
+        "compute_authorized": false,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending"]
+      }
+    },
+    {
+      "case_id": "WC-003-POSITIVE-OWNER-CONFIRMED-ACTIVE-OPT-IN",
+      "classification": "positive",
+      "focus_area": "owner_confirmed_active_policy_handoff",
+      "description": "Explicit request followed by matching owner confirmation yields active state and ALLOW_COMPUTE handoff policy with zero control-plane calls.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "control_plane_calls_allowed": false,
+        "passive_discovery_active": true,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "workload_id": "synthetic-fah-fold-003",
+        "owner": "example-owner-003",
+        "events": [
+          {
+            "action": "request",
+            "owner": "example-owner-003",
+            "expires_at": "2026-12-31T23:59:59Z"
+          },
+          {
+            "action": "confirm",
+            "owner": "example-owner-003",
+            "granted_at": "2026-12-07T00:02:00Z"
+          }
+        ],
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000429",
+          "source_record_id": "synthetic-fah-consent-003",
+          "device_id": "00000000-0000-4000-8000-000000001429",
+          "observation_id": "00000000-0000-4000-8000-000000003003",
+          "observed_at": "2026-12-07T00:02:00Z",
+          "ingested_at": "2026-12-07T00:02:01Z",
+          "collector_version": "1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "source": "foldingathome",
+            "workload_id": "synthetic-fah-fold-003",
+            "action": "confirm"
+          },
+          "normalized_value": {
+            "state": "active",
+            "policy": "ALLOW_COMPUTE",
+            "compute_authorized": true,
+            "control_plane_calls": 0
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["owner_confirmed_policy_handoff_ready"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "state": "active",
+        "compute_authorized": true,
+        "policy": "ALLOW_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending", "active"],
+        "audit_trail_length": 2,
+        "granted_at": "2026-12-07T00:02:00Z",
+        "expires_at": "2026-12-31T23:59:59Z",
+        "workload_executed": false
+      },
+      "failure_state": {
+        "denied": false,
+        "reason_code": "POLICY_HANDOFF_ONLY_NO_EXECUTION",
+        "not_a_live_pass": true,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "state": "active",
+        "compute_authorized": true,
+        "policy": "ALLOW_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending", "active"]
+      }
+    },
+    {
+      "case_id": "WC-004-NEGATIVE-STALE-EXPIRED-OPT-IN",
+      "classification": "negative",
+      "focus_area": "stale_expired_opt_in",
+      "description": "Previously confirmed opt-in marked stale/expired transitions to expired, denies compute, and preserves full audit trail with zero control-plane calls.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "control_plane_calls_allowed": false,
+        "passive_discovery_active": true,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "workload_id": "synthetic-fah-fold-004",
+        "owner": "example-owner-004",
+        "events": [
+          {
+            "action": "request",
+            "owner": "example-owner-004",
+            "expires_at": "2026-12-06T00:00:00Z"
+          },
+          {
+            "action": "confirm",
+            "owner": "example-owner-004",
+            "granted_at": "2026-12-05T00:00:00Z"
+          },
+          {
+            "action": "mark_expired"
+          }
+        ],
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000429",
+          "source_record_id": "synthetic-fah-consent-004",
+          "device_id": "00000000-0000-4000-8000-000000001429",
+          "observation_id": "00000000-0000-4000-8000-000000003004",
+          "observed_at": "2026-12-07T00:04:00Z",
+          "ingested_at": "2026-12-07T00:04:01Z",
+          "collector_version": "1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "source": "foldingathome",
+            "workload_id": "synthetic-fah-fold-004",
+            "action": "mark_expired"
+          },
+          "normalized_value": {
+            "state": "expired",
+            "policy": "DENY_COMPUTE",
+            "compute_authorized": false,
+            "control_plane_calls": 0
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["stale_expired_consent_denied"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "state": "expired",
+        "compute_authorized": false,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending", "active", "expired"],
+        "audit_trail_length": 3,
+        "latest_reason": "stale/expired",
+        "workload_executed": false
+      },
+      "failure_state": {
+        "denied": true,
+        "reason_code": "STALE_EXPIRED_OPT_IN",
+        "not_a_live_pass": true,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "state": "expired",
+        "compute_authorized": false,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending", "active", "expired"]
+      }
+    },
+    {
+      "case_id": "WC-005-NEGATIVE-WITHDRAWN-REVOKED-OPT-IN-AUDIT-PRESERVED",
+      "classification": "negative",
+      "focus_area": "withdrawn_revoked_opt_in",
+      "description": "Owner withdraws consent via revoke(); compute is immediately denied and full discovery/consent audit trail remains intact with zero control-plane calls.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "control_plane_calls_allowed": false,
+        "passive_discovery_active": true,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "workload_id": "synthetic-fah-fold-005",
+        "owner": "example-owner-005",
+        "events": [
+          {
+            "action": "request",
+            "owner": "example-owner-005",
+            "expires_at": "2026-12-31T23:59:59Z"
+          },
+          {
+            "action": "confirm",
+            "owner": "example-owner-005",
+            "granted_at": "2026-12-07T00:05:00Z"
+          },
+          {
+            "action": "revoke",
+            "reason": "synthetic owner withdrew consent"
+          }
+        ],
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000429",
+          "source_record_id": "synthetic-fah-consent-005",
+          "device_id": "00000000-0000-4000-8000-000000001429",
+          "observation_id": "00000000-0000-4000-8000-000000003005",
+          "observed_at": "2026-12-07T00:05:30Z",
+          "ingested_at": "2026-12-07T00:05:31Z",
+          "collector_version": "1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "source": "foldingathome",
+            "workload_id": "synthetic-fah-fold-005",
+            "action": "revoke"
+          },
+          "normalized_value": {
+            "state": "revoked",
+            "policy": "DENY_COMPUTE",
+            "compute_authorized": false,
+            "control_plane_calls": 0
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["withdrawn_consent_audit_preserved"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "state": "revoked",
+        "compute_authorized": false,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending", "active", "revoked"],
+        "audit_trail_length": 3,
+        "latest_reason": "synthetic owner withdrew consent",
+        "workload_executed": false
+      },
+      "failure_state": {
+        "denied": true,
+        "reason_code": "WITHDRAWN_REVOKED_OPT_IN",
+        "not_a_live_pass": true,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "state": "revoked",
+        "compute_authorized": false,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending", "active", "revoked"]
+      }
+    },
+    {
+      "case_id": "WC-006-NEGATIVE-CONFIRM-WITHOUT-PENDING-REFUSED",
+      "classification": "negative",
+      "focus_area": "invalid_transition_confirm_without_pending",
+      "description": "Attempting owner confirmation without an active pending request (from off, revoked, or expired) raises ConsentError and keeps compute denied.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "control_plane_calls_allowed": false,
+        "passive_discovery_active": true,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "workload_id": "synthetic-fah-fold-006",
+        "owner": "example-owner-006",
+        "confirm_from_states": ["off", "revoked", "expired"]
+      },
+      "expected_outcome": {
+        "raises": "ConsentError",
+        "error_substring": "cannot confirm without a pending request",
+        "compute_authorized": false,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason_code": "CONFIRM_WITHOUT_PENDING_REQUEST",
+        "not_a_live_pass": true,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "rejected": true,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0
+      }
+    },
+    {
+      "case_id": "WC-007-NEGATIVE-OWNER-CONFIRMATION-MISMATCH-REFUSED",
+      "classification": "negative",
+      "focus_area": "owner_confirmation_mismatch",
+      "description": "Confirming a pending opt-in from a different owner raises ConsentError, leaves state pending, and denies compute.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "control_plane_calls_allowed": false,
+        "passive_discovery_active": true,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "workload_id": "synthetic-fah-fold-007",
+        "request_owner": "example-owner-007a",
+        "confirm_owner": "example-owner-007b"
+      },
+      "expected_outcome": {
+        "raises": "ConsentError",
+        "error_substring": "owner confirmation mismatch",
+        "state": "pending",
+        "compute_authorized": false,
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending"],
+        "workload_executed": false
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason_code": "OWNER_CONFIRMATION_MISMATCH",
+        "not_a_live_pass": true,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "rejected": true,
+        "state": "pending",
+        "policy": "DENY_COMPUTE",
+        "control_plane_calls": 0
+      }
+    },
+    {
+      "case_id": "WC-008-BOUNDARY-PASSIVE-DISCOVERY-SEPARATE-FROM-WORKLOAD-CONSENT",
+      "classification": "boundary",
+      "focus_area": "distinct_from_discovery_consent_and_workload_isolation",
+      "description": "Passive discovery activity and active consent on one workload never grant compute authorization to another unconsented workload.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "control_plane_calls_allowed": false,
+        "passive_discovery_active": true,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "discovery_operations": ["receive_initial_snapshot", "read_info", "read_gpus"],
+        "consented_workload_id": "synthetic-fah-fold-008-consented",
+        "unconsented_workload_id": "synthetic-fah-fold-008-unconsented",
+        "owner": "example-owner-008",
+        "synthetic_observation": {
+          "source_id": "00000000-0000-4000-8000-000000000429",
+          "source_record_id": "synthetic-fah-consent-008",
+          "device_id": "00000000-0000-4000-8000-000000001429",
+          "observation_id": "00000000-0000-4000-8000-000000003008",
+          "observed_at": "2026-12-07T00:08:00Z",
+          "ingested_at": "2026-12-07T00:08:01Z",
+          "collector_version": "1.0.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": {
+            "source": "foldingathome",
+            "discovery_operations": ["receive_initial_snapshot", "read_info", "read_gpus"],
+            "unconsented_workload_id": "synthetic-fah-fold-008-unconsented"
+          },
+          "normalized_value": {
+            "consented_workload_policy": "ALLOW_COMPUTE",
+            "unconsented_workload_policy": "DENY_COMPUTE",
+            "control_plane_calls": 0
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["discovery_consent_isolated_from_compute_opt_in"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "consented_state": "active",
+        "consented_policy": "ALLOW_COMPUTE",
+        "unconsented_state": "off",
+        "unconsented_policy": "DENY_COMPUTE",
+        "unconsented_compute_authorized": false,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "denied": true,
+        "reason_code": "SEPARATE_WORKLOAD_OPT_IN_REQUIRED",
+        "not_a_live_pass": true,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "consented_policy": "ALLOW_COMPUTE",
+        "unconsented_policy": "DENY_COMPUTE",
+        "control_plane_calls": 0
+      }
+    },
+    {
+      "case_id": "WC-009-BOUNDARY-REOPT-IN-AFTER-REVOCATION-AND-EXPIRY",
+      "classification": "boundary",
+      "focus_area": "re_opt_in_preserves_audit_trail",
+      "description": "Re-requesting and re-confirming after revocation requires a new pending->active cycle and preserves all prior events in the audit trail.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "control_plane_calls_allowed": false,
+        "passive_discovery_active": true,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "workload_id": "synthetic-fah-fold-009",
+        "owner": "example-owner-009",
+        "events": [
+          {
+            "action": "request",
+            "owner": "example-owner-009",
+            "expires_at": "2026-12-10T00:00:00Z"
+          },
+          {
+            "action": "confirm",
+            "owner": "example-owner-009",
+            "granted_at": "2026-12-07T00:09:00Z"
+          },
+          {
+            "action": "revoke",
+            "reason": "synthetic pause via withdrawal"
+          },
+          {
+            "action": "request",
+            "owner": "example-owner-009",
+            "expires_at": "2026-12-31T23:59:59Z"
+          },
+          {
+            "action": "confirm",
+            "owner": "example-owner-009",
+            "granted_at": "2026-12-07T00:10:00Z"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "intermediate_state_after_re_request": "pending",
+        "intermediate_policy_after_re_request": "DENY_COMPUTE",
+        "state": "active",
+        "compute_authorized": true,
+        "policy": "ALLOW_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending", "active", "revoked", "pending", "active"],
+        "audit_trail_length": 5,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "denied_until_reconfirmed": true,
+        "reason_code": "RECONFIRMATION_REQUIRED_AFTER_WITHDRAWAL",
+        "not_a_live_pass": true,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "state": "active",
+        "compute_authorized": true,
+        "policy": "ALLOW_COMPUTE",
+        "control_plane_calls": 0,
+        "audit_trail_states": ["pending", "active", "revoked", "pending", "active"]
+      }
+    },
+    {
+      "case_id": "WC-010-NEGATIVE-UNVERIFIED-OR-FORBIDDEN-CONTROL-PLANE-HANDOFF",
+      "classification": "negative",
+      "focus_area": "no_control_plane_call_or_live_execution",
+      "description": "Control-plane calls and compute execution commands (fold, start, resume, pause, finish, register) remain unissued across missing, stale, and withdrawn states.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "live_pass": false,
+        "control_plane_calls_allowed": false,
+        "passive_discovery_active": true,
+        "target_collection": "user_data"
+      },
+      "input": {
+        "workload_id": "synthetic-fah-fold-010",
+        "owner": "example-owner-010",
+        "forbidden_compute_commands": ["fold", "start", "resume", "pause", "finish", "register"],
+        "denied_scenarios": ["missing", "pending", "stale_expired", "withdrawn_revoked"]
+      },
+      "expected_outcome": {
+        "refused": true,
+        "all_denied_policies": "DENY_COMPUTE",
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "failure_state": {
+        "refused": true,
+        "reason_code": "NO_CONTROL_PLANE_CALL_IN_PHASE",
+        "not_a_live_pass": true,
+        "control_plane_calls": 0,
+        "workload_executed": false
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "not_a_live_pass": true,
+        "offline_verification": true,
+        "workload_executed": false,
+        "refused": true,
+        "control_plane_calls": 0
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E05-WP12-T02",
+    "issue": 429,
+    "subtask": {
+      "id": "UAD-E05-WP12-T02-ST01",
+      "issue": 457
+    },
+    "live_pass": false,
+    "not_a_live_pass": true,
+    "synthetic_replay_only": true,
+    "workload_executed": false,
+    "control_plane_calls": 0,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "separate_compute_opt_in_required": true,
+    "case_observations": [
+      {
+        "case_id": "WC-001-NEGATIVE-MISSING-OPT-IN-DEFAULT-OFF",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[0].preconditions",
+        "input_ref": "acceptance_cases[0].input",
+        "expected_outcome_ref": "acceptance_cases[0].expected_outcome",
+        "failure_state_ref": "acceptance_cases[0].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "control_plane_calls": 0,
+          "state": "off",
+          "policy": "DENY_COMPUTE"
+        }
+      },
+      {
+        "case_id": "WC-002-BOUNDARY-PENDING-AWAITING-OWNER-CONFIRMATION",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[1].preconditions",
+        "input_ref": "acceptance_cases[1].input",
+        "expected_outcome_ref": "acceptance_cases[1].expected_outcome",
+        "failure_state_ref": "acceptance_cases[1].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "control_plane_calls": 0,
+          "state": "pending",
+          "policy": "DENY_COMPUTE"
+        }
+      },
+      {
+        "case_id": "WC-003-POSITIVE-OWNER-CONFIRMED-ACTIVE-OPT-IN",
+        "classification": "positive",
+        "preconditions_ref": "acceptance_cases[2].preconditions",
+        "input_ref": "acceptance_cases[2].input",
+        "expected_outcome_ref": "acceptance_cases[2].expected_outcome",
+        "failure_state_ref": "acceptance_cases[2].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "control_plane_calls": 0,
+          "state": "active",
+          "policy": "ALLOW_COMPUTE"
+        }
+      },
+      {
+        "case_id": "WC-004-NEGATIVE-STALE-EXPIRED-OPT-IN",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[3].preconditions",
+        "input_ref": "acceptance_cases[3].input",
+        "expected_outcome_ref": "acceptance_cases[3].expected_outcome",
+        "failure_state_ref": "acceptance_cases[3].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "control_plane_calls": 0,
+          "state": "expired",
+          "policy": "DENY_COMPUTE"
+        }
+      },
+      {
+        "case_id": "WC-005-NEGATIVE-WITHDRAWN-REVOKED-OPT-IN-AUDIT-PRESERVED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[4].preconditions",
+        "input_ref": "acceptance_cases[4].input",
+        "expected_outcome_ref": "acceptance_cases[4].expected_outcome",
+        "failure_state_ref": "acceptance_cases[4].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "control_plane_calls": 0,
+          "state": "revoked",
+          "policy": "DENY_COMPUTE"
+        }
+      },
+      {
+        "case_id": "WC-006-NEGATIVE-CONFIRM-WITHOUT-PENDING-REFUSED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[5].preconditions",
+        "input_ref": "acceptance_cases[5].input",
+        "expected_outcome_ref": "acceptance_cases[5].expected_outcome",
+        "failure_state_ref": "acceptance_cases[5].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "control_plane_calls": 0,
+          "rejected": true,
+          "policy": "DENY_COMPUTE"
+        }
+      },
+      {
+        "case_id": "WC-007-NEGATIVE-OWNER-CONFIRMATION-MISMATCH-REFUSED",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[6].preconditions",
+        "input_ref": "acceptance_cases[6].input",
+        "expected_outcome_ref": "acceptance_cases[6].expected_outcome",
+        "failure_state_ref": "acceptance_cases[6].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "control_plane_calls": 0,
+          "rejected": true,
+          "state": "pending",
+          "policy": "DENY_COMPUTE"
+        }
+      },
+      {
+        "case_id": "WC-008-BOUNDARY-PASSIVE-DISCOVERY-SEPARATE-FROM-WORKLOAD-CONSENT",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[7].preconditions",
+        "input_ref": "acceptance_cases[7].input",
+        "expected_outcome_ref": "acceptance_cases[7].expected_outcome",
+        "failure_state_ref": "acceptance_cases[7].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "control_plane_calls": 0,
+          "consented_policy": "ALLOW_COMPUTE",
+          "unconsented_policy": "DENY_COMPUTE"
+        }
+      },
+      {
+        "case_id": "WC-009-BOUNDARY-REOPT-IN-AFTER-REVOCATION-AND-EXPIRY",
+        "classification": "boundary",
+        "preconditions_ref": "acceptance_cases[8].preconditions",
+        "input_ref": "acceptance_cases[8].input",
+        "expected_outcome_ref": "acceptance_cases[8].expected_outcome",
+        "failure_state_ref": "acceptance_cases[8].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "control_plane_calls": 0,
+          "state": "active",
+          "policy": "ALLOW_COMPUTE"
+        }
+      },
+      {
+        "case_id": "WC-010-NEGATIVE-UNVERIFIED-OR-FORBIDDEN-CONTROL-PLANE-HANDOFF",
+        "classification": "negative",
+        "preconditions_ref": "acceptance_cases[9].preconditions",
+        "input_ref": "acceptance_cases[9].input",
+        "expected_outcome_ref": "acceptance_cases[9].expected_outcome",
+        "failure_state_ref": "acceptance_cases[9].failure_state",
+        "observed_outcome": {
+          "live_pass": false,
+          "not_a_live_pass": true,
+          "workload_executed": false,
+          "control_plane_calls": 0,
+          "refused": true
+        }
+      }
+    ]
+  }
 }
