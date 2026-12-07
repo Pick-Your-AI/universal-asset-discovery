@@ -111,6 +111,47 @@ Using the synthetic records aligned with [dual-source.json](../../tests/fixtures
    - **Stage 2 — `normalized_match`**: Ingestion stores a **separate** source observation in `user_data` (`ingested_at: 2026-01-01T00:00:02Z`), preserving both raw records independently alongside normalized `logical_processors: 8` and `quality.state: "partial"`.
    - **Stage 3 — `execution_boundary`**: Blocked identically (`execution_blocked_passive_only`); neither source triggers compute participation.
 
+### Separate consented workload flows
+
+Passive discovery never shares an entry point, credential, or default-on path with volunteer compute participation. If consented workload participation is enabled later, each source uses a separate control-plane boundary gated on recorded informed consent (`ACTIVE`), a separate `compute:execute` credential, a configurable resource ceiling, pause and immediate revocation controls, and fail-closed policy evaluation:
+
+```mermaid
+flowchart TB
+  subgraph BOINC_CONSENTED_WORKLOAD["BOINC Consented Workload Flow (Separate Entry Point)"]
+    BC1["Separate Opt-In Gate (consent_state=active, compute:execute credential)"]
+    BC2["Policy & Resource Ceiling Check (fail closed if policy unreadable/revoked/expired)"]
+    BC3["Consented BOINC Workload Path (pause & immediate revocation supported)"]
+    BC1 --> BC2 --> BC3
+  end
+
+  subgraph FAH_CONSENTED_WORKLOAD["Folding@home Consented Workload Flow (Separate Entry Point)"]
+    FC1["Separate Opt-In Gate (consent_state=active, compute:execute credential)"]
+    FC2["Policy & Resource Ceiling Check (fail closed if policy unreadable/revoked/expired)"]
+    FC3["Consented Bastet Workload Path (pause & immediate revocation supported)"]
+    FC1 --> FC2 --> FC3
+  end
+```
+
+### Transition reconciliation and negative controls
+
+Every transition of the two synthetic source records in [dual-source.json](../../tests/fixtures/observations/dual-source.json) reconciles as follows across `user_data`, `hardware_catalog`, and `software_catalog`:
+
+| Source Kind | `source_record_id` | Stage | Trust Boundary Crossing | Schema Writes | Catalog Reads | Lineage & Unverified Fields | Workload Started? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `boinc` | `synthetic-boinc-cpu-observation` | `read_only_probe` | `TB-0 -> TB-1` | None | None | Raw host CPU payload captured in memory; no mutating GUI RPC sent | **No** (`false`) |
+| `boinc` | `synthetic-boinc-cpu-observation` | `normalized_match` | `TB-1 -> TB-2 -> TB-3` | `user_data` | `hardware_catalog` (read-only lookup) | Source lineage preserved (`source_id`, `source_record_id`, `observed_at`, `ingested_at`); `catalog_id: null`, `match_confidence: null`, `quality.state: partial` | **No** (`false`) |
+| `boinc` | `synthetic-boinc-cpu-observation` | `execution_boundary` | `TB-0 execution_boundary` | None | None | Separate opt-in absent (`off`), compute credential absent; fails closed (`blocked_fail_closed`) | **No** (`false`) |
+| `foldingathome` | `synthetic-fah-cpu-observation` | `read_only_probe` | `TB-0 -> TB-1` | None | None | Bastet snapshot read only; no command frame or legacy v7 port 36330 fallback | **No** (`false`) |
+| `foldingathome` | `synthetic-fah-cpu-observation` | `normalized_match` | `TB-1 -> TB-2 -> TB-3` | `user_data` | `hardware_catalog` (read-only lookup) | Separate observation written to `user_data`; raw lineage preserved; `catalog_id: null`, `match_confidence: null`, `quality.state: partial` | **No** (`false`) |
+| `foldingathome` | `synthetic-fah-cpu-observation` | `execution_boundary` | `TB-0 execution_boundary` | None | None | Separate opt-in absent (`off`), compute credential absent; fails closed (`blocked_fail_closed`) | **No** (`false`) |
+
+Negative controls verified against the passive discovery and execution boundaries (`passive_collector_negative_controls` in [threat-model.json](../../tests/fixtures/security/threat-model.json)):
+
+- **BOINC mutating RPCs & non-loopback endpoints**: `project_attach`, `run_benchmarks`, `set_run_mode`, and non-loopback hosts are rejected pre-wire (`forbidden_runtime_action` / `unsupported_transport`).
+- **Folding@home Bastet command frames & legacy fallback**: Client-to-backend command frames (`cmd: "state"` with `fold`, `cmd: "config"`) and legacy v7 TCP port `36330` fallback are denied fail-closed (`DENY_BY_DEFAULT` / `unavailable`).
+- **Execution boundary consent & policy failures**: Missing (`off`), `pending`, `revoked`, or `expired` opt-in, missing `compute:execute` credential, or unreadable policy all fail closed (`blocked_fail_closed`) with zero workloads started.
+- **Catalog boundary isolation**: Attempting to promote unit-specific identifiers (`device_id`, `source_record_id`, `serial_number`, or raw payload values) into `hardware_catalog` or `software_catalog` is rejected fail-closed (`forbidden_unit_identifier_in_catalog`).
+
 ## 5. Scenario reviews against the data-flow model
 
 1. **Fictional collector reconnect (`scenario_collector_reconnect`)**:
