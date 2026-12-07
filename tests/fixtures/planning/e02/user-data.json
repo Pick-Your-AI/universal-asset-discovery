@@ -98,5 +98,820 @@
         "INSERT INTO software_installation_observation VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', 'e6a1f8c3-4b07-4d92-8e5a-27c0d9b3f641', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', '4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246', 'synthetic-install-record', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'fixture-1', '1.0.0', '{\"name\": \"Example Client\"}', NULL, '0d6a2f84-b937-4e15-8c40-a7f3e21b9c65', NULL)"
       ]
     }
-  ]
+  ],
+  "fixture_id": "user-data.v1",
+  "work_item": "UAD-E02-WP03-T02",
+  "issue": 238,
+  "parent": {
+    "id": "UAD-E02-WP03",
+    "issue": 78
+  },
+  "subtask": {
+    "id": "UAD-E02-WP03-T02-ST01",
+    "issue": 269
+  },
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "live_operations": false,
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "offline_replay_only": true,
+    "sqlite_ddl_parity_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "collection_boundaries": {
+      "independent_schemas": [
+        "user_data",
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "unit_specific_schema": "user_data",
+      "catalog_schemas": [
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "cross_schema_foreign_keys_allowed": false,
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "separate_compute_opt_in_required": true,
+      "passive_discovery_implies_compute_opt_in": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_postgresql_server_execution": "unsupported_offline_sqlite_parity_only",
+      "postgresql_roles_grants_and_rls": "unsupported_out_of_scope_not_live_tested",
+      "live_device_or_user_telemetry": "unsupported_offline_synthetic_only",
+      "cross_tenant_device_or_member_association": "rejected_composite_tenant_fk",
+      "destructive_consent_rewrite_or_delete": "rejected_append_only_trigger",
+      "cross_schema_catalog_foreign_key": "rejected_independent_collections",
+      "compute_participation_on_passive_discovery_only": "rejected_requires_separate_compute_opt_in"
+    }
+  },
+  "boundary_cases": [
+    {
+      "case_id": "UD-012-COMPUTE-PARTICIPATION-SEPARATE-OPT-IN",
+      "kind": "positive",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "seeded_passive_discovery_granted": true,
+        "compute_opt_in_granted": false,
+        "separate_compute_opt_in_required": true
+      },
+      "input": {
+        "sql": [
+          "INSERT INTO consent_event VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', '91d4c8b2-5a7e-4f13-8c60-2b9e4a7f1d05', '1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169', 'compute_participation', 'granted', '2026-01-02T00:00:00Z', NULL)"
+        ]
+      },
+      "expected": {
+        "expect": "accept",
+        "accepted": true,
+        "passive_discovery_grants_compute": false,
+        "separate_opt_in_recorded": true,
+        "purpose": "compute_participation",
+        "decision": "granted"
+      },
+      "failure_state": {
+        "rejected": false,
+        "reason": null
+      },
+      "observed_outcome": {
+        "accepted": true,
+        "error": null,
+        "compute_opt_in_rows": 1,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "UD-013-UNAPPROVED-CONSENT-PURPOSE-REJECTED",
+      "kind": "negative",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "consent_purpose_allowlist": [
+          "passive_discovery",
+          "compute_participation"
+        ]
+      },
+      "input": {
+        "sql": [
+          "INSERT INTO consent_event VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', 'c72f9e10-4b83-4d65-9a21-6e0b3c8d5f47', '1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169', 'synthetic_unapproved_auto_compute', 'granted', '2026-01-02T00:00:00Z', NULL)"
+        ]
+      },
+      "expected": {
+        "expect": "reject",
+        "accepted": false,
+        "error_contains": "CHECK constraint failed"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "invalid_consent_purpose_check_constraint",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_contains": "CHECK constraint failed",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "UD-014-CATALOG-CONFIDENCE-WITHOUT-ID-REJECTED",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "unverified_fields_explicit": true
+      },
+      "input": {
+        "sql": [
+          "INSERT INTO software_installation_observation VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', 'a4e8c1d9-7b32-4f60-9e54-1c8d7b2a0f63', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', '4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246', 'synthetic-install-record-unverified', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'fixture-1', '1.0.0', '{\"name\": \"Example Client\"}', NULL, NULL, 0.85)"
+        ]
+      },
+      "expected": {
+        "expect": "reject",
+        "accepted": false,
+        "error_contains": "CHECK constraint failed"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "unverified_match_confidence_without_catalog_id",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_contains": "CHECK constraint failed",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "UD-015-CONFIDENCE-OUT-OF-BOUNDS-REJECTED",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "match_confidence_bounds": [
+          0,
+          1
+        ]
+      },
+      "input": {
+        "sql": [
+          "INSERT INTO software_installation_observation VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', '5b9d2e71-0c4a-4e83-8f16-3d7a9c0e2b84', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', '4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246', 'synthetic-install-record-oob', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'fixture-1', '1.0.0', '{\"name\": \"Example Client\"}', NULL, '0d6a2f84-b937-4e15-8c40-a7f3e21b9c65', 1.25)"
+        ]
+      },
+      "expected": {
+        "expect": "reject",
+        "accepted": false,
+        "error_contains": "CHECK constraint failed"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "match_confidence_out_of_range",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_contains": "CHECK constraint failed",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "UD-016-MISSING-RAW-LINEAGE-REJECTED",
+      "kind": "negative",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "preserve_source_payload_lineage": true
+      },
+      "input": {
+        "sql": [
+          "INSERT INTO software_installation_observation VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', '3f6a8d2c-9e14-4b75-a083-7c5e1b9d4f20', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', '4b2e9d07-81c3-4a6f-b5e8-0c7d3f19a246', 'synthetic-install-record-no-raw', '2026-01-01T00:00:00Z', '2026-01-01T00:00:01Z', 'fixture-1', '1.0.0', NULL, NULL, NULL, NULL)"
+        ]
+      },
+      "expected": {
+        "expect": "reject",
+        "accepted": false,
+        "error_contains": "NOT NULL constraint failed"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "source_payload_lineage_required",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_contains": "NOT NULL constraint failed",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "UD-017-INVERTED-EFFECTIVE-WINDOW-REJECTED",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "effective_window_rule": "effective_to IS NULL OR effective_to > effective_from"
+      },
+      "input": {
+        "sql": [
+          "INSERT INTO device_association VALUES ('7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14', 'e8c4b1a7-2d90-4f53-b618-4a0e9d3c7f52', '1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169', '5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b', 'shared_user', '2026-01-01T00:00:00Z', '2025-12-31T00:00:00Z')"
+        ]
+      },
+      "expected": {
+        "expect": "reject",
+        "accepted": false,
+        "error_contains": "CHECK constraint failed"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "invalid_effective_date_range",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "error_contains": "CHECK constraint failed",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "UD-018-CROSS-SCHEMA-CATALOG-FK-REJECTED",
+      "kind": "negative",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "independent_schemas": [
+          "user_data",
+          "hardware_catalog",
+          "software_catalog"
+        ],
+        "cross_schema_foreign_keys_allowed": false
+      },
+      "input": {
+        "ddl_target": "software_catalog_id uuid,",
+        "ddl_replacement": "software_catalog_id uuid REFERENCES software_catalog.release (id),"
+      },
+      "expected": {
+        "expect": "reject",
+        "accepted": false,
+        "checker_problem_contains": "catalog schema"
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "cross_schema_foreign_key_forbidden",
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "accepted": false,
+        "checker_problem_contains": "catalog schema",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "UD-019-POSTGRESQL-LIVE-DDL-AND-RLS-UNSUPPORTED",
+      "kind": "boundary",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_engine": "postgresql_16",
+        "live_postgresql_available": false
+      },
+      "input": {
+        "requested_checks": [
+          "live_postgresql_server_ddl",
+          "plpgsql_trigger_execution",
+          "roles_grants_rls"
+        ],
+        "live_postgresql_available": false
+      },
+      "expected": {
+        "expect": "unsupported",
+        "refused": true,
+        "not_a_live_pass": true,
+        "offline_sqlite_ddl_parity": true,
+        "pg_truncate_trigger_present": true
+      },
+      "failure_state": {
+        "rejected": true,
+        "reason": "unsupported_offline_no_live_postgresql_or_rls",
+        "not_a_live_pass": true,
+        "mutation_applied": false
+      },
+      "observed_outcome": {
+        "refused": true,
+        "unsupported_platform_or_permission": "live_postgresql_server_execution",
+        "offline_sqlite_ddl_parity": true,
+        "pg_truncate_trigger_present": true,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    }
+  ],
+  "acceptance_evidence": {
+    "work_item": "UAD-E02-WP03-T02",
+    "issue": 238,
+    "parent": {
+      "id": "UAD-E02-WP03",
+      "issue": 78
+    },
+    "subtask": {
+      "id": "UAD-E02-WP03-T02-ST01",
+      "issue": 269
+    },
+    "live_pass": false,
+    "synthetic_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "three_collections_separation": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "separate_compute_opt_in_required": true,
+    "unsupported_platforms_or_permissions": [
+      "live_postgresql_server_execution",
+      "postgresql_roles_grants_and_rls",
+      "live_device_or_user_telemetry"
+    ],
+    "case_observations": [
+      {
+        "case_id": "same-tenant-association",
+        "classification": "positive",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14"
+        },
+        "expected_outcome": {
+          "expect": "accept"
+        },
+        "failure_state": {
+          "rejected": false,
+          "reason": null
+        },
+        "observed_outcome": {
+          "accepted": true,
+          "error": null,
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "consent-revocation-appended",
+        "classification": "positive",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "append_only_consent": true
+        },
+        "expected_outcome": {
+          "expect": "accept"
+        },
+        "failure_state": {
+          "rejected": false,
+          "reason": null
+        },
+        "observed_outcome": {
+          "accepted": true,
+          "error": null,
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "two-tenants-one-catalog-release",
+        "classification": "positive",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "cross_schema_foreign_keys_allowed": false
+        },
+        "expected_outcome": {
+          "expect": "accept"
+        },
+        "failure_state": {
+          "rejected": false,
+          "reason": null
+        },
+        "observed_outcome": {
+          "accepted": true,
+          "error": null,
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "unmatched-installation-kept-explicit",
+        "classification": "boundary",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "unverified_fields_explicit": true
+        },
+        "expected_outcome": {
+          "expect": "accept"
+        },
+        "failure_state": {
+          "rejected": false,
+          "reason": null
+        },
+        "observed_outcome": {
+          "accepted": true,
+          "error": null,
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "negative-cross-tenant-association-device",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "cross_tenant_link_attempted": true
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "error_contains": "FOREIGN KEY constraint failed"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "cross_tenant_device_foreign_key_rejected",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "FOREIGN KEY constraint failed",
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "negative-cross-tenant-association-member",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "cross_tenant_link_attempted": true
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "error_contains": "FOREIGN KEY constraint failed"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "cross_tenant_member_foreign_key_rejected",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "FOREIGN KEY constraint failed",
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "negative-destructive-consent-update",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "append_only_consent": true
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "error_contains": "consent_event is append-only"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "destructive_consent_update_blocked_by_trigger",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "consent_event is append-only",
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "negative-destructive-consent-delete",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "append_only_consent": true
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "error_contains": "consent_event is append-only"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "destructive_consent_delete_blocked_by_trigger",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "consent_event is append-only",
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "negative-cross-tenant-consent-supersede",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "cross_tenant_supersede_attempted": true
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "error_contains": "FOREIGN KEY constraint failed"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "cross_tenant_consent_supersede_rejected",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "FOREIGN KEY constraint failed",
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "negative-device-in-two-tenants",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "device_id_globally_unique": true
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "error_contains": "UNIQUE constraint failed"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "duplicate_device_across_tenants_rejected",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "UNIQUE constraint failed",
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "negative-catalog-match-without-confidence",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_schema": "user_data",
+          "unverified_fields_explicit": true
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "error_contains": "CHECK constraint failed"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "catalog_match_without_confidence_rejected",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "CHECK constraint failed",
+          "live_pass": false
+        }
+      },
+      {
+        "case_id": "UD-012-COMPUTE-PARTICIPATION-SEPARATE-OPT-IN",
+        "classification": "positive",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "seeded_passive_discovery_granted": true,
+          "compute_opt_in_granted": false,
+          "separate_compute_opt_in_required": true
+        },
+        "expected_outcome": {
+          "expect": "accept",
+          "accepted": true,
+          "passive_discovery_grants_compute": false,
+          "separate_opt_in_recorded": true,
+          "purpose": "compute_participation",
+          "decision": "granted"
+        },
+        "failure_state": {
+          "rejected": false,
+          "reason": null
+        },
+        "observed_outcome": {
+          "accepted": true,
+          "error": null,
+          "compute_opt_in_rows": 1,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "UD-013-UNAPPROVED-CONSENT-PURPOSE-REJECTED",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "consent_purpose_allowlist": [
+            "passive_discovery",
+            "compute_participation"
+          ]
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "accepted": false,
+          "error_contains": "CHECK constraint failed"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "invalid_consent_purpose_check_constraint",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "CHECK constraint failed",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "UD-014-CATALOG-CONFIDENCE-WITHOUT-ID-REJECTED",
+        "classification": "boundary",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "unverified_fields_explicit": true
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "accepted": false,
+          "error_contains": "CHECK constraint failed"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "unverified_match_confidence_without_catalog_id",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "CHECK constraint failed",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "UD-015-CONFIDENCE-OUT-OF-BOUNDS-REJECTED",
+        "classification": "boundary",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "match_confidence_bounds": [
+            0,
+            1
+          ]
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "accepted": false,
+          "error_contains": "CHECK constraint failed"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "match_confidence_out_of_range",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "CHECK constraint failed",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "UD-016-MISSING-RAW-LINEAGE-REJECTED",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "preserve_source_payload_lineage": true
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "accepted": false,
+          "error_contains": "NOT NULL constraint failed"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "source_payload_lineage_required",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "NOT NULL constraint failed",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "UD-017-INVERTED-EFFECTIVE-WINDOW-REJECTED",
+        "classification": "boundary",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "effective_window_rule": "effective_to IS NULL OR effective_to > effective_from"
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "accepted": false,
+          "error_contains": "CHECK constraint failed"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "invalid_effective_date_range",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "error_contains": "CHECK constraint failed",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "UD-018-CROSS-SCHEMA-CATALOG-FK-REJECTED",
+        "classification": "negative",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "cross_schema_foreign_keys_allowed": false
+        },
+        "expected_outcome": {
+          "expect": "reject",
+          "accepted": false,
+          "checker_problem_contains": "catalog schema"
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "cross_schema_foreign_key_forbidden",
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "accepted": false,
+          "checker_problem_contains": "catalog schema",
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      },
+      {
+        "case_id": "UD-019-POSTGRESQL-LIVE-DDL-AND-RLS-UNSUPPORTED",
+        "classification": "boundary",
+        "input_preconditions": {
+          "offline_replay_only": true,
+          "target_engine": "postgresql_16",
+          "live_postgresql_available": false
+        },
+        "expected_outcome": {
+          "expect": "unsupported",
+          "refused": true,
+          "not_a_live_pass": true,
+          "offline_sqlite_ddl_parity": true,
+          "pg_truncate_trigger_present": true
+        },
+        "failure_state": {
+          "rejected": true,
+          "reason": "unsupported_offline_no_live_postgresql_or_rls",
+          "not_a_live_pass": true,
+          "mutation_applied": false
+        },
+        "observed_outcome": {
+          "refused": true,
+          "unsupported_platform_or_permission": "live_postgresql_server_execution",
+          "offline_sqlite_ddl_parity": true,
+          "pg_truncate_trigger_present": true,
+          "live_pass": false,
+          "telemetry_present": false,
+          "credentials_present": false
+        }
+      }
+    ]
+  }
 }
