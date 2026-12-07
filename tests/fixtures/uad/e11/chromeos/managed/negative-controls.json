@@ -1,0 +1,324 @@
+{
+  "synthetic": true,
+  "contains_real_pii_or_serials": false,
+  "contract": "uad.e11.chromeos.managed.negative_controls",
+  "work_item": "UAD-E11-WP10-T01-ST01",
+  "parent_work_item": "UAD-E11-WP10-T01",
+  "description": "Synthetic negative controls for ChromeOS managed discovery (UAD-E11-WP10-T01-ST01, #805): invalid QueryScope and Pagination inputs, invalid fixture documents rejected by validate_fixture, unsupported reports, refused device-control/write actions, malformed report payloads, pagination cycle/mismatch controls, and strict three-collections catalog isolation controls.",
+  "invalid_scopes": [
+    {
+      "id": "invalid-tenant-uuid",
+      "override": {"tenant_id": "not-a-uuid"},
+      "expected_error": "tenant_id must be a lowercase UUID"
+    },
+    {
+      "id": "whitespace-customer-id",
+      "override": {"customer_id": "customers/bad customer"},
+      "expected_error": "customer_id must be a non-empty string without whitespace"
+    },
+    {
+      "id": "empty-report-type",
+      "override": {"report_type": ""},
+      "expected_error": "report_type must be a non-empty string"
+    },
+    {
+      "id": "unsupported-enrollment-state-supervised",
+      "override": {"enrollment_state": "supervised"},
+      "expected_error": "unsupported enrollment_state"
+    },
+    {
+      "id": "empty-scope-string",
+      "override": {"granted_scopes": [""]},
+      "expected_error": "granted_scopes must be a sequence of non-empty scope strings"
+    },
+    {
+      "id": "non-utc-queried-at",
+      "override": {"queried_at": "2026-12-07T01:00:00+00:00"},
+      "expected_error": "queried_at must be an ISO-8601 UTC timestamp ending in Z"
+    },
+    {
+      "id": "impossible-calendar-queried-at",
+      "override": {"queried_at": "2026-02-30T00:00:00Z"},
+      "expected_error": "queried_at is not a valid timestamp"
+    },
+    {
+      "id": "uppercase-device-uuid",
+      "override": {"device_id": "D1111111-1111-4111-8111-111111111001"},
+      "expected_error": "device_id must be null or a lowercase UUID"
+    },
+    {
+      "id": "empty-org-unit-id",
+      "override": {"org_unit_id": ""},
+      "expected_error": "org_unit_id must be null or a non-empty string"
+    },
+    {
+      "id": "whitespace-app-id",
+      "override": {"app_id": "   "},
+      "expected_error": "app_id must be null or a non-empty string"
+    }
+  ],
+  "invalid_pagination": [
+    {
+      "id": "page-size-zero",
+      "override": {"page_size": 0},
+      "expected_error": "pagination.page_size must be an integer in 1..1000"
+    },
+    {
+      "id": "page-size-over-max",
+      "override": {"page_size": 1001},
+      "expected_error": "pagination.page_size must be an integer in 1..1000"
+    },
+    {
+      "id": "page-size-boolean",
+      "override": {"page_size": true},
+      "expected_error": "pagination.page_size must be an integer in 1..1000"
+    },
+    {
+      "id": "empty-page-token",
+      "override": {"page_size": 10, "page_token": ""},
+      "expected_error": "pagination.page_token must be null or a string of 1..256 chars"
+    },
+    {
+      "id": "empty-next-page-token",
+      "override": {"page_size": 10, "next_page_token": ""},
+      "expected_error": "pagination.next_page_token must be null or a string of 1..256 chars"
+    },
+    {
+      "id": "negative-total-size",
+      "override": {"page_size": 10, "total_size": -1},
+      "expected_error": "pagination.total_size must be null or an integer >= 0"
+    }
+  ],
+  "invalid_fixtures": [
+    {
+      "id": "non-synthetic-fixture-rejected",
+      "mutation": {"op": "set_top", "key": "synthetic", "value": false},
+      "expected_error": "fixture must be labeled synthetic"
+    },
+    {
+      "id": "blank-description-rejected",
+      "mutation": {"op": "set_top", "key": "description", "value": "   "},
+      "expected_error": "description must be a non-empty string"
+    },
+    {
+      "id": "unknown-top-level-field-rejected",
+      "mutation": {"op": "set_top", "key": "unexpected_top_key", "value": true},
+      "expected_error": "unknown fixture fields"
+    },
+    {
+      "id": "empty-cases-rejected",
+      "mutation": {"op": "set_top", "key": "cases", "value": []},
+      "expected_error": "cases must be a non-empty list"
+    },
+    {
+      "id": "upgraded-platform-matrix-status-rejected",
+      "mutation": {"op": "set_meta", "key": "platform_matrix_status", "value": "fully-supported"},
+      "expected_error": "chrome_management.platform_matrix_status does not match pinned policy"
+    },
+    {
+      "id": "unpinned-read-date-rejected",
+      "mutation": {"op": "set_meta", "key": "read_at", "value": "2020-01-01"},
+      "expected_error": "chrome_management.read_at does not match pinned policy"
+    },
+    {
+      "id": "duplicate-case-id-rejected",
+      "mutation": {"op": "duplicate_case_id", "target_index": 1, "source_index": 0},
+      "expected_error": "is duplicated"
+    },
+    {
+      "id": "non-kebab-case-id-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "id", "value": "Not_Kebab_Case"},
+      "expected_error": "must be kebab-case"
+    },
+    {
+      "id": "unknown-tag-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "tags", "value": ["unknown_tag"]},
+      "expected_error": "tags are invalid"
+    },
+    {
+      "id": "missing-required-category-unmanaged-rejected",
+      "mutation": {"op": "strip_tag", "tag": "unmanaged"},
+      "expected_error": "missing required replay categories"
+    },
+    {
+      "id": "missing-required-category-redacted-rejected",
+      "mutation": {"op": "strip_tag", "tag": "redacted"},
+      "expected_error": "missing required replay categories"
+    }
+  ],
+  "unsupported_reports": [
+    "findSaasUsage",
+    "enumeratePrintJobs",
+    "countPrintJobsByPrinter",
+    "telemetryDevices",
+    "unsupportedFutureReport",
+    ""
+  ],
+  "refused_device_control_actions": [
+    "issueCommand",
+    "remoteCommand",
+    "wipe",
+    "wipeDevice",
+    "reboot",
+    "rebootDevice",
+    "lockDevice",
+    "deprovisionDevice",
+    "setPolicy",
+    "updatePolicy",
+    "batchChangeChromeOsDeviceStatus",
+    "enrollDevice",
+    "installApp",
+    "startWorkload",
+    "changeResourceCeiling"
+  ],
+  "malformed_responses": [
+    {
+      "id": "response-not-an-object",
+      "report_type": "countChromeVersions",
+      "scope_override": {},
+      "response": ["not", "an", "object"],
+      "expected_status": "malformed",
+      "expected_reason": "response_not_an_object"
+    },
+    {
+      "id": "missing-report-payload-bucket",
+      "report_type": "countChromeHardwareFleetDevices",
+      "scope_override": {},
+      "response": {"otherKey": []},
+      "expected_status": "malformed",
+      "expected_reason": "missing_report_payload"
+    },
+    {
+      "id": "invalid-non-dict-item",
+      "report_type": "countChromeVersions",
+      "scope_override": {},
+      "response": {"browserVersions": ["bad-item"]},
+      "expected_status": "malformed",
+      "expected_reason": "invalid_report_item"
+    },
+    {
+      "id": "negative-count-item",
+      "report_type": "countChromeVersions",
+      "scope_override": {},
+      "response": {"browserVersions": [{"version": "131.0.6778.96", "count": "-3"}]},
+      "expected_status": "malformed",
+      "expected_reason": "invalid_report_item"
+    },
+    {
+      "id": "empty-next-page-token",
+      "report_type": "countChromeVersions",
+      "scope_override": {},
+      "response": {"browserVersions": [], "nextPageToken": ""},
+      "expected_status": "malformed",
+      "expected_reason": "invalid_pagination_metadata"
+    },
+    {
+      "id": "missing-app-id-on-find-installed-app-devices",
+      "report_type": "findInstalledAppDevices",
+      "scope_override": {"app_id": null},
+      "response": {"devices": [{"deviceId": "EXAMPLE-CHROME-DEVICE-1009"}]},
+      "expected_status": "malformed",
+      "expected_reason": "missing_app_id"
+    }
+  ],
+  "catalog_admission_controls": {
+    "forbidden_in_catalog_projection": [
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "customers/EXAMPLE-CUSTOMER-1001",
+      "EXAMPLE-ORG-UNIT-ROOT",
+      "EXAMPLE-ORG-UNIT-LAB",
+      "11111111-1111-4111-8111-111111111001",
+      "11111111-1111-4111-8111-111111111002",
+      "EXAMPLE-CHROME-DEVICE-1001",
+      "EXAMPLE-CHROME-DEVICE-1002",
+      "example-chromebook-lab-01.example.invalid",
+      "example-chromebook-lab-02.example.invalid",
+      "SYNTH-CHROME-SERIAL-1001",
+      "SYNTH-CHROME-SERIAL-1002",
+      "SYNTH-CHROME-SERIAL-NEVER-KEPT",
+      "02:00:00:00:10:01",
+      "02:00:00:00:10:02",
+      "02:00:00:00:10:03",
+      "02:00:00:00:10:04",
+      "EXAMPLE-REDACTED-ACCESS-TOKEN-1002",
+      "EXAMPLE-REDACTED-REFRESH-TOKEN-1002",
+      "EXAMPLE-REDACTED-API-KEY-1002",
+      "EXAMPLE-REDACTED-CLIENT-SECRET-1002",
+      "EXAMPLE-REDACTED-ENROLLMENT-TOKEN-1002",
+      "EXAMPLE-DIRECTORY-API-ID-1002",
+      "EXAMPLE-ASSET-TAG-1002",
+      "Example Building 10",
+      "example-synthetic-user",
+      "example-synthetic-user@example.invalid",
+      "EXAMPLE-USER-ID-1002",
+      "EXAMPLE-PROFILE-ID-1002",
+      "EXAMPLE-TELEMETRY-DEVICE-1002",
+      "EXAMPLE-UNLISTED-DROPPED-VALUE"
+    ],
+    "never_retained_secret_and_pii_values": [
+      "SYNTH-CHROME-SERIAL-1001",
+      "02:00:00:00:10:01",
+      "SYNTH-CHROME-SERIAL-1002",
+      "02:00:00:00:10:02",
+      "02:00:00:00:10:03",
+      "02:00:00:00:10:04",
+      "EXAMPLE-REDACTED-ACCESS-TOKEN-1002",
+      "EXAMPLE-REDACTED-REFRESH-TOKEN-1002",
+      "EXAMPLE-REDACTED-API-KEY-1002",
+      "EXAMPLE-REDACTED-CLIENT-SECRET-1002",
+      "EXAMPLE-REDACTED-ENROLLMENT-TOKEN-1002",
+      "EXAMPLE-DIRECTORY-API-ID-1002",
+      "EXAMPLE-ASSET-TAG-1002",
+      "Example Building 10",
+      "example-synthetic-user",
+      "example-synthetic-user@example.invalid",
+      "EXAMPLE-USER-ID-1002",
+      "EXAMPLE-PROFILE-ID-1002",
+      "EXAMPLE-TELEMETRY-DEVICE-1002",
+      "EXAMPLE-UNLISTED-DROPPED-VALUE",
+      "SYNTH-CHROME-SERIAL-NEVER-KEPT"
+    ],
+    "user_data_only_fields": [
+      "serialNumber",
+      "macAddress",
+      "ethernetMacAddress",
+      "wifiMacAddress",
+      "userEmail",
+      "userId",
+      "profileId",
+      "directoryApiId",
+      "enrollmentToken",
+      "access_token",
+      "refresh_token",
+      "api_key",
+      "client_secret",
+      "deviceId",
+      "machine",
+      "orgUnitId",
+      "lastActiveDate",
+      "installed_on_device_id",
+      "tenant_id",
+      "customer_id",
+      "org_unit_id",
+      "device_id",
+      "unlistedFutureField"
+    ],
+    "catalog_safe_fields": [
+      "hardwareCategory",
+      "report",
+      "model",
+      "aueMonth",
+      "aueYear",
+      "osVersion",
+      "appId",
+      "appName",
+      "appType",
+      "appInstallType",
+      "version",
+      "browserVersion",
+      "channel",
+      "system",
+      "profile_scoped"
+    ]
+  }
+}
