@@ -103,6 +103,637 @@
         {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 8, "quality": "observed"}},
         {"op": "view", "tenant": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 16, "quality": "observed"}}
       ]
+    },
+    {
+      "name": "claim-validation-and-revert-guards",
+      "description": "Invalid claim tiers, missing adjudication reason or correction claim id, empty revert actor, and double revert are refused without altering stored claims.",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-bad-tier", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "mdm", "confidence_tier": "synthetic_unknown_tier", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect_error": true},
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "mdm", "confidence_tier": "verified", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "claim", "claim": {"claim_id": "claim-b", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 16, "source_kind": "boinc", "confidence_tier": "evidence_backed", "precision": "exact", "observed_at": "2026-01-05T00:00:00+00:00", "raw_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"op": "adjudicate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-no-reason", "actor": "synthetic-admin", "reason": "", "evidence": [{"source": "synthetic-ticket-1"}], "at": "2026-01-10T00:00:00+00:00", "chosen_claim_id": "claim-b", "expect_error": true},
+        {"op": "adjudicate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-no-corr-id", "actor": "synthetic-admin", "reason": "synthetic review", "evidence": [{"source": "synthetic-ticket-1"}], "at": "2026-01-10T00:00:00+00:00", "corrected_value": 12, "expect_error": true},
+        {"op": "adjudicate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-valid", "actor": "synthetic-admin", "reason": "synthetic review", "evidence": [{"source": "synthetic-ticket-1"}], "at": "2026-01-10T00:00:00+00:00", "chosen_claim_id": "claim-b"},
+        {"op": "revert", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-valid", "revert_id": "rev-bad-actor", "actor": "", "reason": "undo", "at": "2026-01-11T00:00:00+00:00", "expect_error": true},
+        {"op": "revert", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-valid", "revert_id": "rev-valid", "actor": "synthetic-admin", "reason": "undo", "at": "2026-01-11T00:00:00+00:00"},
+        {"op": "revert", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-valid", "revert_id": "rev-double", "actor": "synthetic-admin", "reason": "double undo", "at": "2026-01-12T00:00:00+00:00", "expect_error": true},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 8, "preferred": "claim-a", "status": "resolved_by_policy", "history": ["adjudicate", "revert"]}},
+        {"op": "claim_count", "expect": 2}
+      ]
+    },
+    {
+      "name": "user-correction-on-single-claim-and-revert",
+      "description": "A single observed claim becomes conflicting when a user supplies a corrected value, and reverting restores the original claim.",
+      "steps": [
+        {"op": "claim", "claim": {"claim_id": "claim-a", "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "value": 8, "source_kind": "mdm", "confidence_tier": "verified", "precision": "exact", "observed_at": "2026-01-01T00:00:00+00:00", "raw_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 8, "quality": "observed", "preferred": null, "claims": ["claim-a"]}},
+        {"op": "adjudicate", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-single-1", "actor": "synthetic-admin", "reason": "synthetic hardware bench verification", "evidence": [{"source": "synthetic-ticket-2"}], "at": "2026-01-10T00:00:00+00:00", "corrected_value": 12, "correction_claim_id": "claim-user-single"},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 12, "quality": "conflicting", "preferred": "claim-user-single", "status": "adjudicated", "decided_by": "adjudication", "claims": ["claim-a", "claim-user-single"]}},
+        {"op": "revert", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "adjudication_id": "adj-single-1", "revert_id": "rev-single-1", "actor": "synthetic-admin", "reason": "correction superseded", "at": "2026-01-11T00:00:00+00:00"},
+        {"op": "view", "tenant": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "device": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b", "field": "cpu.logical_processors", "expect": {"value": 8, "quality": "conflicting", "preferred": "claim-a", "status": "resolved_by_policy", "decided_by": "confidence_tier", "history": ["adjudicate", "revert"]}},
+        {"op": "claim_count", "expect": 2}
+      ]
+    }
+  ],
+  "fixture_id": "conflict.v1",
+  "work_item": "UAD-E02-WP15-T02",
+  "issue": 283,
+  "parent": {
+    "id": "UAD-E02-WP15",
+    "issue": 90
+  },
+  "subtask": {
+    "id": "UAD-E02-WP15-T02-ST01",
+    "issue": 323
+  },
+  "synthetic_only": true,
+  "contains_credentials_or_telemetry": false,
+  "contains_device_or_user_telemetry": false,
+  "live_operations": false,
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "offline_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "collection_boundaries": {
+      "independent_schemas": [
+        "user_data",
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "unit_specific_schema": "user_data",
+      "catalog_schemas": [
+        "hardware_catalog",
+        "software_catalog"
+      ],
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    },
+    "unsupported_platforms_or_permissions": {
+      "live_host_telemetry_or_database": "unsupported_offline_synthetic_only",
+      "unsupported_platform_collector": "unsupported_platform_keeps_claims_unverified_no_live_pass",
+      "unauthorized_or_anonymous_adjudication": "refused_AdjudicationRefused_missing_actor_reason_or_evidence",
+      "adjudication_without_conflict_or_correction": "refused_AdjudicationRefused_no_conflict",
+      "cross_tenant_claim_selection": "refused_AdjudicationRefused_claim_not_in_subject",
+      "revert_inactive_or_unknown_adjudication": "refused_AdjudicationRefused_not_active",
+      "duplicate_claim_or_unknown_confidence_tier": "refused_ValueError_append_only",
+      "compute_participation_without_separate_opt_in": "refused_requires_separate_opt_in"
+    }
+  },
+  "boundary_cases": [
+    {
+      "case_id": "CNF-001-NEWER-LOW-CONFIDENCE-VS-OLDER-AUTHORITATIVE",
+      "kind": "positive",
+      "scenario_ref": "newer-low-confidence-vs-older-authoritative",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "source_payload_lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "older_authoritative_claim": {
+          "claim_id": "claim-a",
+          "source_kind": "mdm",
+          "confidence_tier": "verified",
+          "observed_at": "2026-01-01T00:00:00+00:00",
+          "value": 8
+        },
+        "newer_low_confidence_claim": {
+          "claim_id": "claim-b",
+          "source_kind": "boinc",
+          "confidence_tier": "evidence_backed",
+          "observed_at": "2026-01-05T00:00:00+00:00",
+          "value": 16
+        }
+      },
+      "expected": {
+        "value": 8,
+        "quality": "conflicting",
+        "preferred": "claim-a",
+        "status": "resolved_by_policy",
+        "decided_by": "confidence_tier",
+        "tie": false,
+        "claims": ["claim-a", "claim-b"]
+      },
+      "failure_state": {
+        "refused": false,
+        "losing_evidence_destroyed": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "value": 8,
+        "quality": "conflicting",
+        "preferred": "claim-a",
+        "status": "resolved_by_policy",
+        "decided_by": "confidence_tier",
+        "tie": false,
+        "claims": ["claim-a", "claim-b"],
+        "claim_count": 2,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-002-SOURCE-AUTHORITY-AT-EQUAL-TIER",
+      "kind": "positive",
+      "scenario_ref": "source-authority-decides-at-equal-tier",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "source_payload_lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "claims": ["claim-a (osquery, evidence_backed, 2026-01-01)", "claim-b (boinc, evidence_backed, 2026-01-05)"]
+      },
+      "expected": {
+        "value": 8,
+        "quality": "conflicting",
+        "preferred": "claim-a",
+        "status": "resolved_by_policy",
+        "decided_by": "source_authority",
+        "tie": false
+      },
+      "failure_state": {
+        "refused": false,
+        "losing_evidence_destroyed": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "value": 8,
+        "quality": "conflicting",
+        "preferred": "claim-a",
+        "status": "resolved_by_policy",
+        "decided_by": "source_authority",
+        "tie": false,
+        "claim_count": 2,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-003-PRECISION-BEFORE-FRESHNESS",
+      "kind": "positive",
+      "scenario_ref": "precision-decides-before-freshness",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "source_payload_lineage_preserved": true,
+        "unverified_fields_explicit": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "claims": ["claim-a (osquery, exact, 2026-01-01)", "claim-b (fleet, rounded, 2026-01-05)"]
+      },
+      "expected": {
+        "value": 8,
+        "quality": "conflicting",
+        "preferred": "claim-a",
+        "status": "resolved_by_policy",
+        "decided_by": "precision",
+        "tie": false
+      },
+      "failure_state": {
+        "refused": false,
+        "losing_evidence_destroyed": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "value": 8,
+        "quality": "conflicting",
+        "preferred": "claim-a",
+        "status": "resolved_by_policy",
+        "decided_by": "precision",
+        "tie": false,
+        "claim_count": 2,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-004-FRESHNESS-AND-NULL-OBSERVED-AT",
+      "kind": "boundary",
+      "scenario_ref": "freshness-decides-when-all-else-equal",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "null_observed_at_treated_as_oldest": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "claims": [
+          "claim-a (boinc, 2026-01-01)",
+          "claim-b (fah, 2026-01-05)",
+          "claim-c (boinc, observed_at=null)"
+        ]
+      },
+      "expected": {
+        "value": 16,
+        "quality": "conflicting",
+        "preferred": "claim-b",
+        "status": "resolved_by_policy",
+        "decided_by": "freshness",
+        "claims": ["claim-a", "claim-b", "claim-c"]
+      },
+      "failure_state": {
+        "refused": false,
+        "null_timestamp_invented": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "value": 16,
+        "quality": "conflicting",
+        "preferred": "claim-b",
+        "status": "resolved_by_policy",
+        "decided_by": "freshness",
+        "claims": ["claim-a", "claim-b", "claim-c"],
+        "claim_count": 3,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-005-FULL-TIE-DETERMINISTIC",
+      "kind": "boundary",
+      "scenario_ref": "full-tie-is-deterministic",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "tie_break_rule": "smallest claim_id",
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "claims_in_input_order": ["claim-z (value=16)", "claim-m (value=8)"]
+      },
+      "expected": {
+        "value": 8,
+        "quality": "conflicting",
+        "preferred": "claim-m",
+        "status": "resolved_by_policy",
+        "decided_by": "tie_break",
+        "tie": true
+      },
+      "failure_state": {
+        "refused": false,
+        "order_dependent_tie_break": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "value": 8,
+        "quality": "conflicting",
+        "preferred": "claim-m",
+        "status": "resolved_by_policy",
+        "decided_by": "tie_break",
+        "tie": true,
+        "claim_count": 2,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-006-EXPLICIT-USER-CHOICE-AND-REVERT",
+      "kind": "positive",
+      "scenario_ref": "explicit-user-choice-then-revert",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "append_only_history": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "adjudication_id": "adj-1",
+        "chosen_claim_id": "claim-b",
+        "revert_id": "rev-1",
+        "actor": "synthetic-admin"
+      },
+      "expected": {
+        "adjudicated_value": 16,
+        "adjudicated_preferred": "claim-b",
+        "reverted_value": 8,
+        "reverted_preferred": "claim-a",
+        "reverted_status": "resolved_by_policy",
+        "history": ["adjudicate", "revert"],
+        "claim_count": 2
+      },
+      "failure_state": {
+        "refused": false,
+        "losing_evidence_destroyed": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "adjudicated_value": 16,
+        "adjudicated_preferred": "claim-b",
+        "reverted_value": 8,
+        "reverted_preferred": "claim-a",
+        "reverted_status": "resolved_by_policy",
+        "history": ["adjudicate", "revert"],
+        "claim_count": 2,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-007-EXPLICIT-USER-CORRECTION-ADDS-CLAIM",
+      "kind": "positive",
+      "scenario_ref": "explicit-user-correction-adds-a-claim",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "append_only_history": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "adjudication_id": "adj-2",
+        "corrected_value": 12,
+        "correction_claim_id": "claim-user-1",
+        "revert_id": "rev-2",
+        "actor": "synthetic-admin"
+      },
+      "expected": {
+        "corrected_view_value": 12,
+        "corrected_preferred": "claim-user-1",
+        "corrected_status": "adjudicated",
+        "claims": ["claim-a", "claim-b", "claim-user-1"],
+        "claim_count": 3,
+        "reverted_preferred": "claim-a",
+        "reverted_status": "resolved_by_policy"
+      },
+      "failure_state": {
+        "refused": false,
+        "losing_evidence_destroyed": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "corrected_view_value": 12,
+        "corrected_preferred": "claim-user-1",
+        "corrected_status": "adjudicated",
+        "claims": ["claim-a", "claim-b", "claim-user-1"],
+        "claim_count": 3,
+        "reverted_preferred": "claim-a",
+        "reverted_status": "resolved_by_policy",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-008-AGREEMENT-NOT-CONFLICT-REFUSES-ADJUDICATION",
+      "kind": "negative",
+      "scenario_ref": "agreement-is-not-a-conflict",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "agreeing_claims": ["claim-a (value=8)", "claim-b (value=8)"],
+        "attempted_adjudication_id": "adj-3"
+      },
+      "expected": {
+        "value": 8,
+        "quality": "observed",
+        "preferred": null,
+        "claims": ["claim-a", "claim-b"],
+        "adjudicate_error": "AdjudicationRefused"
+      },
+      "failure_state": {
+        "refused": true,
+        "refusal_error": "AdjudicationRefused",
+        "refusal_reason": "there is no conflict to adjudicate",
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "value": 8,
+        "quality": "observed",
+        "preferred": null,
+        "adjudicate_error": "AdjudicationRefused",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-009-ADJUDICATION-AND-DUPLICATE-GUARDS",
+      "kind": "negative",
+      "scenario_ref": "adjudication-guards",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "rejected_operations": [
+          "adjudicate_empty_actor",
+          "adjudicate_empty_evidence",
+          "adjudicate_unknown_claim",
+          "revert_nonexistent_adjudication",
+          "duplicate_claim_id"
+        ]
+      },
+      "expected": {
+        "all_rejected": true,
+        "adjudication_errors": "AdjudicationRefused",
+        "duplicate_claim_error": "ValueError"
+      },
+      "failure_state": {
+        "refused": true,
+        "refusal_errors": ["AdjudicationRefused", "ValueError"],
+        "state_mutated": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "all_rejected": true,
+        "adjudicate_empty_actor": "AdjudicationRefused",
+        "adjudicate_empty_evidence": "AdjudicationRefused",
+        "adjudicate_unknown_claim": "AdjudicationRefused",
+        "revert_nonexistent_adjudication": "AdjudicationRefused",
+        "duplicate_claim_id": "ValueError",
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-010-TENANT-SCOPE-ISOLATION",
+      "kind": "boundary",
+      "scenario_ref": "tenant-scope",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "tenant_isolation_enforced": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_a": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "tenant_b": "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726",
+        "shared_synthetic_device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors"
+      },
+      "expected": {
+        "tenant_a_value": 8,
+        "tenant_a_quality": "observed",
+        "tenant_b_value": 16,
+        "tenant_b_quality": "observed",
+        "cross_tenant_conflict_created": false
+      },
+      "failure_state": {
+        "refused": false,
+        "cross_tenant_leakage": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "tenant_a_value": 8,
+        "tenant_a_quality": "observed",
+        "tenant_b_value": 16,
+        "tenant_b_quality": "observed",
+        "cross_tenant_conflict_created": false,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-011-CLAIM-VALIDATION-AND-DOUBLE-REVERT-GUARDS",
+      "kind": "negative",
+      "scenario_ref": "claim-validation-and-revert-guards",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "append_only_history": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "rejected_operations": [
+          "unknown_confidence_tier",
+          "adjudicate_empty_reason",
+          "corrected_value_without_correction_claim_id",
+          "revert_empty_actor",
+          "double_revert"
+        ]
+      },
+      "expected": {
+        "all_rejected": true,
+        "final_preferred": "claim-a",
+        "final_status": "resolved_by_policy",
+        "history": ["adjudicate", "revert"],
+        "claim_count": 2
+      },
+      "failure_state": {
+        "refused": true,
+        "refusal_errors": ["ValueError", "AdjudicationRefused"],
+        "losing_evidence_destroyed": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "all_rejected": true,
+        "final_preferred": "claim-a",
+        "final_status": "resolved_by_policy",
+        "history": ["adjudicate", "revert"],
+        "claim_count": 2,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
+    },
+    {
+      "case_id": "CNF-012-SINGLE-CLAIM-USER-CORRECTION-AND-REVERT-BOUNDARY",
+      "kind": "boundary",
+      "scenario_ref": "user-correction-on-single-claim-and-revert",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "target_schema": "user_data",
+        "unsupported_platform_or_permission_scope": "offline_synthetic_only_no_live_pass",
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "tenant_id": "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14",
+        "device_id": "5f3a9c18-d742-4e60-b1a9-8c25e7f04d3b",
+        "field": "cpu.logical_processors",
+        "initial_claim": "claim-a (value=8, observed)",
+        "adjudication_id": "adj-single-1",
+        "corrected_value": 12,
+        "correction_claim_id": "claim-user-single",
+        "revert_id": "rev-single-1"
+      },
+      "expected": {
+        "initial_quality": "observed",
+        "corrected_quality": "conflicting",
+        "corrected_preferred": "claim-user-single",
+        "reverted_preferred": "claim-a",
+        "reverted_status": "resolved_by_policy",
+        "claim_count": 2
+      },
+      "failure_state": {
+        "refused": false,
+        "losing_evidence_destroyed": false,
+        "not_a_live_pass": true
+      },
+      "observed_outcome": {
+        "initial_quality": "observed",
+        "corrected_quality": "conflicting",
+        "corrected_preferred": "claim-user-single",
+        "reverted_preferred": "claim-a",
+        "reverted_status": "resolved_by_policy",
+        "claim_count": 2,
+        "live_pass": false,
+        "telemetry_present": false,
+        "credentials_present": false
+      }
     }
   ]
 }
