@@ -69,5 +69,825 @@
     {"case_id": "boinc_unsupported_transport", "kind": "policy", "scenario": "non_loopback_host", "expected_disposition": "unsupported_transport"},
     {"case_id": "boinc_wrong_version", "kind": "version", "scenario": "unparseable_client_version", "expected_disposition": "unsupported_version"},
     {"case_id": "boinc_malformed_xml", "kind": "transport", "scenario": "invalid_xml_in_reply", "expected_disposition": "malformed_frame"}
+  ],
+  "fixture_id": "uad.e04.rpc.v1",
+  "work_item": "UAD-E04-WP11-T02",
+  "issue": 369,
+  "parent": {
+    "id": "UAD-E04-WP11",
+    "issue": 123,
+    "spec_issue": 368
+  },
+  "subtask": {
+    "id": "UAD-E04-WP11-T02-ST01",
+    "issue": 398
+  },
+  "live_operations": false,
+  "contains_credentials_or_telemetry": false,
+  "preconditions": {
+    "synthetic_only": true,
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "network_access": "disabled",
+    "loopback_only": true,
+    "allowed_loopback_hosts": [
+      "127.0.0.1",
+      "::1",
+      "localhost"
+    ],
+    "default_host": "127.0.0.1",
+    "default_port": 31416,
+    "frame_delimiter_hex": "0x03",
+    "separate_compute_opt_in_required": true,
+    "compute_opt_in_granted": false,
+    "zero_outbound_work_management": true,
+    "auth_secrets_excluded": true
+  },
+  "architectural_constraints": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "unit_records_schema": "user_data",
+    "catalog_schemas": [
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "observation_envelope_schema_version": "1.0.0",
+    "source_payload_lineage_preserved": true,
+    "unverified_fields_explicit": true,
+    "passive_discovery_separate_compute_opt_in": true,
+    "compute_opt_in_granted": false
+  },
+  "unsupported_platforms_or_permissions": {
+    "live_boinc_daemon_execution": {
+      "disposition": "offline_synthetic_only",
+      "reason": "Offline synthetic loopback transport replay only; no live BOINC daemon or socket opened.",
+      "not_a_live_pass": true
+    },
+    "non_loopback_remote_endpoint": {
+      "disposition": "unsupported_transport",
+      "rejected_pre_wire": true,
+      "not_a_live_pass": true
+    },
+    "unauthorized_or_missing_auth_nonce": {
+      "disposition": "permission_denied",
+      "fail_closed": true,
+      "not_a_live_pass": true
+    },
+    "wrong_or_unparseable_client_version": {
+      "disposition": "unsupported_version",
+      "infer_version": false,
+      "not_a_live_pass": true
+    },
+    "truncated_or_malformed_frame": {
+      "disposition": "malformed_frame",
+      "rejected_xml": true,
+      "not_a_live_pass": true
+    },
+    "unexpected_or_mutating_opcode": {
+      "disposition": "forbidden_runtime_action",
+      "rejected_pre_wire": true,
+      "outbound_work_management_messages": 0,
+      "not_a_live_pass": true
+    },
+    "oversized_reply_or_request": {
+      "disposition": "reply_too_large",
+      "bounded": true,
+      "not_a_live_pass": true
+    },
+    "timeout_or_offline_daemon": {
+      "disposition": "timeout_or_daemon_offline",
+      "no_fabricated_record": true,
+      "not_a_live_pass": true
+    }
+  },
+  "acceptance_cases": [
+    {
+      "case_id": "RPC-001-POSITIVE-ALLOWLISTED-HOST-INFO",
+      "classification": "positive",
+      "description": "Allowlisted get_host_info loopback read parses synthetic framed XML reply with zero work-management messages.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true,
+        "platform": "linux-synthetic"
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "rpc": "get_host_info",
+        "payload": "",
+        "reply_key": "get_host_info",
+        "target_collection": "user_data",
+        "synthetic_observation": {
+          "source_id": "11111111-1111-4111-8111-111111111101",
+          "source_record_id": "synthetic-boinc-rpc-host-info-001",
+          "device_id": "22222222-2222-4222-8222-222222222201",
+          "observation_id": "33333333-3333-4333-8333-333333333301",
+          "observed_at": "2026-01-01T00:00:00Z",
+          "ingested_at": "2026-01-01T00:00:01Z",
+          "collector_version": "0.1.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": "<boinc_gui_rpc_reply><host_info><os_name>synthetic-os</os_name><p_ncpus>8</p_ncpus></host_info></boinc_gui_rpc_reply>",
+          "normalized_value": {
+            "os_name": "synthetic-os",
+            "p_ncpus": 8,
+            "unverified_fields": []
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "observed",
+            "reasons": ["synthetic_loopback_rpc_reply"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "accepted": true,
+        "disposition": "ok",
+        "root_tag": "boinc_gui_rpc_reply",
+        "parsed_fields": {
+          "os_name": "synthetic-os",
+          "p_ncpus": "8"
+        },
+        "outbound_frames_count": 1,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": false,
+        "not_a_live_pass": true,
+        "disposition": null,
+        "retryable": false,
+        "reason": "Synthetic positive control only; not a live daemon pass."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": true,
+        "disposition": "ok",
+        "outbound_frames_count": 1,
+        "outbound_work_management_messages": 0,
+        "parsed_fields": {
+          "os_name": "synthetic-os",
+          "p_ncpus": "8"
+        }
+      }
+    },
+    {
+      "case_id": "RPC-002-POSITIVE-ALLOWLISTED-STATE-VERSION",
+      "classification": "positive",
+      "description": "Allowlisted get_state loopback read extracts valid synthetic client_version 8.2.1 without mutation.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true,
+        "platform": "linux-synthetic"
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "rpc": "get_state",
+        "payload": "",
+        "reply_key": "get_state"
+      },
+      "expected_outcome": {
+        "accepted": true,
+        "disposition": "ok",
+        "client_version": "8.2.1",
+        "outbound_frames_count": 1,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": false,
+        "not_a_live_pass": true,
+        "disposition": null,
+        "retryable": false,
+        "reason": "Synthetic version extraction verification only; not a live daemon pass."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": true,
+        "disposition": "ok",
+        "client_version": "8.2.1",
+        "outbound_frames_count": 1,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-003-POSITIVE-CC-STATUS-AND-DISK-USAGE",
+      "classification": "positive",
+      "description": "Remaining allowlisted passive reads get_cc_status and get_disk_usage succeed read-only with zero work management.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true,
+        "platform": "macos-synthetic"
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "sequence": [
+          {"rpc": "get_cc_status", "reply_key": "get_cc_status"},
+          {"rpc": "get_disk_usage", "reply_key": "get_disk_usage"}
+        ]
+      },
+      "expected_outcome": {
+        "accepted": true,
+        "disposition": "ok",
+        "cc_status_fields": {"task_mode": "2", "gpu_mode": "2"},
+        "disk_usage_fields": {"d_total": "1099511627776"},
+        "outbound_frames_count": 2,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": false,
+        "not_a_live_pass": true,
+        "disposition": null,
+        "retryable": false,
+        "reason": "Synthetic passive telemetry inventory only; not a live daemon pass."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": true,
+        "disposition": "ok",
+        "outbound_frames_count": 2,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-004-POSITIVE-AUTH-HANDSHAKE-INJECTED-PROVIDER",
+      "classification": "positive",
+      "description": "auth1/auth2 handshake delegates digest computation to caller-injected AuthHashProvider with zero fixture credentials.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true,
+        "auth_secrets_excluded": true
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "auth_sequence": ["nonce", "authorized"],
+        "synthetic_digest_token": "synthetic-example-digest-placeholder"
+      },
+      "expected_outcome": {
+        "authorized": true,
+        "disposition": "ok",
+        "observed_nonce": "0123456789abcdef",
+        "outbound_frames_count": 2,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": false,
+        "not_a_live_pass": true,
+        "disposition": null,
+        "retryable": false,
+        "reason": "Caller-supplied hash provider test only; no real auth file or secret used."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "authorized": true,
+        "disposition": "ok",
+        "observed_nonce": "0123456789abcdef",
+        "outbound_frames_count": 2,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-005-NEGATIVE-WRONG-VERSION-UNPARSEABLE",
+      "classification": "negative",
+      "description": "Unparseable client_version in get_state fails with unsupported_version and never infers a version.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true,
+        "platform": "linux-synthetic"
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "rpc": "get_state",
+        "reply_key": "get_state_wrong_version",
+        "target_collection": "user_data",
+        "synthetic_observation": {
+          "source_id": "11111111-1111-4111-8111-111111111102",
+          "source_record_id": "synthetic-boinc-rpc-wrong-version-005",
+          "device_id": "22222222-2222-4222-8222-222222222202",
+          "observation_id": "33333333-3333-4333-8333-333333333302",
+          "observed_at": "2026-01-01T00:00:00Z",
+          "ingested_at": "2026-01-01T00:00:01Z",
+          "collector_version": "0.1.0-synthetic",
+          "schema_version": "1.0.0",
+          "raw_value": "<boinc_gui_rpc_reply><client_state><client_version>unknown-build</client_version></client_state></boinc_gui_rpc_reply>",
+          "normalized_value": {
+            "client_version": null,
+            "unverified_fields": ["client_version"]
+          },
+          "catalog_id": null,
+          "match_confidence": null,
+          "quality": {
+            "state": "partial",
+            "reasons": ["unsupported_version:unparseable_client_version"]
+          }
+        }
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "disposition": "unsupported_version",
+        "http_status": 422,
+        "audit_reason": "unparseable_client_version",
+        "version_inferred": false,
+        "outbound_frames_count": 1,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "unsupported_version",
+        "error_code": "UNSUPPORTED_VERSION",
+        "retryable": false,
+        "reason": "client_version 'unknown-build' fails version regex; unverified field stays explicit."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": false,
+        "disposition": "unsupported_version",
+        "http_status": 422,
+        "version_inferred": false,
+        "outbound_frames_count": 1,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-006-BOUNDARY-VERSION-FORMAT-LIMITS",
+      "classification": "boundary",
+      "description": "Two-part client_version (8.2) is accepted while empty, missing, or four-part versions fail with unsupported_version.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "rpc": "get_state",
+        "probes": [
+          {
+            "label": "two_part_accepted",
+            "reply_frame": "<boinc_gui_rpc_reply><client_state><client_version>8.2</client_version></client_state></boinc_gui_rpc_reply>",
+            "expected_accepted": true,
+            "expected_version": "8.2",
+            "expected_disposition": "ok"
+          },
+          {
+            "label": "missing_version_tag",
+            "reply_frame": "<boinc_gui_rpc_reply><client_state><host_info/></client_state></boinc_gui_rpc_reply>",
+            "expected_accepted": false,
+            "expected_version": null,
+            "expected_disposition": "unsupported_version"
+          },
+          {
+            "label": "empty_version_tag",
+            "reply_frame": "<boinc_gui_rpc_reply><client_state><client_version>   </client_version></client_state></boinc_gui_rpc_reply>",
+            "expected_accepted": false,
+            "expected_version": null,
+            "expected_disposition": "unsupported_version"
+          },
+          {
+            "label": "four_part_rejected",
+            "reply_frame": "<boinc_gui_rpc_reply><client_state><client_version>8.2.1.4</client_version></client_state></boinc_gui_rpc_reply>",
+            "expected_accepted": false,
+            "expected_version": null,
+            "expected_disposition": "unsupported_version"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "accepted_labels": ["two_part_accepted"],
+        "rejected_labels": ["missing_version_tag", "empty_version_tag", "four_part_rejected"],
+        "rejected_disposition": "unsupported_version",
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "unsupported_version",
+        "error_code": "VERSION_BOUNDARY_REJECTED",
+        "retryable": false,
+        "reason": "Missing, blank, and 4-segment versions are rejected without inference."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted_labels": ["two_part_accepted"],
+        "rejected_labels": ["missing_version_tag", "empty_version_tag", "four_part_rejected"],
+        "rejected_disposition": "unsupported_version",
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-007-NEGATIVE-TRUNCATED-REPLY-NO-ETX",
+      "classification": "negative",
+      "description": "Truncated replies missing closing wrapper or 0x03 ETX fail with malformed_frame.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "rpc": "get_host_info",
+        "truncated_frames": [
+          "<boinc_gui_rpc_reply><host_info><os_name>synthetic</os_name></boinc_gui_rpc_reply",
+          "<boinc_gui_rpc_reply><host_info><os_name>synthetic"
+        ]
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "disposition": "malformed_frame",
+        "http_status": 422,
+        "audit_reason": "missing_reply_wrapper",
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "malformed_frame",
+        "error_code": "MALFORMED_FRAME_TRUNCATED",
+        "retryable": true,
+        "reason": "Truncated reply without complete wrapper and 0x03 delimiter is rejected."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": false,
+        "disposition": "malformed_frame",
+        "http_status": 422,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-008-NEGATIVE-MALFORMED-XML-DTD-AND-MULTI-ETX",
+      "classification": "negative",
+      "description": "Unclosed XML tags, DOCTYPE/ENTITY declarations, and multiple 0x03 delimiters fail with malformed_frame.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "rpc": "get_host_info",
+        "malformed_frames": [
+          {
+            "label": "unclosed_xml_tag",
+            "raw": "<boinc_gui_rpc_reply><host_info></boinc_gui_rpc_reply>\u0003",
+            "expected_audit_reason": "xml_parse_error:ParseError"
+          },
+          {
+            "label": "doctype_rejected",
+            "raw": "<!DOCTYPE x><boinc_gui_rpc_reply><host_info/></boinc_gui_rpc_reply>\u0003",
+            "expected_audit_reason": "dtd_or_entity_rejected"
+          },
+          {
+            "label": "entity_rejected",
+            "raw": "<!ENTITY e 'v'><boinc_gui_rpc_reply><host_info/></boinc_gui_rpc_reply>\u0003",
+            "expected_audit_reason": "dtd_or_entity_rejected"
+          },
+          {
+            "label": "multiple_etx_delimiters",
+            "raw": "<boinc_gui_rpc_reply><host_info/></boinc_gui_rpc_reply>\u0003\u0003",
+            "expected_audit_reason": "multiple_frame_delimiters"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "disposition": "malformed_frame",
+        "http_status": 422,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "malformed_frame",
+        "error_code": "MALFORMED_XML_OR_FRAME",
+        "retryable": false,
+        "reason": "XML parse errors, DTD/ENTITY blocks, and multi-ETX frames fail closed."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": false,
+        "disposition": "malformed_frame",
+        "http_status": 422,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-009-NEGATIVE-UNEXPECTED-OPCODE-UNKNOWN",
+      "classification": "negative",
+      "description": "Unexpected or unlisted opcodes are rejected pre-wire with forbidden_runtime_action and zero outbound frames.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "unexpected_opcodes": [
+          "unexpected_synthetic_opcode",
+          "auth1",
+          "auth2",
+          "get_simple_gui_info"
+        ]
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "disposition": "forbidden_runtime_action",
+        "http_status": 403,
+        "rejected_pre_wire": true,
+        "outbound_frames_count": 0,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "forbidden_runtime_action",
+        "error_code": "UNEXPECTED_OPCODE_REFUSED",
+        "retryable": false,
+        "reason": "Any opcode outside ALLOWED_RPC_OPS is denied by default before connect or send."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": false,
+        "disposition": "forbidden_runtime_action",
+        "http_status": 403,
+        "rejected_pre_wire": true,
+        "outbound_frames_count": 0,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-010-NEGATIVE-MUTATING-WORK-MANAGEMENT-ZERO-OUTBOUND",
+      "classification": "negative",
+      "description": "All 15 mutating and work-management RPCs are rejected pre-wire with zero outbound messages.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "mutating_rpcs_tested": [
+          "project_attach",
+          "project_attach_poll",
+          "project_op",
+          "run_benchmarks",
+          "set_run_mode",
+          "set_gpu_mode",
+          "set_network_mode",
+          "set_host_info",
+          "set_global_prefs_override",
+          "read_cc_config",
+          "result_op",
+          "file_transfer_op",
+          "acct_mgr_rpc",
+          "quit",
+          "get_messages"
+        ]
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "disposition": "forbidden_runtime_action",
+        "http_status": 403,
+        "rejected_pre_wire": true,
+        "outbound_frames_count": 0,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "forbidden_runtime_action",
+        "error_code": "FORBIDDEN_WORK_MANAGEMENT_RPC",
+        "retryable": false,
+        "reason": "All mutating/work-management RPCs are refused pre-wire; zero bytes ever sent."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": false,
+        "disposition": "forbidden_runtime_action",
+        "http_status": 403,
+        "rejected_pre_wire": true,
+        "outbound_frames_count": 0,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-011-NEGATIVE-NON-LOOPBACK-ENDPOINT-REFUSED",
+      "classification": "negative",
+      "description": "Non-loopback hosts fail with unsupported_transport pre-socket while loopback hosts are permitted.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true
+      },
+      "input": {
+        "rejected_hosts": ["192.0.2.10", "example.invalid", "0.0.0.0"],
+        "allowed_loopback_hosts": ["127.0.0.1", "::1", "localhost"],
+        "port": 31416
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "disposition": "unsupported_transport",
+        "http_status": 400,
+        "connect_attempts": 0,
+        "outbound_frames_count": 0,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "unsupported_transport",
+        "error_code": "NON_LOOPBACK_REFUSED",
+        "retryable": false,
+        "reason": "Remote/non-loopback endpoints are refused before any transport connection."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": false,
+        "disposition": "unsupported_transport",
+        "http_status": 400,
+        "connect_attempts": 0,
+        "outbound_frames_count": 0,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-012-BOUNDARY-SIZE-LIMITS-REPLY-AND-REQUEST",
+      "classification": "boundary",
+      "description": "Exact max_reply_bytes is accepted while max_reply_bytes+1 yields reply_too_large and oversized requests fail pre-wire.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "max_reply_bytes": 2097152,
+        "max_request_bytes": 4096,
+        "reply_boundary_exceeded_bytes": 2097153,
+        "request_boundary_exceeded_bytes": 4097
+      },
+      "expected_outcome": {
+        "exact_reply_boundary_accepted": true,
+        "oversized_reply_disposition": "reply_too_large",
+        "oversized_reply_http_status": 413,
+        "oversized_request_disposition": "forbidden_runtime_action",
+        "oversized_request_outbound_frames": 0,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "reply_too_large",
+        "error_code": "PAYLOAD_BOUND_EXCEEDED",
+        "retryable": false,
+        "reason": "Bounded XML/frame limits enforce max_reply_bytes and max_request_bytes."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "exact_reply_boundary_accepted": true,
+        "oversized_reply_disposition": "reply_too_large",
+        "oversized_request_disposition": "forbidden_runtime_action",
+        "oversized_request_outbound_frames": 0,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-013-NEGATIVE-AUTH-DENIED-AND-MISSING-NONCE",
+      "classification": "negative",
+      "description": "<unauthorized/> replies and empty auth1 nonces fail closed with permission_denied.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true,
+        "auth_secrets_excluded": true
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "scenarios": [
+          {"kind": "unauthorized_reply", "reply_key": "unauthorized"},
+          {"kind": "missing_auth_nonce", "reply_frame": "<boinc_gui_rpc_reply><nonce></nonce></boinc_gui_rpc_reply>\u0003"}
+        ]
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "disposition": "permission_denied",
+        "http_status": 403,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "permission_denied",
+        "error_code": "AUTH_PERMISSION_DENIED",
+        "retryable": false,
+        "reason": "Missing auth nonce or <unauthorized/> fails closed without secret fallback."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": false,
+        "disposition": "permission_denied",
+        "http_status": 403,
+        "outbound_work_management_messages": 0
+      }
+    },
+    {
+      "case_id": "RPC-014-NEGATIVE-TIMEOUT-AND-DAEMON-OFFLINE",
+      "classification": "negative",
+      "description": "Transport read timeouts yield timeout (504) and connect refusals yield daemon_offline (503) without fabrication.",
+      "preconditions": {
+        "synthetic_only": true,
+        "live_operations": false,
+        "loopback_only": true,
+        "compute_opt_in_granted": false,
+        "zero_outbound_work_management": true
+      },
+      "input": {
+        "host": "127.0.0.1",
+        "port": 31416,
+        "rpc": "get_cc_status",
+        "events": [
+          {"event": "read_timeout", "expected_disposition": "timeout", "expected_http_status": 504},
+          {"event": "connect_refused", "expected_disposition": "daemon_offline", "expected_http_status": 503}
+        ]
+      },
+      "expected_outcome": {
+        "accepted": false,
+        "dispositions": ["timeout", "daemon_offline"],
+        "fabricated_record": false,
+        "outbound_work_management_messages": 0
+      },
+      "failure_state": {
+        "is_failure_or_refusal": true,
+        "not_a_live_pass": true,
+        "disposition": "timeout_or_daemon_offline",
+        "error_code": "TRANSPORT_TIMEOUT_OR_OFFLINE",
+        "retryable": true,
+        "reason": "Deadlines and offline local daemon fail explicitly without fabricating observations."
+      },
+      "observed_outcome": {
+        "offline_verification": true,
+        "live_pass": false,
+        "accepted": false,
+        "dispositions": ["timeout", "daemon_offline"],
+        "fabricated_record": false,
+        "outbound_work_management_messages": 0
+      }
+    }
   ]
 }
