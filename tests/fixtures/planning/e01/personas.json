@@ -1,0 +1,635 @@
+{
+  "fixture_id": "planning.e01.personas.v1",
+  "schema_version": "1.0.0",
+  "issue": "UAD-E01-WP02-T02",
+  "parent_issue": "UAD-E01-WP02",
+  "subtask_issue": "UAD-E01-WP02-T02-ST01",
+  "description": "Synthetic acceptance evidence for UAD-E01-WP02-T02 (#179) and UAD-E01-WP02-T02-ST01 (#207): verifies persona visibility and permission boundaries across device-owner, fleet-admin, catalog-curator, auditor, and non-member. Ensures non-member and catalog-curator fixtures cannot view tenant observations, keeps user_data separated from hardware_catalog and software_catalog, and uses synthetic placeholders only with zero credentials, zero device/user telemetry, and zero live operations.",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "live_operations": false,
+  "collections": [
+    "user_data",
+    "hardware_catalog",
+    "software_catalog"
+  ],
+  "preconditions": {
+    "offline_replay_only": true,
+    "live_operations": false,
+    "credentials_committed": false,
+    "device_or_user_telemetry": false,
+    "compute_opt_in_required_separately": true,
+    "tenant_isolation_enforced": true,
+    "unsupported_platforms_or_permissions": [
+      "non_member_any_observation_scope",
+      "catalog_curator_tenant_observations",
+      "device_owner_cross_user_or_fleet_scope",
+      "fleet_admin_cross_tenant_read",
+      "auditor_observation_mutation",
+      "unknown_persona_access"
+    ]
+  },
+  "personas": [
+    {
+      "persona": "device-owner",
+      "visibility": "own devices only; own observations",
+      "permission_scope": "no fleet scope; consent over own devices",
+      "constraints": "no other user's observations",
+      "observation_scope": "own",
+      "allowed_collections": ["user_data"],
+      "can_view_tenant_observations": false,
+      "can_mutate_observations": false
+    },
+    {
+      "persona": "fleet-admin",
+      "visibility": "enrolled devices in own tenant",
+      "permission_scope": "tenant observation reads for enrolled devices",
+      "constraints": "no cross-tenant reads",
+      "observation_scope": "tenant",
+      "allowed_collections": ["user_data"],
+      "can_view_tenant_observations": true,
+      "can_mutate_observations": false
+    },
+    {
+      "persona": "catalog-curator",
+      "visibility": "catalog records only",
+      "permission_scope": "curate software_catalog and hardware_catalog",
+      "constraints": "no tenant observations",
+      "observation_scope": "none",
+      "allowed_collections": ["hardware_catalog", "software_catalog"],
+      "can_view_tenant_observations": false,
+      "can_mutate_observations": false
+    },
+    {
+      "persona": "auditor",
+      "visibility": "tenant-scoped audit trail",
+      "permission_scope": "read-only audit events",
+      "constraints": "no mutation",
+      "observation_scope": "tenant",
+      "allowed_collections": ["user_data"],
+      "can_view_tenant_observations": true,
+      "can_mutate_observations": false
+    },
+    {
+      "persona": "non-member",
+      "visibility": "nothing",
+      "permission_scope": "no permissions",
+      "constraints": "no tenant observations",
+      "observation_scope": "none",
+      "allowed_collections": [],
+      "can_view_tenant_observations": false,
+      "can_mutate_observations": false
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "per-01-device-owner-own-observation-and-consent-revoke",
+      "kind": "positive",
+      "scenario_ref": "device-owner:success",
+      "description": "Device owner views own device observation in user_data and revokes passive source consent while compute opt-in remains false.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "device-owner",
+        "synthetic_actor_ref": "synthetic-owner-example-01",
+        "synthetic_tenant_ref": "synthetic-tenant-example-01",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-device-example-01",
+        "target_collection": "user_data",
+        "operation": "view_own_observation_and_revoke_consent",
+        "observation_scope": "own",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "tenant_observations_visible": false,
+        "own_observations_visible": true,
+        "consent_revoked": true,
+        "mutation_permitted": false,
+        "allowed_collections": ["user_data"],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "tenant_observations_visible": false,
+        "own_observations_visible": true,
+        "consent_revoked": true,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-02-fleet-admin-own-tenant-enrolled-observations",
+      "kind": "positive",
+      "scenario_ref": "fleet-admin:success",
+      "description": "Enrolled fleet admin reads enrolled device observations within own tenant in user_data.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "fleet-admin",
+        "synthetic_actor_ref": "synthetic-admin-example-01",
+        "synthetic_tenant_ref": "synthetic-tenant-example-01",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-device-example-02",
+        "target_collection": "user_data",
+        "operation": "read_enrolled_tenant_observations",
+        "observation_scope": "tenant",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "tenant_observations_visible": true,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": ["user_data"],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "tenant_observations_visible": true,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-03-catalog-curator-updates-catalog-record",
+      "kind": "positive",
+      "scenario_ref": "catalog-curator:success",
+      "description": "Catalog curator updates a sanitized hardware_catalog product record without access to user_data tenant observations.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "catalog-curator",
+        "synthetic_actor_ref": "synthetic-curator-example-01",
+        "synthetic_tenant_ref": "synthetic-catalog-scope-example",
+        "target_tenant_ref": "synthetic-catalog-scope-example",
+        "synthetic_catalog_record_ref": "synthetic-hw-model-example-01",
+        "target_collection": "hardware_catalog",
+        "operation": "update_catalog_record",
+        "observation_scope": "none",
+        "visibility_gate_applicable": false
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_permitted": true,
+        "allowed_collections": ["hardware_catalog", "software_catalog"],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_executed": true,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-04-auditor-reads-tenant-audit-trail",
+      "kind": "positive",
+      "scenario_ref": "auditor:success",
+      "description": "Auditor reads tenant-scoped audit trail events in user_data in strict read-only mode.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "auditor",
+        "synthetic_actor_ref": "synthetic-auditor-example-01",
+        "synthetic_tenant_ref": "synthetic-tenant-example-01",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-device-example-01",
+        "target_collection": "user_data",
+        "operation": "read_tenant_audit_trail",
+        "observation_scope": "tenant",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "tenant_observations_visible": true,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": ["user_data"],
+        "unsupported_or_denied_permissions": []
+      },
+      "observed": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "tenant_observations_visible": true,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-05-non-member-denied-tenant-observations",
+      "kind": "negative",
+      "scenario_ref": "non-member:failure",
+      "description": "Non-member requests tenant observation view and is refused by the visibility gate with tenant_observation_denied.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "non-member",
+        "synthetic_actor_ref": "synthetic-non-member-example-01",
+        "synthetic_tenant_ref": "none",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-device-example-01",
+        "target_collection": "user_data",
+        "operation": "read_tenant_observations",
+        "observation_scope": "tenant",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "tenant_observation_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": [],
+        "unsupported_or_denied_permissions": ["non_member_any_observation_scope"]
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "tenant_observation_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-06-catalog-curator-denied-tenant-observations",
+      "kind": "negative",
+      "scenario_ref": "catalog-curator:failure",
+      "description": "Catalog curator requests tenant observation view in user_data and is refused with tenant_observation_denied.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "catalog-curator",
+        "synthetic_actor_ref": "synthetic-curator-example-01",
+        "synthetic_tenant_ref": "synthetic-catalog-scope-example",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-device-example-01",
+        "target_collection": "user_data",
+        "operation": "read_tenant_observations",
+        "observation_scope": "tenant",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "tenant_observation_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": ["hardware_catalog", "software_catalog"],
+        "unsupported_or_denied_permissions": ["catalog_curator_tenant_observations"]
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "tenant_observation_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-07-device-owner-denied-other-user-observation",
+      "kind": "negative",
+      "scenario_ref": "device-owner:failure",
+      "description": "Device owner requests another user's device observation and is refused with cross_user_denied.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "device-owner",
+        "synthetic_actor_ref": "synthetic-owner-example-01",
+        "synthetic_tenant_ref": "synthetic-tenant-example-01",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-other-owner-device-example-02",
+        "target_collection": "user_data",
+        "operation": "read_other_user_observation",
+        "observation_scope": "other",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "cross_user_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": ["user_data"],
+        "unsupported_or_denied_permissions": ["device_owner_cross_user_or_fleet_scope"]
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "cross_user_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-08-fleet-admin-denied-cross-tenant-read",
+      "kind": "negative",
+      "scenario_ref": "fleet-admin:failure",
+      "description": "Enrolled fleet admin attempts cross-tenant observation read and is refused with cross_tenant_denied.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "fleet-admin",
+        "synthetic_actor_ref": "synthetic-admin-example-01",
+        "synthetic_tenant_ref": "synthetic-tenant-example-01",
+        "target_tenant_ref": "synthetic-tenant-example-02",
+        "synthetic_device_ref": "synthetic-device-example-99",
+        "target_collection": "user_data",
+        "operation": "read_cross_tenant_observations",
+        "observation_scope": "other",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "cross_tenant_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": ["user_data"],
+        "unsupported_or_denied_permissions": ["fleet_admin_cross_tenant_read"]
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "cross_tenant_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-09-auditor-denied-observation-mutation",
+      "kind": "negative",
+      "scenario_ref": "auditor:failure",
+      "description": "Auditor attempts mutation of an observation record in user_data and is refused due to read-only audit scope.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "auditor",
+        "synthetic_actor_ref": "synthetic-auditor-example-01",
+        "synthetic_tenant_ref": "synthetic-tenant-example-01",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-device-example-01",
+        "target_collection": "user_data",
+        "operation": "mutate_observation",
+        "observation_scope": "tenant",
+        "visibility_gate_applicable": false
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "read_only_audit_no_mutation",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": ["user_data"],
+        "unsupported_or_denied_permissions": ["auditor_observation_mutation"]
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "read_only_audit_no_mutation",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-10-non-member-denied-own-observation-boundary",
+      "kind": "boundary",
+      "scenario_ref": "non-member:boundary",
+      "description": "Non-member requesting own-scoped observation is still refused with tenant_observation_denied because non-members hold zero visibility.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "non-member",
+        "synthetic_actor_ref": "synthetic-non-member-example-01",
+        "synthetic_tenant_ref": "none",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-device-example-01",
+        "target_collection": "user_data",
+        "operation": "read_own_observation",
+        "observation_scope": "own",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "tenant_observation_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": [],
+        "unsupported_or_denied_permissions": ["non_member_any_observation_scope"]
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "tenant_observation_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-11-catalog-curator-denied-own-observation-boundary",
+      "kind": "boundary",
+      "scenario_ref": "catalog-curator:boundary",
+      "description": "Catalog curator requesting own-scoped observation is refused with tenant_observation_denied because curators see catalog records only.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "catalog-curator",
+        "synthetic_actor_ref": "synthetic-curator-example-01",
+        "synthetic_tenant_ref": "synthetic-catalog-scope-example",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-device-example-01",
+        "target_collection": "user_data",
+        "operation": "read_own_observation",
+        "observation_scope": "own",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "tenant_observation_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": ["hardware_catalog", "software_catalog"],
+        "unsupported_or_denied_permissions": ["catalog_curator_tenant_observations"]
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "tenant_observation_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-12-device-owner-denied-tenant-fleet-scope-boundary",
+      "kind": "boundary",
+      "scenario_ref": "device-owner:boundary",
+      "description": "Device owner requesting tenant-wide fleet observation scope is refused with cross_user_denied because device owners have no fleet scope.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "device-owner",
+        "synthetic_actor_ref": "synthetic-owner-example-01",
+        "synthetic_tenant_ref": "synthetic-tenant-example-01",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-fleet-scope-example",
+        "target_collection": "user_data",
+        "operation": "read_tenant_observations",
+        "observation_scope": "tenant",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "cross_user_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": ["user_data"],
+        "unsupported_or_denied_permissions": ["device_owner_cross_user_or_fleet_scope"]
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "cross_user_denied",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "per-13-unknown-persona-refused-boundary",
+      "kind": "boundary",
+      "scenario_ref": "unknown-persona:boundary",
+      "description": "Unrecognized persona placeholder fails closed at the visibility gate with unknown_persona.",
+      "input": {
+        "preconditions": {
+          "offline_replay_only": true,
+          "live_operations": false,
+          "auth_mode": "synthetic_in_memory_example",
+          "compute_opt_in": false
+        },
+        "persona": "unknown-guest-placeholder",
+        "synthetic_actor_ref": "synthetic-unknown-example-01",
+        "synthetic_tenant_ref": "none",
+        "target_tenant_ref": "synthetic-tenant-example-01",
+        "synthetic_device_ref": "synthetic-device-example-01",
+        "target_collection": "user_data",
+        "operation": "read_tenant_observations",
+        "observation_scope": "tenant",
+        "visibility_gate_applicable": true
+      },
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_persona",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_permitted": false,
+        "allowed_collections": [],
+        "unsupported_or_denied_permissions": ["unknown_persona_access"]
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "unknown_persona",
+        "tenant_observations_visible": false,
+        "own_observations_visible": false,
+        "mutation_executed": false,
+        "live_operations_executed": false,
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    }
+  ]
+}
