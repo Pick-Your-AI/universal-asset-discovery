@@ -1,0 +1,496 @@
+{
+  "synthetic": true,
+  "description": "Synthetic E15-19 keyboard, semantics, Axe fixture, and manual assistive-device verification cases. Every tenant, device, and evidence entry is an EXAMPLE placeholder.",
+  "tenants": {
+    "tenant_a": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "tenant_b": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "datasets": {
+    "inventory_rows": [
+      {
+        "row_key": "row-example-alpha",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "label": "Workstation Alpha",
+        "status": "online",
+        "provenance": "verified",
+        "passive_only": true
+      },
+      {
+        "row_key": "row-example-bravo",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "label": "Laptop Bravo",
+        "status": "offline",
+        "provenance": "unverified",
+        "passive_only": true
+      },
+      {
+        "row_key": "row-example-charlie",
+        "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "label": "Server Charlie",
+        "status": "unobserved",
+        "provenance": "conflicting",
+        "passive_only": true
+      }
+    ],
+    "hardware_catalog_rows": [
+      {
+        "row_key": "cat-hw-example-cpu",
+        "label": "Example CPU Family X1",
+        "status": "evidenced",
+        "provenance": "public_spec",
+        "passive_only": true
+      },
+      {
+        "row_key": "cat-hw-example-board",
+        "label": "Example Board Revision Unknown",
+        "status": "unresolved",
+        "provenance": "unknown",
+        "passive_only": true
+      }
+    ],
+    "foreign_tenant_row": {
+      "row_key": "row-example-foreign",
+      "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "label": "Foreign Node",
+      "status": "online",
+      "provenance": "verified",
+      "passive_only": true
+    },
+    "unit_polluted_catalog_row": {
+      "row_key": "cat-hw-unit-leak",
+      "label": "Leaked Unit Model",
+      "serial_number": "EXAMPLE-SERIAL-0001",
+      "status": "evidenced",
+      "provenance": "verified",
+      "passive_only": true
+    }
+  },
+  "task_path_cases": [
+    {
+      "id": "private-inventory-authorized",
+      "task_id": "inventory-devices-table",
+      "use_tenant": true,
+      "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["tenant:read"],
+      "expected_allowed": true,
+      "expected_plane": "private_user_device",
+      "expected_collection": "user_data"
+    },
+    {
+      "id": "shared-hardware-compare-authorized",
+      "task_id": "hardware-catalog-compare",
+      "use_tenant": false,
+      "membership": null,
+      "scopes": ["catalog:read"],
+      "expected_allowed": true,
+      "expected_plane": "shared_catalog",
+      "expected_collection": "hardware_catalog"
+    },
+    {
+      "id": "shared-software-compare-authorized",
+      "task_id": "software-catalog-compare",
+      "use_tenant": false,
+      "membership": null,
+      "scopes": ["catalog:read"],
+      "expected_allowed": true,
+      "expected_plane": "shared_catalog",
+      "expected_collection": "software_catalog"
+    },
+    {
+      "id": "private-inventory-revoked-denied",
+      "task_id": "inventory-devices-table",
+      "use_tenant": true,
+      "membership": {"status": "revoked", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["tenant:read"],
+      "expected_allowed": false,
+      "expected_code": "membership_revoked"
+    },
+    {
+      "id": "private-inventory-missing-scope-denied",
+      "task_id": "device-details-evidence",
+      "use_tenant": true,
+      "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["catalog:read"],
+      "expected_allowed": false,
+      "expected_code": "missing_scope"
+    },
+    {
+      "id": "private-inventory-tenant-mismatch-denied",
+      "task_id": "installations-list",
+      "use_tenant": true,
+      "membership": {"status": "active", "tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"},
+      "scopes": ["tenant:read"],
+      "expected_allowed": false,
+      "expected_code": "tenant_mismatch"
+    },
+    {
+      "id": "shared-catalog-rejects-tenant-context",
+      "task_id": "hardware-catalog-compare",
+      "use_tenant": true,
+      "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["catalog:read"],
+      "expected_error": "tenant_context_on_shared_catalog"
+    }
+  ],
+  "focused_row_cases": [
+    {
+      "id": "arrow-navigation-and-enter-selection",
+      "task_id": "inventory-devices-table",
+      "keys": ["ArrowDown", "ArrowDown", "Enter", "Home"],
+      "expected_active_row_key": "row-example-alpha",
+      "expected_selected_row_key": "row-example-charlie",
+      "expected_announcement_contains": ["Row 1 of 3", "Workstation Alpha", "Verified", "Passive only"],
+      "expected_politeness": "polite"
+    },
+    {
+      "id": "escape-clears-selection-and-tab-exits-cleanly",
+      "task_id": "inventory-devices-table",
+      "keys": ["ArrowDown", "Space", "Escape", "Tab"],
+      "expected_active_row_key": "row-example-bravo",
+      "expected_selected_row_key": null,
+      "expected_focus_target": "next-landmark",
+      "expected_focus_trapped": false
+    },
+    {
+      "id": "unverified-and-conflicting-provenance-spoken",
+      "task_id": "inventory-devices-table",
+      "keys": ["ArrowDown"],
+      "expected_active_row_key": "row-example-bravo",
+      "expected_announcement_contains": ["Laptop Bravo", "Offline (stale)", "Unverified", "Passive only"],
+      "expected_politeness": "polite"
+    },
+    {
+      "id": "shared-catalog-unknown-revision-spoken",
+      "task_id": "hardware-catalog-compare",
+      "keys": ["ArrowDown"],
+      "expected_active_row_key": "cat-hw-example-board",
+      "expected_announcement_contains": ["Example Board Revision Unknown", "Unresolved", "Unknown provenance"],
+      "expected_politeness": "polite"
+    }
+  ],
+  "axe_cases": [
+    {
+      "id": "axe-inventory-table-pass",
+      "expected_status": "passed",
+      "expected_violations": [],
+      "fixture": {
+        "synthetic": true,
+        "task_id": "inventory-devices-table",
+        "semantics": {
+          "role": "table",
+          "has_caption": true,
+          "has_column_headers": true,
+          "has_row_headers": true
+        },
+        "nodes": [
+          {
+            "id": "skip-to-main",
+            "accessible_name": "Skip to main content",
+            "focus_visible": true,
+            "focus_outline_px": 2,
+            "focus_contrast_ratio": 4.8,
+            "focus_obscured": false,
+            "target_size_px": 44,
+            "focus_trapped": false,
+            "non_color_only": true,
+            "text_contrast_ratio": 7.1
+          },
+          {
+            "id": "row-0",
+            "accessible_name": "Workstation Alpha, Managed, Verified, Passive only",
+            "focus_visible": true,
+            "focus_outline_px": 2,
+            "focus_contrast_ratio": 4.5,
+            "focus_obscured": false,
+            "target_size_px": 48,
+            "focus_trapped": false,
+            "non_color_only": true,
+            "text_contrast_ratio": 5.2
+          }
+        ],
+        "announcements": [
+          {
+            "status": "row_focus_change",
+            "role": "status",
+            "aria_live": "polite",
+            "aria_atomic": true,
+            "aria_busy": false,
+            "non_color_only": true,
+            "message": "Row 1 of 3: Workstation Alpha, Online, Verified, Passive only."
+          }
+        ]
+      }
+    },
+    {
+      "id": "axe-scoped-search-combobox-pass",
+      "expected_status": "passed",
+      "expected_violations": [],
+      "fixture": {
+        "synthetic": true,
+        "task_id": "scoped-search",
+        "semantics": {
+          "role": "combobox",
+          "aria_controls": "search-results-listbox",
+          "aria_expanded": true
+        },
+        "nodes": [
+          {
+            "id": "search-input",
+            "accessible_name": "Search scoped assets",
+            "focus_visible": true,
+            "focus_outline_px": 2,
+            "focus_contrast_ratio": 4.5,
+            "focus_obscured": false,
+            "target_size_px": 44,
+            "focus_trapped": false,
+            "non_color_only": true,
+            "text_contrast_ratio": 7.0
+          }
+        ],
+        "announcements": [
+          {
+            "status": "ready",
+            "role": "status",
+            "aria_live": "polite",
+            "aria_atomic": true,
+            "aria_busy": false,
+            "non_color_only": true,
+            "message": "3 scoped search results ready."
+          }
+        ]
+      }
+    },
+    {
+      "id": "axe-missing-landmark-and-skip-link-fail",
+      "expected_status": "failed",
+      "expected_violations": ["missing_landmark", "main_target", "skip_link"],
+      "mutate_shell": ["remove_main", "skip_not_first"],
+      "fixture": {
+        "synthetic": true,
+        "task_id": "inventory-devices-table",
+        "semantics": {
+          "role": "table",
+          "has_caption": true,
+          "has_column_headers": true,
+          "has_row_headers": true
+        },
+        "nodes": [
+          {
+            "id": "row-0",
+            "accessible_name": "Workstation Alpha",
+            "focus_visible": true,
+            "focus_outline_px": 2,
+            "focus_contrast_ratio": 4.5,
+            "focus_obscured": false,
+            "target_size_px": 44,
+            "focus_trapped": false,
+            "non_color_only": true,
+            "text_contrast_ratio": 5.0
+          }
+        ],
+        "announcements": []
+      }
+    },
+    {
+      "id": "axe-obscured-focus-small-target-color-only-fail",
+      "expected_status": "failed",
+      "expected_violations": ["focus_obscured", "target_size", "color_only", "text_contrast"],
+      "fixture": {
+        "synthetic": true,
+        "task_id": "query-filters",
+        "semantics": {},
+        "nodes": [
+          {
+            "id": "filter-chip-remove",
+            "accessible_name": "Remove filter Platform is Linux",
+            "focus_visible": true,
+            "focus_outline_px": 2,
+            "focus_contrast_ratio": 4.5,
+            "focus_obscured": true,
+            "target_size_px": 24,
+            "focus_trapped": false,
+            "non_color_only": false,
+            "text_contrast_ratio": 2.9
+          }
+        ],
+        "announcements": []
+      }
+    },
+    {
+      "id": "axe-combobox-missing-attrs-fail",
+      "expected_status": "failed",
+      "expected_violations": ["missing_combobox_attrs", "missing_accessible_name:search-input"],
+      "fixture": {
+        "synthetic": true,
+        "task_id": "scoped-search",
+        "semantics": {
+          "role": "combobox",
+          "aria_controls": "",
+          "aria_expanded": null
+        },
+        "nodes": [
+          {
+            "id": "search-input",
+            "accessible_name": "",
+            "focus_visible": true,
+            "focus_outline_px": 2,
+            "focus_contrast_ratio": 4.5,
+            "focus_obscured": false,
+            "target_size_px": 44,
+            "focus_trapped": false,
+            "non_color_only": true,
+            "text_contrast_ratio": 5.0
+          }
+        ],
+        "announcements": []
+      }
+    }
+  ],
+  "manual_checklist_cases": [
+    {
+      "id": "manual-nvda-and-voiceover-complete-pass",
+      "expected_status": "passed",
+      "expected_acceptance_met": true,
+      "evidence": {
+        "synthetic": true,
+        "tester_handle": "example-a11y-reviewer",
+        "device_profiles": ["nvda_firefox_windows", "voiceover_safari_macos"],
+        "checks": {
+          "CHK-KB-01": {"status": "passed", "notes": "Synthetic verification: skip link first Tab stop moves focus to #main-content."},
+          "CHK-KB-02": {"status": "passed", "notes": "Synthetic verification: Tab/Shift+Tab/Enter/Space/Escape operate without trap."},
+          "CHK-KB-03": {"status": "passed", "notes": "Synthetic verification: 2px focus ring visible and unobscured at 320px and 1280px."},
+          "CHK-ROW-01": {"status": "passed", "notes": "Synthetic verification: ArrowDown/Up/Home/End move row focus and roving tabindex."},
+          "CHK-ROW-02": {"status": "passed", "notes": "Synthetic verification: sort/filter preserves focused row_key or recovers cleanly."},
+          "CHK-SR-01": {"status": "passed", "notes": "Synthetic verification: NVDA/VoiceOver read row position, status, and unverified labels."},
+          "CHK-SR-02": {"status": "passed", "notes": "Synthetic verification: polite status-region and assertive alert-region fire accurately."},
+          "CHK-SR-03": {"status": "passed", "notes": "Synthetic verification: disclosure aria-expanded and filter chip aria-labels spoken clearly."}
+        }
+      }
+    },
+    {
+      "id": "manual-focused-row-announcement-failed",
+      "expected_status": "failed",
+      "expected_acceptance_met": false,
+      "expected_failed_checks": ["CHK-ROW-02", "CHK-SR-01"],
+      "evidence": {
+        "synthetic": true,
+        "tester_handle": "example-a11y-reviewer",
+        "device_profiles": ["nvda_firefox_windows"],
+        "checks": {
+          "CHK-KB-01": {"status": "passed", "notes": "Synthetic verification: skip link ok."},
+          "CHK-KB-02": {"status": "passed", "notes": "Synthetic verification: keyboard navigation ok."},
+          "CHK-KB-03": {"status": "passed", "notes": "Synthetic verification: focus ring visible."},
+          "CHK-ROW-01": {"status": "passed", "notes": "Synthetic verification: arrow keys move active row."},
+          "CHK-ROW-02": {"status": "failed", "notes": "Synthetic failure control: focus dropped to document.body after filter update."},
+          "CHK-SR-01": {"status": "failed", "notes": "Synthetic failure control: screen reader skipped unverified provenance badge."},
+          "CHK-SR-02": {"status": "passed", "notes": "Synthetic verification: boundary status region ok."},
+          "CHK-SR-03": {"status": "passed", "notes": "Synthetic verification: disclosure state spoken."}
+        }
+      }
+    },
+    {
+      "id": "manual-checklist-incomplete-not-run",
+      "expected_status": "incomplete",
+      "expected_acceptance_met": false,
+      "expected_unexercised_checks": ["CHK-SR-02", "CHK-SR-03"],
+      "evidence": {
+        "synthetic": true,
+        "tester_handle": "example-a11y-reviewer",
+        "device_profiles": ["voiceover_ios"],
+        "checks": {
+          "CHK-KB-01": {"status": "passed", "notes": "Synthetic verification: skip link ok."},
+          "CHK-KB-02": {"status": "passed", "notes": "Synthetic verification: keyboard ok."},
+          "CHK-KB-03": {"status": "passed", "notes": "Synthetic verification: focus visible."},
+          "CHK-ROW-01": {"status": "passed", "notes": "Synthetic verification: row focus moves."},
+          "CHK-ROW-02": {"status": "passed", "notes": "Synthetic verification: focus recovers on row removal."},
+          "CHK-SR-01": {"status": "passed", "notes": "Synthetic verification: row status spoken."},
+          "CHK-SR-02": {"status": "not_run", "notes": "Pending mobile VoiceOver error boundary pass."},
+          "CHK-SR-03": {"status": "blocked", "notes": "Blocked awaiting disclosure panel fixture."}
+        }
+      }
+    }
+  ],
+  "boundary_cases": [
+    {
+      "id": "loading-state",
+      "task_id": "inventory-devices-table",
+      "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["tenant:read"],
+      "loading": true,
+      "elapsed_ms": 400,
+      "http_status": 200,
+      "expected_boundary": "loading",
+      "expected_politeness": "polite",
+      "expected_aria_busy": true,
+      "expected_focus": "status-region"
+    },
+    {
+      "id": "slow-state",
+      "task_id": "inventory-devices-table",
+      "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["tenant:read"],
+      "loading": true,
+      "elapsed_ms": 1500,
+      "http_status": 200,
+      "expected_boundary": "slow",
+      "expected_politeness": "polite",
+      "expected_aria_busy": true,
+      "expected_focus": "status-region"
+    },
+    {
+      "id": "ready-state",
+      "task_id": "inventory-devices-table",
+      "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["tenant:read"],
+      "loading": false,
+      "elapsed_ms": 120,
+      "http_status": 200,
+      "expected_boundary": "ready",
+      "expected_politeness": "polite",
+      "expected_aria_busy": false,
+      "expected_focus": "main-content"
+    },
+    {
+      "id": "empty-incomplete-manual-evidence",
+      "task_id": "inventory-devices-table",
+      "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["tenant:read"],
+      "omit_manual": true,
+      "loading": false,
+      "elapsed_ms": 100,
+      "http_status": 200,
+      "expected_boundary": "empty",
+      "expected_politeness": "polite",
+      "expected_aria_busy": false,
+      "expected_focus": "main-content"
+    },
+    {
+      "id": "denied-403-boundary",
+      "task_id": "inventory-devices-table",
+      "membership": {"status": "revoked", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["tenant:read"],
+      "loading": false,
+      "elapsed_ms": 10,
+      "http_status": 403,
+      "error_code": "UAD_AUTH_FORBIDDEN",
+      "expected_boundary": "denied",
+      "expected_politeness": "assertive",
+      "expected_aria_busy": false,
+      "expected_focus": "alert-region"
+    },
+    {
+      "id": "error-503-boundary",
+      "task_id": "inventory-devices-table",
+      "membership": {"status": "active", "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
+      "scopes": ["tenant:read"],
+      "loading": false,
+      "elapsed_ms": 200,
+      "http_status": 503,
+      "error_code": "UAD_DEPENDENCY_UNAVAILABLE",
+      "expected_boundary": "error",
+      "expected_politeness": "assertive",
+      "expected_aria_busy": false,
+      "expected_focus": "alert-region"
+    }
+  ]
+}
