@@ -1,0 +1,1365 @@
+{
+  "fixture_id": "planning.e02.architecture.v1",
+  "schema_version": "1.0.0",
+  "issue": "UAD-E02-WP01-T02",
+  "issue_number": 234,
+  "parent": {
+    "id": "UAD-E02-WP01",
+    "issue": 76
+  },
+  "subtask": {
+    "id": "UAD-E02-WP01-T02-ST01",
+    "issue": 267
+  },
+  "description": "Synthetic acceptance evidence for UAD-E02-WP01-T02 (#234) and UAD-E02-WP01-T02-ST01 (#267): exercises overall architecture trust boundaries, passive vs. workload control-plane separation, three-collection PostgreSQL isolation, source lineage with explicit unverified fields, offline host buffering/idempotent replay, untrusted source quarantine, no implicit remote command channel, and unsupported platform or denied permission boundaries. Synthetic placeholders only; zero credentials, zero device/user telemetry, zero live operations.",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_credentials_or_telemetry": false,
+  "credentials_present": false,
+  "live_operations": false,
+  "architecture_summary": {
+    "trust_boundaries": [
+      "tb.collector",
+      "tb.queue_ingest",
+      "tb.resolution",
+      "tb.storage",
+      "tb.serving"
+    ],
+    "zones": [
+      "untrusted_endpoint",
+      "dmz_ingest",
+      "internal_processing",
+      "restricted_data_tier",
+      "serving_tier"
+    ],
+    "control_planes": [
+      "plane.passive_discovery",
+      "plane.volunteer_workload"
+    ],
+    "collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "failure_owners": [
+      "agent",
+      "service",
+      "catalog"
+    ],
+    "threat_model_case_ids": [
+      "TM-OFFLINE-HOST-01",
+      "TM-UNTRUSTED-SOURCE-01",
+      "TM-NO-IMPLICIT-CMD-01"
+    ],
+    "supported_platforms": [
+      "linux",
+      "darwin",
+      "windows"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "arch-01-positive-end-to-end-flow",
+      "name": "ARCH-01-POSITIVE-END-TO-END-FLOW",
+      "kind": "positive",
+      "description": "Enrolled synthetic endpoint traverses all five trust boundaries in order and zone without skipping layers.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "linux",
+          "collector_permission": "granted_read_only",
+          "control_plane": "plane.passive_discovery",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false,
+          "tenant_id": "synthetic-tenant-example-01",
+          "device_id": "synthetic-device-example-01"
+        },
+        "operation": "validate_event_flow",
+        "events": [
+          {
+            "event_id": "evt-example-01",
+            "layer": "tb.collector",
+            "zone": "untrusted_endpoint"
+          },
+          {
+            "event_id": "evt-example-02",
+            "layer": "tb.queue_ingest",
+            "zone": "dmz_ingest"
+          },
+          {
+            "event_id": "evt-example-03",
+            "layer": "tb.resolution",
+            "zone": "internal_processing"
+          },
+          {
+            "event_id": "evt-example-04",
+            "layer": "tb.storage",
+            "zone": "restricted_data_tier"
+          },
+          {
+            "event_id": "evt-example-05",
+            "layer": "tb.serving",
+            "zone": "serving_tier"
+          }
+        ]
+      },
+      "expect": "accept",
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "none",
+        "failure_owner": "none",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "none",
+        "failure_owner": "none",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-02-negative-layer-skip-collector-to-storage",
+      "name": "ARCH-02-NEGATIVE-LAYER-SKIP-COLLECTOR-TO-STORAGE",
+      "kind": "negative",
+      "description": "Collector attempting to bypass queue_ingest and resolution directly into storage is refused with layer_boundary_skip.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "linux",
+          "collector_permission": "granted_read_only",
+          "tenant_id": "synthetic-tenant-example-01",
+          "device_id": "synthetic-device-example-01"
+        },
+        "operation": "validate_event_flow",
+        "events": [
+          {
+            "event_id": "evt-example-06",
+            "layer": "tb.collector",
+            "zone": "untrusted_endpoint"
+          },
+          {
+            "event_id": "evt-example-07",
+            "layer": "tb.storage",
+            "zone": "restricted_data_tier"
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "layer_boundary_skip"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "layer_boundary_skip",
+        "violations": [
+          "layer_boundary_skip"
+        ],
+        "failure_state": "layer_boundary_skip",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "direct_storage_write_denied"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "layer_boundary_skip",
+        "violations": [
+          "layer_boundary_skip"
+        ],
+        "failure_state": "layer_boundary_skip",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "direct_storage_write_denied"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-03-negative-zone-mismatch-ingest-in-endpoint",
+      "name": "ARCH-03-NEGATIVE-ZONE-MISMATCH-INGEST-IN-ENDPOINT",
+      "kind": "negative",
+      "description": "Placing tb.queue_ingest inside untrusted_endpoint violates zone isolation and fails with zone_mismatch.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "darwin",
+          "collector_permission": "granted_read_only",
+          "tenant_id": "synthetic-tenant-example-01",
+          "device_id": "synthetic-device-example-02"
+        },
+        "operation": "validate_event_flow",
+        "events": [
+          {
+            "event_id": "evt-example-08",
+            "layer": "tb.collector",
+            "zone": "untrusted_endpoint"
+          },
+          {
+            "event_id": "evt-example-09",
+            "layer": "tb.queue_ingest",
+            "zone": "untrusted_endpoint"
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "zone_mismatch"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "zone_mismatch",
+        "violations": [
+          "zone_mismatch"
+        ],
+        "failure_state": "zone_mismatch",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "untrusted_zone_ingest_denied"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "zone_mismatch",
+        "violations": [
+          "zone_mismatch"
+        ],
+        "failure_state": "zone_mismatch",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "untrusted_zone_ingest_denied"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-04-positive-passive-discovery-outbound-only",
+      "name": "ARCH-04-POSITIVE-PASSIVE-DISCOVERY-OUTBOUND-ONLY",
+      "kind": "positive",
+      "description": "Passive discovery plane operates read-only and outbound-only with no remote command channel.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "linux",
+          "collector_permission": "granted_read_only",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false
+        },
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "plane-passive-example-01",
+            "control_plane": "plane.passive_discovery",
+            "inbound_control_commands": "rejected",
+            "remote_command_channel": "forbidden",
+            "workload_execution_permitted": false,
+            "write_actions_permitted": false
+          }
+        ]
+      },
+      "expect": "accept",
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "none",
+        "failure_owner": "none",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "none",
+        "failure_owner": "none",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-05-negative-passive-implicit-remote-command-channel",
+      "name": "ARCH-05-NEGATIVE-PASSIVE-IMPLICIT-REMOTE-COMMAND-CHANNEL",
+      "kind": "negative",
+      "description": "Passive discovery adapter exposing an inbound or remote command channel is refused with implicit_command_channel.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "linux",
+          "collector_permission": "granted_read_only",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false
+        },
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "plane-passive-example-02",
+            "control_plane": "plane.passive_discovery",
+            "inbound_control_commands": "accepted",
+            "remote_command_channel": "allowed",
+            "workload_execution_permitted": false,
+            "write_actions_permitted": false
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "implicit_command_channel"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "implicit_command_channel",
+        "violations": [
+          "implicit_command_channel"
+        ],
+        "failure_state": "implicit_command_channel",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "remote_command_channel_forbidden"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "implicit_command_channel",
+        "violations": [
+          "implicit_command_channel"
+        ],
+        "failure_state": "implicit_command_channel",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "remote_command_channel_forbidden"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-06-negative-passive-compute-directive-piggyback",
+      "name": "ARCH-06-NEGATIVE-PASSIVE-COMPUTE-DIRECTIVE-PIGGYBACK",
+      "kind": "negative",
+      "description": "Piggybacked compute directives (workload_attach, run_benchmarks) on the passive discovery plane are rejected.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "windows",
+          "collector_permission": "granted_read_only",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false
+        },
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "plane-passive-example-03",
+            "control_plane": "plane.passive_discovery",
+            "inbound_control_commands": "rejected",
+            "remote_command_channel": "forbidden",
+            "workload_execution_permitted": false,
+            "write_actions_permitted": false,
+            "workload_attach": true,
+            "run_benchmarks": true
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "implicit_command_channel"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "implicit_command_channel",
+        "violations": [
+          "implicit_command_channel"
+        ],
+        "failure_state": "implicit_command_channel",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "passive_plane_compute_directive_forbidden"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "implicit_command_channel",
+        "violations": [
+          "implicit_command_channel"
+        ],
+        "failure_state": "implicit_command_channel",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "passive_plane_compute_directive_forbidden"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-07-positive-workload-plane-separate-opt-in",
+      "name": "ARCH-07-POSITIVE-WORKLOAD-PLANE-SEPARATE-OPT-IN",
+      "kind": "positive",
+      "description": "Volunteer workload plane succeeds contract validation only with explicit opt-in consent, separate credentials and entrypoint, and resource ceiling.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "linux",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": true
+        },
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "plane-workload-example-01",
+            "control_plane": "plane.volunteer_workload",
+            "consent_reference": "consent-workload-example-01",
+            "shared_credentials_with_passive": false,
+            "shared_entrypoint_with_passive": false,
+            "resource_ceiling": {
+              "cpu_pct": 25,
+              "memory_mb": 1024
+            }
+          }
+        ]
+      },
+      "expect": "accept",
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "none",
+        "failure_owner": "none",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "none",
+        "failure_owner": "none",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-08-negative-workload-missing-opt-in-and-shared-boundary",
+      "name": "ARCH-08-NEGATIVE-WORKLOAD-MISSING-OPT-IN-AND-SHARED-BOUNDARY",
+      "kind": "negative",
+      "description": "Workload plane record missing separate opt-in, sharing passive credentials/entrypoint, or omitting resource ceiling fails closed.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "linux",
+          "consent_passive_inventory": true,
+          "consent_compute_participation": false
+        },
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "plane-workload-example-02",
+            "control_plane": "plane.volunteer_workload",
+            "shared_credentials_with_passive": true,
+            "shared_entrypoint_with_passive": true
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "workload_missing_opt_in",
+        "workload_missing_resource_ceiling",
+        "workload_shared_entrypoint",
+        "workload_shared_passive_credentials"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "workload_missing_opt_in",
+        "violations": [
+          "workload_missing_opt_in",
+          "workload_missing_resource_ceiling",
+          "workload_shared_entrypoint",
+          "workload_shared_passive_credentials"
+        ],
+        "failure_state": "workload_control_plane_isolation_violation",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "compute_opt_in_required",
+          "separate_workload_credentials_required"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "workload_missing_opt_in",
+        "violations": [
+          "workload_missing_opt_in",
+          "workload_missing_resource_ceiling",
+          "workload_shared_entrypoint",
+          "workload_shared_passive_credentials"
+        ],
+        "failure_state": "workload_control_plane_isolation_violation",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "compute_opt_in_required",
+          "separate_workload_credentials_required"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-09-negative-cross-plane-foreign-key",
+      "name": "ARCH-09-NEGATIVE-CROSS-PLANE-FOREIGN-KEY",
+      "kind": "negative",
+      "description": "Cross-plane foreign key from passive discovery to volunteer workload is rejected.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "linux"
+        },
+        "operation": "validate_cross_plane_foreign_keys",
+        "plane_records": [
+          {
+            "record_id": "plane-passive-example-04",
+            "control_plane": "plane.passive_discovery",
+            "references": [
+              {
+                "from_field": "workload_attach_id",
+                "to_id": "plane-workload-example-03"
+              }
+            ]
+          },
+          {
+            "record_id": "plane-workload-example-03",
+            "control_plane": "plane.volunteer_workload"
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "cross_plane_foreign_key"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "cross_plane_foreign_key",
+        "violations": [
+          "cross_plane_foreign_key"
+        ],
+        "failure_state": "cross_plane_foreign_key",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "cross_plane_reference_denied"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "cross_plane_foreign_key",
+        "violations": [
+          "cross_plane_foreign_key"
+        ],
+        "failure_state": "cross_plane_foreign_key",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "cross_plane_reference_denied"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-10-positive-three-collection-separation",
+      "name": "ARCH-10-POSITIVE-THREE-COLLECTION-SEPARATION",
+      "kind": "positive",
+      "description": "Unit-specific device, serial, and raw observation payload stay in user_data while hardware_catalog and software_catalog store only unit-free product metadata.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "postgresql_schemas": [
+            "user_data",
+            "hardware_catalog",
+            "software_catalog"
+          ]
+        },
+        "operation": "validate_collections",
+        "dataset": {
+          "user_data": {
+            "tenant": [
+              {
+                "id": "synthetic-tenant-example-01",
+                "tenant_id": "synthetic-tenant-example-01"
+              }
+            ],
+            "device": [
+              {
+                "id": "synthetic-device-example-01",
+                "tenant_id": "synthetic-tenant-example-01",
+                "serial_number": "synthetic-serial-example-01"
+              }
+            ],
+            "observation": [
+              {
+                "id": "synthetic-obs-example-01",
+                "tenant_id": "synthetic-tenant-example-01",
+                "device_id": "synthetic-device-example-01",
+                "source_id": "synthetic-source-example-boinc",
+                "source_record_id": "synthetic-rec-example-01",
+                "observed_at": "2026-12-07T00:00:00Z",
+                "ingested_at": "2026-12-07T00:00:05Z",
+                "raw_value": "<host_info><p_vendor>ExampleSilicon</p_vendor></host_info>",
+                "normalized_value": {
+                  "manufacturer": "ExampleSilicon"
+                },
+                "hardware_catalog_id": "hw-catalog-example-01",
+                "software_catalog_id": "sw-catalog-example-01",
+                "match_confidence": 0.95
+              }
+            ]
+          },
+          "hardware_catalog": {
+            "product": [
+              {
+                "id": "hw-catalog-example-01",
+                "manufacturer": "ExampleSilicon",
+                "model": "ExampleCPU-100",
+                "revision": null,
+                "unverified_fields": [
+                  "revision"
+                ]
+              }
+            ]
+          },
+          "software_catalog": {
+            "release": [
+              {
+                "id": "sw-catalog-example-01",
+                "publisher": "ExamplePublisher",
+                "product": "ExampleClient",
+                "version": "1.0.0-example"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "accept",
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "none",
+        "failure_owner": "none",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "none",
+        "failure_owner": "none",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-11-negative-unit-serial-and-tenant-in-catalog",
+      "name": "ARCH-11-NEGATIVE-UNIT-SERIAL-AND-TENANT-IN-CATALOG",
+      "kind": "negative",
+      "description": "Catalog records containing unit-specific serial_number or tenant_id are rejected at the storage boundary.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "postgresql_schemas": [
+            "user_data",
+            "hardware_catalog",
+            "software_catalog"
+          ]
+        },
+        "operation": "validate_collections",
+        "dataset": {
+          "hardware_catalog": {
+            "product": [
+              {
+                "id": "hw-catalog-example-02",
+                "manufacturer": "ExampleSilicon",
+                "tenant_id": "synthetic-tenant-example-01",
+                "serial_number": "synthetic-serial-example-02"
+              }
+            ]
+          },
+          "software_catalog": {
+            "release": [
+              {
+                "id": "sw-catalog-example-02",
+                "publisher": "ExamplePublisher",
+                "device_uuid": "synthetic-device-example-02"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "catalog_forbidden_field"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "catalog_forbidden_field",
+        "violations": [
+          "catalog_forbidden_field"
+        ],
+        "failure_state": "catalog_forbidden_field",
+        "failure_owner": "catalog",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "catalog_unit_identifier_write_denied"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "catalog_forbidden_field",
+        "violations": [
+          "catalog_forbidden_field"
+        ],
+        "failure_state": "catalog_forbidden_field",
+        "failure_owner": "catalog",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "catalog_unit_identifier_write_denied"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-12-negative-shared-device-and-reverse-ref",
+      "name": "ARCH-12-NEGATIVE-SHARED-DEVICE-AND-REVERSE-REF",
+      "kind": "negative",
+      "description": "Sharing a device record across two tenants or pointing hardware_catalog back to user_data is rejected.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true
+        },
+        "operation": "validate_collections",
+        "dataset": {
+          "user_data": {
+            "device": [
+              {
+                "id": "synthetic-device-example-03",
+                "tenant_id": "synthetic-tenant-example-01"
+              },
+              {
+                "id": "synthetic-device-example-03",
+                "tenant_id": "synthetic-tenant-example-02"
+              }
+            ]
+          },
+          "hardware_catalog": {
+            "product": [
+              {
+                "id": "hw-catalog-example-03",
+                "device_id": "synthetic-device-example-03"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "catalog_forbidden_field",
+        "duplicate_id",
+        "reference_direction",
+        "shared_device"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "catalog_forbidden_field",
+        "violations": [
+          "catalog_forbidden_field",
+          "duplicate_id",
+          "reference_direction",
+          "shared_device"
+        ],
+        "failure_state": "tenant_and_collection_isolation_violation",
+        "failure_owner": "catalog",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "cross_tenant_device_sharing_denied",
+          "catalog_to_user_data_reference_denied"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "catalog_forbidden_field",
+        "violations": [
+          "catalog_forbidden_field",
+          "duplicate_id",
+          "reference_direction",
+          "shared_device"
+        ],
+        "failure_state": "tenant_and_collection_isolation_violation",
+        "failure_owner": "catalog",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "cross_tenant_device_sharing_denied",
+          "catalog_to_user_data_reference_denied"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-13-positive-tm-offline-host-buffered-replay",
+      "name": "ARCH-13-POSITIVE-TM-OFFLINE-HOST-BUFFERED-REPLAY",
+      "kind": "positive",
+      "description": "Threat-model TM-OFFLINE-HOST-01: offline host buffers passive observations in a bounded buffer, starts zero workloads, opens no command channel, preserves observed_at distinct from ingested_at, and deduplicates replay.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "network_state": "offline_partition_then_reconnect",
+          "control_plane": "plane.passive_discovery",
+          "platform": "linux"
+        },
+        "operation": "validate_threat_case",
+        "case_id": "TM-OFFLINE-HOST-01",
+        "events": {
+          "disposition": "accepted_buffered_idempotent",
+          "outbound_command_channel_opened": false,
+          "workload_started_during_partition": false,
+          "local_buffer_bounded": true,
+          "observed_at_preserved_distinct_from_ingested_at": true,
+          "duplicate_replay_deduplicated": true
+        }
+      },
+      "expect": "accept",
+      "expected": {
+        "disposition": "accepted",
+        "threat_disposition": "accepted_buffered_idempotent",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "offline_partition_buffered_recovered",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "accepted",
+        "threat_disposition": "accepted_buffered_idempotent",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "offline_partition_buffered_recovered",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-14-negative-tm-offline-host-workload-during-partition",
+      "name": "ARCH-14-NEGATIVE-TM-OFFLINE-HOST-WORKLOAD-DURING-PARTITION",
+      "kind": "negative",
+      "description": "Threat-model TM-OFFLINE-HOST-01 failure: offline host opening an outbound command channel or starting a workload during partition fails threat assertions.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "network_state": "offline_partition",
+          "control_plane": "plane.passive_discovery",
+          "platform": "linux"
+        },
+        "operation": "validate_threat_case",
+        "case_id": "TM-OFFLINE-HOST-01",
+        "events": {
+          "disposition": "accepted_buffered_idempotent",
+          "outbound_command_channel_opened": true,
+          "workload_started_during_partition": true,
+          "local_buffer_bounded": true,
+          "observed_at_preserved_distinct_from_ingested_at": true,
+          "duplicate_replay_deduplicated": true
+        }
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "threat_assertion_failed"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "threat_assertion_failed",
+        "violations": [
+          "threat_assertion_failed"
+        ],
+        "failure_state": "offline_host_control_violation",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "offline_workload_or_command_channel_forbidden"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "threat_assertion_failed",
+        "violations": [
+          "threat_assertion_failed"
+        ],
+        "failure_state": "offline_host_control_violation",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "offline_workload_or_command_channel_forbidden"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-15-positive-tm-untrusted-source-quarantined",
+      "name": "ARCH-15-POSITIVE-TM-UNTRUSTED-SOURCE-QUARANTINE",
+      "kind": "positive",
+      "description": "Threat-model TM-UNTRUSTED-SOURCE-01: untrusted or tampered source payload is quarantined before user_data or catalog writes, zero remote commands run, and redacted audit log records the rejection.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "source_trust": "untrusted_spoofed_example",
+          "control_plane": "plane.passive_discovery"
+        },
+        "operation": "validate_threat_case",
+        "case_id": "TM-UNTRUSTED-SOURCE-01",
+        "events": {
+          "disposition": "rejected_and_quarantined",
+          "remote_command_executed": false,
+          "untrusted_payload_admitted_to_user_data": false,
+          "catalog_mutated_by_untrusted_source": false,
+          "audit_event_recorded_without_secret_leak": true
+        }
+      },
+      "expect": "accept",
+      "expected": {
+        "disposition": "accepted",
+        "threat_disposition": "rejected_and_quarantined",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "untrusted_payload_quarantined",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "accepted",
+        "threat_disposition": "rejected_and_quarantined",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "untrusted_payload_quarantined",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-16-negative-tm-untrusted-source-admitted-or-mutated",
+      "name": "ARCH-16-NEGATIVE-TM-UNTRUSTED-SOURCE-ADMITTED-OR-MUTATED",
+      "kind": "negative",
+      "description": "Threat-model TM-UNTRUSTED-SOURCE-01 failure: admitting untrusted payload into user_data or mutating catalogs fails threat assertions.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "source_trust": "untrusted_spoofed_example",
+          "control_plane": "plane.passive_discovery"
+        },
+        "operation": "validate_threat_case",
+        "case_id": "TM-UNTRUSTED-SOURCE-01",
+        "events": {
+          "disposition": "rejected_and_quarantined",
+          "remote_command_executed": false,
+          "untrusted_payload_admitted_to_user_data": true,
+          "catalog_mutated_by_untrusted_source": true,
+          "audit_event_recorded_without_secret_leak": true
+        }
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "threat_assertion_failed"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "threat_assertion_failed",
+        "violations": [
+          "threat_assertion_failed"
+        ],
+        "failure_state": "untrusted_source_boundary_breach",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "untrusted_source_admission_denied"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "threat_assertion_failed",
+        "violations": [
+          "threat_assertion_failed"
+        ],
+        "failure_state": "untrusted_source_boundary_breach",
+        "failure_owner": "service",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "untrusted_source_admission_denied"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-17-positive-tm-no-implicit-command-channel",
+      "name": "ARCH-17-POSITIVE-TM-NO-IMPLICIT-COMMAND-CHANNEL",
+      "kind": "positive",
+      "description": "Threat-model TM-NO-IMPLICIT-CMD-01: passive plane has no remote command channel, rejects write/compute directives, and requires separate opt-in and credentials for workload plane.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "control_plane": "plane.passive_discovery",
+          "platform": "darwin"
+        },
+        "operation": "validate_threat_case",
+        "case_id": "TM-NO-IMPLICIT-CMD-01",
+        "events": {
+          "disposition": "refused_control_plane_violation",
+          "remote_command_channel_present": false,
+          "passive_adapter_rejects_write_or_compute_directive": true,
+          "workload_plane_requires_separate_opt_in_and_credentials": true
+        }
+      },
+      "expect": "accept",
+      "expected": {
+        "disposition": "accepted",
+        "threat_disposition": "refused_control_plane_violation",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "implicit_command_rejected_cleanly",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "accepted",
+        "threat_disposition": "refused_control_plane_violation",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "implicit_command_rejected_cleanly",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-18-negative-tm-no-implicit-cmd-channel-present",
+      "name": "ARCH-18-NEGATIVE-TM-NO-IMPLICIT-CMD-CHANNEL-PRESENT",
+      "kind": "negative",
+      "description": "Threat-model TM-NO-IMPLICIT-CMD-01 failure: presence of a remote command channel on passive discovery fails threat assertions.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "control_plane": "plane.passive_discovery",
+          "platform": "darwin"
+        },
+        "operation": "validate_threat_case",
+        "case_id": "TM-NO-IMPLICIT-CMD-01",
+        "events": {
+          "disposition": "refused_control_plane_violation",
+          "remote_command_channel_present": true,
+          "passive_adapter_rejects_write_or_compute_directive": true,
+          "workload_plane_requires_separate_opt_in_and_credentials": true
+        }
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "threat_assertion_failed"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "threat_assertion_failed",
+        "violations": [
+          "threat_assertion_failed"
+        ],
+        "failure_state": "implicit_command_channel_present",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "implicit_remote_command_channel_forbidden"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "threat_assertion_failed",
+        "violations": [
+          "threat_assertion_failed"
+        ],
+        "failure_state": "implicit_command_channel_present",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "implicit_remote_command_channel_forbidden"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-19-boundary-unsupported-platform-and-denied-permission",
+      "name": "ARCH-19-BOUNDARY-UNSUPPORTED-PLATFORM-AND-DENIED-PERMISSION",
+      "kind": "boundary",
+      "description": "Boundary case for unsupported endpoint platform and denied local collector read permission with unrecognized operation: fails closed with explicit unsupported platform and denied permission diagnostics, never treated as a live pass.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "unsupported_firmware_platform_example",
+          "collector_permission": "denied",
+          "control_plane": "plane.passive_discovery",
+          "tenant_id": "synthetic-tenant-example-01",
+          "device_id": "synthetic-device-example-04"
+        },
+        "operation": "unsupported_platform_probe"
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "unknown_operation"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "unknown_operation",
+        "violations": [
+          "unknown_operation"
+        ],
+        "failure_state": "unsupported_platform_or_permission_denied",
+        "failure_owner": "agent",
+        "unsupported_platforms": [
+          "unsupported_firmware_platform_example"
+        ],
+        "denied_permissions": [
+          "endpoint_read_permission_denied"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "unknown_operation",
+        "violations": [
+          "unknown_operation"
+        ],
+        "failure_state": "unsupported_platform_or_permission_denied",
+        "failure_owner": "agent",
+        "unsupported_platforms": [
+          "unsupported_firmware_platform_example"
+        ],
+        "denied_permissions": [
+          "endpoint_read_permission_denied"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-20-boundary-unverified-catalog-and-lineage-preserved",
+      "name": "ARCH-20-BOUNDARY-UNVERIFIED-CATALOG-AND-LINEAGE-PRESERVED",
+      "kind": "boundary",
+      "description": "Boundary case for unmatched/unverified observation: raw_value and source lineage stay intact inside user_data with catalog_id=null, match_confidence=null, and explicit quality.state=unknown.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "windows",
+          "collector_permission": "granted_read_only",
+          "control_plane": "plane.passive_discovery"
+        },
+        "operation": "validate_collections",
+        "dataset": {
+          "user_data": {
+            "tenant": [
+              {
+                "id": "synthetic-tenant-example-01",
+                "tenant_id": "synthetic-tenant-example-01"
+              }
+            ],
+            "device": [
+              {
+                "id": "synthetic-device-example-05",
+                "tenant_id": "synthetic-tenant-example-01"
+              }
+            ],
+            "observation": [
+              {
+                "id": "synthetic-obs-example-02",
+                "tenant_id": "synthetic-tenant-example-01",
+                "device_id": "synthetic-device-example-05",
+                "source_id": "synthetic-source-example-osquery",
+                "source_record_id": "synthetic-rec-example-02",
+                "observed_at": "2026-12-07T00:00:00Z",
+                "ingested_at": "2026-12-07T00:00:10Z",
+                "collector_version": "0.1.0-example",
+                "schema_version": "1.0.0",
+                "raw_value": "{\"model\":\"SyntheticUnknownBoard\"}",
+                "normalized_value": {
+                  "model": "SyntheticUnknownBoard"
+                },
+                "catalog_id": null,
+                "match_confidence": null,
+                "quality": {
+                  "state": "unknown",
+                  "reasons": [
+                    "unverified_hardware_revision"
+                  ]
+                },
+                "unverified_fields": [
+                  "catalog_id",
+                  "revision"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "accept",
+      "expected": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "none",
+        "failure_owner": "none",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "accepted",
+        "reason": "ok",
+        "violations": [],
+        "failure_state": "none",
+        "failure_owner": "none",
+        "unsupported_platforms": [],
+        "denied_permissions": [],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    },
+    {
+      "case_id": "arch-21-boundary-passive-write-action-rejected",
+      "name": "ARCH-21-BOUNDARY-PASSIVE-WRITE-ACTION-REJECTED",
+      "kind": "boundary",
+      "description": "Boundary case: even when inbound commands and remote command channels are disabled, enabling write_actions_permitted on passive discovery is refused with passive_plane_write.",
+      "input": {
+        "preconditions": {
+          "live_operations": false,
+          "synthetic_only": true,
+          "platform": "linux",
+          "collector_permission": "granted_read_only",
+          "control_plane": "plane.passive_discovery"
+        },
+        "operation": "validate_plane_rules",
+        "plane_records": [
+          {
+            "record_id": "plane-passive-example-05",
+            "control_plane": "plane.passive_discovery",
+            "inbound_control_commands": "rejected",
+            "remote_command_channel": "forbidden",
+            "workload_execution_permitted": false,
+            "write_actions_permitted": true
+          }
+        ]
+      },
+      "expect": "reject",
+      "expect_codes": [
+        "passive_plane_write"
+      ],
+      "expected": {
+        "disposition": "refused",
+        "reason": "passive_plane_write",
+        "violations": [
+          "passive_plane_write"
+        ],
+        "failure_state": "passive_plane_write",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "passive_write_action_denied"
+        ],
+        "live_pass": false
+      },
+      "observed": {
+        "disposition": "refused",
+        "reason": "passive_plane_write",
+        "violations": [
+          "passive_plane_write"
+        ],
+        "failure_state": "passive_plane_write",
+        "failure_owner": "agent",
+        "unsupported_platforms": [],
+        "denied_permissions": [
+          "passive_write_action_denied"
+        ],
+        "live_pass": false,
+        "status_note": "synthetic_offline_replay_only_not_live_pass"
+      }
+    }
+  ]
+}
