@@ -40,3 +40,19 @@ python3 -B deploy/collector/e17_wp10_an_opt_in_passive_collector_rollout.py --ch
 python3 -B deploy/collector/e17_wp10_an_opt_in_passive_collector_rollout.py --dry-run --json
 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp10_an_opt_in_passive_collector_rollout.py
 ```
+
+## 5. ST01 Phased Rollout and Revocation Verification (#1310)
+
+- **Synthetic scenario fixtures:** [`phased-rollout-and-revocation-cases.json`](../../tests/fixtures/release/e17-wp10-st01/phased-rollout-and-revocation-cases.json)
+- **ST01 contract tests:** [`test_e17_wp10_st01_phased_rollout_and_revocation.py`](../../tests/contracts/test_e17_wp10_st01_phased_rollout_and_revocation.py)
+
+All `UAD-E17-WP10-T01-ST01` (`#1310`) synthetic cases verify fail-closed canary scoping and revocation without launching jobs, invoking subprocesses, or performing network I/O:
+
+- **Canary source scoping:** Each canary device receives only its explicitly permitted Wave 1 source (`allowed`, `transmission_attempts == 1`); unpermitted Wave 1 sources fail closed with `source_not_permitted_for_canary` and `read_attempts == 0`; Wave 2 (`fleet`, `osquery`) and Wave 3 (`apple-mdm`, `android`, `network`) adapters fail closed with `adapter_gated`.
+- **Disabled tenant & consent revocation:** Disabled tenants (including tenants disabled mid-rollout) receive `tenant_disabled` with `read_attempts == 0`, `transmission_attempts == 0`, and `prompt_emitted == false`. Revoked consent fails closed with `consent_revoked` and persists across collector upgrades without re-prompting.
+- **Source-unavailable variants:** Absent source directories, missing markers, empty markers, invalid JSON markers, and unknown source IDs all fail closed with `source_unavailable`, `transmission_attempts == 0`, and `prompt_emitted == false`.
+- **Rollout dry-run:** Exercises one allowed canary device (`boinc`) and three blocked source/consent combinations (`tenant_disabled`, `consent_unavailable`, `source_unavailable`).
+
+```sh
+PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e17_wp10_st01_phased_rollout_and_revocation.py tests/contracts/test_e17_wp10_an_opt_in_passive_collector_rollout.py
+```
