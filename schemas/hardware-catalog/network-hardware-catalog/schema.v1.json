@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/hardware-catalog/network-hardware-catalog/v1.json",
+  "title": "UAD Network Hardware Catalog Contract v1",
+  "description": "Distinguishes network controller chips from network adapters and optional board products, tracking advertised ports/modes, source-specific maximums, claimed Wi-Fi bands, explicit verification/licensing states, and MAC/observation quarantine in hardware_catalog.",
+  "oneOf": [
+    {"$ref": "#/$defs/controller_chip_envelope"},
+    {"$ref": "#/$defs/network_product_envelope"},
+    {"$ref": "#/$defs/quarantine_envelope"}
+  ],
+  "$defs": {
+    "evidence_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "source_type", "recorded_at"],
+      "properties": {
+        "source_id": {"type": "string", "minLength": 1},
+        "source_type": {"type": "string", "minLength": 1},
+        "recorded_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "licensing_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["license_state", "rights_cleared", "source_bytes_published"],
+      "properties": {
+        "license_state": {
+          "enum": [
+            "rights_cleared_cc0",
+            "rights_cleared_mit",
+            "rights_cleared_open_spec",
+            "rights_cleared_synthetic"
+          ]
+        },
+        "rights_cleared": {"const": true},
+        "source_bytes_published": {"const": false}
+      }
+    },
+    "source_maximum_claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "value", "unit", "scope", "source_id", "recorded_at", "verification_state"],
+      "properties": {
+        "metric": {"type": "string", "minLength": 1},
+        "value": {"type": "number", "exclusiveMinimum": 0},
+        "unit": {"type": "string", "minLength": 1},
+        "scope": {"enum": ["controller_silicon", "product_advertised"]},
+        "source_id": {"type": "string", "minLength": 1},
+        "recorded_at": {"type": "string", "format": "date-time"},
+        "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+      }
+    },
+    "wifi_band_claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["band", "standards", "source_id", "recorded_at", "verification_state"],
+      "properties": {
+        "band": {"enum": ["2.4GHz", "5GHz", "6GHz", "60GHz"]},
+        "standards": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "max_channel_width_mhz": {"type": ["integer", "null"], "minimum": 20},
+        "spatial_streams": {"type": ["string", "null"], "minLength": 1},
+        "source_id": {"type": "string", "minLength": 1},
+        "recorded_at": {"type": "string", "format": "date-time"},
+        "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+      }
+    },
+    "advertised_port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["port_type", "count", "media_type", "advertised_speeds_mbps", "source_id", "verification_state"],
+      "properties": {
+        "port_type": {
+          "enum": [
+            "rj45",
+            "sfp",
+            "sfp_plus",
+            "sfp28",
+            "qsfp_plus",
+            "qsfp28",
+            "qsfp_dd",
+            "osfp",
+            "sma_antenna",
+            "mhf4_antenna",
+            "backplane_kr"
+          ]
+        },
+        "count": {"type": "integer", "minimum": 1},
+        "media_type": {"enum": ["copper", "fiber", "wireless_rf", "backplane", "multi_media"]},
+        "advertised_speeds_mbps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "number", "exclusiveMinimum": 0}
+        },
+        "advertised_modes": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "source_id": {"type": "string", "minLength": 1},
+        "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+      }
+    },
+    "spec_claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "value", "verification_state"],
+      "properties": {
+        "field": {"type": "string", "minLength": 1},
+        "value": {},
+        "verification_state": {"enum": ["verified", "unverified", "unknown"]}
+      }
+    },
+    "controller_chip_envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_version", "collection", "entity_kind", "controller"],
+      "properties": {
+        "contract_version": {"const": "1.0.0"},
+        "collection": {"const": "hardware_catalog"},
+        "entity_kind": {"const": "controller_chip"},
+        "controller": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "controller_id",
+            "taxonomy_class_id",
+            "manufacturer_id",
+            "controller_slug",
+            "effective_name",
+            "revision_status",
+            "revision_id",
+            "pci_vendor_device",
+            "usb_vendor_product",
+            "supported_standards",
+            "source_maximums",
+            "claimed_wifi_bands",
+            "spec_claims",
+            "evidence",
+            "licensing",
+            "registered_at"
+          ],
+          "properties": {
+            "controller_id": {"type": "string", "format": "uuid"},
+            "taxonomy_class_id": {"const": "hw.class.network.controller_chip"},
+            "manufacturer_id": {"type": "string", "minLength": 1},
+            "controller_slug": {"type": "string", "minLength": 1},
+            "effective_name": {"type": "string", "minLength": 1},
+            "revision_status": {"enum": ["verified", "unresolved"]},
+            "revision_id": {"type": ["string", "null"]},
+            "pci_vendor_device": {"type": ["string", "null"]},
+            "usb_vendor_product": {"type": ["string", "null"]},
+            "supported_standards": {
+              "type": "array",
+              "items": {"type": "string", "minLength": 1}
+            },
+            "source_maximums": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/source_maximum_claim"}
+            },
+            "claimed_wifi_bands": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/wifi_band_claim"}
+            },
+            "spec_claims": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/spec_claim"}
+            },
+            "evidence": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/evidence_item"}
+            },
+            "licensing": {"$ref": "#/$defs/licensing_block"},
+            "registered_at": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    },
+    "network_product_envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_version", "collection", "entity_kind", "product"],
+      "properties": {
+        "contract_version": {"const": "1.0.0"},
+        "collection": {"const": "hardware_catalog"},
+        "entity_kind": {"enum": ["network_adapter", "board_product"]},
+        "product": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "product_id",
+            "taxonomy_class_id",
+            "product_kind",
+            "manufacturer_id",
+            "product_slug",
+            "effective_name",
+            "controller_id",
+            "model_id",
+            "family_id",
+            "form_factor",
+            "revision_status",
+            "revision_id",
+            "advertised_ports",
+            "advertised_modes",
+            "claimed_wifi_bands",
+            "source_maximums",
+            "spec_claims",
+            "evidence",
+            "licensing",
+            "registered_at"
+          ],
+          "properties": {
+            "product_id": {"type": "string", "format": "uuid"},
+            "taxonomy_class_id": {
+              "enum": ["hw.class.network.adapter", "hw.class.network.board_product"]
+            },
+            "product_kind": {"enum": ["network_adapter", "board_product"]},
+            "manufacturer_id": {"type": "string", "minLength": 1},
+            "product_slug": {"type": "string", "minLength": 1},
+            "effective_name": {"type": "string", "minLength": 1},
+            "controller_id": {"type": "string", "format": "uuid"},
+            "model_id": {"type": ["string", "null"]},
+            "family_id": {"type": ["string", "null"]},
+            "form_factor": {"type": ["string", "null"]},
+            "revision_status": {"enum": ["verified", "unresolved"]},
+            "revision_id": {"type": ["string", "null"]},
+            "advertised_ports": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/advertised_port"}
+            },
+            "advertised_modes": {
+              "type": "array",
+              "items": {"type": "string", "minLength": 1}
+            },
+            "claimed_wifi_bands": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/wifi_band_claim"}
+            },
+            "source_maximums": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/source_maximum_claim"}
+            },
+            "spec_claims": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/spec_claim"}
+            },
+            "evidence": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/evidence_item"}
+            },
+            "licensing": {"$ref": "#/$defs/licensing_block"},
+            "registered_at": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    },
+    "quarantine_envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_version", "collection", "quarantine"],
+      "properties": {
+        "contract_version": {"const": "1.0.0"},
+        "collection": {"const": "hardware_catalog"},
+        "quarantine": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "quarantine_id",
+            "reason",
+            "quarantined_fields",
+            "redacted_placeholder",
+            "operation",
+            "source_id",
+            "quarantined_at",
+            "admitted_to_catalog"
+          ],
+          "properties": {
+            "quarantine_id": {"type": "string", "format": "uuid"},
+            "reason": {"const": "quarantined_mac_like_data"},
+            "quarantined_fields": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"type": "string", "minLength": 1}
+            },
+            "redacted_placeholder": {"const": "[REDACTED_MAC_LIKE]"},
+            "operation": {"type": "string", "minLength": 1},
+            "source_id": {"type": ["string", "null"]},
+            "quarantined_at": {"type": ["string", "null"]},
+            "admitted_to_catalog": {"const": false}
+          }
+        }
+      }
+    }
+  }
+}
