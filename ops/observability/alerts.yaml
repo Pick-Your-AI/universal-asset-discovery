@@ -1,0 +1,358 @@
+# UAD-E17-WP17-T01 (#1294) & UAD-E17-WP17 (#1273)
+# Owner-routed service and privacy alarms contract.
+#
+# Architectural invariants:
+# - PostgreSQL separates user_data, hardware_catalog, and software_catalog.
+# - Unit-specific records stay inside user_data; shared notifications never
+#   carry tenant_id, device_id, serial numbers, raw payloads, or SQL values.
+# - Source payload lineage is preserved inside user_data; unverified fields
+#   stay explicit.
+# - Passive discovery requires an explicit opt-in before compute participation.
+# - Every alert rule defines threshold, window, recovery, severity, owner, and
+#   runbook, suppresses idle-source paging, deduplicates repeated firings into
+#   one incident ID, emits a recovery notice on clear, and never reports
+#   healthy on missing telemetry.
+
+schema_version: "1.0.0"
+contract_id: "uad.e17.wp17.owner_routed_alerts"
+work_item: "UAD-E17-WP17-T01"
+issue_number: 1294
+parent_issue: 1273
+synthetic_only: true
+operational_approval_granted: false
+
+three_collections_policy:
+  independent_schemas:
+    - "user_data"
+    - "hardware_catalog"
+    - "software_catalog"
+  unit_records_collection: "user_data"
+  catalog_collections:
+    - "hardware_catalog"
+    - "software_catalog"
+  export_unit_identifiers_to_notifications: false
+  preserve_source_payload_lineage: true
+  keep_unverified_fields_explicit: true
+
+passive_discovery_policy:
+  passive_discovery_only: true
+  compute_opt_in_required: true
+  compute_execution_controls_present: false
+
+notification_privacy_policy:
+  allow_tenant_or_device_data: false
+  fail_closed_scrubbing: true
+  max_summary_length: 160
+  max_description_length: 320
+  allowed_severities:
+    - "critical"
+    - "high"
+    - "warning"
+  allowed_owners:
+    - "DATA_INGESTION_ENGINEER"
+    - "SRE_ENGINEER"
+    - "PRIVACY_ENGINEER"
+    - "DATABASE_ENGINEER"
+    - "DEVOPS_ENGINEER"
+    - "COLLECTOR_RUNTIME_ENGINEER"
+    - "SECURITY_ENGINEER"
+  forbidden_notification_keys:
+    - "tenant_id"
+    - "tenant"
+    - "org_id"
+    - "organization_id"
+    - "account_id"
+    - "device_id"
+    - "device_uuid"
+    - "device"
+    - "unit_id"
+    - "user_id"
+    - "subject_id"
+    - "receipt_id"
+    - "envelope_id"
+    - "source_record_id"
+    - "source_id"
+    - "observation_id"
+    - "serial"
+    - "serial_number"
+    - "unit_serial"
+    - "hostname"
+    - "mac_address"
+    - "ip_address"
+    - "email"
+    - "username"
+    - "raw_value"
+    - "normalized_value"
+    - "private_inventory"
+    - "raw_body"
+    - "raw_payload"
+    - "sql"
+    - "sql_values"
+    - "db_statement"
+    - "password"
+    - "secret"
+    - "token"
+    - "api_key"
+    - "authorization"
+    - "cookie"
+  forbidden_value_patterns:
+    uuid: "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+    email: "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+    ipv4: "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b"
+    hex_digest_32: "\\b(?:sha256:)?[0-9a-fA-F]{32,}\\b"
+    jwt: "\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\b"
+    private_key: "-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"
+    credential_assignment: "(?i)\\b(password|passwd|pwd|secret|token|api[_-]?key|authorization|bearer)\\b\\s*[:=]\\s*(?!<redacted>)\\S+"
+    sql_literal_or_dml: "(?i)(?:\\bINSERT\\s+INTO\\b|\\bSELECT\\b.+\\bFROM\\b|\\bUPDATE\\b.+\\bSET\\b|\\bDELETE\\s+FROM\\b|\\bVALUES\\s*\\()"
+  label_allowlist:
+    alert_category:
+      - "service"
+      - "privacy"
+    component:
+      - "ingest"
+      - "queue"
+      - "export_gate"
+      - "database_backup"
+      - "observability"
+    stage:
+      - "receive"
+      - "validate_seal"
+      - "persist_raw"
+      - "queue_publish"
+      - "normalize"
+      - "project"
+      - "dead_letter"
+    source_namespace:
+      - "boinc"
+      - "fah"
+      - "osquery"
+      - "fleet"
+      - "android"
+      - "apple_mdm"
+      - "snmp"
+      - "all"
+      - "other"
+    queue_name:
+      - "ingest_raw"
+      - "normalize_envelope"
+      - "catalog_match"
+      - "projection"
+      - "dead_letter"
+      - "replay"
+    export_boundary:
+      - "logs"
+      - "metrics"
+      - "traces"
+      - "notifications"
+      - "catalog_export"
+    backup_tier:
+      - "postgres_three_collections"
+      - "raw_object_refs"
+      - "release_artifacts"
+    environment:
+      - "local_lab_synthetic"
+      - "staging_disposable"
+      - "production"
+
+rules:
+  - rule_id: "SustainedIngestionFailures"
+    category: "service"
+    signal_type: "sustained_ingestion_failures"
+    metric: "uad_ops_ingestion_failure_ratio"
+    description: "Pages when ingestion failure ratio stays above threshold across a sustained window for an active source namespace."
+    threshold:
+      operator: "gt"
+      value: 0.05
+      unit: "ratio"
+      min_active_events: 10
+    window:
+      evaluation_window_seconds: 300
+      for_duration_seconds: 600
+      evaluation_interval_seconds: 300
+      sustained_periods: 3
+    recovery:
+      operator: "lte"
+      recovery_threshold: 0.02
+      consecutive_ok_windows: 2
+      resolve_after_seconds: 600
+      emit_recovery_notice: true
+      auto_resolve: true
+    severity: "critical"
+    owner: "DATA_INGESTION_ENGINEER"
+    owner_route: "route://ops/ingest-service-alerts"
+    runbook: "docs/release/create-owner-routed-service-priv.md#runbook-sustained-ingestion-failures"
+    idle_source_policy:
+      page_on_idle: false
+      min_active_events: 10
+      suppress_when_source_idle: true
+      idle_suppression_reason: "idle_or_low_volume_source_must_not_page"
+    no_data_policy:
+      never_coerce_missing_to_zero: true
+      treat_missing_as_healthy: false
+      staleness_ttl_seconds: 600
+      no_data_state: "missing_or_stale"
+    deduplication:
+      incident_key_labels:
+        - "component"
+        - "source_namespace"
+        - "stage"
+      suppress_duplicate_pages: true
+    allowed_labels:
+      - "component"
+      - "source_namespace"
+      - "stage"
+      - "environment"
+    notification_template:
+      summary: "Sustained ingestion failures on {component}/{stage} ({source_namespace})"
+      description: "Aggregate ingestion failure ratio breached threshold across sustained windows. Inspect aggregate stage counters; never include tenant or device identifiers."
+      include_tenant_or_device_data: false
+
+  - rule_id: "QueueSaturation"
+    category: "service"
+    signal_type: "queue_saturation"
+    metric: "uad_ops_queue_depth"
+    description: "Pages when bounded ingestion or projection queue depth remains saturated across consecutive evaluation windows."
+    threshold:
+      operator: "gte"
+      value: 1000
+      unit: "items"
+      min_active_events: 1
+    window:
+      evaluation_window_seconds: 300
+      for_duration_seconds: 600
+      evaluation_interval_seconds: 300
+      sustained_periods: 3
+    recovery:
+      operator: "lte"
+      recovery_threshold: 500
+      consecutive_ok_windows: 2
+      resolve_after_seconds: 600
+      emit_recovery_notice: true
+      auto_resolve: true
+    severity: "high"
+    owner: "SRE_ENGINEER"
+    owner_route: "route://ops/queue-service-alerts"
+    runbook: "docs/release/create-owner-routed-service-priv.md#runbook-queue-saturation"
+    idle_source_policy:
+      page_on_idle: false
+      min_active_events: 1
+      suppress_when_source_idle: true
+      idle_suppression_reason: "idle_zero_depth_queue_must_not_page"
+    no_data_policy:
+      never_coerce_missing_to_zero: true
+      treat_missing_as_healthy: false
+      staleness_ttl_seconds: 300
+      no_data_state: "missing_or_stale"
+    deduplication:
+      incident_key_labels:
+        - "component"
+        - "queue_name"
+      suppress_duplicate_pages: true
+    allowed_labels:
+      - "component"
+      - "queue_name"
+      - "environment"
+    notification_template:
+      summary: "Queue saturation on {component}/{queue_name}"
+      description: "Queue depth remained at or above saturation threshold across sustained windows. Check worker backlog and dead-letter drain without disclosing user payloads."
+      include_tenant_or_device_data: false
+
+  - rule_id: "UnsafeExportMarkerDetected"
+    category: "privacy"
+    signal_type: "unsafe_export_marker"
+    metric: "uad_ops_unsafe_export_marker_total"
+    description: "Privacy alarm that pages immediately to PRIVACY_ENGINEER when an unsafe export marker (unredacted identifier, raw payload, or unverified promotion) is blocked at an export boundary."
+    threshold:
+      operator: "gte"
+      value: 1
+      unit: "markers"
+      min_active_events: 1
+    window:
+      evaluation_window_seconds: 60
+      for_duration_seconds: 60
+      evaluation_interval_seconds: 60
+      sustained_periods: 1
+    recovery:
+      operator: "eq"
+      recovery_threshold: 0
+      consecutive_ok_windows: 2
+      resolve_after_seconds: 120
+      emit_recovery_notice: true
+      auto_resolve: true
+    severity: "critical"
+    owner: "PRIVACY_ENGINEER"
+    owner_route: "route://ops/privacy-export-alerts"
+    runbook: "docs/release/create-owner-routed-service-priv.md#runbook-unsafe-export-marker"
+    idle_source_policy:
+      page_on_idle: false
+      min_active_events: 1
+      suppress_when_source_idle: true
+      idle_suppression_reason: "idle_export_boundary_must_not_page"
+    no_data_policy:
+      never_coerce_missing_to_zero: true
+      treat_missing_as_healthy: false
+      staleness_ttl_seconds: 300
+      no_data_state: "missing_or_stale"
+    deduplication:
+      incident_key_labels:
+        - "component"
+        - "export_boundary"
+      suppress_duplicate_pages: true
+    allowed_labels:
+      - "component"
+      - "export_boundary"
+      - "environment"
+    notification_template:
+      summary: "Unsafe export marker blocked at {component}/{export_boundary}"
+      description: "Fail-closed privacy gate intercepted an unsafe export marker. Verify boundary isolation and never propagate raw identifiers or payloads into shared notifications."
+      include_tenant_or_device_data: false
+
+  - rule_id: "StaleBackupSignal"
+    category: "service"
+    signal_type: "stale_backup"
+    metric: "uad_ops_backup_last_verified_age_seconds"
+    description: "Pages when the age since the last encrypted, verified PostgreSQL three-collection backup exceeds the freshness threshold across consecutive checks."
+    threshold:
+      operator: "gt"
+      value: 93600
+      unit: "seconds"
+      min_active_events: 1
+    window:
+      evaluation_window_seconds: 900
+      for_duration_seconds: 1800
+      evaluation_interval_seconds: 900
+      sustained_periods: 2
+    recovery:
+      operator: "lte"
+      recovery_threshold: 86400
+      consecutive_ok_windows: 1
+      resolve_after_seconds: 900
+      emit_recovery_notice: true
+      auto_resolve: true
+    severity: "high"
+    owner: "DATABASE_ENGINEER"
+    owner_route: "route://ops/database-backup-alerts"
+    runbook: "docs/release/create-owner-routed-service-priv.md#runbook-stale-backup"
+    idle_source_policy:
+      page_on_idle: false
+      min_active_events: 1
+      suppress_when_source_idle: true
+      idle_suppression_reason: "idle_collector_source_must_not_trigger_backup_page"
+    no_data_policy:
+      never_coerce_missing_to_zero: true
+      treat_missing_as_healthy: false
+      staleness_ttl_seconds: 1800
+      no_data_state: "missing_or_stale"
+    deduplication:
+      incident_key_labels:
+        - "component"
+        - "backup_tier"
+      suppress_duplicate_pages: true
+    allowed_labels:
+      - "component"
+      - "backup_tier"
+      - "environment"
+    notification_template:
+      summary: "Stale backup freshness signal on {component}/{backup_tier}"
+      description: "Time since last verified backup exceeded freshness window. Verify encrypted backup receipt and restore rehearsal status without exposing user_data records."
+      include_tenant_or_device_data: false
