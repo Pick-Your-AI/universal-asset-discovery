@@ -1,0 +1,318 @@
+{
+  "schema_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "issue": 1117,
+  "work_item": "UAD-E15-WP05-T01-ST01",
+  "parent_work_item": "UAD-E15-WP05-T01",
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "controls": [
+    {
+      "control_id": "NC-BROWSE-001-ROUTE-PRIVATE-VALUES-AND-CONTRACT",
+      "category": "route_validation",
+      "synthetic": true,
+      "description": "Reject private identifiers (UUID, email, MAC, raw hex) and malformed or multi-segment handles, traversal, whitespace, schemes, and raw catalog IDs in browse paths.",
+      "route_cases": [
+        {
+          "case_id": "uuid-in-product-path",
+          "path": "/catalog/hardware/products/15941709-aeca-49bd-bad5-7bda6f21a620",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "uuid-in-revision-path",
+          "path": "/catalog/hardware/revisions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "email-in-product-path",
+          "path": "/catalog/hardware/products/synthetic-user@example.invalid",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "mac-in-revision-path",
+          "path": "/catalog/hardware/revisions/02:00:00:00:00:01",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "raw-hex-without-prefix-in-path",
+          "path": "/catalog/hardware/products/0123456789abcdef0123",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "serial-placeholder-in-path",
+          "path": "/catalog/hardware/products/EXAMPLE-SERIAL-0001",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "raw-catalog-id-in-path",
+          "path": "/catalog/hardware/products/uad-hw-prod:synthetic-silicon%2Fnova-x100",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "wrong-prefix-rev-on-product-route",
+          "path": "/catalog/hardware/products/rev_0123456789abcdef",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "wrong-prefix-prd-on-revision-route",
+          "path": "/catalog/hardware/revisions/prd_0123456789abcdef",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "two-handles-in-product-path",
+          "path": "/catalog/hardware/products/prd_0123456789abcdef/prd_fedcba9876543210",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "two-handles-in-revision-path",
+          "path": "/catalog/hardware/revisions/rev_0123456789abcdef/rev_fedcba9876543210",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "path-traversal-dotdot",
+          "path": "/catalog/hardware/../software",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "path-traversal-dot",
+          "path": "/catalog/hardware/./products/prd_0123456789abcdef",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "whitespace-in-path",
+          "path": "/catalog/hardware/products/prd_0123456789abcdef ",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "url-scheme-in-path",
+          "path": "https://example.invalid/catalog/hardware",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "fragment-in-path",
+          "path": "/catalog/hardware#main-content",
+          "expected_error": "contract"
+        }
+      ],
+      "empty_handle_inputs": ["", null]
+    },
+    {
+      "control_id": "NC-BROWSE-002-SHARED-PLANE-AND-QUERY-REJECTIONS",
+      "category": "shared_plane_and_query_validation",
+      "synthetic": true,
+      "description": "Reject tenant context on shared catalog routes, private query keys/values, cursor-in-URL, unknown keys, duplicate keys, invalid categories, and control characters.",
+      "tenant_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "query_cases": [
+        {
+          "case_id": "tenant-id-query",
+          "query": "tenant_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "device-id-query",
+          "query": "device_id=15941709-aeca-49bd-bad5-7bda6f21a620",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "serial-number-query",
+          "query": "serial_number=EXAMPLE-SERIAL-0001",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "udid-query",
+          "query": "udid=example-synthetic-udid",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "hostname-query",
+          "query": "hostname=synthetic-host.example.invalid",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "mac-address-query",
+          "query": "mac_address=02:00:00:00:00:01",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "uuid-value-in-category",
+          "query": "category=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "email-value-in-category",
+          "query": "category=synthetic@example.invalid",
+          "expected_error": "private_value_in_url"
+        },
+        {
+          "case_id": "unknown-query-key-sort",
+          "query": "sort=name",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "cursor-forbidden-in-url",
+          "query": "cursor=synthetic-cursor-placeholder",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "invalid-category-printer",
+          "query": "category=printer",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "blank-category",
+          "query": "category=",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "control-char-in-category",
+          "query": "category=cpu\u0007",
+          "expected_error": "contract"
+        },
+        {
+          "case_id": "duplicate-category-key",
+          "query": "category=cpu&category=gpu",
+          "expected_error": "contract"
+        }
+      ],
+      "invalid_build_categories": ["printer", "", "cpu;drop"]
+    },
+    {
+      "control_id": "NC-BROWSE-003-UNIT-DATA-AND-PRIVATE-KEY-LEAKS",
+      "category": "unit_and_privacy_leak_guards",
+      "synthetic": true,
+      "description": "Fail closed on unit, serial, device, tenant, and credential fields or private identifier values before rendering any card or list view.",
+      "catalog_leak_mutations": [
+        {
+          "case_id": "top-level-serial-number-on-product",
+          "target": "product_detail",
+          "path": ["serial_number"],
+          "value": "EXAMPLE-SYNTHETIC-SERIAL-01"
+        },
+        {
+          "case_id": "nested-device-id-in-spec-evidence",
+          "target": "product_detail",
+          "path": ["specifications", 0, "evidence", 0, "device_id"],
+          "value": "15941709-aeca-49bd-bad5-7bda6f21a620"
+        },
+        {
+          "case_id": "tenant-id-on-revision-doc",
+          "target": "revision_detail",
+          "path": ["revision", "tenant_id"],
+          "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        },
+        {
+          "case_id": "mac-address-on-product-list-item",
+          "target": "product_list",
+          "path": ["items", 0, "mac_address"],
+          "value": "02:00:00:00:00:01"
+        }
+      ],
+      "card_security_mutations": [
+        {
+          "case_id": "uuid-injected-in-product-title",
+          "target": "product_detail",
+          "path": ["product", "title"],
+          "value": "Nova X100 15941709-aeca-49bd-bad5-7bda6f21a620",
+          "expected_code": "private_value_in_card"
+        },
+        {
+          "case_id": "email-injected-in-alias",
+          "target": "product_detail",
+          "path": ["aliases", 0, "alias"],
+          "value": "owner@example.invalid",
+          "expected_code": "private_value_in_card"
+        },
+        {
+          "case_id": "mac-injected-in-list-title",
+          "target": "product_list",
+          "path": ["items", 0, "title"],
+          "value": "Node 02:00:00:00:00:01",
+          "expected_code": "private_value_in_card"
+        },
+        {
+          "case_id": "private-key-api-key-in-card",
+          "target": "direct_assert_card_safe",
+          "payload": {"card_kind": "hardware_product", "api_key": "example-placeholder-api-key"},
+          "expected_code": "private_key_in_card"
+        },
+        {
+          "case_id": "private-key-email-field-in-card",
+          "target": "direct_assert_card_safe",
+          "payload": {"card_kind": "hardware_product", "email": "synthetic@example.invalid"},
+          "expected_code": "private_key_in_card"
+        }
+      ]
+    },
+    {
+      "control_id": "NC-BROWSE-004-MODEL-AND-ATTRIBUTION-INTEGRITY",
+      "category": "model_and_attribution_guards",
+      "synthetic": true,
+      "description": "Reject guessed unresolved revision labels, missing labels on evidenced revisions, missing evidence edges, malformed documents, invalid status inputs, and private/raw announcements.",
+      "model_rejections": [
+        {
+          "case_id": "guessed-label-on-unresolved-revision",
+          "target": "product_detail",
+          "path": ["revisions", 2, "revision_label"],
+          "value": "C2",
+          "expected_substring": "unresolved revision"
+        },
+        {
+          "case_id": "evidenced-revision-missing-label",
+          "target": "product_detail",
+          "path": ["revisions", 0, "revision_label"],
+          "value": "",
+          "expected_substring": "evidenced revision"
+        },
+        {
+          "case_id": "product-missing-evidence",
+          "target": "product_detail",
+          "path": ["product", "evidence"],
+          "value": [],
+          "expected_substring": "evidence"
+        },
+        {
+          "case_id": "present-spec-missing-evidence",
+          "target": "product_detail",
+          "path": ["specifications", 0, "evidence"],
+          "value": [],
+          "expected_substring": "evidence"
+        },
+        {
+          "case_id": "revision-missing-evidence",
+          "target": "revision_detail",
+          "path": ["revision", "evidence"],
+          "value": [],
+          "expected_substring": "evidence"
+        }
+      ],
+      "raw_server_error_leak_check": {
+        "http_status": 500,
+        "document": {
+          "code": "UAD_INTERNAL",
+          "detail": "synthetic-internal-stack-trace-never-announce",
+          "message": "raw-server-detail-never-announce"
+        },
+        "forbidden_tokens": [
+          "synthetic-internal-stack-trace-never-announce",
+          "raw-server-detail-never-announce"
+        ]
+      }
+    },
+    {
+      "control_id": "NC-BROWSE-005-FIXTURE-LOADER-GUARDS",
+      "category": "fixture_validation",
+      "synthetic": true,
+      "description": "Reject non-synthetic fixtures, missing or extra keys, wrong api_fixture prefix, empty groups, duplicate or non-string case IDs, invalid JSON, and missing files.",
+      "mutations": [
+        {"case_id": "non-synthetic", "op": "set", "field": "synthetic", "value": false},
+        {"case_id": "missing-cards-field", "op": "delete", "field": "cards"},
+        {"case_id": "extra-unexpected-field", "op": "set", "field": "extra_field", "value": true},
+        {"case_id": "wrong-api-fixture-prefix", "op": "set", "field": "api_fixture", "value": "tests/fixtures/other.json"},
+        {"case_id": "empty-routes-group", "op": "set", "field": "routes", "value": []},
+        {"case_id": "duplicate-route-id", "op": "duplicate_first_id", "field": "routes"},
+        {"case_id": "non-string-route-id", "op": "non_string_first_id", "field": "routes"}
+      ]
+    }
+  ]
+}
