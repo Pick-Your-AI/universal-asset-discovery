@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uad.synthetic.invalid/schemas/hardware-catalog/catalog-ingestion/schema.v1.json",
+  "title": "UAD Hardware Catalog Ingestion Contract v1",
+  "description": "Stages hardware source snapshots with pinned retrieval, attribution, SHA-256 checksum, mapping version, and redistribution status into hardware_catalog; quarantines unapproved or invalid rows; preserves product history and field-level snapshot provenance; excludes unit serials, user/device observations, and unapproved source bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "collection",
+    "stages",
+    "products"
+  ],
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "collection": {"const": "hardware_catalog"},
+    "stages": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/stage_record"}
+    },
+    "products": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/product_record"}
+    }
+  },
+  "$defs": {
+    "claim_origin": {
+      "enum": ["submitted", "observed", "inferred"]
+    },
+    "redistribution_status": {
+      "enum": ["cleared", "synthetic", "unknown", "restricted", "unapproved"]
+    },
+    "license_state": {
+      "enum": [
+        "rights_cleared_cc0",
+        "rights_cleared_mit",
+        "rights_cleared_open_spec",
+        "rights_cleared_synthetic",
+        "unknown_license",
+        "unapproved_proprietary",
+        "restricted_no_redistribution"
+      ]
+    },
+    "approved_license_state": {
+      "enum": [
+        "rights_cleared_cc0",
+        "rights_cleared_mit",
+        "rights_cleared_open_spec",
+        "rights_cleared_synthetic"
+      ]
+    },
+    "category": {
+      "enum": [
+        "cpu",
+        "gpu",
+        "memory",
+        "storage",
+        "motherboard",
+        "network",
+        "peripheral",
+        "other"
+      ]
+    },
+    "verification_state": {
+      "enum": ["verified", "unverified", "unknown"]
+    },
+    "retrieval_pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_url", "pinned_ref", "retrieved_at", "retrieval_method"],
+      "properties": {
+        "source_url": {"type": ["string", "null"]},
+        "pinned_ref": {"type": ["string", "null"]},
+        "retrieved_at": {"type": ["string", "null"]},
+        "retrieval_method": {"type": ["string", "null"]}
+      }
+    },
+    "attribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "issuer_id", "claim_origin", "attributed_by"],
+      "properties": {
+        "source_id": {"type": ["string", "null"]},
+        "issuer_id": {"type": ["string", "null"]},
+        "claim_origin": {"type": ["string", "null"]},
+        "attributed_by": {"type": ["string", "null"]}
+      }
+    },
+    "redistribution_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["redistribution_status", "license_state", "spdx_license", "terms", "eligible_for_promotion"],
+      "properties": {
+        "redistribution_status": {"type": ["string", "null"]},
+        "license_state": {"type": ["string", "null"]},
+        "spdx_license": {"type": ["string", "null"]},
+        "terms": {"type": ["string", "null"]},
+        "eligible_for_promotion": {"type": "boolean"}
+      }
+    },
+    "revision_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision_id", "revision_label", "revision_status", "snapshot_id"],
+      "properties": {
+        "revision_id": {"type": ["string", "null"]},
+        "revision_label": {"type": ["string", "null"]},
+        "revision_status": {"enum": ["evidenced", "unresolved"]},
+        "snapshot_id": {"type": "string", "minLength": 1}
+      }
+    },
+    "spec_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spec_name", "spec_type", "value", "unit", "condition", "verification_state", "snapshot_id"],
+      "properties": {
+        "spec_name": {"type": "string", "minLength": 1},
+        "spec_type": {"type": "string", "minLength": 1},
+        "value": {"type": ["number", "string", "boolean", "null"]},
+        "unit": {"type": ["string", "null"]},
+        "condition": {"type": "object"},
+        "verification_state": {"$ref": "#/$defs/verification_state"},
+        "snapshot_id": {"type": "string", "minLength": 1}
+      }
+    },
+    "field_provenance_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field_path",
+        "snapshot_id",
+        "stage_id",
+        "source_id",
+        "issuer_id",
+        "pinned_ref",
+        "retrieved_at",
+        "checksum",
+        "mapping_version",
+        "redistribution_status",
+        "license_state",
+        "verification_state"
+      ],
+      "properties": {
+        "field_path": {"type": "string", "minLength": 1},
+        "snapshot_id": {"type": "string", "minLength": 1},
+        "stage_id": {"type": "string", "minLength": 1},
+        "source_id": {"type": "string", "minLength": 1},
+        "issuer_id": {"type": "string", "minLength": 1},
+        "pinned_ref": {"type": "string", "minLength": 1},
+        "retrieved_at": {"type": "string", "format": "date-time"},
+        "checksum": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "mapping_version": {"const": "1.0.0"},
+        "redistribution_status": {"enum": ["cleared", "synthetic"]},
+        "license_state": {"$ref": "#/$defs/approved_license_state"},
+        "verification_state": {"$ref": "#/$defs/verification_state"}
+      }
+    },
+    "history_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "history_seq",
+        "event_type",
+        "snapshot_id",
+        "stage_id",
+        "checksum",
+        "mapping_version",
+        "pinned_ref",
+        "source_id",
+        "promoted_at",
+        "previous_snapshot_id",
+        "changed_fields"
+      ],
+      "properties": {
+        "history_seq": {"type": "integer", "minimum": 1},
+        "event_type": {"enum": ["initial_import", "snapshot_update"]},
+        "snapshot_id": {"type": "string", "minLength": 1},
+        "stage_id": {"type": "string", "minLength": 1},
+        "checksum": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "mapping_version": {"const": "1.0.0"},
+        "pinned_ref": {"type": "string", "minLength": 1},
+        "source_id": {"type": "string", "minLength": 1},
+        "promoted_at": {"type": "string", "format": "date-time"},
+        "previous_snapshot_id": {"type": ["string", "null"]},
+        "changed_fields": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "stage_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage_id",
+        "feed_id",
+        "row_id",
+        "snapshot_id",
+        "mapping_version",
+        "declared_checksum",
+        "computed_checksum",
+        "retrieval",
+        "attribution",
+        "redistribution",
+        "snapshot",
+        "status",
+        "eligible",
+        "quarantine_reasons",
+        "published",
+        "source_bytes_published",
+        "promoted"
+      ],
+      "properties": {
+        "stage_id": {"type": "string", "minLength": 1},
+        "feed_id": {"type": "string", "minLength": 1},
+        "row_id": {"type": "string", "minLength": 1},
+        "snapshot_id": {"type": "string", "minLength": 1},
+        "mapping_version": {"type": ["string", "null"]},
+        "declared_checksum": {"type": ["string", "null"]},
+        "computed_checksum": {"type": ["string", "null"]},
+        "retrieval": {"$ref": "#/$defs/retrieval_pin"},
+        "attribution": {"$ref": "#/$defs/attribution"},
+        "redistribution": {"$ref": "#/$defs/redistribution_policy"},
+        "snapshot": {"type": ["object", "null"]},
+        "status": {"enum": ["staged_eligible", "quarantined"]},
+        "eligible": {"type": "boolean"},
+        "quarantine_reasons": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "published": {"const": false},
+        "source_bytes_published": {"const": false},
+        "promoted": {"type": "boolean"}
+      }
+    },
+    "product_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "collection",
+        "product_id",
+        "product_uuid",
+        "manufacturer_id",
+        "model_slug",
+        "display_name",
+        "category",
+        "revisions",
+        "identifiers",
+        "specs",
+        "field_provenance",
+        "snapshot_lineage",
+        "product_history",
+        "published",
+        "source_bytes_published"
+      ],
+      "properties": {
+        "contract_version": {"const": "1.0.0"},
+        "collection": {"const": "hardware_catalog"},
+        "product_id": {"type": "string", "minLength": 1},
+        "product_uuid": {"type": "string", "format": "uuid"},
+        "manufacturer_id": {"type": "string", "minLength": 1},
+        "model_slug": {"type": "string", "minLength": 1},
+        "display_name": {"type": "string", "minLength": 1},
+        "category": {"$ref": "#/$defs/category"},
+        "revisions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/revision_entry"}
+        },
+        "identifiers": {
+          "type": "array",
+          "items": {"type": "object"}
+        },
+        "specs": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/spec_entry"}
+        },
+        "field_provenance": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {"$ref": "#/$defs/field_provenance_entry"}
+        },
+        "snapshot_lineage": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "product_history": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/history_entry"}
+        },
+        "published": {"const": true},
+        "source_bytes_published": {"const": false}
+      }
+    }
+  }
+}
