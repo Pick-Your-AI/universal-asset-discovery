@@ -29,5 +29,535 @@
       "description": "An opt-out arriving mid-batch stops the agent and keeps only allowed buffered data.",
       "expected": { "state": "stopped", "preserve_allowed": true, "discard_disallowed": true }
     }
+  ],
+  "fixture_id": "uad.agent-lifecycle.v1",
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E03-WP03-T02",
+  "issue": 297,
+  "parent": {
+    "id": "UAD-E03-WP03",
+    "issue": 97
+  },
+  "subtask": {
+    "id": "UAD-E03-WP03-T02-ST01",
+    "issue": 330
+  },
+  "synthetic": true,
+  "synthetic_only": true,
+  "contains_credentials_or_telemetry": false,
+  "contains_real_pii_or_serials": false,
+  "live_operations": false,
+  "description": "Synthetic acceptance evidence for UAD-E03-WP03-T02 (#297) and UAD-E03-WP03-T02-ST01 (#330): preserves all 5 T01 lifecycle cases and adds separated preconditions, inputs, expected outputs, failure states, and observed outcomes (live_pass=false) for double start, cancel during I/O, drain crash recovery, clean stop, opt-out mid-batch, nominal suspend/resume/drain/teardown, invalid state transitions, and unsupported platform or permission boundaries.",
+  "preconditions": {
+    "network_access": "disabled",
+    "live_operations_allowed": false,
+    "live_pass": false,
+    "offline_replay_only": true,
+    "telemetry_present": false,
+    "credentials_present": false,
+    "supported_platforms": ["linux", "darwin", "windows"],
+    "unsupported_platforms": ["plan9", "bare-metal-rtos-unprivileged"],
+    "collection_boundaries": {
+      "independent_schemas": ["user_data", "hardware_catalog", "software_catalog"],
+      "unit_specific_schema": "user_data",
+      "catalog_schemas": ["hardware_catalog", "software_catalog"],
+      "preserve_source_payload_lineage": true,
+      "unverified_fields_explicit": true,
+      "passive_discovery_separate_compute_opt_in_required": true,
+      "compute_opt_in_granted": false
+    }
+  },
+  "unsupported_platforms_or_permissions": {
+    "plan9_collector_runtime": {
+      "supported": false,
+      "live_pass": false,
+      "reason": "unsupported_platform"
+    },
+    "bare_metal_rtos_unprivileged": {
+      "supported": false,
+      "live_pass": false,
+      "reason": "unsupported_platform"
+    },
+    "unprivileged_collector_socket": {
+      "supported": false,
+      "live_pass": false,
+      "reason": "permission_denied"
+    },
+    "compute_without_separate_opt_in": {
+      "supported": false,
+      "live_pass": false,
+      "reason": "compute_opt_in_required"
+    },
+    "live_agent_daemon_execution": {
+      "supported": false,
+      "live_pass": false,
+      "reason": "offline_synthetic_replay_only"
+    }
+  },
+  "canonical_lineage_samples": [
+    {
+      "sample_id": "syn-lifecycle-ud-allowed-01",
+      "target_schema": "user_data",
+      "allowed": true,
+      "passive_discovery": true,
+      "compute_opt_in_granted": false,
+      "source_id": "11111111-1111-4111-8111-111111111111",
+      "source_record_id": "syn-src-rec-001",
+      "device_id": "22222222-2222-4222-8222-222222222222",
+      "tenant_id": "tenant-example-1",
+      "observed_at": "2026-07-01T00:00:00Z",
+      "ingested_at": "2026-07-01T00:00:01Z",
+      "collector_version": "0.1.0-synthetic",
+      "schema_version": "1.0.0",
+      "raw_value": "synthetic-lifecycle-allowed-payload",
+      "normalized_value": {
+        "kind": "synthetic_observation",
+        "status": "buffered"
+      },
+      "unverified_fields": ["firmware_revision"],
+      "catalog_id": null,
+      "match_confidence": null
+    },
+    {
+      "sample_id": "syn-lifecycle-ud-disallowed-02",
+      "target_schema": "user_data",
+      "allowed": false,
+      "passive_discovery": true,
+      "compute_opt_in_granted": false,
+      "source_id": "11111111-1111-4111-8111-111111111111",
+      "source_record_id": "syn-src-rec-002",
+      "device_id": "22222222-2222-4222-8222-222222222222",
+      "tenant_id": "tenant-example-1",
+      "observed_at": "2026-07-01T00:00:02Z",
+      "ingested_at": "2026-07-01T00:00:03Z",
+      "collector_version": "0.1.0-synthetic",
+      "schema_version": "1.0.0",
+      "raw_value": "synthetic-lifecycle-unconsented-payload",
+      "normalized_value": {
+        "kind": "synthetic_observation",
+        "status": "pending_consent"
+      },
+      "unverified_fields": ["firmware_revision", "hardware_stepping"],
+      "catalog_id": null,
+      "match_confidence": null
+    }
+  ],
+  "acceptance_cases": [
+    {
+      "case_id": "E03-WP03-LC-001-DOUBLE-START-REJECTED",
+      "kind": "negative",
+      "case_ref": "double_start",
+      "description": "A second start() while not NEW raises LifecycleError deterministically without corrupting state or buffer.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "initial_state": "new",
+        "agent_id": "synthetic-agent-001"
+      },
+      "input": {
+        "steps": [
+          {"op": "start"},
+          {"op": "start"}
+        ]
+      },
+      "expected": {
+        "first_op_state": "starting",
+        "second_op_error": "LifecycleError",
+        "final_state": "starting",
+        "buffer_length": 0
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_type": "LifecycleError",
+        "reason": "invalid_state_transition",
+        "state_preserved": "starting"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "first_op_state": "starting",
+        "second_op_error": "LifecycleError",
+        "final_state": "starting",
+        "buffer_length": 0
+      }
+    },
+    {
+      "case_id": "E03-WP03-LC-002-CANCEL-DURING-IO-PRESERVES-ALLOWED",
+      "kind": "boundary",
+      "case_ref": "cancel_during_io",
+      "description": "Cancel during an in-flight I/O operation transitions to suspended, marks in_flight_intact=true, preserves allowed buffered data, and allows resume().",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "initial_state": "new",
+        "target_collection": "user_data",
+        "passive_discovery": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "steps": [
+          {"op": "start"},
+          {"op": "ready"},
+          {
+            "op": "ingest",
+            "payload": {
+              "record_id": "syn-ud-cancel-01",
+              "source_id": "11111111-1111-4111-8111-111111111111",
+              "source_record_id": "syn-src-cancel-01",
+              "device_id": "22222222-2222-4222-8222-222222222222",
+              "tenant_id": "tenant-example-1",
+              "collection": "user_data",
+              "raw_value": "synthetic-allowed-io-record",
+              "unverified_fields": ["firmware_revision"]
+            },
+            "allowed": true
+          },
+          {
+            "op": "ingest",
+            "payload": {
+              "record_id": "syn-ud-cancel-02",
+              "source_id": "11111111-1111-4111-8111-111111111111",
+              "source_record_id": "syn-src-cancel-02",
+              "device_id": "22222222-2222-4222-8222-222222222222",
+              "tenant_id": "tenant-example-1",
+              "collection": "user_data",
+              "raw_value": "synthetic-disallowed-pending-record",
+              "unverified_fields": ["firmware_revision"]
+            },
+            "allowed": false
+          },
+          {"op": "cancel_during_io"}
+        ],
+        "resume_after_cancel": true
+      },
+      "expected": {
+        "cancel_state": "suspended",
+        "in_flight_intact": true,
+        "preserved_record_ids": ["syn-ud-cancel-01"],
+        "buffer_length_preserved": 2,
+        "resumed_state": "ready"
+      },
+      "failure_state": {
+        "rejected": false,
+        "error_type": null,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "cancel_state": "suspended",
+        "in_flight_intact": true,
+        "preserved_record_ids": ["syn-ud-cancel-01"],
+        "buffer_length_preserved": 2,
+        "resumed_state": "ready"
+      }
+    },
+    {
+      "case_id": "E03-WP03-LC-003-DRAIN-CRASH-DETERMINISTIC-RECOVERY",
+      "kind": "boundary",
+      "case_ref": "drain_crash",
+      "description": "A crash mid-drain raises DrainCrash before mutating the buffer and recovers deterministically across repeated snapshot restores.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "initial_state": "new",
+        "snapshot_before_drain": true
+      },
+      "input": {
+        "steps": [
+          {"op": "start"},
+          {"op": "ready"},
+          {
+            "op": "ingest",
+            "payload": {
+              "record_id": "syn-ud-drain-01",
+              "collection": "user_data",
+              "raw_value": "synthetic-allowed-1"
+            },
+            "allowed": true
+          },
+          {
+            "op": "ingest",
+            "payload": {
+              "record_id": "syn-ud-drain-02",
+              "collection": "user_data",
+              "raw_value": "synthetic-allowed-2"
+            },
+            "allowed": true
+          },
+          {
+            "op": "ingest",
+            "payload": {
+              "record_id": "syn-ud-drain-03",
+              "collection": "user_data",
+              "raw_value": "synthetic-disallowed-3"
+            },
+            "allowed": false
+          },
+          {"op": "snapshot"},
+          {"op": "drain", "crash_after": 1}
+        ],
+        "recovery_runs": 2
+      },
+      "expected": {
+        "crash_error": "DrainCrash",
+        "crashed_state": "draining",
+        "snapshot_state": "ready",
+        "recovered_state": "stopped",
+        "flushed_record_ids": ["syn-ud-drain-01", "syn-ud-drain-02"],
+        "remaining_count": 0,
+        "deterministic_across_replays": true
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_type": "DrainCrash",
+        "reason": "simulated_mid_drain_crash",
+        "recoverable": true
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "crash_error": "DrainCrash",
+        "crashed_state": "draining",
+        "snapshot_state": "ready",
+        "recovered_state": "stopped",
+        "flushed_record_ids": ["syn-ud-drain-01", "syn-ud-drain-02"],
+        "remaining_count": 0,
+        "deterministic_across_replays": true
+      }
+    },
+    {
+      "case_id": "E03-WP03-LC-004-CLEAN-STOP-PRESERVES-ALLOWED-DISCARDS-DISALLOWED",
+      "kind": "positive",
+      "case_ref": "clean_stop",
+      "description": "Clean stop transitions to stopped, preserves allowed buffered data, and discards disallowed records.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "initial_state": "new"
+      },
+      "input": {
+        "steps": [
+          {"op": "start"},
+          {"op": "ready"},
+          {"op": "ingest", "payload": "synthetic-allowed-1", "allowed": true},
+          {"op": "ingest", "payload": "synthetic-disallowed-1", "allowed": false},
+          {"op": "ingest", "payload": "synthetic-allowed-2", "allowed": true},
+          {"op": "stop", "opt_out": false}
+        ]
+      },
+      "expected": {
+        "state": "stopped",
+        "preserved": ["synthetic-allowed-1", "synthetic-allowed-2"],
+        "discarded": ["synthetic-disallowed-1"],
+        "buffer_allowed_only": true
+      },
+      "failure_state": {
+        "rejected": false,
+        "error_type": null,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "state": "stopped",
+        "preserved": ["synthetic-allowed-1", "synthetic-allowed-2"],
+        "discarded": ["synthetic-disallowed-1"],
+        "buffer_allowed_only": true
+      }
+    },
+    {
+      "case_id": "E03-WP03-LC-005-OPT-OUT-MID-BATCH-STOP",
+      "kind": "boundary",
+      "case_ref": "opt_out_mid_batch",
+      "description": "Mid-batch opt-out stops the agent, retains only allowed buffered records, discards un-consented records, and keeps compute participation disabled.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "initial_state": "new",
+        "passive_discovery": true,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "steps": [
+          {"op": "start"},
+          {"op": "ready"},
+          {"op": "ingest", "payload": "synthetic-consented-1", "allowed": true},
+          {"op": "ingest", "payload": "synthetic-unconsented-2", "allowed": false},
+          {"op": "stop", "opt_out": true}
+        ]
+      },
+      "expected": {
+        "state": "stopped",
+        "preserved": ["synthetic-consented-1"],
+        "discarded": ["synthetic-unconsented-2"],
+        "disallowed_retained": false,
+        "compute_participation_allowed": false
+      },
+      "failure_state": {
+        "rejected": false,
+        "error_type": null,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "state": "stopped",
+        "preserved": ["synthetic-consented-1"],
+        "discarded": ["synthetic-unconsented-2"],
+        "disallowed_retained": false,
+        "compute_participation_allowed": false
+      }
+    },
+    {
+      "case_id": "E03-WP03-LC-006-NOMINAL-SUSPEND-RESUME-DRAIN-TEARDOWN",
+      "kind": "positive",
+      "case_ref": null,
+      "description": "Nominal lifecycle progresses through start, ready, ingest, suspend, resume, drain, and teardown, releasing buffered data at termination.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "initial_state": "new"
+      },
+      "input": {
+        "steps": [
+          {"op": "start"},
+          {"op": "ready"},
+          {"op": "ingest", "payload": "synthetic-nominal-1", "allowed": true},
+          {"op": "suspend"},
+          {"op": "resume"},
+          {"op": "drain"},
+          {"op": "teardown"}
+        ]
+      },
+      "expected": {
+        "states_visited": ["starting", "ready", "ready", "suspended", "ready", "stopped", "terminated"],
+        "flushed": ["synthetic-nominal-1"],
+        "final_state": "terminated",
+        "final_buffer_length": 0
+      },
+      "failure_state": {
+        "rejected": false,
+        "error_type": null,
+        "reason": null
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "states_visited": ["starting", "ready", "ready", "suspended", "ready", "stopped", "terminated"],
+        "flushed": ["synthetic-nominal-1"],
+        "final_state": "terminated",
+        "final_buffer_length": 0
+      }
+    },
+    {
+      "case_id": "E03-WP03-LC-007-INVALID-STATE-TRANSITIONS-REJECTED",
+      "kind": "negative",
+      "case_ref": null,
+      "description": "All invalid state transitions across new, starting, suspended, stopped, and terminated raise LifecycleError.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false
+      },
+      "input": {
+        "invalid_transitions": [
+          {"from_state": "new", "op": "ready"},
+          {"from_state": "new", "op": "ingest"},
+          {"from_state": "new", "op": "suspend"},
+          {"from_state": "new", "op": "resume"},
+          {"from_state": "new", "op": "stop"},
+          {"from_state": "new", "op": "drain"},
+          {"from_state": "new", "op": "cancel_during_io"},
+          {"from_state": "starting", "op": "start"},
+          {"from_state": "starting", "op": "suspend"},
+          {"from_state": "starting", "op": "drain"},
+          {"from_state": "starting", "op": "stop"},
+          {"from_state": "suspended", "op": "ingest"},
+          {"from_state": "suspended", "op": "drain"},
+          {"from_state": "suspended", "op": "stop"},
+          {"from_state": "suspended", "op": "cancel_during_io"},
+          {"from_state": "stopped", "op": "start"},
+          {"from_state": "stopped", "op": "ready"},
+          {"from_state": "stopped", "op": "ingest"},
+          {"from_state": "stopped", "op": "drain"},
+          {"from_state": "terminated", "op": "start"},
+          {"from_state": "terminated", "op": "ready"},
+          {"from_state": "terminated", "op": "drain"},
+          {"from_state": "terminated", "op": "stop"}
+        ]
+      },
+      "expected": {
+        "all_raise": "LifecycleError",
+        "rejected_count": 23
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_type": "LifecycleError",
+        "reason": "invalid_state_transition"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "all_raise": "LifecycleError",
+        "rejected_count": 23
+      }
+    },
+    {
+      "case_id": "E03-WP03-LC-008-UNSUPPORTED-PLATFORM-AND-PERMISSION-BOUNDARY",
+      "kind": "negative",
+      "case_ref": null,
+      "description": "Unsupported platform (plan9), denied collector permission, and unconsented compute participation are flagged as non-live-pass boundaries while lifecycle stops cleanly without leaking disallowed records.",
+      "preconditions": {
+        "offline_replay_only": true,
+        "live_operations_allowed": false,
+        "unsupported_platform": "plan9",
+        "collector_permission_granted": false,
+        "compute_opt_in_granted": false
+      },
+      "input": {
+        "platform": "plan9",
+        "permission_probe": "permission_denied",
+        "steps": [
+          {"op": "start"},
+          {"op": "ready"},
+          {
+            "op": "ingest",
+            "payload": {
+              "record_id": "syn-ud-perm-01",
+              "collection": "user_data",
+              "error_taxonomy": "permission_denied",
+              "unverified_fields": ["platform_capabilities"]
+            },
+            "allowed": false
+          },
+          {"op": "stop", "opt_out": true},
+          {"op": "teardown"}
+        ]
+      },
+      "expected": {
+        "platform_supported": false,
+        "live_pass": false,
+        "compute_participation_allowed": false,
+        "preserved": [],
+        "discarded_count": 1,
+        "final_state": "terminated",
+        "final_buffer_length": 0
+      },
+      "failure_state": {
+        "rejected": true,
+        "error_type": null,
+        "reason": "unsupported_platform_or_permission_denied"
+      },
+      "observed_outcome": {
+        "live_pass": false,
+        "observed_via": "offline_contract_replay",
+        "platform_supported": false,
+        "compute_participation_allowed": false,
+        "preserved": [],
+        "discarded_count": 1,
+        "final_state": "terminated",
+        "final_buffer_length": 0
+      }
+    }
   ]
 }
