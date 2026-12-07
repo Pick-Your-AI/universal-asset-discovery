@@ -98,7 +98,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp20_st01_define_notice_selection_rules.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check 7145f686f02d5e82da9795bac446226d3c73efa3...HEAD
-python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b100-1222 7145f686f02d5e82da9795bac446226d3c73efa3
+python3 -B /tmp/uad-preflight-audit.py <worktree> 7145f686f02d5e82da9795bac446226d3c73efa3
 ```
 
 ## 6. Notice Selection Rule Scenario Matrix (`UAD-E16-WP20-T01-ST01`)

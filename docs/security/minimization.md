@@ -139,7 +139,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e16_wp06_st01_classify_source_fields.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validation/validate_artifacts.py
 git diff --check 1c6eba208ef7a62c03b391759d035cb3876d229a...HEAD
-python3 -B /tmp/uad-preflight-audit.py /Users/adalsteinnhelgason/Projects/uad-pr-wt/b200b-1225 1c6eba208ef7a62c03b391759d035cb3876d229a
+python3 -B /tmp/uad-preflight-audit.py <worktree> 1c6eba208ef7a62c03b391759d035cb3876d229a
 ```
 
 ## 7. Source field classification by adapter (`UAD-E16-WP06-T01-ST01`)
