@@ -7,6 +7,10 @@ Implements ``PATH-08-ASYNC-RAW-EXPORT`` / ``H_UNRESOLVED_RAW_EXPORT``:
   ``subject_id``, and missing scope fail closed with ``403 UAD_AUTH_FORBIDDEN``).
 - Synchronous raw read refusal (``include_raw=true`` / ``synchronous=true`` ->
   ``403 UAD_AUTH_FORBIDDEN`` matching ``e13-08``).
+- Async-only raw access: ``submit_export_job`` is the only public export entry
+  point and returns a queueable ``RawExportJob`` with no rows. Raw rows are read
+  only by a separate ``RawExportWorker``, and the HTTP-facing service holds no
+  reference to it, so no method on ``AsyncRawExportService`` can return raw rows.
 - Bounded exports enforcing ``HARD_ROW_CAP = 10000`` (``1 <= limit <= 10000``)
   and HMAC-SHA256 signed keyset cursors bound to ``(tenant_id, subject_id, target)``.
 - Strict PostgreSQL role isolation:
@@ -629,7 +633,9 @@ class AsyncRawExportService:
         query_params: Mapping[str, Any] | None = None,
     ) -> RawExportJob:
         """Create a tenant- and subject-bound async raw export job."""
-        ctx = self._authorize_internal(principal, request, query_params=query_params)
+        return self._queue_job(self._authorize_internal(principal, request, query_params=query_params))
+
+    def _queue_job(self, ctx: AuthorizedExportContext) -> RawExportJob:
         now_iso = ensure_utc_datetime(self.clock()).isoformat().replace("+00:00", "Z")
         job_seed = (
             f"{ctx.tenant_id}:{ctx.subject_id}:{ctx.request_id}:{ctx.target}:"
@@ -639,8 +645,35 @@ class AsyncRawExportService:
         self.metrics.record(outcome="queued", target=ctx.target)
         return RawExportJob(job_id=job_id, context=ctx, created_at=now_iso, status="queued")
 
-    def execute_export_job(self, job: RawExportJob) -> RawExportResult:
-        """Execute a bound export job under the strict PostgreSQL raw-reader role."""
+
+class RawExportWorker:
+    """Async worker that executes submitted raw export jobs (the only raw reader).
+
+    Holds the HTTP-facing ``AsyncRawExportService`` for authorization, cursor
+    signing, metrics and audit, and exposes the one public ``run_job`` entry
+    point. ``AsyncRawExportService`` has no reference back to a worker, so no
+    service method (and therefore no HTTP handler holding only the service) can
+    read raw rows.
+    """
+
+    def __init__(self, service: AsyncRawExportService) -> None:
+        if not isinstance(service, AsyncRawExportService):
+            raise TypeError("RawExportWorker requires an AsyncRawExportService")
+        self._service = service
+
+    def submit_job(
+        self,
+        principal: Any,
+        request: RawExportRequest,
+        *,
+        query_params: Mapping[str, Any] | None = None,
+    ) -> RawExportJob:
+        """Authorize a request and queue it for later worker execution."""
+        return self._service.submit_export_job(principal, request, query_params=query_params)
+
+    def run_job(self, job: RawExportJob) -> RawExportResult:
+        """Execute a submitted job under the strict PostgreSQL raw-reader role."""
+        service = self._service
         if not isinstance(job, RawExportJob) or not isinstance(job.context, AuthorizedExportContext):
             raise RawExportError("UAD_AUTH_FORBIDDEN", "unbound_export_job")
         ctx = job.context
@@ -651,7 +684,7 @@ class AsyncRawExportService:
         has_more = len(raw_rows) > ctx.limit
         page_rows = raw_rows[: ctx.limit]
 
-        now = ensure_utc_datetime(self.clock())
+        now = ensure_utc_datetime(service.clock())
         now_iso = now.isoformat().replace("+00:00", "Z")
         next_cursor: str | None = None
         if has_more and page_rows:
@@ -665,7 +698,7 @@ class AsyncRawExportService:
                     direction="next",
                     issued_at=int(now.timestamp()),
                 ),
-                self._cursor_secret,
+                service._cursor_secret,
             )
 
         obs_times = [row["observed_at"] for row in page_rows if row.get("observed_at")]
@@ -701,8 +734,8 @@ class AsyncRawExportService:
         receipt_digest = "sha256:" + _canonical_sha256(receipt_body)
         receipt = RawExportReceipt(**receipt_body, receipt_digest=receipt_digest)
 
-        self.metrics.record(outcome="completed", target=ctx.target)
-        audit_record = self._build_audit_record(
+        service.metrics.record(outcome="completed", target=ctx.target)
+        audit_record = service._build_audit_record(
             event_type="raw_export.completed",
             outcome="allowed",
             request_id=ctx.request_id,
@@ -721,17 +754,6 @@ class AsyncRawExportService:
             items=tuple(page_rows),
             audit_record=audit_record,
         )
-
-    def export_raw(
-        self,
-        principal: Any,
-        request: RawExportRequest,
-        *,
-        query_params: Mapping[str, Any] | None = None,
-    ) -> RawExportResult:
-        """Authorize, queue, and execute an async bounded raw export."""
-        job = self.submit_export_job(principal, request, query_params=query_params)
-        return self.execute_export_job(job)
 
     def _query_rows(self, ctx: AuthorizedExportContext) -> list[dict[str, Any]]:
         if ctx.target == TARGET_RAW_ENVELOPES:
@@ -757,7 +779,7 @@ class AsyncRawExportService:
              ORDER BY ingested_at ASC, envelope_id ASC
              LIMIT %s
         """
-        with self._role_transaction(RAW_ENVELOPE_READER_ROLE, ctx.tenant_id) as conn:
+        with self._service._role_transaction(RAW_ENVELOPE_READER_ROLE, ctx.tenant_id) as conn:
             with conn.cursor() as cur:
                 cur.execute(sql, tuple(params))
                 out: list[dict[str, Any]] = []
@@ -803,7 +825,7 @@ class AsyncRawExportService:
              ORDER BY ingested_at ASC, envelope_id ASC
              LIMIT %s
         """
-        with self._role_transaction(RAW_OBSERVATION_READER_ROLE, ctx.tenant_id) as conn:
+        with self._service._role_transaction(RAW_OBSERVATION_READER_ROLE, ctx.tenant_id) as conn:
             with conn.cursor() as cur:
                 cur.execute(sql, tuple(params))
                 out: list[dict[str, Any]] = []
@@ -861,6 +883,7 @@ __all__ = [
     "RawExportReceipt",
     "RawExportRequest",
     "RawExportResult",
+    "RawExportWorker",
     "TARGET_RAW_ENVELOPES",
     "TARGET_RAW_OBSERVATIONS",
     "assert_no_synchronous_raw_read",
