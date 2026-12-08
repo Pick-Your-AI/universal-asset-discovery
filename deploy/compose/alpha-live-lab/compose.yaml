@@ -1,0 +1,278 @@
+# F2 local synthetic Alpha Live-Lab Compose stack (loopback-only).
+# Operational approval is NOT implied (operational_approval_granted: false).
+# All published host ports are strictly bound to 127.0.0.1 on an internal bridge.
+name: uad-alpha-live-lab
+
+x-python-service: &python-service
+  image: python:3.12.9-slim-bookworm
+  restart: "no"
+  user: "65532:65532"
+  read_only: true
+  working_dir: /app
+  volumes:
+    - ../../../:/app:ro
+  environment:
+    PYTHONPATH: /app:/app/packages
+    PYTHONDONTWRITEBYTECODE: "1"
+    UAD_ALPHA_LIVE_LAB: "1"
+    UAD_OPERATIONAL_APPROVAL_GRANTED: "false"
+  networks:
+    - uad_alpha_lab
+
+services:
+  postgres:
+    image: postgres:16.8-alpine
+    restart: "no"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: uad-dev-throwaway
+      POSTGRES_DB: uad_alpha_lab
+    ports:
+      - "127.0.0.1:54330:5432"
+    volumes:
+      - uad_alpha_lab_pgdata:/var/lib/postgresql/data
+      - ../../../database/migrations/consolidated:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d uad_alpha_lab"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - uad_alpha_lab
+
+  oidc-stub:
+    <<: *python-service
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=64m
+      - /run/uad-oidc:noexec,nosuid,nodev,size=16m
+    ports:
+      - "127.0.0.1:18082:8082"
+    command:
+      - python3
+      - -B
+      - -m
+      - services.runtime.live_lab
+      - serve-oidc
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8082"
+    healthcheck:
+      test: ["CMD", "python3", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/.well-known/openid-configuration', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ingest-gateway:
+    <<: *python-service
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=64m
+      - /run/uad-ingest:noexec,nosuid,nodev,size=16m
+    ports:
+      - "127.0.0.1:18083:8083"
+    environment:
+      PYTHONPATH: /app:/app/packages
+      PYTHONDONTWRITEBYTECODE: "1"
+      UAD_ALPHA_LIVE_LAB: "1"
+      UAD_OPERATIONAL_APPROVAL_GRANTED: "false"
+      UAD_OIDC_ISSUER: http://oidc-stub:8082
+      UAD_PG_DSN: postgresql://postgres:uad-dev-throwaway@postgres:5432/uad_alpha_lab
+    command:
+      - python3
+      - -B
+      - -m
+      - services.runtime.live_lab
+      - serve-ingest
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8083"
+    healthcheck:
+      test: ["CMD", "python3", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8083/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
+      oidc-stub:
+        condition: service_healthy
+
+  ingest-worker:
+    <<: *python-service
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=64m
+      - /run/uad-worker:noexec,nosuid,nodev,size=16m
+    environment:
+      PYTHONPATH: /app:/app/packages
+      PYTHONDONTWRITEBYTECODE: "1"
+      UAD_ALPHA_LIVE_LAB: "1"
+      UAD_OPERATIONAL_APPROVAL_GRANTED: "false"
+      UAD_PG_DSN: postgresql://postgres:uad-dev-throwaway@postgres:5432/uad_alpha_lab
+    command:
+      - python3
+      - -B
+      - -m
+      - services.runtime.live_lab
+      - run-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *python-service
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=64m
+      - /run/uad-api:noexec,nosuid,nodev,size=16m
+    ports:
+      - "127.0.0.1:18080:8080"
+    environment:
+      PYTHONPATH: /app:/app/packages
+      PYTHONDONTWRITEBYTECODE: "1"
+      UAD_ALPHA_LIVE_LAB: "1"
+      UAD_OPERATIONAL_APPROVAL_GRANTED: "false"
+      UAD_OIDC_ISSUER: http://oidc-stub:8082
+      UAD_PG_DSN: postgresql://postgres:uad-dev-throwaway@postgres:5432/uad_alpha_lab
+    command:
+      - python3
+      - -B
+      - -m
+      - services.runtime.live_lab
+      - serve-api
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+    healthcheck:
+      test: ["CMD", "python3", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2); urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
+      oidc-stub:
+        condition: service_healthy
+
+  dashboard:
+    <<: *python-service
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=64m
+      - /run/uad-dashboard:noexec,nosuid,nodev,size=16m
+    ports:
+      - "127.0.0.1:18081:8081"
+    environment:
+      PYTHONPATH: /app:/app/packages
+      PYTHONDONTWRITEBYTECODE: "1"
+      UAD_ALPHA_LIVE_LAB: "1"
+      UAD_OPERATIONAL_APPROVAL_GRANTED: "false"
+      UAD_API_URL: http://api:8080
+      UAD_OIDC_ISSUER: http://oidc-stub:8082
+    command:
+      - python3
+      - -B
+      - -m
+      - services.runtime.live_lab
+      - serve-dashboard
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8081"
+    healthcheck:
+      test: ["CMD", "python3", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/healthz', timeout=2); urllib.request.urlopen('http://127.0.0.1:8081/readyz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      api:
+        condition: service_healthy
+      oidc-stub:
+        condition: service_healthy
+
+  source-emulators:
+    <<: *python-service
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=64m
+      - /run/uad-emulators:noexec,nosuid,nodev,size=16m
+    ports:
+      - "127.0.0.1:31416:31416"
+      - "127.0.0.1:7396:7396"
+      - "127.0.0.1:8443:8443"
+    command:
+      - python3
+      - -B
+      - -m
+      - services.runtime.live_lab
+      - serve-emulators
+      - --boinc-port
+      - "31416"
+      - --fah-port
+      - "7396"
+      - --fleet-port
+      - "8443"
+
+  collector-agent:
+    <<: *python-service
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=64m
+      - /run/uad-collector:noexec,nosuid,nodev,size=16m
+    environment:
+      PYTHONPATH: /app:/app/packages
+      PYTHONDONTWRITEBYTECODE: "1"
+      UAD_ALPHA_LIVE_LAB: "1"
+      UAD_OPERATIONAL_APPROVAL_GRANTED: "false"
+      UAD_PASSIVE_DISCOVERY_ONLY: "true"
+      UAD_INGEST_URL: http://ingest-gateway:8083/v1/observations:batch
+      UAD_OIDC_TOKEN_URL: http://oidc-stub:8082/oauth/token
+    command:
+      - python3
+      - -B
+      - -m
+      - services.runtime.live_lab
+      - run-collector
+    depends_on:
+      source-emulators:
+        condition: service_started
+      ingest-gateway:
+        condition: service_healthy
+      oidc-stub:
+        condition: service_healthy
+
+  obs-guard:
+    <<: *python-service
+    profiles:
+      - obs
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=64m
+      - /run/uad-obs:noexec,nosuid,nodev,size=16m
+    ports:
+      - "127.0.0.1:19090:9090"
+    environment:
+      PYTHONPATH: /app:/app/packages
+      PYTHONDONTWRITEBYTECODE: "1"
+      UAD_ALPHA_LIVE_LAB: "1"
+      UAD_OPERATIONAL_APPROVAL_GRANTED: "false"
+      UAD_OBS_MAX_SERIES: "512"
+    command:
+      - python3
+      - -B
+      - -m
+      - services.runtime.live_lab
+      - serve-obs-guard
+      - --host
+      - 0.0.0.0
+      - --port
+      - "9090"
+    healthcheck:
+      test: ["CMD", "python3", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9090/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  uad_alpha_lab:
+    driver: bridge
+    internal: true
+
+volumes:
+  uad_alpha_lab_pgdata:
