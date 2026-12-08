@@ -98,7 +98,7 @@ BEGIN
         RAISE EXCEPTION 'new-subject promotion is out of scope for this release'
             USING ERRCODE = 'integrity_constraint_violation';
     END IF;
-    FOREACH assertion_key IN ARRAY (SELECT jsonb_object_keys(rec.assertion)) LOOP
+    FOREACH assertion_key IN ARRAY ARRAY(SELECT jsonb_object_keys(rec.assertion)) LOOP
         IF assertion_key <> 'title' THEN
             RAISE EXCEPTION 'unsupported assertion key % for hardware products', assertion_key
                 USING ERRCODE = 'integrity_constraint_violation';
@@ -234,7 +234,7 @@ BEGIN
         RAISE EXCEPTION 'new-subject promotion is out of scope for this release'
             USING ERRCODE = 'integrity_constraint_violation';
     END IF;
-    FOREACH assertion_key IN ARRAY (SELECT jsonb_object_keys(rec.assertion)) LOOP
+    FOREACH assertion_key IN ARRAY ARRAY(SELECT jsonb_object_keys(rec.assertion)) LOOP
         IF assertion_key NOT IN ('product_name', 'publisher', 'family') THEN
             RAISE EXCEPTION 'unsupported assertion key % for software products', assertion_key
                 USING ERRCODE = 'integrity_constraint_violation';

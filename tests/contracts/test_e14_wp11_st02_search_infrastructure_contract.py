@@ -1023,7 +1023,7 @@ def test_normalization_sql_functions_identical_and_locale_independent() -> None:
     assert "normalize(coalesce(input, ''), NFKC)" in body_sql
     assert "'ABCDEFGHIJKLMNOPQRSTUVWXYZ'" in body_sql
     assert "'abcdefghijklmnopqrstuvwxyz'" in body_sql
-    assert "'[[:punct:][:space:]]+'" in body_sql
+    assert "'[]!\"#$%&''()*+,./:;<=>?@[\\\\^_`{|}~ -]+'" in body_sql
     assert "btrim(" in body_sql
     # Text normalizer must NOT use locale-dependent lower().
     assert "lower(" not in body_sql

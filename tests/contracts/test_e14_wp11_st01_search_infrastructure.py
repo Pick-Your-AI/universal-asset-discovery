@@ -316,7 +316,7 @@ def test_parent_normalization_cases_preserved_and_sql_functions_identical() -> N
     assert "normalize(coalesce(input, ''), NFKC)" in body_sql
     assert "'ABCDEFGHIJKLMNOPQRSTUVWXYZ'" in body_sql
     assert "'abcdefghijklmnopqrstuvwxyz'" in body_sql
-    assert "'[[:punct:][:space:]]+'" in body_sql
+    assert "'[]!\"#$%&''()*+,./:;<=>?@[\\\\^_`{|}~ -]+'" in body_sql
     assert "btrim(" in body_sql
 
 

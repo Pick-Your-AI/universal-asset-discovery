@@ -33,7 +33,7 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
         translate(normalize(coalesce(input, ''), NFKC),
                   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                   'abcdefghijklmnopqrstuvwxyz'),
-        '[[:punct:][:space:]]+', ' ', 'g'));
+        '[]!"#$%&''()*+,./:;<=>?@[\\^_`{|}~ -]+', ' ', 'g'));
 $$;
 
 CREATE FUNCTION software_catalog.normalize_search_text(input text) RETURNS text
@@ -42,7 +42,7 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
         translate(normalize(coalesce(input, ''), NFKC),
                   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                   'abcdefghijklmnopqrstuvwxyz'),
-        '[[:punct:][:space:]]+', ' ', 'g'));
+        '[]!"#$%&''()*+,./:;<=>?@[\\^_`{|}~ -]+', ' ', 'g'));
 $$;
 
 CREATE FUNCTION user_data.normalize_search_text(input text) RETURNS text
@@ -51,7 +51,7 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
         translate(normalize(coalesce(input, ''), NFKC),
                   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                   'abcdefghijklmnopqrstuvwxyz'),
-        '[[:punct:][:space:]]+', ' ', 'g'));
+        '[]!"#$%&''()*+,./:;<=>?@[\\^_`{|}~ -]+', ' ', 'g'));
 $$;
 
 -- ---------------------------------------------------------------------------

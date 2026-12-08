@@ -134,6 +134,8 @@ BEGIN
                              'device_variables', 'software_installations'] LOOP
         EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON user_data.%I '
                        'FOR EACH ROW EXECUTE FUNCTION user_data.reject_history_rewrite()', t || '_append_only', t);
+        EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON user_data.%I '
+                       'FOR EACH STATEMENT EXECUTE FUNCTION user_data.reject_history_rewrite()', t || '_append_only_stmt', t);
         EXECUTE format('CREATE TRIGGER %I BEFORE TRUNCATE ON user_data.%I '
                        'FOR EACH STATEMENT EXECUTE FUNCTION user_data.reject_history_rewrite()', t || '_no_truncate', t);
     END LOOP;

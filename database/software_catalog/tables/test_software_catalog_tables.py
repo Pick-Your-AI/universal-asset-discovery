@@ -122,7 +122,7 @@ SELECT release_id, NULL, NULL, 'unknown', 'synthetic-source', 'sc-0009'
   FROM software_catalog.software_release_versions LIMIT 1;"""
 
 INSERT_DECLARED_LICENSE = """
-INSERT INTO software_catalog.software_licenses (spdx_id, name) VALUES ('MIT', 'MIT License');
+INSERT INTO software_catalog.software_licenses (spdx_id, name) VALUES ('MIT', 'MIT License') ON CONFLICT DO NOTHING;
 INSERT INTO software_catalog.software_release_licenses
     (release_id, license_id, license_expression, license_state, evidence_source_id, evidence_source_record_id)
 SELECT r.release_id, l.license_id, 'MIT', 'declared', 'synthetic-source', :'record'

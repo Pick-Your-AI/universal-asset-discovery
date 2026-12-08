@@ -25,6 +25,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import urlsplit, urlunsplit
 
 HERE = Path(__file__).resolve().parent
 BOOTSTRAP = HERE / "bootstrap.sql"
@@ -235,6 +236,15 @@ class Psql:
     def __init__(self, container=None, dsn=None, user="postgres", database=None):
         self.container, self.dsn, self.user, self.database = container, dsn, user, database
 
+    @staticmethod
+    def _dsn_for(dsn, database):
+        if not database:
+            return dsn
+        if dsn.startswith(("postgres://", "postgresql://")):
+            parts = urlsplit(dsn)
+            return urlunsplit((parts.scheme, parts.netloc, f"/{database}", parts.query, parts.fragment))
+        return f"{dsn} dbname={database}"
+
     @classmethod
     def from_env(cls, database=None):
         container, dsn = os.environ.get("UAD_TEST_PG_CONTAINER"), os.environ.get("UAD_TEST_PG_DSN")
@@ -253,8 +263,7 @@ class Psql:
             cmd = ["docker", "exec", "-i", self.container, "psql", "-U", self.user,
                    "-d", self.database or "postgres", *flags]
         else:
-            dsn = self.dsn if not self.database else f"{self.dsn} dbname={self.database}"
-            cmd = ["psql", "-d", dsn, *flags]
+            cmd = ["psql", "-d", self._dsn_for(self.dsn, self.database), *flags]
         result = subprocess.run(cmd, input=sql, capture_output=True, text=True, timeout=300)
         if result.returncode != 0:
             raise PsqlError(result.stderr.strip() or f"psql exited {result.returncode}")
