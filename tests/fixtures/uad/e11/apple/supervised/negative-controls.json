@@ -1,0 +1,458 @@
+{
+  "synthetic": true,
+  "contains_real_pii_or_serials": false,
+  "contract": "uad.e11.apple.supervised.negative_controls",
+  "work_item": "UAD-E11-WP08-T01-ST01",
+  "description": "Synthetic negative controls for Apple supervised enrollment qualification (UAD-E11-WP08-T01-ST01, #801): invalid PermissionRecord and QueryContext inputs, invalid fixture documents rejected by validate_fixture, refused device-control/bypass commands, cross-tenant/device/OS mismatches, malformed MDM responses, and three-collections catalog isolation controls.",
+  "invalid_permissions": [
+    {
+      "id": "empty-permission-record-id",
+      "override": {"permission_record_id": "   "},
+      "expected_error": "permission_record_id must be a non-empty string"
+    },
+    {
+      "id": "invalid-permission-tenant-uuid",
+      "override": {"tenant_id": "not-a-uuid"},
+      "expected_error": "permission.tenant_id must be a lowercase UUID"
+    },
+    {
+      "id": "uppercase-permission-device-uuid",
+      "override": {"device_id": "33333333-3333-4333-8333-33333333080A"},
+      "expected_error": "permission.device_id must be a lowercase UUID"
+    },
+    {
+      "id": "blank-enrollment-id",
+      "override": {"enrollment_id": ""},
+      "expected_error": "permission.enrollment_id must be null or a non-empty string"
+    },
+    {
+      "id": "unsupported-enrollment-mode",
+      "override": {"enrollment_mode": "supervised_unverified"},
+      "expected_error": "unsupported permission.enrollment_mode"
+    },
+    {
+      "id": "unsupported-permission-state",
+      "override": {"permission_state": "pending_approval"},
+      "expected_error": "unsupported permission.permission_state"
+    },
+    {
+      "id": "string-supervision-proven",
+      "override": {"supervision_proven": "true"},
+      "expected_error": "permission.supervision_proven must be null or a boolean"
+    },
+    {
+      "id": "unsupported-supervision-proof",
+      "override": {"supervision_proof": "self_asserted"},
+      "expected_error": "unsupported permission.supervision_proof"
+    },
+    {
+      "id": "non-utc-issued-at",
+      "override": {"issued_at": "2026-12-06T00:00:00+00:00"},
+      "expected_error": "permission.issued_at must be an ISO-8601 UTC timestamp ending in Z"
+    },
+    {
+      "id": "impossible-verified-at-date",
+      "override": {"verified_at": "2026-02-30T01:00:00Z"},
+      "expected_error": "permission.verified_at is not a valid timestamp"
+    },
+    {
+      "id": "non-passive-permission-rejected",
+      "override": {"passive_only": false},
+      "expected_error": "permission.passive_only must be true"
+    },
+    {
+      "id": "compute-opt-in-permission-rejected",
+      "override": {"compute_opt_in_granted": true},
+      "expected_error": "permission.compute_opt_in_granted must be false for passive discovery"
+    },
+    {
+      "id": "beta-os-version-rejected",
+      "override": {"os_version": "18.2-beta1"},
+      "expected_error": "os_version must be 1..3 dot-separated integers"
+    }
+  ],
+  "invalid_queries": [
+    {
+      "id": "invalid-query-tenant-uuid",
+      "override": {"tenant_id": "invalid-tenant"},
+      "expected_error": "query.tenant_id must be a lowercase UUID"
+    },
+    {
+      "id": "uppercase-query-device-uuid",
+      "override": {"device_id": "33333333-3333-4333-8333-33333333080F"},
+      "expected_error": "query.device_id must be a lowercase UUID"
+    },
+    {
+      "id": "empty-query-command",
+      "override": {"command": ""},
+      "expected_error": "query.command must be a non-empty string"
+    },
+    {
+      "id": "empty-query-platform",
+      "override": {"platform": ""},
+      "expected_error": "query.platform must be a non-empty string"
+    },
+    {
+      "id": "invalid-query-os-version",
+      "override": {"os_version": "18.2.0.1"},
+      "expected_error": "os_version must be 1..3 dot-separated integers"
+    },
+    {
+      "id": "non-utc-queried-at",
+      "override": {"queried_at": "2026-12-06T10:00:00+00:00"},
+      "expected_error": "query.queried_at must be an ISO-8601 UTC timestamp ending in Z"
+    },
+    {
+      "id": "impossible-queried-at-date",
+      "override": {"queried_at": "2026-02-30T10:00:00Z"},
+      "expected_error": "query.queried_at is not a valid timestamp"
+    },
+    {
+      "id": "string-managed-apps-only",
+      "override": {"managed_apps_only": "false"},
+      "expected_error": "query.managed_apps_only must be null or a boolean"
+    }
+  ],
+  "invalid_fixtures": [
+    {
+      "id": "non-synthetic-fixture-rejected",
+      "mutation": {"op": "set_top", "key": "synthetic", "value": false},
+      "expected_error": "fixture must be labeled synthetic"
+    },
+    {
+      "id": "blank-description-rejected",
+      "mutation": {"op": "set_top", "key": "description", "value": "   "},
+      "expected_error": "description must be a non-empty string"
+    },
+    {
+      "id": "unknown-top-level-field-rejected",
+      "mutation": {"op": "set_top", "key": "extra_field", "value": true},
+      "expected_error": "unknown fixture fields"
+    },
+    {
+      "id": "unpinned-documentation-root-rejected",
+      "mutation": {"op": "set_meta", "key": "documentation_root", "value": "https://mdm.example.invalid/docs"},
+      "expected_error": "apple_supervised.documentation_root does not match the pin"
+    },
+    {
+      "id": "unpinned-supervision-guide-rejected",
+      "mutation": {"op": "set_meta", "key": "supervision_guide", "value": "https://mdm.example.invalid/guide"},
+      "expected_error": "apple_supervised.supervision_guide does not match the pin"
+    },
+    {
+      "id": "unpinned-read-at-rejected",
+      "mutation": {"op": "set_meta", "key": "read_at", "value": "2020-01-01"},
+      "expected_error": "apple_supervised.read_at does not match the pin"
+    },
+    {
+      "id": "upgraded-platform-matrix-status-rejected",
+      "mutation": {"op": "set_meta", "key": "platform_matrix_status", "value": "verified"},
+      "expected_error": "apple_supervised.platform_matrix_status does not match the policy"
+    },
+    {
+      "id": "duplicate-case-id-rejected",
+      "mutation": {"op": "duplicate_case_id", "target_index": 1, "source_index": 0},
+      "expected_error": "is duplicated"
+    },
+    {
+      "id": "non-kebab-case-id-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "id", "value": "Not_Kebab_Case"},
+      "expected_error": "must be kebab-case"
+    },
+    {
+      "id": "unknown-expected-status-rejected",
+      "mutation": {"op": "set_case_expected", "index": 0, "key": "status", "value": "verified"},
+      "expected_error": "expected.status is unknown"
+    },
+    {
+      "id": "unknown-case-field-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "unexpected_key", "value": 1},
+      "expected_error": "has unknown fields"
+    },
+    {
+      "id": "missing-revocation-tag-rejected",
+      "mutation": {"op": "strip_tag", "tag": "revocation"},
+      "expected_error": "missing required replay categories"
+    },
+    {
+      "id": "missing-unknown-tag-rejected",
+      "mutation": {"op": "strip_tag", "tag": "unknown"},
+      "expected_error": "missing required replay categories"
+    },
+    {
+      "id": "invalid-tag-name-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "tags", "value": ["supervised", "bogus-tag"]},
+      "expected_error": "tags are invalid"
+    }
+  ],
+  "refused_commands": [
+    "EraseDevice",
+    "DeviceLock",
+    "RestartDevice",
+    "ShutDownDevice",
+    "ClearPasscode",
+    "InstallProfile",
+    "RemoveProfile",
+    "InstallApplication",
+    "RemoveApplication",
+    "ActivationLockBypassCode",
+    "ClearActivationLockBypassCode",
+    "EnableLostMode",
+    "DisableLostMode",
+    "PlayLostModeSound",
+    "RunBenchmark",
+    ""
+  ],
+  "scope_and_context_mismatches": [
+    {
+      "id": "cross-tenant-scope-mismatch",
+      "permission_override": {},
+      "query_override": {"tenant_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"},
+      "expected_disposition": "denied",
+      "expected_status": "denied",
+      "expected_reason": "permission_scope_mismatch"
+    },
+    {
+      "id": "cross-device-scope-mismatch",
+      "permission_override": {},
+      "query_override": {"device_id": "33333333-3333-4333-8333-333333339999"},
+      "expected_disposition": "denied",
+      "expected_status": "denied",
+      "expected_reason": "permission_scope_mismatch"
+    },
+    {
+      "id": "platform-context-mismatch",
+      "permission_override": {"platform": "ios"},
+      "query_override": {"platform": "ipados"},
+      "expected_disposition": "denied",
+      "expected_status": "denied",
+      "expected_reason": "os_context_mismatch"
+    },
+    {
+      "id": "os-version-context-mismatch",
+      "permission_override": {"os_version": "18.2"},
+      "query_override": {"os_version": "18.1"},
+      "expected_disposition": "denied",
+      "expected_status": "denied",
+      "expected_reason": "os_context_mismatch"
+    },
+    {
+      "id": "non-project-watchos-unsupported",
+      "permission_override": {"platform": "watchos", "os_version": "11.2"},
+      "query_override": {"platform": "watchos", "os_version": "11.2"},
+      "expected_disposition": "unsupported",
+      "expected_status": "unsupported",
+      "expected_reason": "outside_project_platform_matrix"
+    },
+    {
+      "id": "non-project-visionos-unsupported",
+      "permission_override": {"platform": "visionos", "os_version": "2.2"},
+      "query_override": {"platform": "visionos", "os_version": "2.2"},
+      "expected_disposition": "unsupported",
+      "expected_status": "unsupported",
+      "expected_reason": "outside_project_platform_matrix"
+    },
+    {
+      "id": "unsupported-custom-os",
+      "permission_override": {"platform": "custom_os", "os_version": "1.0"},
+      "query_override": {"platform": "custom_os", "os_version": "1.0"},
+      "expected_disposition": "unsupported",
+      "expected_status": "unsupported",
+      "expected_reason": "unsupported_os"
+    },
+    {
+      "id": "ios-below-installed-apps-minimum",
+      "permission_override": {"platform": "ios", "os_version": "4.3"},
+      "query_override": {"command": "InstalledApplicationList", "platform": "ios", "os_version": "4.3"},
+      "expected_disposition": "unsupported",
+      "expected_status": "unsupported",
+      "expected_reason": "os_version_below_command_minimum"
+    },
+    {
+      "id": "supervised-mode-missing-enrollment-id",
+      "permission_override": {"enrollment_id": null},
+      "query_override": {},
+      "expected_disposition": "denied",
+      "expected_status": "denied",
+      "expected_reason": "missing_enrollment_id"
+    },
+    {
+      "id": "supervised-mode-unproven-supervision-fails-closed",
+      "permission_override": {"supervision_proven": false, "supervision_proof": "none"},
+      "query_override": {},
+      "expected_disposition": "unsupported",
+      "expected_status": "unsupported",
+      "expected_reason": "unknown_supervision_fail_closed"
+    }
+  ],
+  "malformed_and_error_responses": [
+    {
+      "id": "response-not-an-object",
+      "command": "DeviceInformation",
+      "response": "not-an-object",
+      "expected_status": "malformed",
+      "expected_reason": "response_not_an_object"
+    },
+    {
+      "id": "unknown-response-status",
+      "command": "DeviceInformation",
+      "response": {"Status": "UnknownSyntheticStatus"},
+      "expected_status": "malformed",
+      "expected_reason": "unknown_response_status"
+    },
+    {
+      "id": "missing-query-responses",
+      "command": "DeviceInformation",
+      "response": {"Status": "Acknowledged", "UDID": "SYNTH-IOS-UDID-0801"},
+      "expected_status": "malformed",
+      "expected_reason": "missing_query_responses"
+    },
+    {
+      "id": "missing-installed-application-list",
+      "command": "InstalledApplicationList",
+      "response": {"Status": "Acknowledged", "UDID": "SYNTH-IOS-UDID-0801"},
+      "expected_status": "malformed",
+      "expected_reason": "missing_installed_application_list"
+    },
+    {
+      "id": "missing-security-info",
+      "command": "SecurityInfo",
+      "response": {"Status": "Acknowledged", "UDID": "SYNTH-IOS-UDID-0801"},
+      "expected_status": "malformed",
+      "expected_reason": "missing_security_info"
+    },
+    {
+      "id": "idle-response-partial",
+      "command": "DeviceInformation",
+      "response": {"Status": "Idle", "UDID": "SYNTH-IOS-UDID-0801"},
+      "expected_status": "partial",
+      "expected_reason": "idle_status"
+    },
+    {
+      "id": "error-chain-denied",
+      "command": "DeviceInformation",
+      "response": {
+        "Status": "Error",
+        "UDID": "SYNTH-IOS-UDID-0801",
+        "ErrorChain": [
+          {
+            "ErrorCode": 12001,
+            "ErrorDomain": "EXAMPLE-MDM",
+            "USEnglishDescription": "Synthetic MDM authorization error"
+          }
+        ]
+      },
+      "expected_status": "denied",
+      "expected_reason": "error_chain"
+    }
+  ],
+  "catalog_admission_controls": {
+    "user_data_only_fields": [
+      "IsActivationLockEnabled",
+      "IsActivationLockSupported",
+      "IsMultiUser",
+      "IsMDMLostModeEnabled",
+      "IsDeviceLocatorServiceEnabled",
+      "RemoteDesktopEnabled",
+      "IsAppClip",
+      "IsSupervised",
+      "SerialNumber",
+      "UDID",
+      "IMEI",
+      "MEID",
+      "WiFiMAC",
+      "BluetoothMAC",
+      "EthernetMAC",
+      "HostName",
+      "LocalHostName",
+      "EnrollmentID",
+      "EnrollmentUserID",
+      "permission_record_id",
+      "enrollment_id",
+      "tenant_id",
+      "device_id",
+      "UnlistedCustomField"
+    ],
+    "catalog_safe_fields": [
+      "ModelName",
+      "Model",
+      "ModelNumber",
+      "ProductName",
+      "OSVersion",
+      "BuildVersion",
+      "SupplementalBuildVersion",
+      "SupplementalOSVersionExtra",
+      "IsAppleSilicon",
+      "Identifier",
+      "Name",
+      "Version",
+      "ShortVersion",
+      "Source"
+    ],
+    "forbidden_in_catalog_projection": [
+      "SerialNumber",
+      "UDID",
+      "IMEI",
+      "MEID",
+      "WiFiMAC",
+      "BluetoothMAC",
+      "EthernetMAC",
+      "HostName",
+      "LocalHostName",
+      "EnrollmentID",
+      "EnrollmentUserID",
+      "IsActivationLockEnabled",
+      "IsActivationLockSupported",
+      "IsMultiUser",
+      "IsMDMLostModeEnabled",
+      "IsDeviceLocatorServiceEnabled",
+      "RemoteDesktopEnabled",
+      "IsAppClip",
+      "IsSupervised",
+      "permission_record_id",
+      "SYNTH-IOS-SERIAL-0801",
+      "SYNTH-IPAD-SERIAL-0802",
+      "SYNTH-MAC-SERIAL-0803",
+      "SYNTH-IOS-SERIAL-0805",
+      "SYNTH-BYOD-SERIAL-NEVER-RETAINED",
+      "SYNTH-UNMANAGED-SERIAL-0809",
+      "SYNTH-UNVERIFIED-SERIAL-0810",
+      "SYNTH-REVOKED-SERIAL-0812",
+      "SYNTH-CONTRADICTION-SERIAL-0815",
+      "SYNTH-SPOOF-SERIAL-0816",
+      "SYNTH-IPAD-SERIAL-0817",
+      "SYNTH-IOS-UDID-0801",
+      "SYNTH-IPAD-UDID-0802",
+      "SYNTH-MAC-UDID-0803",
+      "SYNTH-MAC-UDID-0804",
+      "SYNTH-IOS-UDID-0805",
+      "SYNTH-BYOD-UDID-NEVER-RETAINED",
+      "SYNTH-IOS-UDID-0810",
+      "SYNTH-IOS-UDID-0812",
+      "SYNTH-MAC-UDID-0813",
+      "SYNTH-IOS-UDID-0814",
+      "SYNTH-IOS-UDID-0815",
+      "SYNTH-IOS-UDID-0816",
+      "SYNTH-IPAD-UDID-0817",
+      "SYNTH-MAC-UDID-0818",
+      "EXAMPLE-IOS-IMEI-0801",
+      "EXAMPLE-IOS-MEID-0801",
+      "02:00:00:08:01:01",
+      "02:00:00:08:01:02",
+      "02:00:00:08:02:01",
+      "02:00:00:08:02:03",
+      "02:00:00:08:03:01",
+      "02:00:00:08:03:03",
+      "synth-mac-0803.example.invalid",
+      "EXAMPLE-PUSH-TOKEN-NEVER-RETAINED",
+      "EXAMPLE-BYPASS-CODE-NEVER-RETAINED",
+      "EXAMPLE-RECOVERY-KEY-NEVER-RETAINED",
+      "EXAMPLE-BOOTSTRAP-TOKEN-NEVER-RETAINED",
+      "EXAMPLE-ENROLLMENT-801-0001",
+      "EXAMPLE-BYOD-ENROLL-0806",
+      "EXAMPLE-BYOD-USER-0806",
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "33333333-3333-4333-8333-333333330801"
+    ]
+  }
+}
