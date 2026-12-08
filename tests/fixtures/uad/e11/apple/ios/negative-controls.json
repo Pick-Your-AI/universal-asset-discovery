@@ -1,0 +1,328 @@
+{
+  "synthetic": true,
+  "contains_real_pii_or_serials": false,
+  "contract": "uad.e11.apple.ios.negative_controls",
+  "work_item": "UAD-E11-WP05-T01-ST01",
+  "description": "Synthetic negative controls for iOS discovery (UAD-E11-WP05-T01-ST01, #795): invalid IosQueryScope inputs, invalid fixture documents rejected by validate_fixture, refused passive-Phase-1 actions, unknown capabilities, invalid policy contexts, and strict three-collection catalog-isolation boundaries.",
+  "invalid_scopes": [
+    {
+      "id": "invalid-tenant-uuid",
+      "override": {"tenant_id": "not-a-uuid"},
+      "expected_error": "tenant_id must be a lowercase UUID"
+    },
+    {
+      "id": "uppercase-source-uuid",
+      "override": {"source_id": "BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBBBB"},
+      "expected_error": "source_id must be a lowercase UUID"
+    },
+    {
+      "id": "invalid-device-uuid-char",
+      "override": {"device_id": "11111111-2222-4333-8444-55555555555Z"},
+      "expected_error": "device_id must be a lowercase UUID"
+    },
+    {
+      "id": "unsupported-platform-android",
+      "override": {"platform": "android"},
+      "expected_error": "unsupported platform"
+    },
+    {
+      "id": "invalid-os-version-zero",
+      "override": {"os_version": "0.9"},
+      "expected_error": "invalid os_version"
+    },
+    {
+      "id": "invalid-os-version-alpha",
+      "override": {"os_version": "eighteen"},
+      "expected_error": "invalid os_version"
+    },
+    {
+      "id": "unsupported-enrollment-jailbroken",
+      "override": {"enrollment_mode": "jailbroken"},
+      "expected_error": "unsupported enrollment_mode"
+    },
+    {
+      "id": "unsupported-channel-ssh",
+      "override": {"channel": "ssh"},
+      "expected_error": "unsupported channel"
+    },
+    {
+      "id": "non-utc-queried-at",
+      "override": {"queried_at": "2026-12-06T12:00:00+00:00"},
+      "expected_error": "queried_at must be an ISO-8601 UTC timestamp ending in Z"
+    },
+    {
+      "id": "impossible-calendar-date",
+      "override": {"queried_at": "2026-02-30T12:00:00Z"},
+      "expected_error": "queried_at is not a valid timestamp"
+    },
+    {
+      "id": "ingested-precedes-queried",
+      "override": {"ingested_at": "2026-12-06T11:59:59Z"},
+      "expected_error": "ingested_at cannot precede queried_at"
+    },
+    {
+      "id": "empty-action",
+      "override": {"action": ""},
+      "expected_error": "action must be a non-empty string"
+    },
+    {
+      "id": "empty-entitlement-entry",
+      "override": {"entitlements": [""]},
+      "expected_error": "entitlements must be a tuple of non-empty strings"
+    },
+    {
+      "id": "string-managed-apps-only",
+      "override": {"managed_apps_only": "true"},
+      "expected_error": "managed_apps_only must be null or a boolean"
+    },
+    {
+      "id": "string-consent-granted",
+      "override": {"consent_granted": "yes"},
+      "expected_error": "consent_granted must be a boolean"
+    },
+    {
+      "id": "int-compute-opt-in",
+      "override": {"compute_opt_in_granted": 1},
+      "expected_error": "compute_opt_in_granted must be a boolean"
+    },
+    {
+      "id": "int-management-route-authorized",
+      "override": {"management_route_authorized": 0},
+      "expected_error": "management_route_authorized must be a boolean"
+    }
+  ],
+  "invalid_fixtures": [
+    {
+      "id": "non-synthetic-fixture-rejected",
+      "mutation": {"op": "set_top", "key": "synthetic", "value": false},
+      "expected_error": "fixture must be labeled synthetic=true"
+    },
+    {
+      "id": "blank-description-rejected",
+      "mutation": {"op": "set_top", "key": "description", "value": "   "},
+      "expected_error": "description must be a non-empty string"
+    },
+    {
+      "id": "unknown-top-level-field-rejected",
+      "mutation": {"op": "set_top", "key": "extra_top", "value": true},
+      "expected_error": "fixture must have exactly"
+    },
+    {
+      "id": "unpinned-platform-rejected",
+      "mutation": {"op": "set_ios_capability", "key": "pinned_platform", "value": {"ios": "17.0"}},
+      "expected_error": "ios_capability.pinned_platform does not match policy"
+    },
+    {
+      "id": "unpinned-documentation-date-rejected",
+      "mutation": {"op": "set_ios_capability", "key": "documentation_read_at", "value": "2020-01-01"},
+      "expected_error": "ios_capability.documentation_read_at does not match policy"
+    },
+    {
+      "id": "unpinned-project-platforms-rejected",
+      "mutation": {"op": "set_ios_capability", "key": "project_platforms", "value": ["ios"]},
+      "expected_error": "ios_capability.project_platforms does not match policy"
+    },
+    {
+      "id": "upgraded-platform-matrix-status-rejected",
+      "mutation": {"op": "set_ios_capability", "key": "platform_matrix_status", "value": "verified"},
+      "expected_error": "ios_capability.platform_matrix_status must stay not-yet-verified"
+    },
+    {
+      "id": "duplicate-case-id-rejected",
+      "mutation": {"op": "duplicate_case_id", "target_index": 1, "source_index": 0},
+      "expected_error": "is duplicated"
+    },
+    {
+      "id": "non-kebab-case-id-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "id", "value": "Not_Kebab_Case"},
+      "expected_error": "must be kebab-case"
+    },
+    {
+      "id": "unknown-expected-status-rejected",
+      "mutation": {"op": "set_case_expected", "index": 0, "key": "status", "value": "verified"},
+      "expected_error": "expected.status is unknown"
+    },
+    {
+      "id": "unknown-case-field-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "unexpected", "value": 123},
+      "expected_error": "has unknown fields"
+    },
+    {
+      "id": "unknown-scope-field-rejected",
+      "mutation": {"op": "set_case_scope", "index": 0, "key": "live_endpoint", "value": "https://ios.example.invalid"},
+      "expected_error": "scope has unknown fields"
+    },
+    {
+      "id": "missing-required-tag-rejected",
+      "mutation": {"op": "strip_tag", "tag": "managed_byod"},
+      "expected_error": "missing required replay categories"
+    },
+    {
+      "id": "invalid-tag-name-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "tags", "value": ["unmanaged", "bogus-tag"]},
+      "expected_error": "tags are invalid"
+    }
+  ],
+  "refused_actions": [
+    "device_control",
+    "workload_start",
+    "config_write",
+    "app_install",
+    "profile_install",
+    "profile_remove",
+    "cert_install",
+    "erase_device",
+    "EraseDevice",
+    "lock_device",
+    "DeviceLock",
+    "restart_device",
+    "RestartDevice",
+    "clear_passcode",
+    "ClearPasscode",
+    "InstallProfile",
+    "RemoveProfile",
+    "InstallApplication",
+    "RemoveApplication",
+    "compute_start",
+    "project_attach",
+    "run_benchmarks",
+    "fold"
+  ],
+  "unknown_capabilities": [
+    "private_apple_mobile_device_api",
+    "jailbreak_status_probe",
+    "carrier_subscriber_imsi"
+  ],
+  "invalid_policy_contexts": [
+    {
+      "id": "zero-major-version",
+      "kwargs": {"capability_id": "os_name", "os_version": "0.9"},
+      "expected_error": "invalid os_version"
+    },
+    {
+      "id": "non-numeric-version",
+      "kwargs": {"capability_id": "os_name", "os_version": "not-a-version"},
+      "expected_error": "invalid os_version"
+    },
+    {
+      "id": "invalid-enrollment-mode",
+      "kwargs": {"capability_id": "os_name", "enrollment_mode": "jailbroken"},
+      "expected_error": "invalid enrollment_mode"
+    },
+    {
+      "id": "invalid-channel",
+      "kwargs": {"capability_id": "os_name", "channel": "private_backdoor"},
+      "expected_error": "invalid channel"
+    }
+  ],
+  "catalog_admission_controls": {
+    "user_data_only_fields": [
+      "serial_number",
+      "udid",
+      "imei",
+      "meid",
+      "wifi_mac",
+      "bluetooth_mac",
+      "ethernet_mac",
+      "SerialNumber",
+      "UDID",
+      "IMEI",
+      "MEID",
+      "WiFiMAC",
+      "BluetoothMAC",
+      "EthernetMAC",
+      "identifier_for_vendor",
+      "enrollment_uuid",
+      "EnrollmentID",
+      "EnrollmentUserID",
+      "enrollment_id",
+      "tenant_id",
+      "device_id",
+      "source_id",
+      "user_assigned_device_name",
+      "DeviceName",
+      "UnlistedCustomIosField"
+    ],
+    "catalog_safe_fields": [
+      "os_name",
+      "os_version",
+      "os_version_string",
+      "build_version",
+      "device_model",
+      "localized_model",
+      "user_interface_idiom",
+      "hardware_machine_identifier",
+      "processor_count",
+      "physical_memory_bytes",
+      "bundle_identifier",
+      "app_name",
+      "app_version",
+      "short_version",
+      "ModelName",
+      "Model",
+      "ModelNumber",
+      "ProductName",
+      "OSVersion",
+      "BuildVersion",
+      "Identifier",
+      "Name",
+      "Version",
+      "ShortVersion",
+      "Source"
+    ],
+    "forbidden_in_catalog_projection": [
+      "SerialNumber",
+      "UDID",
+      "IMEI",
+      "MEID",
+      "WiFiMAC",
+      "BluetoothMAC",
+      "EthernetMAC",
+      "EnrollmentID",
+      "EnrollmentUserID",
+      "identifier_for_vendor",
+      "enrollment_uuid",
+      "user_assigned_device_name",
+      "DeviceName",
+      "SYNTH-SERIAL-UNMANAGED-0001",
+      "SYNTH-IMEI-UNMANAGED-0001",
+      "EXAMPLE-UDID-UNMANAGED-0001",
+      "SYNTH-SERIAL-BYOD-NEVER-KEEP",
+      "EXAMPLE-UDID-BYOD-NEVER-KEEP",
+      "SYNTH-IMEI-BYOD-NEVER-KEEP",
+      "SYNTH-MEID-BYOD-NEVER-KEEP",
+      "SYNTH-SERIAL-SUPERVISED-0001",
+      "EXAMPLE-UDID-SUPERVISED-0001",
+      "SYNTH-IMEI-SUPERVISED-0001",
+      "EXAMPLE-ENROLLMENT-BYOD-0001",
+      "EXAMPLE-USER-BYOD-0001",
+      "EXAMPLE-ENROLLMENT-BYOD-0002",
+      "EXAMPLE-ENROLLMENT-BYOD-0003",
+      "EXAMPLE-REDACTED-DEVICE-NAME",
+      "Example Pre-iOS16 Synthetic Phone",
+      "Example Entitled Synthetic iPhone",
+      "Example Supervised iPhone",
+      "EXAMPLE-PUSH-TOKEN-NEVER-RETAINED",
+      "EXAMPLE-PUSH-TOKEN-SUPERVISED",
+      "EXAMPLE-RECOVERY-KEY-NEVER-RETAINED",
+      "synth-ios-01.example.invalid",
+      "synth-mdm-relay.example.invalid",
+      "02:00:00:00:01:01",
+      "02:00:00:00:01:02",
+      "02:00:00:00:01:22",
+      "02:00:00:00:01:23",
+      "02:00:00:00:01:24",
+      "02:00:00:00:02:01",
+      "02:00:00:00:02:02",
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "11111111-2222-4333-8444-555555555555",
+      "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "11111111-1111-4111-8111-111111111111",
+      "22222222-2222-4222-8222-222222222222",
+      "22222222-2222-4222-8222-222222222223",
+      "33333333-3333-4333-8333-333333333333",
+      "44444444-4444-4444-8444-444444444444",
+      "55555555-5555-4555-8555-555555555555"
+    ]
+  }
+}
