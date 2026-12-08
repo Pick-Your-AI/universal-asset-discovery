@@ -1,6 +1,6 @@
 """Offline contract tests for UAD-E14-WP01-T01-ST01 (#1041).
 
-Exercises every synthetic case, all 189 access-matrix cells, and every
+Exercises every synthetic case, all 245 access-matrix cells, and every
 negative control at ``tests/fixtures/uad/e14/architecture/storage/`` against
 the parent T01 module (``database/architecture/storage/verify_storage.py``),
 ``storage.sql``, ``storage_rollback.sql``, ``access_matrix.json``, and
@@ -132,7 +132,7 @@ def test_fixture_layout_synthetic_markers_and_parent_baseline(capsys) -> None:
         assert "synthetic" in payload["description"].lower()
 
     assert len({c["id"] for c in CASES}) == len(CASES)
-    assert len({c["cell_id"] for c in MATRIX_CELLS}) == len(MATRIX_CELLS) == 189
+    assert len({c["cell_id"] for c in MATRIX_CELLS}) == len(MATRIX_CELLS) == 245
     assert len({c["control_id"] for c in CONTROLS}) == len(CONTROLS)
     assert all(c.get("synthetic") is True for c in CASES)
     assert all(c.get("synthetic") is True for c in MATRIX_CELLS)
@@ -157,9 +157,9 @@ def test_matrix_summary_and_schema_role_definitions_match_parent_t01() -> None:
     assert summary["operations"] == MATRIX["operations"]
     assert summary["usage"] == MATRIX["usage"]
     assert summary["grants"] == MATRIX["grants"]
-    assert summary["total_cells"] == len(ACTUAL_CELLS) == 189
-    assert summary["allowed_cells"] == sum(1 for c in ACTUAL_CELLS if c[3]) == 43
-    assert summary["denied_cells"] == sum(1 for c in ACTUAL_CELLS if not c[3]) == 146
+    assert summary["total_cells"] == len(ACTUAL_CELLS) == 245
+    assert summary["allowed_cells"] == sum(1 for c in ACTUAL_CELLS if c[3]) == 53
+    assert summary["denied_cells"] == sum(1 for c in ACTUAL_CELLS if not c[3]) == 192
 
     creators = sorted({role for role, _, op, allowed in ACTUAL_CELLS if op == "CREATE" and allowed})
     assert summary["schema_creators"] == creators == ["uad_migrator"]
@@ -191,7 +191,7 @@ def test_matrix_summary_and_schema_role_definitions_match_parent_t01() -> None:
         assert re.search(rf"REVOKE\s+ALL\s+ON\s+SCHEMA\s+{schema}\s+FROM\s+PUBLIC;", SQL, re.I)
 
 
-# --- 2. Full 189-cell allowed vs denied cross-schema matrix -----------------
+# --- 2. Full 245-cell allowed vs denied cross-schema matrix -----------------
 
 
 @pytest.mark.parametrize("cell", MATRIX_CELLS, ids=[c["cell_id"] for c in MATRIX_CELLS])
@@ -362,6 +362,8 @@ def test_architecture_negative_controls(control: dict[str, Any]) -> None:
             "user_data.devices",
             "user_data.raw_envelopes",
             "user_data.observations",
+            "user_data.tenant_members",
+            "user_data.device_associations",
         ]
         for check in control["checks"]:
             name = check["name"]

@@ -51,7 +51,7 @@ All roles are `NOLOGIN` groups. Services log in as their own login roles, which 
 | `uad_migrator` | **migration owner**: owns the three schemas and every object in them, and runs all DDL; `BYPASSRLS` so that backfills see all tenants; the only role with `BYPASSRLS` |
 | `uad_ingest_writer` | **ingest**: inserts devices, raw envelopes and observations for the session tenant; cannot read them back; no catalog access |
 | `uad_tenant_reader` | **tenant access**: reads devices and observations of the session tenant and both catalogs; no raw envelopes |
-| `uad_raw_envelope_reader` | **raw observation isolation**: the only runtime role that can read `user_data.raw_envelopes`; still tenant-scoped by RLS |
+| `uad_raw_envelope_reader` | **raw observation isolation**: the only runtime role that can read `user_data.raw_envelopes`; still tenant-scoped by RLS, and it may only read `user_data.tenant_members` / `user_data.device_associations` to resolve the exporting subject's devices (no association, no export) |
 | `uad_hw_catalog_writer` | **catalog writer**: hardware products only |
 | `uad_sw_catalog_writer` | **catalog writer**: software releases only |
 | `uad_catalog_reader` | reads both catalogs; no `user_data` |
@@ -62,19 +62,19 @@ All roles are `NOLOGIN` groups. Services log in as their own login roles, which 
 
 S = SELECT, I = INSERT, U = UPDATE, D = DELETE. "denied" means no privilege. A test requires this table to equal `access_matrix.json`, and a static check requires the GRANTs in `storage.sql` to equal the same file.
 
-| Role | `user_data.tenants` | `user_data.devices` | `user_data.raw_envelopes` | `user_data.observations` | `hardware_catalog.hardware_products` | `software_catalog.software_releases` | CREATE in schemas |
-|---|---|---|---|---|---|---|---|
-| `uad_migrator` | S I U D (owner) | S I U D (owner) | S I U D (owner) | S I U D (owner) | S I U D (owner) | S I U D (owner) | all three |
-| `uad_ingest_writer` | denied | I | I | I | denied | denied | denied |
-| `uad_tenant_reader` | denied | S | denied | S | S | S | denied |
-| `uad_raw_envelope_reader` | denied | denied | S | denied | denied | denied | denied |
-| `uad_hw_catalog_writer` | denied | denied | denied | denied | S I U | denied | denied |
-| `uad_sw_catalog_writer` | denied | denied | denied | denied | denied | S I U | denied |
-| `uad_catalog_reader` | denied | denied | denied | denied | S | S | denied |
+| Role | `user_data.tenants` | `user_data.devices` | `user_data.raw_envelopes` | `user_data.observations` | `user_data.tenant_members` | `user_data.device_associations` | `hardware_catalog.hardware_products` | `software_catalog.software_releases` | CREATE in schemas |
+|---|---|---|---|---|---|---|---|---|---|
+| `uad_migrator` | S I U D (owner) | S I U D (owner) | S I U D (owner) | S I U D (owner) | S I U D (owner) | S I U D (owner) | S I U D (owner) | S I U D (owner) | all three |
+| `uad_ingest_writer` | denied | I | I | I | denied | denied | denied | denied | denied |
+| `uad_tenant_reader` | denied | S | denied | S | denied | denied | S | S | denied |
+| `uad_raw_envelope_reader` | denied | denied | S | denied | S | S | denied | denied | denied |
+| `uad_hw_catalog_writer` | denied | denied | denied | denied | denied | denied | S I U | denied | denied |
+| `uad_sw_catalog_writer` | denied | denied | denied | denied | denied | denied | denied | S I U | denied |
+| `uad_catalog_reader` | denied | denied | denied | denied | denied | denied | S | S | denied |
 
-The live verifier runs all 189 cells for real:
+The live verifier runs all 245 cells for real:
 
-- 7 roles × 6 tables × 4 operations;
+- 7 roles × 8 tables × 4 operations;
 - plus `CREATE TABLE` in each of the 3 schemas.
 
 Each probe runs as that role in a rolled-back transaction. A cell is denied when PostgreSQL reports `permission denied for`. Any other outcome, including a constraint error from the probe's empty row, means the privilege check passed. Each expected result must match.
@@ -103,7 +103,7 @@ Grants decide which tables a role may touch; RLS decides which rows. Superusers 
 | Migration owner | 3, 6 | static: `AUTHORIZATION uad_migrator` and the BYPASSRLS rule; live: ownership check, and only the owner can CREATE |
 | Raw observation isolation | 3, 4 | `test_matrix_shape` (only the owner and `uad_raw_envelope_reader` read raw envelopes); live: `uad_tenant_reader` is denied raw envelopes |
 | No shared catalog unit details | 2, 6 | catalog CHECKs, the column check, no cross-schema foreign keys |
-| Matrix of allowed vs denied cross-schema queries (testing requirement) | 4 | `access_matrix.json`, `test_sql_grants_equal_the_access_matrix`, `test_contract_contains_the_matrix_table_verbatim`; live: all 189 cells |
+| Matrix of allowed vs denied cross-schema queries (testing requirement) | 4 | `access_matrix.json`, `test_sql_grants_equal_the_access_matrix`, `test_contract_contains_the_matrix_table_verbatim`; live: all 245 cells |
 
 ## 8. Open items
 
