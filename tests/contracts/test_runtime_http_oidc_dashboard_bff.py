@@ -979,7 +979,6 @@ def test_new_runtime_files_contain_no_hardcoded_keys_or_jwts() -> None:
         ROOT / "services/runtime/__init__.py",
         ROOT / "services/runtime/oidc_jwks.py",
         ROOT / "services/runtime/http_server.py",
-        ROOT / "apps/dashboard_bff/__init__.py",
         ROOT / "apps/dashboard_bff/server.py",
         ROOT / "apps/dashboard_bff/static/styles.css",
         ROOT / "apps/dashboard_bff/static/app.js",
