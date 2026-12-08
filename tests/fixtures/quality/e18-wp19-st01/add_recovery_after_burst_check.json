@@ -1,0 +1,419 @@
+{
+  "schema_version": "1.0.0",
+  "fixture_id": "e18-wp19-st01-add-recovery-after-burst-check.v1",
+  "work_item": "UAD-E18-WP19-T01-ST01",
+  "parent_work_item": "UAD-E18-WP19-T01",
+  "epic_work_item": "UAD-E18-WP19",
+  "issue": 1383,
+  "parent_issue": 1361,
+  "epic_issue": 1340,
+  "owner": "MACOS_ENGINEER",
+  "evidence_grade": "offline-synthetic",
+  "actual_environment": "offline",
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_live_user_or_device_data": false,
+  "operational_approval_granted": false,
+  "passive_discovery_only": true,
+  "compute_opt_in_granted": false,
+  "frozen_clock_utc": "2026-01-15T12:00:00Z",
+  "frozen_epoch_seconds": 1768478400.0,
+  "prng_seed": 20260115,
+  "alternate_prng_seed": 20260199,
+  "logical_tick_start": 0,
+  "tick_step": 1,
+  "three_collections": [
+    "user_data",
+    "hardware_catalog",
+    "software_catalog"
+  ],
+  "identities": {
+    "tenants": [
+      "0d1a5d43-6c4e-4f41-9a55-1f6f0e191001",
+      "0d1a5d43-6c4e-4f41-9a55-1f6f0e191002",
+      "0d1a5d43-6c4e-4f41-9a55-1f6f0e191003"
+    ],
+    "devices": [
+      {
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f19a641",
+        "platform": "macos",
+        "architecture": "arm64",
+        "label": "synthetic-macos-arm64"
+      },
+      {
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f198665",
+        "platform": "macos",
+        "architecture": "x86_64",
+        "label": "synthetic-macos-x86_64"
+      },
+      {
+        "device_id": "15941709-aeca-49bd-bad5-7bda6f191165",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "label": "synthetic-linux-x86_64"
+      }
+    ],
+    "sources": [
+      {
+        "source": "boinc",
+        "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+        "field_name": "cpu_logical_processors",
+        "value": 8
+      },
+      {
+        "source": "foldingathome",
+        "source_id": "cd62f310-20d0-4ade-8835-5ad9a3d13a7e",
+        "field_name": "os_name",
+        "value": "Darwin"
+      }
+    ]
+  },
+  "positive_scenarios": [
+    {
+      "scenario_id": "st01-pos-queue-burst-recovery-threshold-nonzero",
+      "description": "Stop producers after queue-capped burst, drain below nonzero recovery_threshold before deadline, then drain to zero with zero silent loss.",
+      "limits": {
+        "max_queue_depth": 10,
+        "max_memory_bytes": 32768,
+        "recovery_threshold": 2,
+        "drain_deadline_seconds": 5.0,
+        "max_inflight_per_tenant": 2,
+        "lease_seconds": 30.0,
+        "max_attempts": 5
+      },
+      "burst_count": 18,
+      "drain_step_seconds": 0.1,
+      "expected": {
+        "peak_queue_depth": 10,
+        "acknowledged_count": 10,
+        "backpressure_count": 8,
+        "backpressure_by_reason": {
+          "queue_depth_limit": 8
+        },
+        "recovery_threshold": 2,
+        "recovered_before_deadline": true,
+        "silent_loss_count": 0,
+        "dead_letter_count": 0,
+        "exact_once_verified": true
+      }
+    },
+    {
+      "scenario_id": "st01-pos-memory-burst-recovery-zero-threshold",
+      "description": "Stop producers after memory-capped burst, drain completely to zero before deadline, and verify three-collection unit-identity isolation.",
+      "limits": {
+        "max_queue_depth": 32,
+        "max_memory_bytes": 2600,
+        "recovery_threshold": 0,
+        "drain_deadline_seconds": 8.0,
+        "max_inflight_per_tenant": 2,
+        "lease_seconds": 30.0,
+        "max_attempts": 5
+      },
+      "burst_count": 14,
+      "payload_pad_len": 320,
+      "drain_step_seconds": 0.05,
+      "expected": {
+        "peak_queue_depth_lt_limit": true,
+        "min_backpressure_count": 1,
+        "backpressure_reason": "memory_limit_exceeded",
+        "recovery_threshold": 0,
+        "recovered_before_deadline": true,
+        "silent_loss_count": 0,
+        "dead_letter_count": 0,
+        "exact_once_verified": true
+      }
+    },
+    {
+      "scenario_id": "st01-pos-ramp-plus-burst-recovery-and-retry",
+      "description": "Ramp stages plus burst spike trigger bounded backpressure; deferred events retry only after drain frees capacity and reconcile exactly once.",
+      "limits": {
+        "max_queue_depth": 8,
+        "max_memory_bytes": 32768,
+        "recovery_threshold": 1,
+        "drain_deadline_seconds": 6.0,
+        "max_inflight_per_tenant": 2,
+        "lease_seconds": 30.0,
+        "max_attempts": 5
+      },
+      "ramp_stages": [3, 5],
+      "drain_per_ramp_tick": 2,
+      "burst_count": 10,
+      "drain_step_seconds": 0.05,
+      "expected": {
+        "total_submitted_initial": 18,
+        "total_stored_after_retry": 18,
+        "min_backpressure_count": 1,
+        "recovered_before_deadline": true,
+        "silent_loss_count": 0,
+        "exact_once_verified": true
+      }
+    },
+    {
+      "scenario_id": "st01-pos-seeded-prng-interleaved-recovery",
+      "description": "Fixed integer PRNG seed drives deterministic multi-tenant interleaved ramp/burst and transient retry recovery with identical canonical JSON SHA-256.",
+      "limits": {
+        "max_queue_depth": 12,
+        "max_memory_bytes": 65536,
+        "recovery_threshold": 0,
+        "drain_deadline_seconds": 60.0,
+        "max_inflight_per_tenant": 2,
+        "lease_seconds": 10.0,
+        "max_attempts": 5
+      },
+      "event_count": 16,
+      "drain_step_seconds": 0.05,
+      "expected": {
+        "recovered_before_deadline": true,
+        "silent_loss_count": 0,
+        "dead_letter_count": 0,
+        "exact_once_verified": true
+      }
+    }
+  ],
+  "negative_controls": [
+    {
+      "control_id": "st01-neg-deadline-exceeded-before-recovery",
+      "kind": "recovery_timeout",
+      "limits": {
+        "max_queue_depth": 8,
+        "max_memory_bytes": 32768,
+        "recovery_threshold": 0,
+        "drain_deadline_seconds": 0.15
+      },
+      "burst_count": 8,
+      "drain_step_seconds": 0.05,
+      "expected_error_class": "RecoveryTimeoutError",
+      "expected_error_code": "drain_deadline_exceeded"
+    },
+    {
+      "control_id": "st01-neg-stalled-consumer-exceeds-deadline",
+      "kind": "stalled_lease_timeout",
+      "limits": {
+        "max_queue_depth": 6,
+        "max_memory_bytes": 32768,
+        "recovery_threshold": 1,
+        "drain_deadline_seconds": 5.0,
+        "lease_seconds": 3.0
+      },
+      "burst_count": 6,
+      "expected_error_class": "RecoveryTimeoutError",
+      "expected_error_code": "drain_deadline_exceeded"
+    },
+    {
+      "control_id": "st01-neg-poison-dead-letter-silent-loss",
+      "kind": "dead_letter_exhaustion",
+      "limits": {
+        "max_queue_depth": 6,
+        "max_memory_bytes": 32768,
+        "recovery_threshold": 0,
+        "drain_deadline_seconds": 60.0,
+        "max_attempts": 2
+      },
+      "burst_count": 2,
+      "expected_error_class": "RecoveryTimeoutError",
+      "expected_error_code": "drain_deadline_exceeded",
+      "expected_min_dead_letters": 2,
+      "expected_min_silent_loss": 4
+    },
+    {
+      "control_id": "st01-neg-silent-store-row-deletion",
+      "kind": "silent_store_delete",
+      "limits": {
+        "max_queue_depth": 8,
+        "max_memory_bytes": 32768,
+        "recovery_threshold": 0,
+        "drain_deadline_seconds": 10.0
+      },
+      "burst_count": 4,
+      "drain_step_seconds": 0.05,
+      "expected_error_class": "IntegrityInvariantError",
+      "expected_error_code": "reconciliation_mismatch",
+      "expected_missing_from_store_count": 1,
+      "expected_silent_loss_count": 1
+    },
+    {
+      "control_id": "st01-neg-unexpected-store-row-injection",
+      "kind": "unexpected_store_insert",
+      "limits": {
+        "max_queue_depth": 8,
+        "max_memory_bytes": 32768,
+        "recovery_threshold": 0,
+        "drain_deadline_seconds": 10.0
+      },
+      "burst_count": 3,
+      "drain_step_seconds": 0.05,
+      "expected_error_class": "IntegrityInvariantError",
+      "expected_error_code": "reconciliation_mismatch",
+      "expected_unexpected_in_store_count": 1
+    },
+    {
+      "control_id": "st01-neg-duplicate-apply-count-tamper",
+      "kind": "duplicate_apply_count",
+      "limits": {
+        "max_queue_depth": 8,
+        "max_memory_bytes": 32768,
+        "recovery_threshold": 0,
+        "drain_deadline_seconds": 10.0
+      },
+      "burst_count": 3,
+      "drain_step_seconds": 0.05,
+      "expected_error_class": "IntegrityInvariantError",
+      "expected_error_code": "reconciliation_mismatch",
+      "expected_min_duplicate_store_count": 1
+    },
+    {
+      "control_id": "st01-neg-post-stop-producer-submission",
+      "kind": "submission_after_stop",
+      "expected_status": "rejected",
+      "expected_reason": "producers_stopped"
+    },
+    {
+      "control_id": "st01-neg-unsupported-execution-grade",
+      "kind": "submit_rejection",
+      "evidence_grade": "live-production",
+      "compute_opt_in_granted": false,
+      "source": "boinc",
+      "expected_status": "unsupported",
+      "expected_reason": "unsupported_execution_grade"
+    },
+    {
+      "control_id": "st01-neg-passive-compute-opt-in-violation",
+      "kind": "submit_rejection",
+      "evidence_grade": "offline-synthetic",
+      "compute_opt_in_granted": true,
+      "source": "boinc",
+      "expected_status": "unsupported",
+      "expected_reason": "passive_boundary_violation"
+    },
+    {
+      "control_id": "st01-neg-unsupported-source-adapter",
+      "kind": "submit_rejection",
+      "evidence_grade": "offline-synthetic",
+      "compute_opt_in_granted": false,
+      "source": "unregistered_active_probe",
+      "expected_status": "unsupported",
+      "expected_reason": "unsupported_source"
+    },
+    {
+      "control_id": "st01-neg-unsupported-schema-version",
+      "kind": "submit_rejection",
+      "evidence_grade": "offline-synthetic",
+      "compute_opt_in_granted": false,
+      "source": "boinc",
+      "schema_version": "9.9.9",
+      "expected_status": "unsupported",
+      "expected_reason": "unsupported_schema_version"
+    },
+    {
+      "control_id": "st01-neg-workload-key-nested-injection",
+      "kind": "envelope_mutation_rejection",
+      "mutation": "inject_workload_key",
+      "expected_status": "rejected",
+      "expected_reason": "passive_phase1_violation"
+    },
+    {
+      "control_id": "st01-neg-passive-only-disabled",
+      "kind": "envelope_mutation_rejection",
+      "mutation": "disable_passive_only",
+      "expected_status": "rejected",
+      "expected_reason": "passive_phase1_violation"
+    },
+    {
+      "control_id": "st01-neg-non-utc-observed-at",
+      "kind": "envelope_mutation_rejection",
+      "mutation": "non_utc_observed_at",
+      "expected_status": "rejected",
+      "expected_reason": "invalid_timestamp"
+    },
+    {
+      "control_id": "st01-neg-oversized-single-event",
+      "kind": "envelope_mutation_rejection",
+      "mutation": "oversized_payload",
+      "expected_status": "rejected",
+      "expected_reason": "single_event_exceeds_memory_limit"
+    },
+    {
+      "control_id": "st01-neg-idempotency-digest-conflict",
+      "kind": "idempotency_conflict",
+      "expected_status": "rejected",
+      "expected_reason": "idempotency_digest_conflict"
+    },
+    {
+      "control_id": "st01-neg-untrusted-rate-header-bypass",
+      "kind": "rate_limit_header_bypass",
+      "tenant_rate_per_sec": 2.0,
+      "tenant_burst": 2,
+      "burst_count": 5,
+      "expected_accepted": 2,
+      "expected_backpressure": 3,
+      "expected_reason": "tenant_rate_limit"
+    }
+  ],
+  "invalid_limits_configs": [
+    {
+      "case_id": "st01-invalid-limit-zero-queue",
+      "kwargs": {
+        "max_queue_depth": 0,
+        "max_memory_bytes": 4096
+      }
+    },
+    {
+      "case_id": "st01-invalid-limit-zero-memory",
+      "kwargs": {
+        "max_queue_depth": 4,
+        "max_memory_bytes": 0
+      }
+    },
+    {
+      "case_id": "st01-invalid-limit-threshold-above-queue",
+      "kwargs": {
+        "max_queue_depth": 4,
+        "max_memory_bytes": 4096,
+        "recovery_threshold": 5
+      }
+    },
+    {
+      "case_id": "st01-invalid-limit-nonpositive-deadline",
+      "kwargs": {
+        "max_queue_depth": 4,
+        "max_memory_bytes": 4096,
+        "drain_deadline_seconds": 0.0
+      }
+    },
+    {
+      "case_id": "st01-invalid-limit-zero-inflight",
+      "kwargs": {
+        "max_queue_depth": 4,
+        "max_memory_bytes": 4096,
+        "max_inflight_per_tenant": 0
+      }
+    }
+  ],
+  "hygiene_boundary_mutations": [
+    {
+      "field": "synthetic_only",
+      "value": false,
+      "expected_error": "synthetic_only_must_be_true"
+    },
+    {
+      "field": "contains_real_pii_or_serials",
+      "value": true,
+      "expected_error": "contains_real_pii_or_serials_must_be_false"
+    },
+    {
+      "field": "operational_approval_granted",
+      "value": true,
+      "expected_error": "operational_approval_granted_must_be_false"
+    },
+    {
+      "field": "passive_discovery_only",
+      "value": false,
+      "expected_error": "passive_discovery_only_must_be_true"
+    },
+    {
+      "field": "compute_opt_in_granted",
+      "value": true,
+      "expected_error": "compute_opt_in_granted_must_be_false"
+    }
+  ]
+}
