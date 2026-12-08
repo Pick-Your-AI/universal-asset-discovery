@@ -1,0 +1,573 @@
+{
+  "contract": "uad.e11.iot.import.negative_controls",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E11-WP19-T01-ST01",
+  "issue": 863,
+  "parent_work_item": "UAD-E11-WP19-T01",
+  "parent_issue": 842,
+  "synthetic": true,
+  "contains_real_pii_or_serials": false,
+  "note": "Synthetic ST01 negative controls for consent withdrawal, explicit unknown firmware coercion, missing/conflated provenance, beacon tracking, unsolicited discovery, raw 02:00:00:* MACs and private IPs, passive violations, secret suppression, signature failures, allowlist/schema boundaries, and three-collection unit-leak isolation.",
+  "cases": [
+    {
+      "id": "neg-st01-export-level-consent-withdrawn",
+      "category": "consent_boundary",
+      "synthetic": true,
+      "description": "Export-level consent withdrawn fails closed with status denied and zero catalog projection.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "consent_set": {
+        "status": "withdrawn",
+        "opt_in": false,
+        "revoked_at": "2026-12-07T18:49:00Z"
+      },
+      "expect": {
+        "valid": false,
+        "status": "denied",
+        "error_codes": [
+          "consent_withdrawn"
+        ],
+        "observation_count": 0,
+        "hardware_catalog_count": 0,
+        "software_catalog_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-export-level-consent-pending",
+      "category": "consent_boundary",
+      "synthetic": true,
+      "description": "Export-level pending (ungranted) consent denies import fail-closed with consent_not_granted.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "consent_set": {
+        "status": "pending",
+        "opt_in": false
+      },
+      "expect": {
+        "valid": false,
+        "status": "denied",
+        "error_codes": [
+          "consent_withdrawn"
+        ],
+        "observation_count": 0,
+        "hardware_catalog_count": 0,
+        "software_catalog_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-all-devices-consent-withdrawn",
+      "category": "consent_boundary",
+      "synthetic": true,
+      "description": "Fleet export where every device has consent withdrawn denies with zero admitted observations or catalogs.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-fleet-dup-sku-unknown-fw-consent-withdrawn",
+      "keep_device_indices": [
+        2
+      ],
+      "expect": {
+        "valid": false,
+        "status": "denied",
+        "error_codes": [
+          "consent_withdrawn"
+        ],
+        "observation_count": 0,
+        "excluded_device_ids": [
+          "d1119863-0000-4000-8000-000000000003"
+        ],
+        "hardware_catalog_count": 0,
+        "software_catalog_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-unknown-firmware-coerced-version",
+      "category": "unknown_firmware",
+      "synthetic": true,
+      "description": "Unknown firmware with non-null placeholder version 0.0.0 fails closed (explicit_unknown_requires_null).",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-fleet-dup-sku-unknown-fw-consent-withdrawn",
+      "keep_device_indices": [
+        1
+      ],
+      "device0_firmware_set": {
+        "version": "0.0.0"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "explicit_unknown_requires_null"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-unverified-firmware-coerced-version",
+      "category": "unknown_firmware",
+      "synthetic": true,
+      "description": "Unverified firmware with guessed non-null version fails closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-unverified-firmware-and-capability",
+      "device0_firmware_set": {
+        "version": "1.0.0-guess"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "explicit_unknown_requires_null"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-observed-firmware-missing-source",
+      "category": "independent_sourcing",
+      "synthetic": true,
+      "description": "Observed firmware lacking independent source_id/source_record_id fails closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "device0_firmware_set": {
+        "source_id": null,
+        "source_record_id": null
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "missing_independent_firmware_source"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-conflated-firmware-capability-source-id",
+      "category": "independent_sourcing",
+      "synthetic": true,
+      "description": "Device firmware sharing controller_capability.source_id fails closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "device0_firmware_set": {
+        "source_id": "c1119863-0000-4000-8000-000000000006"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "firmware_capability_conflated"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-conflated-firmware-derived-flag",
+      "category": "independent_sourcing",
+      "synthetic": true,
+      "description": "firmware.derived_from_controller=true fails closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "device0_firmware_set": {
+        "derived_from_controller": true
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "firmware_capability_conflated"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-conflated-capability-derived-flag",
+      "category": "independent_sourcing",
+      "synthetic": true,
+      "description": "controller_capability.derived_from_device_firmware=true fails closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "capability_set": {
+        "derived_from_device_firmware": true
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "firmware_capability_conflated"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-raw-mac-field-02-00-00",
+      "category": "no_raw_private_addresses",
+      "synthetic": true,
+      "description": "Locally administered synthetic MAC 02:00:00:86:03:01 in mac_address field fails closed and is never echoed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "device0_set": {
+        "mac_address": "02:00:00:86:03:01"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "raw_private_address_disallowed"
+        ],
+        "observation_count": 0,
+        "must_not_contain": [
+          "02:00:00:86:03:01"
+        ]
+      }
+    },
+    {
+      "id": "neg-st01-raw-mac-embedded-hostname-literal",
+      "category": "no_raw_private_addresses",
+      "synthetic": true,
+      "description": "Embedded synthetic MAC 02:00:00:86:03:02 inside controller_unit_ref fails closed and is never echoed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "device0_set": {
+        "controller_unit_ref": "gw-02:00:00:86:03:02.example.invalid"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "raw_private_address_disallowed"
+        ],
+        "observation_count": 0,
+        "must_not_contain": [
+          "02:00:00:86:03:02"
+        ]
+      }
+    },
+    {
+      "id": "neg-st01-raw-private-ipv4-field",
+      "category": "no_raw_private_addresses",
+      "synthetic": true,
+      "description": "Raw RFC 1918 private IPv4 field fails closed and is never echoed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "device0_set": {
+        "private_ip": "192.168.50.10"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "raw_private_address_disallowed"
+        ],
+        "observation_count": 0,
+        "must_not_contain": [
+          "192.168.50.10"
+        ]
+      }
+    },
+    {
+      "id": "neg-st01-raw-ipv6-ula-literal",
+      "category": "no_raw_private_addresses",
+      "synthetic": true,
+      "description": "Embedded RFC 4193 IPv6 ULA literal fails closed and is never echoed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "device0_set": {
+        "controller_unit_ref": "node-fd00:863::1.example.invalid"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "raw_private_address_disallowed"
+        ],
+        "observation_count": 0,
+        "must_not_contain": [
+          "fd00:863::1"
+        ]
+      }
+    },
+    {
+      "id": "neg-st01-beacon-tracking-disallowed",
+      "category": "no_beacon_or_unsolicited",
+      "synthetic": true,
+      "description": "Presence of beacon tracking payload fails closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "top_level_set": {
+        "beacons": [
+          {
+            "ibeacon": "synthetic-beacon-example-863"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "beacon_or_unsolicited_discovery_disallowed",
+          "beacon_or_unsolicited_discovery_disallowed",
+          "unknown_extension"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-unsolicited-ble-sniff-mode",
+      "category": "no_beacon_or_unsolicited",
+      "synthetic": true,
+      "description": "Unsolicited BLE advertisement sniff export_mode fails closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "top_level_set": {
+        "export_mode": "ble_advertisement_sniff"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "unsolicited_discovery_disallowed"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-passive-compute-opt-in-true",
+      "category": "passive_only",
+      "synthetic": true,
+      "description": "Passive discovery rejects compute_opt_in=true.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "consent_set": {
+        "compute_opt_in": true
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "passive_discovery_violation",
+          "passive_discovery_violation"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-passive-active-firmware-flash-key",
+      "category": "passive_only",
+      "synthetic": true,
+      "description": "Active device control key firmware_flash violates passive discovery boundary.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "device0_set": {
+        "firmware_flash": true
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "passive_discovery_violation"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-secret-present-never-echoed",
+      "category": "secret_boundary",
+      "synthetic": true,
+      "description": "Credential-bearing key wifi_password fails closed and is never echoed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "device0_set": {
+        "wifi_password": "synthetic-example-test-iot-secret-863"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "secret_present"
+        ],
+        "observation_count": 0,
+        "must_not_contain": [
+          "synthetic-example-test-iot-secret-863"
+        ]
+      }
+    },
+    {
+      "id": "neg-st01-wrong-signature-key",
+      "category": "signature_boundary",
+      "synthetic": true,
+      "description": "Signature produced with wrong key fails closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-wrong-02",
+      "signature_mode": "wrong_key",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "invalid_signature"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-missing-signature",
+      "category": "signature_boundary",
+      "synthetic": true,
+      "description": "Missing signature fails closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": null,
+      "signature_mode": "missing",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "invalid_signature"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-out-of-allowlist-source-and-controller",
+      "category": "allowlist_boundary",
+      "synthetic": true,
+      "description": "Unlisted source_id and controller_id fail closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "top_level_set": {
+        "source_id": "99999863-0000-4000-8000-000000000099",
+        "controller_id": "unlisted-iot-controller-v9"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "out_of_allowlist_source",
+          "out_of_allowlist_controller"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-capability-protocol-mismatch",
+      "category": "protocol_boundary",
+      "synthetic": true,
+      "description": "Device protocol unsupported by controller_capability fails closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "device0_set": {
+        "protocol": "lwm2m"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "capability_protocol_mismatch"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-timestamp-skew-and-unknown-extension",
+      "category": "schema_boundary",
+      "synthetic": true,
+      "description": "ingested_at earlier than exported_at and unknown top-level field fail closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "top_level_set": {
+        "ingested_at": "2026-12-07T18:48:00Z",
+        "unrecognized_extension_hint": "not-allowed"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "unknown_extension",
+          "timestamp_skew"
+        ],
+        "observation_count": 0
+      }
+    },
+    {
+      "id": "neg-st01-duplicate-device-and-observation-id",
+      "category": "schema_boundary",
+      "synthetic": true,
+      "description": "Duplicate device_id and observation_id in the same fleet export fail closed.",
+      "signing_key_id": "synthetic-test-key-iot-01",
+      "sign_with_key_id": "synthetic-test-key-iot-01",
+      "signature_mode": "valid",
+      "base_case_id": "st01-presigned-single-unit-export",
+      "duplicate_device0": true,
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "error_codes": [
+          "duplicate_device_id",
+          "duplicate_observation_id"
+        ],
+        "observation_count": 0
+      }
+    }
+  ],
+  "catalog_boundary_controls": {
+    "synthetic": true,
+    "unit_only_keys": [
+      "device_id",
+      "observation_id",
+      "tenant_id",
+      "controller_unit_ref",
+      "serial_number",
+      "serial"
+    ],
+    "forbidden_unit_tokens": [
+      "SYNTH-IOT-SERIAL",
+      "EXAMPLE-IOT-SERIAL",
+      "EXAMPLE-IOT-WITHDRAWN",
+      "EXAMPLE-BRIDGE",
+      "SYNTH-BRIDGE",
+      "EXAMPLE-PRESIGNED",
+      ".example.invalid",
+      "02:00:00:"
+    ]
+  }
+}
