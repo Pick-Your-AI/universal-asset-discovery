@@ -527,8 +527,11 @@ def test_daemon_spike_workflow_hygiene_and_pin_safety() -> None:
     assert report["permissions"] == {"contents": "read"}
     assert report["credentials_present"] is False
     assert report["release_job_present"] is False
-    assert set(report["jobs"]) == {"daemon-spike"}
-    assert report["job_permissions"] == {"daemon-spike": {"contents": "read"}}
+    assert set(report["jobs"]) == {"daemon-spike", "native-matrix"}
+    assert report["job_permissions"] == {
+        "daemon-spike": {"contents": "read"},
+        "native-matrix": {"contents": "read"},
+    }
 
     expected_pins = {
         ("actions/checkout", "d23441a48e516b6c34aea4fa41551a30e30af803"),
@@ -536,7 +539,7 @@ def test_daemon_spike_workflow_hygiene_and_pin_safety() -> None:
     }
     observed_pins = {(u["action"], u["sha"]) for u in report["uses"]}
     assert observed_pins == expected_pins
-    assert len(report["uses"]) == 2
+    assert len(report["uses"]) == 4
 
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
     assert "runs-on: ubuntu-24.04" in text

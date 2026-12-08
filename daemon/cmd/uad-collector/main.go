@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -9,7 +10,9 @@ import (
 	stdruntime "runtime"
 	"strconv"
 	"strings"
+	"time"
 
+	uadcollectors "github.com/Pick-Your-AI/universal-asset-discovery/daemon/internal/collectors"
 	uadrt "github.com/Pick-Your-AI/universal-asset-discovery/daemon/internal/runtime"
 )
 
@@ -265,9 +268,307 @@ func cmdVersion() int {
 	return 0
 }
 
+func collectorErrFields(err error) (string, string, int) {
+	if ce, ok := err.(*uadcollectors.CollectorError); ok {
+		return ce.Code, ce.Reason, ce.StatusCode
+	}
+	if ce, ok := err.(*uadrt.ContractError); ok {
+		return ce.Code, ce.Message, 0
+	}
+	return "COLLECTOR_ERROR", err.Error(), 0
+}
+
+func emitCollectorError(err error, extra map[string]any) int {
+	code, reason, statusCode := collectorErrFields(err)
+	payload := map[string]any{
+		"status": "error",
+		"code":   code,
+		"reason": reason,
+	}
+	if statusCode > 0 {
+		payload["http_status"] = statusCode
+	}
+	for k, v := range extra {
+		payload[k] = v
+	}
+	emitJSON(payload)
+	return 1
+}
+
+func cmdCollectBoinc(args []string) int {
+	fs := flag.NewFlagSet("collect-boinc", flag.ContinueOnError)
+	host := fs.String("host", uadcollectors.BoincDefaultHost, "BOINC loopback host")
+	port := fs.Int("port", uadcollectors.BoincDefaultPort, "BOINC GUI RPC port")
+	op := fs.String("op", "get_host_info", "allowlisted read-only BOINC RPC")
+	password := fs.String("password", "", "optional BOINC GUI RPC password")
+	timeout := fs.Duration("timeout", 5*time.Second, "RPC timeout")
+	sourceID := fs.String("source-id", uadcollectors.DefaultSourceID, "source UUID")
+	deviceID := fs.String("device-id", uadcollectors.DefaultDeviceID, "device UUID")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+
+	if err := uadcollectors.CheckBoincRPCPolicy(*op); err != nil {
+		return emitCollectorError(err, map[string]any{"op": *op})
+	}
+	client, err := uadcollectors.NewBoincClient(uadcollectors.BoincConfig{
+		Host:    *host,
+		Port:    *port,
+		Timeout: *timeout,
+	})
+	if err != nil {
+		return emitCollectorError(err, map[string]any{"op": *op})
+	}
+	defer client.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+
+	if *password != "" {
+		ok, authErr := client.Authorize(ctx, *password)
+		if authErr != nil || !ok {
+			if authErr == nil {
+				authErr = fmt.Errorf("BOINC authorization rejected")
+			}
+			return emitCollectorError(authErr, map[string]any{"op": *op})
+		}
+	}
+
+	reply, err := client.CallRPC(ctx, *op)
+	if err != nil {
+		return emitCollectorError(err, map[string]any{"op": *op})
+	}
+	obs, err := reply.CollectObservation(*sourceID, *deviceID)
+	if err != nil {
+		return emitCollectorError(err, map[string]any{"op": *op})
+	}
+	emitJSON(map[string]any{
+		"status":      "ok",
+		"op":          reply.Op,
+		"fields":      reply.Fields,
+		"observation": obs,
+	})
+	return 0
+}
+
+func cmdCollectFah(args []string) int {
+	fs := flag.NewFlagSet("collect-fah", flag.ContinueOnError)
+	endpoint := fs.String("endpoint", uadcollectors.FahDefaultEndpoint, "Folding@home Bastet ws:// endpoint")
+	origin := fs.String("origin", "http://127.0.0.1", "HTTP Origin header")
+	timeout := fs.Duration("timeout", 5*time.Second, "WebSocket timeout")
+	sourceID := fs.String("source-id", uadcollectors.DefaultSourceID, "source UUID")
+	deviceID := fs.String("device-id", uadcollectors.DefaultDeviceID, "device UUID")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+
+	client, err := uadcollectors.NewFahClient(uadcollectors.FahConfig{
+		Endpoint: *endpoint,
+		Origin:   *origin,
+		Timeout:  *timeout,
+	})
+	if err != nil {
+		return emitCollectorError(err, map[string]any{"discovery_state": "unavailable"})
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+
+	res, err := client.Observe(ctx)
+	if err != nil {
+		state := "unavailable"
+		pings := 0
+		if res != nil {
+			state = res.DiscoveryState
+			pings = res.PingsAnswered
+		}
+		return emitCollectorError(err, map[string]any{
+			"discovery_state": state,
+			"pings_answered":  pings,
+		})
+	}
+	obs, err := res.CollectObservation(*sourceID, *deviceID)
+	if err != nil {
+		return emitCollectorError(err, map[string]any{"discovery_state": res.DiscoveryState})
+	}
+	emitJSON(map[string]any{
+		"status":          "ok",
+		"discovery_state": res.DiscoveryState,
+		"pings_answered":  res.PingsAnswered,
+		"closed_cleanly":  res.ClosedCleanly,
+		"snapshot":        res.Snapshot,
+		"observation":     obs,
+	})
+	return 0
+}
+
+func cmdCollectFleet(args []string) int {
+	fs := flag.NewFlagSet("collect-fleet", flag.ContinueOnError)
+	targetURL := fs.String("url", "", "Fleet HTTPS endpoint URL")
+	method := fs.String("method", "GET", "HTTP method (strictly GET-only)")
+	token := fs.String("token", "", "optional Bearer token (scrubbed from errors)")
+	caFile := fs.String("ca-file", "", "optional CA PEM file")
+	certPin := fs.String("cert-pin", "", "optional 64-hex SHA-256 leaf DER/SPKI pin")
+	allowHosts := fs.String("allow-host", "", "comma-separated allowed URL hosts")
+	loopbackOnly := fs.Bool("loopback-only", true, "restrict target host to loopback")
+	timeout := fs.Duration("timeout", 5*time.Second, "HTTP timeout")
+	sourceID := fs.String("source-id", uadcollectors.DefaultSourceID, "source UUID")
+	deviceID := fs.String("device-id", uadcollectors.DefaultDeviceID, "device UUID")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if strings.TrimSpace(*targetURL) == "" {
+		fmt.Fprintln(os.Stderr, "usage: uad-collector collect-fleet --url <https://...> [flags]")
+		return 2
+	}
+
+	var allowed []string
+	for _, h := range strings.Split(*allowHosts, ",") {
+		if trimmed := strings.TrimSpace(h); trimmed != "" {
+			allowed = append(allowed, trimmed)
+		}
+	}
+
+	client, err := uadcollectors.NewFleetClient(uadcollectors.FleetConfig{
+		Timeout:          *timeout,
+		LoopbackOnly:     *loopbackOnly,
+		AllowedHosts:     allowed,
+		CAFile:           *caFile,
+		PinnedLeafSHA256: *certPin,
+		BearerToken:      *token,
+	})
+	if err != nil {
+		return emitCollectorError(err, nil)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+
+	resp, err := client.Do(ctx, *method, *targetURL, nil)
+	if err != nil {
+		return emitCollectorError(err, nil)
+	}
+	obs, err := resp.CollectObservation(*sourceID, *deviceID)
+	if err != nil {
+		return emitCollectorError(err, nil)
+	}
+	emitJSON(map[string]any{
+		"status":      "ok",
+		"http_status": resp.StatusCode,
+		"tls_version": resp.TLSVersion,
+		"body":        resp.Body,
+		"observation": obs,
+	})
+	return 0
+}
+
+func cmdCollectOsquery(args []string) int {
+	fs := flag.NewFlagSet("collect-osquery", flag.ContinueOnError)
+	query := fs.String("query", "", "allowlisted read-only SQL query")
+	osqueryBin := fs.String("osquery-bin", "osqueryi", "path to osqueryi binary")
+	recordedJSON := fs.String("recorded-json", "", "optional path to recorded osqueryi --json file")
+	targetOS := fs.String("os", "", "optional target OS (linux|macos|windows)")
+	timeout := fs.Duration("timeout", 15*time.Second, "execution timeout")
+	sourceID := fs.String("source-id", uadcollectors.DefaultSourceID, "source UUID")
+	deviceID := fs.String("device-id", uadcollectors.DefaultDeviceID, "device UUID")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if strings.TrimSpace(*query) == "" {
+		fmt.Fprintln(os.Stderr, "usage: uad-collector collect-osquery --query <sql> [flags]")
+		return 2
+	}
+
+	var customRunner uadcollectors.CommandRunner
+	if strings.TrimSpace(*recordedJSON) != "" {
+		recPath := *recordedJSON
+		customRunner = func(ctx context.Context, binary string, runArgs ...string) ([]byte, error) {
+			return os.ReadFile(recPath)
+		}
+	}
+
+	runner := uadcollectors.NewOsqueryRunner(uadcollectors.OsqueryConfig{
+		Binary:   *osqueryBin,
+		TargetOS: *targetOS,
+		Timeout:  *timeout,
+		Runner:   customRunner,
+	})
+
+	res, err := runner.RunQuery(context.Background(), *query, *sourceID, *deviceID)
+	if err != nil {
+		return emitCollectorError(err, nil)
+	}
+	emitJSON(map[string]any{
+		"status":          "ok",
+		"table":           res.Table,
+		"columns":         res.Columns,
+		"rows":            res.Rows,
+		"dropped_columns": res.DroppedColumns,
+		"partial":         res.Partial,
+		"observations":    res.Observations,
+	})
+	return 0
+}
+
+func cmdUploadBatch(args []string) int {
+	fs := flag.NewFlagSet("upload-batch", flag.ContinueOnError)
+	targetURL := fs.String("url", "", "ingest endpoint URL (/v1/observations:batch)")
+	batchPath := fs.String("batch", "", "path to observation batch JSON file")
+	idemKey := fs.String("idempotency-key", "", "optional Idempotency-Key header")
+	token := fs.String("token", "", "optional Bearer token")
+	caFile := fs.String("ca-file", "", "optional CA PEM file for https://")
+	certPin := fs.String("cert-pin", "", "optional 64-hex SHA-256 leaf pin for https://")
+	loopbackOnly := fs.Bool("loopback-only", true, "restrict uploader host to loopback")
+	timeout := fs.Duration("timeout", 10*time.Second, "HTTP timeout")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if strings.TrimSpace(*targetURL) == "" || strings.TrimSpace(*batchPath) == "" {
+		fmt.Fprintln(os.Stderr, "usage: uad-collector upload-batch --url <url> --batch <json_path> [flags]")
+		return 2
+	}
+
+	rawBatch, err := os.ReadFile(*batchPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "read error: %v\n", err)
+		return 2
+	}
+
+	uploader, err := uadcollectors.NewBatchUploader(uadcollectors.UploaderConfig{
+		EndpointURL:      *targetURL,
+		Timeout:          *timeout,
+		LoopbackOnly:     *loopbackOnly,
+		BearerToken:      *token,
+		CAFile:           *caFile,
+		PinnedLeafSHA256: *certPin,
+	})
+	if err != nil {
+		return emitCollectorError(err, nil)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+
+	receipt, err := uploader.UploadRawBatch(ctx, rawBatch, *idemKey)
+	if err != nil {
+		return emitCollectorError(err, nil)
+	}
+	emitJSON(map[string]any{
+		"status":          "ok",
+		"http_status":     receipt.StatusCode,
+		"endpoint_url":    receipt.EndpointURL,
+		"batch_id":        receipt.BatchID,
+		"idempotency_key": receipt.IdempotencyKey,
+		"record_count":    receipt.RecordCount,
+		"byte_size":       receipt.ByteSize,
+		"receipt":         receipt.ResponseBody,
+	})
+	return 0
+}
+
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: uad-collector <validate-manifest|authorize-action|validate-output|check-batch|benchmark|version> [args]")
+		fmt.Fprintln(os.Stderr, "usage: uad-collector <validate-manifest|authorize-action|validate-output|check-batch|benchmark|version|collect-boinc|collect-fah|collect-fleet|collect-osquery|upload-batch> [args]")
 		os.Exit(2)
 	}
 	subcmd := strings.TrimSpace(os.Args[1])
@@ -286,6 +587,16 @@ func main() {
 		code = cmdBenchmark(rest)
 	case "version":
 		code = cmdVersion()
+	case "collect-boinc":
+		code = cmdCollectBoinc(rest)
+	case "collect-fah":
+		code = cmdCollectFah(rest)
+	case "collect-fleet":
+		code = cmdCollectFleet(rest)
+	case "collect-osquery":
+		code = cmdCollectOsquery(rest)
+	case "upload-batch":
+		code = cmdUploadBatch(rest)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown subcommand %q\n", subcmd)
 		code = 2
