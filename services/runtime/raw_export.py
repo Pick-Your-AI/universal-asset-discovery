@@ -246,6 +246,14 @@ class RawExportRequest:
     request_id: str | None = None
 
 
+def _actor_category_for(principal: Any) -> str:
+    if isinstance(principal, InteractiveUserPrincipal):
+        return "interactive_user"
+    if principal is None:
+        return "unauthenticated"
+    return "collector_or_other"
+
+
 @dataclass(frozen=True)
 class AuthorizedExportContext:
     """Verified dual-auth (tenant_id, subject_id) context and bounded export plan."""
@@ -261,6 +269,7 @@ class AuthorizedExportContext:
     cursor_ingested_at: str | None
     cursor_envelope_id: str | None
     request_id: str
+    actor_category: str = "interactive_user"
 
 
 @dataclass(frozen=True)
@@ -415,14 +424,10 @@ class AsyncRawExportService:
         row_count: int = 0,
         manifest_sha256: str | None = None,
         denial_reason: str | None = None,
+        actor_category: str | None = None,
         recorded_at: str,
     ) -> dict[str, Any]:
-        if isinstance(principal, InteractiveUserPrincipal):
-            actor_category = "interactive_user"
-        elif principal is None:
-            actor_category = "unauthenticated"
-        else:
-            actor_category = "collector_or_other"
+        resolved_actor_category = actor_category if actor_category is not None else _actor_category_for(principal)
         metadata: dict[str, Any] = {
             "hop_id": HOP_ID,
             "path_id": PATH_ID,
@@ -436,7 +441,7 @@ class AsyncRawExportService:
         event = {
             "event_id": str(uuid.uuid4()),
             "event_type": event_type,
-            "actor_category": actor_category,
+            "actor_category": resolved_actor_category,
             "actor_id": _pseudonym("subj", subject_id),
             "tenant_scope": _pseudonym("tenant", tenant_id),
             "outcome": outcome,
@@ -547,7 +552,7 @@ class AsyncRawExportService:
 
             cursor_ingested_at: str | None = None
             cursor_envelope_id: str | None = None
-            cursor_resource = f"raw_export:{request.target}:{subject_id}"
+            cursor_resource = f"raw_export:{request.target}:{subject_id}:{device_id or '*'}"
             if request.cursor is not None:
                 try:
                     pos = decode_cursor(
@@ -558,7 +563,10 @@ class AsyncRawExportService:
                         now=now_ts,
                     )
                 except ContractValidationError as exc:
-                    raise RawExportError(exc.code, "invalid_or_cross_scope_cursor") from exc
+                    raise RawExportError(
+                        "UAD_REQ_INVALID_CURSOR",
+                        f"invalid_or_cross_scope_cursor:{exc.code}",
+                    ) from exc
                 if "|" not in pos.last_key:
                     raise RawExportError("UAD_REQ_INVALID_CURSOR", "malformed_cursor_last_key")
                 raw_ts, raw_eid = pos.last_key.split("|", 1)
@@ -586,6 +594,7 @@ class AsyncRawExportService:
                 cursor_ingested_at=cursor_ingested_at,
                 cursor_envelope_id=cursor_envelope_id,
                 request_id=req_id,
+                actor_category=_actor_category_for(principal),
             )
         except RawExportError as exc:
             self.metrics.record(outcome="denied", target=target, error_code=exc.error_code)
@@ -650,7 +659,7 @@ class AsyncRawExportService:
             last_key = f"{last['ingested_at']}|{last['envelope_id']}"
             next_cursor = encode_cursor(
                 CursorPosition(
-                    resource=f"raw_export:{ctx.target}:{ctx.subject_id}",
+                    resource=f"raw_export:{ctx.target}:{ctx.subject_id}:{ctx.device_id or '*'}",
                     tenant_id=ctx.tenant_id,
                     last_key=last_key,
                     direction="next",
@@ -697,18 +706,8 @@ class AsyncRawExportService:
             event_type="raw_export.completed",
             outcome="allowed",
             request_id=ctx.request_id,
-            principal=InteractiveUserPrincipal(
-                principal_id=f"user:{ctx.subject_id}",
-                subject_id=ctx.subject_id,
-                tenant_id=ctx.tenant_id,
-                session_id="async-worker",
-                auth_method="oidc",
-                scopes=frozenset({REQUIRED_SCOPE}),
-                issuer="async-worker",
-                audience="uad-api",
-                issued_at=now,
-                expires_at=now,
-            ),
+            principal=None,
+            actor_category=ctx.actor_category,
             tenant_id=ctx.tenant_id,
             subject_id=ctx.subject_id,
             target=ctx.target,

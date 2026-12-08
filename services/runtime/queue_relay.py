@@ -84,6 +84,7 @@ _ALLOWED_ERROR_CLASSES: frozenset[str] = frozenset(
         "processor_error",
         "lease_lost",
         "retry_exhausted",
+        "not_found",
     }
 )
 _LABEL_ALLOWLIST: dict[str, frozenset[str]] = {
@@ -383,11 +384,18 @@ class OutboxQueueRelay:
 
     def _quarantine_or_nack_invalid(self, raw_lease: Any, exc: QueueRelayError) -> bool:
         """Fail closed on an invalid/non-observation/payload-bearing lease without invoking processor."""
+        has_lease_fields = (
+            isinstance(raw_lease, Mapping)
+            and all(k in raw_lease for k in ("tenant_id", "message_id", "token"))
+        ) or (
+            hasattr(raw_lease, "tenant_id")
+            and hasattr(raw_lease, "message_id")
+            and hasattr(raw_lease, "token")
+        )
         quarantine_fn = getattr(self.queue, "quarantine", None)
-        if callable(quarantine_fn):
+        if callable(quarantine_fn) and has_lease_fields:
             return bool(quarantine_fn(raw_lease, exc.reason_code))
-        # Exhaust remaining attempts via nack or single nack when lease exposes nack-compatible fields.
-        if hasattr(raw_lease, "tenant_id") and hasattr(raw_lease, "message_id") and hasattr(raw_lease, "token"):
+        if has_lease_fields:
             nack_fn = getattr(self.queue, "nack", None)
             if callable(nack_fn):
                 return bool(nack_fn(raw_lease, exc.reason_code))
@@ -533,6 +541,14 @@ class OutboxQueueRelay:
                 stage="requeue",
                 outcome="rejected",
                 error_class="non_observation_kind",
+            )
+            raise
+        except KeyError:
+            self.metrics.inc(
+                "uad_queue_relay_errors_total",
+                stage="requeue",
+                outcome="rejected",
+                error_class="not_found",
             )
             raise
         self.metrics.inc(
