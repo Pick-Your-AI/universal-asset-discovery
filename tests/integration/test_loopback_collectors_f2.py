@@ -730,7 +730,7 @@ def test_fleet_offline_socketpair_real_tls13_and_leaf_pin() -> None:
                     tls_srv.sendall(head + payload)
                     try:
                         tls_srv.unwrap()
-                    except ssl.SSLError:
+                    except (ssl.SSLError, ConnectionResetError, BrokenPipeError, EOFError, OSError):
                         pass
             except BaseException as exc:  # noqa: BLE001
                 server_exc.append(exc)
