@@ -5,9 +5,6 @@ name: uad-alpha-live-lab
 
 x-python-service: &python-service
   image: uad-alpha-live-lab-python:local
-  build:
-    context: ../../..
-    dockerfile: deploy/compose/alpha-live-lab/Dockerfile.python
   restart: "no"
   user: "65532:65532"
   read_only: true
@@ -44,6 +41,9 @@ services:
 
   oidc-stub:
     <<: *python-service
+    build:
+      context: ../../..
+      dockerfile: deploy/compose/alpha-live-lab/Dockerfile.python
     tmpfs:
       - /tmp:noexec,nosuid,nodev,size=64m
       - /run/uad-oidc:noexec,nosuid,nodev,size=16m
@@ -128,6 +128,11 @@ services:
       - -m
       - services.runtime.pg_backend
       - serve-ingest-worker
+    healthcheck:
+      test: ["CMD", "python3", "-B", "-c", "import pathlib, sys; sys.exit(0 if pathlib.Path('/run/uad-worker/ready').is_file() else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
     depends_on:
       postgres:
         condition: service_healthy

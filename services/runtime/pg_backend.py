@@ -1458,6 +1458,10 @@ def _serve_worker_cli() -> int:
     worker = backend.build_worker(worker_id=os.environ.get("UAD_WORKER_ID", "alpha-live-lab-worker"))
     raw_tenants = os.environ.get("UAD_TENANT_IDS", f"{DEFAULT_TENANT_A},{DEFAULT_TENANT_B}")
     tenants = [t.strip() for t in raw_tenants.split(",") if t.strip()]
+    ready_marker = Path(os.environ.get("UAD_WORKER_READY_FILE", "/run/uad-worker/ready"))
+    ready_marker.parent.mkdir(parents=True, exist_ok=True)
+    ready_marker.write_text("ready\n", encoding="utf-8")
+
     stop = threading.Event()
 
     def _on_sig(_signum: int, _frame: Any) -> None:
@@ -1466,11 +1470,20 @@ def _serve_worker_cli() -> int:
     signal.signal(signal.SIGTERM, _on_sig)
     signal.signal(signal.SIGINT, _on_sig)
 
+    last_err_log = 0.0
     while not stop.is_set():
         try:
             worker.drain(tenants, max_messages=50)
-        except Exception:
-            pass
+            ready_marker.touch(exist_ok=True)
+        except Exception as exc:
+            now_mono = time.monotonic()
+            if now_mono - last_err_log >= 10.0:
+                last_err_log = now_mono
+                print(
+                    f"[ingest-worker] drain error: {type(exc).__name__}",
+                    file=sys.stderr,
+                    flush=True,
+                )
         stop.wait(0.25)
     return 0
 
@@ -1685,11 +1698,19 @@ def _run_collector_agent_cli(*, once: bool = False) -> int:
         with urllib.request.urlopen(ing_req, timeout=5.0) as resp:
             resp.read()
 
+    last_err_log = 0.0
     while not stop.is_set():
         try:
             _poll_and_ingest()
-        except Exception:
-            pass
+        except Exception as exc:
+            now_mono = time.monotonic()
+            if now_mono - last_err_log >= 10.0:
+                last_err_log = now_mono
+                print(
+                    f"[collector-agent] poll/ingest error: {type(exc).__name__}",
+                    file=sys.stderr,
+                    flush=True,
+                )
         if once:
             break
         stop.wait(interval_s)
