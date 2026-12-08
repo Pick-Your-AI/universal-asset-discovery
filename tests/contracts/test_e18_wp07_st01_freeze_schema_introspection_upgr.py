@@ -18,9 +18,12 @@ the ST01 frozen contract fixture in
   - Uses injected frozen UTC clocks (`2026-01-15T12:00:00Z`), fixed integer PRNG
     seeds (`137101`), logical tick counters, canonical sorted JSON, and mocked
     `socket`/`subprocess` spies (never `time.sleep()` or wall-clock checks).
+  - Binds security-relevant definitions, not just their presence: RLS policy
+    predicates (`qual`/`with_check`), CHECK constraint text, and table grants.
   - Enforces fail-closed negative controls for schema drift, unbound version
     changes, premature expand-phase field drops, unexplained upgrade diffs,
-    hygiene/three-collection violations, and unsupported inputs marked pass.
+    hygiene/three-collection violations, permissive or predicate-less tenant
+    policies, and unsupported inputs marked pass.
 
 100% offline, Python 3.12+ standard library + pytest only, synthetic fixtures only.
 """
@@ -110,10 +113,23 @@ def _serialize_ddl_catalog(catalog: Any) -> dict[str, Any]:
                     ],
                     key=lambda item: (item["dst_table"], item["src_columns"]),
                 ),
-                "check_count": len(t.check_constraints),
+                "check_constraints": sorted(t.check_constraints),
                 "rls_enabled": t.rls_enabled,
                 "rls_forced": t.rls_forced,
-                "rls_policies": sorted(t.rls_policies),
+                "rls_policies": sorted(
+                    [
+                        {
+                            "name": policy.name,
+                            "command": policy.command,
+                            "permissive": policy.permissive,
+                            "roles": list(policy.roles),
+                            "qual": policy.qual,
+                            "with_check": policy.with_check,
+                        }
+                        for policy in t.rls_policies
+                    ],
+                    key=lambda item: (item["name"], item["command"], item["roles"]),
+                ),
                 "triggers": sorted(t.triggers),
                 "columns": {
                     cname: {
@@ -128,6 +144,10 @@ def _serialize_ddl_catalog(catalog: Any) -> dict[str, Any]:
             }
             for fq, t in sorted(catalog.tables.items())
         },
+        "table_grants": sorted(
+            catalog.table_grants,
+            key=lambda grant: (grant["tables"], grant["roles"], grant["privileges"]),
+        ),
     }
 
 
@@ -362,6 +382,21 @@ def test_frozen_deployable_ddl_stack_introspection_and_audit(
     for schema_name, expected_count in frozen["expected_schema_table_counts"].items():
         actual_count = sum(1 for t in serialized["tables"].values() if t["schema"] == schema_name)
         assert actual_count == expected_count, (schema_name, actual_count)
+
+    # The digest binds security-relevant definitions, not just their presence.
+    policies = [p for t in serialized["tables"].values() for p in t["rls_policies"]]
+    security_counts = frozen["security_relevant_definitions"]
+    assert len(policies) == security_counts["rls_policies"]
+    assert sum(1 for p in policies if p["qual"] == C.TENANT_SCOPE_PREDICATE) == (
+        security_counts["tenant_scoped_rls_policies"]
+    )
+    assert sum(len(t["check_constraints"]) for t in serialized["tables"].values()) == (
+        security_counts["check_constraints"]
+    )
+    assert len(serialized["table_grants"]) == security_counts["table_grant_records"]
+    for table in serialized["tables"].values():
+        for policy in table["rls_policies"]:
+            assert policy["with_check"] == policy["qual"], (table["name"], policy["name"])
 
     report = C.run_full_contract_audit(STACK_SQLS, PARENT_FIXTURE)
     assert report["passed"] is True, report["violations"]
@@ -608,6 +643,27 @@ def test_st01_negative_controls_fail_closed(
     if "unsupported_override" in control:
         violations = C.evaluate_unsupported_inputs([control["unsupported_override"]])
         codes = {v.code for v in violations}
+        assert control["expected_code"] in codes, codes
+        assert offline_socket_process_spy == []
+        return
+
+    if "replace_policy_sql" in control:
+        # Swapping a tenant predicate for a permissive one must change the frozen
+        # digest even though the policy name is untouched.
+        replacement = control["replace_policy_sql"]
+        mutated_sqls = [
+            sql.replace(replacement["find"], replacement["replace"]) for sql in STACK_SQLS
+        ]
+        assert any(mutated != original for mutated, original in zip(mutated_sqls, STACK_SQLS)), (
+            f"replacement target not found: {replacement['find']!r}"
+        )
+        mutated_sha = _canonical_sha256(
+            _serialize_ddl_catalog(C.introspect_ddl_bundle(mutated_sqls))
+        )
+        frozen_sha = ST01_FIXTURE["frozen_deployable_stack_contract"]["canonical_catalog_sha256"]
+        assert (mutated_sha != frozen_sha) is control["expected_digest_changed"]
+        report = C.run_full_contract_audit(mutated_sqls, PARENT_FIXTURE)
+        codes = {v["code"] for v in report["violations"]}
         assert control["expected_code"] in codes, codes
         assert offline_socket_process_spy == []
         return

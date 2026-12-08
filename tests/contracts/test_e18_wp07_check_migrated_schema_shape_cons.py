@@ -261,7 +261,7 @@ def test_ownership_rls_append_only_and_grant_isolation() -> None:
     for tdef in user_tables:
         assert tdef.rls_enabled is True, tdef.fq_name
         assert tdef.rls_forced is True, tdef.fq_name
-        assert "tenant_isolation" in tdef.rls_policies, tdef.fq_name
+        assert "tenant_isolation" in tdef.policy_names, tdef.fq_name
 
     # Append-only history tables carry BEFORE UPDATE OR DELETE + BEFORE TRUNCATE triggers
     for fq_table in FIXTURES["user_data_contract"]["append_only_tables"]:

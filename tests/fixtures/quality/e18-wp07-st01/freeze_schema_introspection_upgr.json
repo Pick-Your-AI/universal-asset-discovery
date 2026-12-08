@@ -32,7 +32,7 @@
   },
   "pinned_source_artifacts": {
     "tests/contracts/e18_wp07_check_migrated_schema_shape_cons.py": {
-      "sha256": "a635ac53695d06c0b894d3dc5fc629296a6098143a013d598f8e035703536d15"
+      "sha256": "4b0ef6e42a456181db19d5080f83e3b6a470dbede7caa4d2b252bd63a7015780"
     },
     "tests/fixtures/uad/e18/wp07/schema-contract-fixtures.json": {
       "sha256": "48912673517bde486feef738d598b2d757ef6647df640c1caf95f89b8b320e81"
@@ -68,7 +68,13 @@
       "uad_inv_ddl"
     ],
     "expected_enum_types": [],
-    "canonical_catalog_sha256": "4507650e48f1abea0a56948859a51a46b22434ecd2cd0e8ce45c2e171a71fa67",
+    "canonical_catalog_sha256": "b1bd7f523e58007e6e523a1a1c824297f5f50a7ae70a7563ed54651c2a5a4251",
+    "security_relevant_definitions": {
+      "rls_policies": 12,
+      "tenant_scoped_rls_policies": 12,
+      "check_constraints": 84,
+      "table_grant_records": 15
+    },
     "bound_constraints": {
       "user_data_rls_enabled_and_forced": true,
       "zero_cross_schema_fks": true,
@@ -799,6 +805,42 @@
         "next_action": "Configure UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN."
       },
       "expected_code": "UNSUPPORTED_MARKED_AS_PASS"
+    },
+    {
+      "id": "NC-ST01-13-PERMISSIVE-TENANT-POLICY-PREDICATE",
+      "synthetic": true,
+      "category": "tenant_isolation",
+      "description": "Replacing a tenant_isolation predicate with USING (true) WITH CHECK (true) while keeping the policy name must change the frozen canonical digest and fail the parent contract audit.",
+      "replace_policy_sql": {
+        "find": "CREATE POLICY tenant_isolation ON user_data.devices\n    USING (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid)\n    WITH CHECK (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid);",
+        "replace": "CREATE POLICY tenant_isolation ON user_data.devices\n    USING (true)\n    WITH CHECK (true);"
+      },
+      "expected_code": "RLS_POLICY_NOT_TENANT_SCOPED",
+      "expected_digest_changed": true
+    },
+    {
+      "id": "NC-ST01-14-TENANT-POLICY-WITHOUT-CHECK",
+      "synthetic": true,
+      "category": "tenant_isolation",
+      "description": "Dropping the WITH CHECK predicate from a tenant_isolation policy leaves cross-tenant writes possible and must change the frozen digest and fail the parent contract audit.",
+      "replace_policy_sql": {
+        "find": "CREATE POLICY tenant_isolation ON user_data.devices\n    USING (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid)\n    WITH CHECK (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid);",
+        "replace": "CREATE POLICY tenant_isolation ON user_data.devices\n    USING (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid);"
+      },
+      "expected_code": "RLS_POLICY_MISSING_PREDICATE",
+      "expected_digest_changed": true
+    },
+    {
+      "id": "NC-ST01-15-CLAUSELESS-ALLOW-ALL-POLICY",
+      "synthetic": true,
+      "category": "tenant_isolation",
+      "description": "A clause-less CREATE POLICY is valid PostgreSQL and defaults to allow-all; permissive policies OR together, so adding one beside tenant_isolation defeats it and must change the frozen digest and fail the parent contract audit.",
+      "replace_policy_sql": {
+        "find": "CREATE POLICY tenant_isolation ON user_data.devices\n    USING (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid)\n    WITH CHECK (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid);",
+        "replace": "CREATE POLICY tenant_isolation ON user_data.devices\n    USING (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid)\n    WITH CHECK (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid);\n\nCREATE POLICY allow_all ON user_data.devices;"
+      },
+      "expected_code": "RLS_POLICY_MISSING_PREDICATE",
+      "expected_digest_changed": true
     }
   ]
 }
