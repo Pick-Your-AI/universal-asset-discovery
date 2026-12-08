@@ -192,6 +192,11 @@ func TestBoincLoopbackAndNegativeControls(t *testing.T) {
 			t.Fatalf("expected FORBIDDEN_RUNTIME_ACTION for %q, got %v", mutating, err)
 		}
 	}
+	if _, err := client.CallRPC(context.Background(), "get_messages"); err == nil {
+		t.Fatal("expected non-allowlisted RPC get_messages to fail pre-wire")
+	} else if !strings.Contains(err.Error(), "not in passive allowlist") {
+		t.Fatalf("expected get_messages refusal reason to mention passive allowlist, got %v", err)
+	}
 
 	okAuth, err := client.Authorize(context.Background(), password)
 	if err != nil || !okAuth {
@@ -805,5 +810,17 @@ func TestUploaderLoopbackAndNegativeControls(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), bearerSecret) {
 		t.Fatalf("uploader leaked bearer token: %v", err)
+	}
+
+	// Unpinned HTTPS uploader still installs TLS 1.3 VerifyConnection guard.
+	httpsUploader, err := NewBatchUploader(UploaderConfig{
+		EndpointURL:  "https://127.0.0.1:8443" + UploadRoute,
+		LoopbackOnly: true,
+	})
+	if err != nil {
+		t.Fatalf("NewBatchUploader https unpinned failed: %v", err)
+	}
+	if ht, ok := httpsUploader.client.Transport.(*http.Transport); !ok || ht.TLSClientConfig == nil || ht.TLSClientConfig.VerifyConnection == nil {
+		t.Fatal("expected HTTPS uploader without pin to still set TLS 1.3 VerifyConnection")
 	}
 }

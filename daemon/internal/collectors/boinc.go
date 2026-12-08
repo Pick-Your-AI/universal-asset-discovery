@@ -51,7 +51,6 @@ var BoincMutatingRPCs = map[string]bool{
 	"file_transfer_op":          true,
 	"acct_mgr_rpc":              true,
 	"quit":                      true,
-	"get_messages":              true,
 }
 
 // BoincReply holds a parsed, bounded BOINC GUI RPC XML reply.

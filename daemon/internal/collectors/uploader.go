@@ -220,6 +220,8 @@ type BatchPayload struct {
 }
 
 // UploaderConfig configures the POST /v1/observations:batch client.
+// CLI subcommands default LoopbackOnly to true; Go library callers should set
+// LoopbackOnly: true unless explicit AllowedHosts are approved.
 type UploaderConfig struct {
 	EndpointURL      string
 	Timeout          time.Duration
@@ -331,17 +333,18 @@ func NewBatchUploader(cfg UploaderConfig) (*BatchUploader, error) {
 			MinVersion: tls.VersionTLS13,
 			MaxVersion: tls.VersionTLS13,
 			RootCAs:    rootCAs,
-		}
-		if pin != "" {
-			tlsCfg.VerifyConnection = func(cs tls.ConnectionState) error {
+			VerifyConnection: func(cs tls.ConnectionState) error {
 				if cs.Version != tls.VersionTLS13 {
 					return errors.New("TLS 1.3 is required")
 				}
-				if len(cs.PeerCertificates) == 0 {
-					return errors.New("peer presented no certificate")
+				if pin != "" {
+					if len(cs.PeerCertificates) == 0 {
+						return errors.New("peer presented no certificate")
+					}
+					return verifyLeafCertPin(cs.PeerCertificates[0], pin)
 				}
-				return verifyLeafCertPin(cs.PeerCertificates[0], pin)
-			}
+				return nil
+			},
 		}
 		tr.TLSClientConfig = tlsCfg
 	}
