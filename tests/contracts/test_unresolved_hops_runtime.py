@@ -438,6 +438,28 @@ class FakeDurableQueue:
                 return True
         return False
 
+    def quarantine(self, lease: Any, error: str) -> bool:
+        msg_id = lease["message_id"] if isinstance(lease, dict) else lease.message_id
+        token = lease["token"] if isinstance(lease, dict) else lease.token
+        for idx, row in enumerate(self.outbox):
+            if row["message_id"] == msg_id and row["state"] == "leased" and row["lease_token"] == token:
+                row["last_error"] = error
+                self.dead_letters.append(
+                    {
+                        "message_id": row["message_id"],
+                        "tenant_id": row["tenant_id"],
+                        "envelope_id": row["envelope_id"],
+                        "kind": row["kind"],
+                        "device_id": row["device_id"],
+                        "source_namespace": row["source_namespace"],
+                        "attempts": row["attempts"],
+                        "last_error": error,
+                    }
+                )
+                self.outbox.pop(idx)
+                return True
+        return False
+
     def requeue_dead(self, message_id: int, *, tenant_id: str) -> None:
         for idx, row in enumerate(self.dead_letters):
             if row["message_id"] == message_id and row["tenant_id"] == tenant_id:
@@ -659,6 +681,58 @@ def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
         )
     assert exc_cursor_subject.value.error_code == "UAD_REQ_INVALID_CURSOR"
 
+    # Page 2+ cursor cannot swap device_id filters
+    tx.raw_envelopes.append(
+        {
+            "envelope_id": "22222222-2222-4222-8222-222222222209",
+            "tenant_id": TENANT_A,
+            "device_id": DEVICE_B,
+            "source_id": SOURCE_A,
+            "source_record_id": "rec-a-dev-b",
+            "observed_at": FIXED_NOW - timedelta(minutes=2),
+            "ingested_at": FIXED_NOW - timedelta(minutes=1),
+            "collector_version": "1.0.0",
+            "schema_version": "1.0.0",
+            "raw_value": {"cpu_model": "Example CPU B-dev"},
+            "payload_sha256": "d" * 64,
+        }
+    )
+    tx.raw_envelopes.append(
+        {
+            "envelope_id": "22222222-2222-4222-8222-222222222210",
+            "tenant_id": TENANT_A,
+            "device_id": DEVICE_B,
+            "source_id": SOURCE_A,
+            "source_record_id": "rec-a-dev-b-2",
+            "observed_at": FIXED_NOW - timedelta(minutes=1),
+            "ingested_at": FIXED_NOW,
+            "collector_version": "1.0.0",
+            "schema_version": "1.0.0",
+            "raw_value": {"cpu_model": "Example CPU B-dev-2"},
+            "payload_sha256": "e" * 64,
+        }
+    )
+    dev_page1 = svc.export_raw(
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+        RawExportRequest(device_id=DEVICE_B, limit=1, request_id=REQ_ID),
+    )
+    assert dev_page1.receipt.next_cursor is not None
+    with pytest.raises(RawExportError) as exc_cursor_dev:
+        svc.export_raw(
+            _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+            RawExportRequest(device_id=DEVICE_A, limit=1, cursor=dev_page1.receipt.next_cursor, request_id=REQ_ID),
+        )
+    assert exc_cursor_dev.value.error_code == "UAD_REQ_INVALID_CURSOR"
+
+    # Tampered cursor always maps to canonical UAD_REQ_INVALID_CURSOR (HTTP 400)
+    with pytest.raises(RawExportError) as exc_tampered:
+        svc.export_raw(
+            _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+            RawExportRequest(cursor=dev_page1.receipt.next_cursor[:-4] + "0000", request_id=REQ_ID),
+        )
+    assert exc_tampered.value.error_code == "UAD_REQ_INVALID_CURSOR"
+    assert exc_tampered.value.http_status == 400
+
 
 def test_raw_export_consent_and_freeze_gates() -> None:
     tx = FakePgTxManager()
@@ -809,10 +883,40 @@ def test_queue_relay_bounded_retry_backoff_and_dead_letter_quarantine() -> None:
     assert relay.metrics.count(outcome="retried") == 2
     assert relay.metrics.count(outcome="dead_lettered") == 1
 
+    # Invalid/poison messages must be immediately dead-lettered (attempt 1) even with max_attempts=5
+    q_poison = FakeDurableQueue(max_attempts=5, backoff_base=2.0, backoff_cap=10.0)
+    q_poison.add_message(
+        tenant_id=TENANT_A,
+        device_id=DEVICE_A,
+        envelope_id=ENV_A1,
+        kind="compute_workload",
+    )
+    q_poison.add_message(
+        tenant_id=TENANT_A,
+        device_id=DEVICE_A,
+        envelope_id=ENV_A2,
+        source_namespace="boinc",
+    )
+    projected_good: list[str] = []
+    relay_poison = OutboxQueueRelay(q_poison, lambda msg, _c: projected_good.append(msg.envelope_id), clock=lambda: FIXED_NOW)
+    outcomes = relay_poison.drain([TENANT_A], max_messages=10)
+    assert len(outcomes) == 2
+    assert outcomes[0]["status"] == "rejected"
+    assert outcomes[1]["status"] == "acked"
+    assert projected_good == [ENV_A2]
+    assert len(q_poison.dead_letters) == 1
+    assert q_poison.dead_letters[0]["attempts"] == 1
+    assert q_poison.outbox[0]["state"] == "done"
+
     # Requeue dead letter
     relay.requeue_dead(msg_id, tenant_id=TENANT_A)
     assert len(q.dead_letters) == 0
     assert relay.metrics.count(outcome="requeued") == 1
+
+    # Unknown dead-letter id records metric and raises KeyError
+    with pytest.raises(KeyError):
+        relay.requeue_dead(99999999, tenant_id=TENANT_A)
+    assert relay.metrics.count("uad_queue_relay_errors_total", stage="requeue", outcome="rejected", error_class="not_found") == 1
 
 
 def test_queue_relay_fair_leasing_and_low_cardinality_telemetry() -> None:

@@ -306,6 +306,29 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
         snap = json.dumps(relay.metrics.snapshot())
         assert "tenant_id" not in snap and "device_id" not in snap
         assert relay.metrics.validate() == []
+
+        # 6. PgDurableQueue.quarantine moves an active lease directly to dead_letters on attempt 1
+        sink_a.persist(
+            [
+                (
+                    env_a.replace("0", "1", 1) if not env_a.startswith("1") else "11111111-0000-4000-8000-000000000099",
+                    tenant_a,
+                    device_a,
+                    "boinc",
+                    f"uad-idem-v1/{tenant_a}/{'f' * 64}",
+                    "f" * 64,
+                    "col-a-1",
+                    "00000000-0000-4000-8000-000000000001",
+                    json.dumps(envelope_a, sort_keys=True),
+                    now_box[0].isoformat(),
+                )
+            ]
+        )
+        poison_queue = PgDurableQueue(tx, clock=clock, max_attempts=5, backoff_base=1.0, backoff_cap=4.0)
+        poison_lease = poison_queue.lease_fair("live-worker-quarantine", [tenant_a])
+        assert poison_lease is not None
+        assert poison_queue.quarantine(poison_lease, "non_observation_kind") is True
+        assert poison_queue.counts(tenant_id=tenant_a) == {"ready": 0, "leased": 0, "done": 1, "dead": 1, "receipts": 2}
     finally:
         root_db.run(f"DROP DATABASE IF EXISTS {scratch_db} WITH (FORCE);")
         root_db.run(f"DROP ROLE IF EXISTS {runner_role};")

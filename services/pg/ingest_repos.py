@@ -584,6 +584,34 @@ class PgDurableQueue:
                     )
                 return True
 
+    def quarantine(self, lease: Lease | Mapping[str, Any], error: str) -> bool:
+        """Immediately dead-letter a permanently invalid leased message regardless of attempt count."""
+        tid_raw = lease["tenant_id"] if isinstance(lease, Mapping) else lease.tenant_id
+        msg_id = int(lease["message_id"] if isinstance(lease, Mapping) else lease.message_id)
+        token = str(lease["token"] if isinstance(lease, Mapping) else lease.token)
+        tid = validate_tenant_id(str(tid_raw))
+        now = self._now()
+        err_text = str(error)[:2000]
+        with self.tx_manager.transaction(PgRole.UAD_INGEST_WRITER, tenant_id=tid) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT 1
+                      FROM user_data.outbox
+                     WHERE tenant_id = %s::uuid
+                       AND message_id = %s
+                       AND state = 'leased'
+                       AND lease_token = %s
+                       AND lease_expires_at > %s
+                     FOR UPDATE
+                    """,
+                    (tid, msg_id, token, now),
+                )
+                if cur.fetchone() is None:
+                    return False
+                self._dead(cur, tenant_id=tid, message_id=msg_id, error=err_text, now=now)
+                return True
+
     def requeue_dead(self, message_id: int, *, tenant_id: str) -> None:
         """Move a dead letter back to ready with fresh attempts=0."""
         tid = validate_tenant_id(tenant_id)
