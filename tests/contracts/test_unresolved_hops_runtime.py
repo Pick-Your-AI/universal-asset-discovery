@@ -37,7 +37,9 @@ from services.runtime.raw_export import (  # noqa: E402
     TARGET_RAW_OBSERVATIONS,
     AsyncRawExportService,
     RawExportError,
+    RawExportJob,
     RawExportRequest,
+    RawExportWorker,
     assert_no_synchronous_raw_read,
 )
 
@@ -487,6 +489,18 @@ class FakeDurableQueue:
 # ---------------------------------------------------------------------------
 
 
+def _submit_and_run(
+    svc: AsyncRawExportService,
+    principal: Any,
+    request: RawExportRequest,
+    *,
+    query_params: dict[str, Any] | None = None,
+):
+    """Async-only flow: submit the job, then let the export worker execute it."""
+    job = svc.submit_export_job(principal, request, query_params=query_params)
+    return RawExportWorker(svc).run_job(job)
+
+
 def test_raw_export_dual_auth_and_role_scoped_isolation() -> None:
     tx = FakePgTxManager()
     audit_sink: list[dict[str, Any]] = []
@@ -497,7 +511,7 @@ def test_raw_export_dual_auth_and_role_scoped_isolation() -> None:
         audit_sink=audit_sink,
     )
 
-    res = svc.export_raw(
+    res = _submit_and_run(svc,
         _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
         RawExportRequest(tenant_id=TENANT_A, subject_id=SUBJECT_A, limit=1, request_id=REQ_ID),
     )
@@ -515,7 +529,7 @@ def test_raw_export_dual_auth_and_role_scoped_isolation() -> None:
     assert tx.connections[-1].tenant_history == [TENANT_A]
 
     # Page 2 via signed opaque cursor bound to (tenant_a, subject_a)
-    res2 = svc.export_raw(
+    res2 = _submit_and_run(svc,
         _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
         RawExportRequest(limit=10, cursor=res.receipt.next_cursor, request_id=REQ_ID),
     )
@@ -524,7 +538,7 @@ def test_raw_export_dual_auth_and_role_scoped_isolation() -> None:
     assert res2.receipt.next_cursor is None
 
     # Deterministic receipt digest on identical replay
-    res_repeat = svc.export_raw(
+    res_repeat = _submit_and_run(svc,
         _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
         RawExportRequest(tenant_id=TENANT_A, subject_id=SUBJECT_A, limit=1, request_id=REQ_ID),
     )
@@ -543,7 +557,7 @@ def test_raw_export_dual_auth_and_role_scoped_isolation() -> None:
 def test_raw_export_observations_uses_uad_raw_reader() -> None:
     tx = FakePgTxManager()
     svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
-    res = svc.export_raw(
+    res = _submit_and_run(svc,
         _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
         RawExportRequest(target=TARGET_RAW_OBSERVATIONS, limit=10, request_id=REQ_ID),
     )
@@ -559,19 +573,19 @@ def test_raw_export_dual_auth_denials_and_non_leaking_problems() -> None:
 
     # Unauthenticated -> 401
     with pytest.raises(RawExportError) as exc_unauth:
-        svc.export_raw(None, RawExportRequest(request_id=REQ_ID))
+        _submit_and_run(svc, None, RawExportRequest(request_id=REQ_ID))
     assert exc_unauth.value.error_code == "UAD_AUTH_UNAUTHENTICATED"
     assert exc_unauth.value.http_status == 401
 
     # Collector credential refused -> 403 UAD_AUTH_FORBIDDEN
     with pytest.raises(RawExportError) as exc_col:
-        svc.export_raw(_collector(), RawExportRequest(request_id=REQ_ID))
+        _submit_and_run(svc, _collector(), RawExportRequest(request_id=REQ_ID))
     assert exc_col.value.error_code == "UAD_AUTH_FORBIDDEN"
     assert exc_col.value.http_status == 403
 
     # Missing privacy:export scope -> 403 UAD_AUTH_FORBIDDEN
     with pytest.raises(RawExportError) as exc_scope:
-        svc.export_raw(
+        _submit_and_run(svc,
             _user(scopes=frozenset({"tenant:read"})),
             RawExportRequest(request_id=REQ_ID),
         )
@@ -579,7 +593,7 @@ def test_raw_export_dual_auth_denials_and_non_leaking_problems() -> None:
 
     # Missing subject_id -> 403 UAD_AUTH_FORBIDDEN
     with pytest.raises(RawExportError) as exc_subj:
-        svc.export_raw(
+        _submit_and_run(svc,
             _user(subject_id=""),
             RawExportRequest(request_id=REQ_ID),
         )
@@ -587,7 +601,7 @@ def test_raw_export_dual_auth_denials_and_non_leaking_problems() -> None:
 
     # Subject mismatch -> 403 UAD_AUTH_FORBIDDEN
     with pytest.raises(RawExportError) as exc_subj_mismatch:
-        svc.export_raw(
+        _submit_and_run(svc,
             _user(subject_id=SUBJECT_A),
             RawExportRequest(subject_id=SUBJECT_B, request_id=REQ_ID),
         )
@@ -611,14 +625,14 @@ def test_raw_export_refuses_synchronous_include_raw() -> None:
     assert exc_sync.value.http_status == 403
 
     with pytest.raises(RawExportError) as exc_req:
-        svc.export_raw(
+        _submit_and_run(svc,
             _user(),
             RawExportRequest(include_raw=True, request_id=REQ_ID),
         )
     assert exc_req.value.error_code == "UAD_AUTH_FORBIDDEN"
 
     with pytest.raises(RawExportError) as exc_sync_flag:
-        svc.export_raw(
+        _submit_and_run(svc,
             _user(),
             RawExportRequest(synchronous=True, request_id=REQ_ID),
         )
@@ -631,19 +645,19 @@ def test_raw_export_hard_row_cap_boundary() -> None:
     svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
 
     # Exact cap (10000) allowed
-    ok = svc.export_raw(_user(), RawExportRequest(limit=HARD_ROW_CAP, request_id=REQ_ID))
+    ok = _submit_and_run(svc, _user(), RawExportRequest(limit=HARD_ROW_CAP, request_id=REQ_ID))
     assert ok.receipt.hard_row_cap == 10000
 
     # Over cap (10001) refused
     with pytest.raises(RawExportError) as exc_over:
-        svc.export_raw(_user(), RawExportRequest(limit=HARD_ROW_CAP + 1, request_id=REQ_ID))
+        _submit_and_run(svc, _user(), RawExportRequest(limit=HARD_ROW_CAP + 1, request_id=REQ_ID))
     assert exc_over.value.error_code == "UAD_REQ_INVALID_FORMAT"
     assert exc_over.value.http_status == 400
 
     # Zero, negative, and bool limits refused
     for bad_limit in (0, -1, True):
         with pytest.raises(RawExportError) as exc_bad:
-            svc.export_raw(_user(), RawExportRequest(limit=bad_limit, request_id=REQ_ID))
+            _submit_and_run(svc, _user(), RawExportRequest(limit=bad_limit, request_id=REQ_ID))
         assert exc_bad.value.error_code == "UAD_REQ_INVALID_FORMAT"
 
 
@@ -652,14 +666,14 @@ def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
     svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
 
     with pytest.raises(RawExportError) as exc_tenant:
-        svc.export_raw(
+        _submit_and_run(svc,
             _user(tenant_id=TENANT_B, subject_id=SUBJECT_B),
             RawExportRequest(tenant_id=TENANT_A, request_id=REQ_ID),
         )
     assert exc_tenant.value.error_code == "UAD_AUTH_TENANT_MISMATCH"
     assert exc_tenant.value.http_status == 403
 
-    page1 = svc.export_raw(
+    page1 = _submit_and_run(svc,
         _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
         RawExportRequest(limit=1, request_id=REQ_ID),
     )
@@ -667,7 +681,7 @@ def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
 
     # Tenant B cannot replay Tenant A's cursor
     with pytest.raises(RawExportError) as exc_cursor_tenant:
-        svc.export_raw(
+        _submit_and_run(svc,
             _user(tenant_id=TENANT_B, subject_id=SUBJECT_B),
             RawExportRequest(cursor=page1.receipt.next_cursor, request_id=REQ_ID),
         )
@@ -675,7 +689,7 @@ def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
 
     # Different subject in same tenant cannot replay subject A's cursor
     with pytest.raises(RawExportError) as exc_cursor_subject:
-        svc.export_raw(
+        _submit_and_run(svc,
             _user(tenant_id=TENANT_A, subject_id=SUBJECT_B),
             RawExportRequest(cursor=page1.receipt.next_cursor, request_id=REQ_ID),
         )
@@ -712,13 +726,13 @@ def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
             "payload_sha256": "e" * 64,
         }
     )
-    dev_page1 = svc.export_raw(
+    dev_page1 = _submit_and_run(svc,
         _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
         RawExportRequest(device_id=DEVICE_B, limit=1, request_id=REQ_ID),
     )
     assert dev_page1.receipt.next_cursor is not None
     with pytest.raises(RawExportError) as exc_cursor_dev:
-        svc.export_raw(
+        _submit_and_run(svc,
             _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
             RawExportRequest(device_id=DEVICE_A, limit=1, cursor=dev_page1.receipt.next_cursor, request_id=REQ_ID),
         )
@@ -726,7 +740,7 @@ def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
 
     # Tampered cursor always maps to canonical UAD_REQ_INVALID_CURSOR (HTTP 400)
     with pytest.raises(RawExportError) as exc_tampered:
-        svc.export_raw(
+        _submit_and_run(svc,
             _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
             RawExportRequest(cursor=dev_page1.receipt.next_cursor[:-4] + "0000", request_id=REQ_ID),
         )
@@ -743,7 +757,7 @@ def test_raw_export_consent_and_freeze_gates() -> None:
         export_frozen_check=lambda tid: tid == TENANT_A,
     )
     with pytest.raises(RawExportError) as exc_frozen:
-        svc_frozen.export_raw(_user(), RawExportRequest(request_id=REQ_ID))
+        _submit_and_run(svc_frozen, _user(), RawExportRequest(request_id=REQ_ID))
     assert exc_frozen.value.error_code == "UAD_AUTH_FORBIDDEN"
 
     svc_consent = AsyncRawExportService(
@@ -753,8 +767,46 @@ def test_raw_export_consent_and_freeze_gates() -> None:
         consent_check=lambda _tid, _sid: False,
     )
     with pytest.raises(RawExportError) as exc_consent:
-        svc_consent.export_raw(_user(), RawExportRequest(request_id=REQ_ID))
+        _submit_and_run(svc_consent, _user(), RawExportRequest(request_id=REQ_ID))
     assert exc_consent.value.error_code == "UAD_AUTH_FORBIDDEN"
+
+
+def test_raw_export_is_async_only_contract() -> None:
+    """No service (HTTP-facing) path may return raw rows synchronously (e13-08)."""
+    tx = FakePgTxManager()
+    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+
+    # The synchronous convenience helper is gone from the public surface.
+    assert not hasattr(svc, "export_raw")
+
+    # Submitting a job is the only public export entry point; it returns no rows.
+    job = svc.submit_export_job(_user(), RawExportRequest(limit=1, request_id=REQ_ID))
+    assert isinstance(job, RawExportJob)
+    assert job.status == "queued"
+    assert not hasattr(job, "items")
+    assert not hasattr(job, "receipt")
+    assert tx.connections == []
+
+    # The service has no method that reads raw rows. It exposes no query method
+    # and no worker handle, so submitting is all an HTTP-facing caller can do.
+    public_calls = [
+        name for name in dir(svc) if not name.startswith("_") and callable(getattr(svc, name))
+    ]
+    assert "run_job" not in public_calls
+    assert "run_worker_job" not in public_calls
+    assert "execute_export_job" not in public_calls
+    assert not hasattr(svc, "_query_rows")
+    assert not hasattr(svc, "_query_raw_envelopes")
+    assert not hasattr(svc, "_query_raw_observations")
+    for name in public_calls:
+        assert not isinstance(getattr(svc, name), RawExportWorker), f"service exposes worker via {name}"
+    assert tx.connections == []
+
+    # Raw rows come only from a separately constructed worker.
+    worker = RawExportWorker(svc)
+    result = worker.run_job(job)
+    assert result.items[0]["envelope_id"] == ENV_A1
+    assert result.receipt.row_count == 1
 
 
 # ---------------------------------------------------------------------------

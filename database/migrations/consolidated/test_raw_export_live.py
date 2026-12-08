@@ -126,6 +126,7 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
             AsyncRawExportService,
             RawExportError,
             RawExportRequest,
+            RawExportWorker,
         )
 
         runner_dsn = _dsn_with_credentials(dsn, scratch_db, runner_role, runner_pw)
@@ -223,9 +224,12 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
         )
 
         export_svc = AsyncRawExportService(tx, clock=clock)
-        res_a = export_svc.export_raw(
-            principal_a,
-            RawExportRequest(tenant_id=tenant_a, subject_id=subject_a, limit=10, request_id=req_id),
+        export_worker = RawExportWorker(export_svc)
+        res_a = export_worker.run_job(
+            export_worker.submit_job(
+                principal_a,
+                RawExportRequest(tenant_id=tenant_a, subject_id=subject_a, limit=10, request_id=req_id),
+            )
         )
         assert res_a.receipt.row_count == 1
         assert len(res_a.items) == 1
@@ -235,7 +239,7 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
 
         # Cross-tenant export request refused fail-closed
         with pytest.raises(RawExportError) as exc_cross:
-            export_svc.export_raw(
+            export_worker.submit_job(
                 principal_b,
                 RawExportRequest(tenant_id=tenant_a, subject_id=subject_b, limit=10, request_id=req_id),
             )
