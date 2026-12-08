@@ -193,6 +193,27 @@ def main() -> int:
         time.sleep(0.5)
     assert projected_items, f"observation {smoke_rec_id} was not projected within 30s"
 
+    # 3b. Verify collector-agent end-to-end delivery from source-emulators -> ingest -> worker -> PG -> API
+    agent_projected: list[dict[str, Any]] = []
+    agent_deadline = time.monotonic() + 30.0
+    while time.monotonic() < agent_deadline:
+        ag_status, _, ag_raw = _http(
+            "GET",
+            f"{API_URL}/api/v1/tenants/{TENANT_A}/observations?limit=200",
+            headers={
+                "Authorization": f"Bearer {user_token}",
+                "X-Request-Id": _req_id("agent-poll"),
+                "X-Tenant-Id": TENANT_A,
+            },
+        )
+        assert ag_status == 200, f"agent observations query failed: {ag_status} {ag_raw!r}"
+        ag_items = json.loads(ag_raw.decode("utf-8"))["items"]
+        if any(it.get("source_record_id") == "collector-agent-boinc-heartbeat" for it in ag_items):
+            agent_projected = ag_items
+            break
+        time.sleep(0.5)
+    assert agent_projected, "collector-agent observation collector-agent-boinc-heartbeat was not projected within 30s"
+
     # 4. Shared catalog API reads (seeded by 5A seeder)
     cat_idx_st, _, _ = _http(
         "GET",

@@ -782,7 +782,13 @@ def test_dockerfile_smoke_script_and_alpha_live_lab_workflow_contract() -> None:
         m = re.search(r"uses:\s*(actions/(?:checkout|setup-python))@([0-9a-f]{40})", line)
         assert m, f"action must be SHA-pinned actions/checkout or actions/setup-python: {line}"
     assert "docker compose -f deploy/compose/alpha-live-lab/compose.yaml config -q" in wf_text
+    assert "docker compose -f deploy/compose/alpha-live-lab/compose.yaml build oidc-stub" in wf_text
     assert "docker compose -f deploy/compose/alpha-live-lab/compose.yaml up -d --build --wait" in wf_text
     assert "python3 -B deploy/compose/alpha-live-lab/smoke_live_compose.py" in wf_text
     assert "docker compose -f deploy/compose/alpha-live-lab/compose.yaml down -v" in wf_text
     assert "secrets" not in wf_text
+    assert "collector-agent-boinc-heartbeat" in smoke_text
+
+    compose_text = (ROOT / "deploy" / "compose" / "alpha-live-lab" / "compose.yaml").read_text(encoding="utf-8")
+    assert len(re.findall(r"^\s+build:\s*$", compose_text, re.M)) == 1
+    assert "/run/uad-worker/ready" in compose_text
