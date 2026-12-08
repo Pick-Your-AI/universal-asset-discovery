@@ -1,0 +1,626 @@
+{
+  "synthetic": true,
+  "contains_real_pii_or_serials": false,
+  "contract": "uad.e11.apple.byod.negative_controls",
+  "work_item": "UAD-E11-WP09-T01-ST01",
+  "description": "Synthetic negative controls for Apple User Enrollment (BYOD) privacy boundary (UAD-E11-WP09-T01-ST01, #803): invalid ByodQueryScope and EnrollmentProof inputs, absent/revoked/unverified proof gates, invalid fixture mutations rejected by validate_fixture, refused commands, malformed MDM responses, post-persistence masking controls, and three-collections catalog isolation.",
+  "invalid_scopes": [
+    {
+      "id": "invalid-tenant-uuid",
+      "override": {
+        "tenant_id": "not-a-uuid"
+      },
+      "expected_error": "tenant_id must be a lowercase UUID"
+    },
+    {
+      "id": "uppercase-device-uuid",
+      "override": {
+        "device_id": "22222222-2222-4222-8222-22222222080A"
+      },
+      "expected_error": "device_id must be a lowercase UUID"
+    },
+    {
+      "id": "unsupported-enrollment-mode",
+      "override": {
+        "enrollment_mode": "jailbroken_byod"
+      },
+      "expected_error": "unsupported enrollment_mode"
+    },
+    {
+      "id": "empty-command",
+      "override": {
+        "command": ""
+      },
+      "expected_error": "command must be a non-empty string"
+    },
+    {
+      "id": "non-utc-queried-at",
+      "override": {
+        "queried_at": "2026-12-06T12:00:00+00:00"
+      },
+      "expected_error": "queried_at must be an ISO-8601 UTC timestamp ending in Z"
+    },
+    {
+      "id": "impossible-queried-at-date",
+      "override": {
+        "queried_at": "2026-02-30T12:00:00Z"
+      },
+      "expected_error": "queried_at is not a valid timestamp"
+    },
+    {
+      "id": "string-managed-apps-only",
+      "override": {
+        "managed_apps_only": "true"
+      },
+      "expected_error": "managed_apps_only must be null or a boolean"
+    },
+    {
+      "id": "compute-opt-in-rejected",
+      "override": {
+        "compute_opt_in_granted": true
+      },
+      "expected_error": "passive BYOD discovery requires compute_opt_in_granted=False"
+    },
+    {
+      "id": "negative-pagination-index",
+      "override": {
+        "pagination": {
+          "page_index": -1,
+          "page_size": 25,
+          "total": null,
+          "next_token": null
+        }
+      },
+      "expected_error": "pagination.page_index must be an integer >= 0"
+    },
+    {
+      "id": "zero-pagination-size",
+      "override": {
+        "pagination": {
+          "page_index": 0,
+          "page_size": 0,
+          "total": null,
+          "next_token": null
+        }
+      },
+      "expected_error": "pagination.page_size must be an integer in 1..1000"
+    }
+  ],
+  "invalid_proofs": [
+    {
+      "id": "non-string-enrollment-id",
+      "override": {
+        "enrollment_id": 803
+      },
+      "expected_error": "enrollment_proof.enrollment_id must be a string"
+    },
+    {
+      "id": "invalid-enrollment-type",
+      "override": {
+        "enrollment_type": "self_signed"
+      },
+      "expected_error": "invalid enrollment_proof.enrollment_type"
+    },
+    {
+      "id": "invalid-proof-status",
+      "override": {
+        "proof_status": "pending"
+      },
+      "expected_error": "invalid enrollment_proof.proof_status"
+    },
+    {
+      "id": "string-managed-apple-account-verified",
+      "override": {
+        "managed_apple_account_verified": "true"
+      },
+      "expected_error": "enrollment_proof.managed_apple_account_verified must be a boolean"
+    },
+    {
+      "id": "string-apfs-volume-separation",
+      "override": {
+        "apfs_volume_separation": "yes"
+      },
+      "expected_error": "enrollment_proof.apfs_volume_separation must be a boolean"
+    },
+    {
+      "id": "non-utc-issued-at",
+      "override": {
+        "issued_at": "2026-12-06T11:55:00+00:00"
+      },
+      "expected_error": "enrollment_proof.issued_at must be an ISO-8601 UTC timestamp ending in Z"
+    }
+  ],
+  "rejected_proof_gates": [
+    {
+      "id": "null-enrollment-proof",
+      "proof_override": null,
+      "response_override": {},
+      "expected_proof_status": "absent",
+      "expected_reason": "absent_enrollment_proof"
+    },
+    {
+      "id": "whitespace-enrollment-id",
+      "proof_override": {
+        "enrollment_id": "   "
+      },
+      "response_override": {},
+      "expected_proof_status": "absent",
+      "expected_reason": "absent_enrollment_proof"
+    },
+    {
+      "id": "status-absent",
+      "proof_override": {
+        "proof_status": "absent"
+      },
+      "response_override": {},
+      "expected_proof_status": "absent",
+      "expected_reason": "absent_enrollment_proof"
+    },
+    {
+      "id": "status-unverified",
+      "proof_override": {
+        "proof_status": "unverified"
+      },
+      "response_override": {},
+      "expected_proof_status": "unverified",
+      "expected_reason": "unverified_enrollment_proof"
+    },
+    {
+      "id": "status-expired",
+      "proof_override": {
+        "proof_status": "expired"
+      },
+      "response_override": {},
+      "expected_proof_status": "expired",
+      "expected_reason": "enrollment_proof_expired"
+    },
+    {
+      "id": "status-revoked",
+      "proof_override": {
+        "proof_status": "revoked"
+      },
+      "response_override": {},
+      "expected_proof_status": "revoked",
+      "expected_reason": "enrollment_revoked"
+    },
+    {
+      "id": "status-removed",
+      "proof_override": {
+        "proof_status": "removed"
+      },
+      "response_override": {},
+      "expected_proof_status": "removed",
+      "expected_reason": "enrollment_removed"
+    },
+    {
+      "id": "device-enrollment-type-rejected",
+      "proof_override": {
+        "enrollment_type": "device_enrollment"
+      },
+      "response_override": {},
+      "expected_proof_status": "verified",
+      "expected_reason": "invalid_enrollment_type_for_byod"
+    },
+    {
+      "id": "unverified-managed-apple-account",
+      "proof_override": {
+        "managed_apple_account_verified": false
+      },
+      "response_override": {},
+      "expected_proof_status": "unverified",
+      "expected_reason": "unverified_managed_apple_account"
+    },
+    {
+      "id": "missing-apfs-volume-separation",
+      "proof_override": {
+        "apfs_volume_separation": false
+      },
+      "response_override": {},
+      "expected_proof_status": "unverified",
+      "expected_reason": "missing_apfs_volume_separation"
+    },
+    {
+      "id": "missing-response-enrollment-id",
+      "proof_override": {},
+      "response_override": {
+        "Status": "Acknowledged",
+        "InstalledApplicationList": []
+      },
+      "expected_proof_status": "verified",
+      "expected_reason": "missing_response_enrollment_id"
+    },
+    {
+      "id": "mismatched-response-enrollment-id",
+      "proof_override": {},
+      "response_override": {
+        "Status": "Acknowledged",
+        "EnrollmentID": "EXAMPLE-BYOD-ENROLL-MISMATCH-9999",
+        "InstalledApplicationList": []
+      },
+      "expected_proof_status": "mismatched",
+      "expected_reason": "enrollment_proof_mismatch"
+    },
+    {
+      "id": "response-enrollment-status-revoked",
+      "proof_override": {},
+      "response_override": {
+        "Status": "Acknowledged",
+        "EnrollmentID": "EXAMPLE-BYOD-ENROLL-0803",
+        "EnrollmentStatus": "revoked",
+        "InstalledApplicationList": []
+      },
+      "expected_proof_status": "removed",
+      "expected_reason": "enrollment_removed"
+    }
+  ],
+  "invalid_fixtures": [
+    {
+      "id": "non-synthetic-fixture-rejected",
+      "mutation": {
+        "op": "set_top",
+        "key": "synthetic",
+        "value": false
+      },
+      "expected_error": "fixture must be labeled synthetic"
+    },
+    {
+      "id": "blank-description-rejected",
+      "mutation": {
+        "op": "set_top",
+        "key": "description",
+        "value": "   "
+      },
+      "expected_error": "description must be a non-empty string"
+    },
+    {
+      "id": "wrong-work-item-rejected",
+      "mutation": {
+        "op": "set_top",
+        "key": "work_item",
+        "value": "UAD-E11-WP08-T01"
+      },
+      "expected_error": "work_item must be UAD-E11-WP09-T01"
+    },
+    {
+      "id": "unknown-top-level-field-rejected",
+      "mutation": {
+        "op": "set_top",
+        "key": "unexpected_top_field",
+        "value": true
+      },
+      "expected_error": "unknown fixture fields"
+    },
+    {
+      "id": "unpinned-documentation-root-rejected",
+      "mutation": {
+        "op": "set_meta",
+        "key": "documentation_root",
+        "value": "https://mdm.example.invalid/docs"
+      },
+      "expected_error": "apple_byod.documentation_root does not match the pin"
+    },
+    {
+      "id": "unpinned-user-enrollment-guide-rejected",
+      "mutation": {
+        "op": "set_meta",
+        "key": "user_enrollment_guide",
+        "value": "https://mdm.example.invalid/byod-guide"
+      },
+      "expected_error": "apple_byod.user_enrollment_guide does not match the pin"
+    },
+    {
+      "id": "unpinned-read-at-rejected",
+      "mutation": {
+        "op": "set_meta",
+        "key": "read_at",
+        "value": "2020-01-01"
+      },
+      "expected_error": "apple_byod.read_at does not match the pin"
+    },
+    {
+      "id": "upgraded-platform-matrix-status-rejected",
+      "mutation": {
+        "op": "set_meta",
+        "key": "platform_matrix_status",
+        "value": "verified"
+      },
+      "expected_error": "apple_byod.platform_matrix_status must stay not-yet-verified"
+    },
+    {
+      "id": "duplicate-case-id-rejected",
+      "mutation": {
+        "op": "duplicate_case_id",
+        "target_index": 1,
+        "source_index": 0
+      },
+      "expected_error": "is duplicated"
+    },
+    {
+      "id": "non-kebab-case-id-rejected",
+      "mutation": {
+        "op": "set_case",
+        "index": 0,
+        "key": "id",
+        "value": "Not_Kebab_Case"
+      },
+      "expected_error": "must be kebab-case"
+    },
+    {
+      "id": "unknown-expected-status-rejected",
+      "mutation": {
+        "op": "set_case_expected",
+        "index": 0,
+        "key": "status",
+        "value": "verified"
+      },
+      "expected_error": "expected.status is unknown"
+    },
+    {
+      "id": "missing-personal-apps-tag-rejected",
+      "mutation": {
+        "op": "strip_tag",
+        "tag": "personal_apps_discarded"
+      },
+      "expected_error": "missing required replay categories"
+    },
+    {
+      "id": "missing-absent-proof-tag-rejected",
+      "mutation": {
+        "op": "strip_tag",
+        "tag": "absent_proof"
+      },
+      "expected_error": "missing required replay categories"
+    },
+    {
+      "id": "missing-managed-removal-tag-rejected",
+      "mutation": {
+        "op": "strip_tag",
+        "tag": "managed_removal"
+      },
+      "expected_error": "missing required replay categories"
+    },
+    {
+      "id": "empty-removal-scenarios-rejected",
+      "mutation": {
+        "op": "set_top",
+        "key": "removal_scenarios",
+        "value": {}
+      },
+      "expected_error": "removal_scenarios must be a non-empty object"
+    }
+  ],
+  "refused_commands": [
+    "EraseDevice",
+    "DeviceLock",
+    "InstallProfile",
+    "RemoveProfile",
+    "RestartDevice",
+    "ShutDownDevice",
+    "ClearPasscode",
+    "InstallApplication",
+    "RemoveApplication",
+    "DeviceConfigured",
+    "compute_start",
+    "project_attach",
+    "run_benchmarks",
+    "fold",
+    "pause",
+    "UnknownCustomCommand"
+  ],
+  "malformed_and_error_responses": [
+    {
+      "id": "response-not-an-object",
+      "command": "DeviceInformation",
+      "managed_apps_only": null,
+      "response": "not-an-object",
+      "expected_status": "malformed",
+      "expected_reason": "response_not_an_object"
+    },
+    {
+      "id": "unknown-response-status",
+      "command": "DeviceInformation",
+      "managed_apps_only": null,
+      "response": {
+        "Status": "BogusStatus",
+        "EnrollmentID": "EXAMPLE-BYOD-ENROLL-0803"
+      },
+      "expected_status": "malformed",
+      "expected_reason": "unknown_response_status"
+    },
+    {
+      "id": "command-format-error",
+      "command": "DeviceInformation",
+      "managed_apps_only": null,
+      "response": {
+        "Status": "CommandFormatError",
+        "EnrollmentID": "EXAMPLE-BYOD-ENROLL-0803"
+      },
+      "expected_status": "malformed",
+      "expected_reason": "command_format_error"
+    },
+    {
+      "id": "idle-response-partial-unknown",
+      "command": "DeviceInformation",
+      "managed_apps_only": null,
+      "response": {
+        "Status": "Idle",
+        "EnrollmentID": "EXAMPLE-BYOD-ENROLL-0803"
+      },
+      "expected_status": "partial",
+      "expected_reason": "idle_status"
+    },
+    {
+      "id": "error-without-chain",
+      "command": "DeviceInformation",
+      "managed_apps_only": null,
+      "response": {
+        "Status": "Error",
+        "EnrollmentID": "EXAMPLE-BYOD-ENROLL-0803"
+      },
+      "expected_status": "denied",
+      "expected_reason": "error_status"
+    },
+    {
+      "id": "missing-query-responses",
+      "command": "DeviceInformation",
+      "managed_apps_only": null,
+      "response": {
+        "Status": "Acknowledged",
+        "EnrollmentID": "EXAMPLE-BYOD-ENROLL-0803"
+      },
+      "expected_status": "malformed",
+      "expected_reason": "missing_query_responses"
+    },
+    {
+      "id": "missing-installed-application-list",
+      "command": "InstalledApplicationList",
+      "managed_apps_only": true,
+      "response": {
+        "Status": "Acknowledged",
+        "EnrollmentID": "EXAMPLE-BYOD-ENROLL-0803"
+      },
+      "expected_status": "malformed",
+      "expected_reason": "missing_installed_application_list"
+    },
+    {
+      "id": "non-object-application-item",
+      "command": "InstalledApplicationList",
+      "managed_apps_only": true,
+      "response": {
+        "Status": "Acknowledged",
+        "EnrollmentID": "EXAMPLE-BYOD-ENROLL-0803",
+        "InstalledApplicationList": [
+          "bad-app-entry"
+        ]
+      },
+      "expected_status": "malformed",
+      "expected_reason": "application_item_not_an_object[0]"
+    },
+    {
+      "id": "missing-security-info",
+      "command": "SecurityInfo",
+      "managed_apps_only": null,
+      "response": {
+        "Status": "Acknowledged",
+        "EnrollmentID": "EXAMPLE-BYOD-ENROLL-0803"
+      },
+      "expected_status": "malformed",
+      "expected_reason": "missing_security_info"
+    }
+  ],
+  "post_persistence_masking_controls": [
+    {
+      "id": "masked-serial-placeholder-rejected",
+      "patch_target": "device_information",
+      "patch": {
+        "SerialNumber": "[REDACTED]"
+      },
+      "expected_error": "post-persistence masking placeholder found"
+    },
+    {
+      "id": "masked-app-stub-rejected",
+      "patch_target": "installed_applications",
+      "patch": [
+        {
+          "Identifier": "***",
+          "Name": "MASKED"
+        }
+      ],
+      "expected_error": "post-persistence masking placeholder found"
+    },
+    {
+      "id": "leaked-udid-key-rejected",
+      "patch_target": "device_information",
+      "patch": {
+        "UDID": "SYNTH-LEAKED-UDID-0803"
+      },
+      "expected_error": "out-of-policy key 'UDID' present in persisted record"
+    },
+    {
+      "id": "leaked-personal-app-list-key-rejected",
+      "patch_target": "top_level",
+      "patch": {
+        "PersonalApplicationList": []
+      },
+      "expected_error": "out-of-policy key 'PersonalApplicationList' present in persisted record"
+    },
+    {
+      "id": "leaked-recovery-key-rejected",
+      "patch_target": "security_info",
+      "patch": {
+        "FDE_PersonalRecoveryKeyCMS": "EXAMPLE-LEAKED-KEY"
+      },
+      "expected_error": "out-of-policy key 'FDE_PersonalRecoveryKeyCMS' present in persisted record"
+    }
+  ],
+  "catalog_admission_controls": {
+    "discard_before_persistence_fields": [
+      "SerialNumber",
+      "UDID",
+      "IMEI",
+      "MEID",
+      "WiFiMAC",
+      "BluetoothMAC",
+      "EthernetMAC",
+      "ICCID",
+      "EID",
+      "HardwareUUID",
+      "PersonalAppleID",
+      "UserLongName",
+      "PersonalApplicationList",
+      "UnmanagedApplications",
+      "FDE_PersonalRecoveryKeyCMS",
+      "BootstrapToken",
+      "PushToken"
+    ],
+    "user_data_only_fields": [
+      "EnrollmentID",
+      "EnrollmentUserID",
+      "tenant_id",
+      "device_id",
+      "DeviceName",
+      "IsSupervised",
+      "IsManaged",
+      "IsValidated",
+      "PasscodePresent",
+      "FDE_Enabled",
+      "UnlistedCustomField"
+    ],
+    "catalog_safe_fields": [
+      "ModelName",
+      "Model",
+      "ModelNumber",
+      "ProductName",
+      "IsAppleSilicon",
+      "OSVersion",
+      "BuildVersion",
+      "Identifier",
+      "Name",
+      "Version",
+      "ShortVersion",
+      "Source"
+    ],
+    "forbidden_in_catalog_projection": [
+      "EXAMPLE-BYOD-ENROLL-0803",
+      "EXAMPLE-BYOD-USER-0803",
+      "11111111-1111-4111-8111-111111110803",
+      "22222222-2222-4222-8222-222222220803",
+      "22222222-2222-4222-8222-222222220804",
+      "SYNTH-IOS-SERIAL-0803",
+      "SYNTH-IOS-UDID-0803",
+      "EXAMPLE-IOS-IMEI-0803",
+      "EXAMPLE-IOS-MEID-0803",
+      "02:00:00:08:03:01",
+      "02:00:00:08:03:02",
+      "02:00:00:08:03:03",
+      "example-personal@example.invalid",
+      "byod-mac-803.example.invalid",
+      "byod-iphone-803.example.invalid",
+      "com.example.personal.banking",
+      "com.example.personal.social",
+      "com.example.unverified.game",
+      "IsManaged",
+      "EXAMPLE-RECOVERY-KEY-NEVER-RETAINED-0803"
+    ]
+  }
+}
