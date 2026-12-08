@@ -235,8 +235,10 @@ def verify_rls_isolation(db, fixture):
     for label in ("a", "b", "unset"):
         tenant = tenants[label] if label in tenants else ""
         reads[label] = db.run(
+            "SET ROLE uad_tenant_reader;\n"
             "SELECT set_config('uad.tenant_id', :'tenant', true) \\g /dev/null\n"
             "SELECT count(*) FROM user_data.observations;",
+            single_transaction=True,
             tenant=tenant,
         )
     assert reads == fixture["rls_expectations"], reads

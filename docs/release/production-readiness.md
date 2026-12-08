@@ -73,12 +73,12 @@ Every row in [receipt.json](../../tests/fixtures/release/e20-wp06/receipt.json) 
 | [docs/security/consent.md](../security/consent.md) | `sha256:3a836567028534e832c664696685b2a9c76f2825a0a90fea29f654275b1d0e58` |
 | [docs/security/security-tests.md](../security/security-tests.md) | `sha256:247236f0545cff5a5e8f0ac72209b64714b35cf86b32dfa69f704571f30bf212` |
 | [docs/architecture/contracts/e14-16-restore-procedure.md](../architecture/contracts/e14-16-restore-procedure.md) | `sha256:7949c2966b73289673c57d623f095c29c284c5bb4747087869b9efaf135ae69e` |
-| [docs/release/beta.md](beta.md) | `sha256:e8ad4ea09a2696cf2baa554919213ef2e8d9e26c814cd99f842aad8715cd5f08` |
+| [docs/release/beta.md](beta.md) | `sha256:f59e7760f7ae4204bbc1f946c7822cc448abeb8d09b9cabce51b76361e1fb179` |
 | [docs/release/rollback.md](rollback.md) | `sha256:96d9b522b7dfae8cffc63fa069196fd85255fa601c4aacc534315c8d3f3963d7` |
 | [docs/release/incident-management.md](incident-management.md) | `sha256:39cef044a276bc31d601c3d056fb330ef5d67faaa62697ab9ba3df29e0ff8042` |
 | [docs/release/automation.md](automation.md) | `sha256:f8579f885a54b2cefcd28da17b824430857c0c742286926cb39e17736ac0082f` |
 | [docs/release/versioning.md](versioning.md) | `sha256:e055cc72eb77dd0062df14601bc2345309ea6efd8fa91655931f369befc81da9` |
-| [tests/fixtures/release/e20-wp05/receipt.json](../../tests/fixtures/release/e20-wp05/receipt.json) | `sha256:331d2ed9c45157dde2a28ec19af8b0a1e53f6a0d13a86795768ff9b4b6cccc5e` |
+| [tests/fixtures/release/e20-wp05/receipt.json](../../tests/fixtures/release/e20-wp05/receipt.json) | `sha256:904a2720b7b0ab1d690a49c2ccfbae9a18ea7d53b2229c00e2c302e834a7c622` |
 | [tests/fixtures/security/security-tests.json](../../tests/fixtures/security/security-tests.json) | `sha256:cf6ad160b825a4b0ec5a9606feeadb9f05ff8759c5450fe66826d9303788eaa6` |
 | [tests/fixtures/uad/e14/restore/procedure/plan.json](../../tests/fixtures/uad/e14/restore/procedure/plan.json) | `sha256:4b16830535b51e300acfe6e9ccebeea07e126a7bd62c74c10e389e6d3d296a68` |
 | [tests/fixtures/observations/dual-source.json](../../tests/fixtures/observations/dual-source.json) | `sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6` |

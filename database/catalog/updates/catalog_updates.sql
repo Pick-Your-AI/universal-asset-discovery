@@ -69,7 +69,7 @@ BEGIN
      WHERE update_id = p_update_id AND update_state = 'staged';
     IF NOT FOUND THEN
         RAISE EXCEPTION 'update % is not staged', p_update_id
-            USING ERRCODE = 'integrity_constraint_violation';
+            USING ERRCODE = 'check_violation';
     END IF;
 END $$;
 
@@ -88,20 +88,20 @@ BEGIN
     END IF;
     IF rec.update_state <> 'approved' THEN
         RAISE EXCEPTION 'update % is not approved (state %)', p_update_id, rec.update_state
-            USING ERRCODE = 'integrity_constraint_violation';
+            USING ERRCODE = 'check_violation';
     END IF;
     IF rec.verification_state <> 'verified' THEN
         RAISE EXCEPTION 'update % is not verified', p_update_id
-            USING ERRCODE = 'integrity_constraint_violation';
+            USING ERRCODE = 'check_violation';
     END IF;
     IF rec.target_id IS NULL OR rec.target_id = '' THEN
         RAISE EXCEPTION 'new-subject promotion is out of scope for this release'
-            USING ERRCODE = 'integrity_constraint_violation';
+            USING ERRCODE = 'check_violation';
     END IF;
     FOREACH assertion_key IN ARRAY ARRAY(SELECT jsonb_object_keys(rec.assertion)) LOOP
         IF assertion_key <> 'title' THEN
             RAISE EXCEPTION 'unsupported assertion key % for hardware products', assertion_key
-                USING ERRCODE = 'integrity_constraint_violation';
+                USING ERRCODE = 'check_violation';
         END IF;
     END LOOP;
     -- Fail-closed conflict check: another claim for the same subject and
@@ -205,7 +205,7 @@ BEGIN
      WHERE update_id = p_update_id AND update_state = 'staged';
     IF NOT FOUND THEN
         RAISE EXCEPTION 'update % is not staged', p_update_id
-            USING ERRCODE = 'integrity_constraint_violation';
+            USING ERRCODE = 'check_violation';
     END IF;
 END $$;
 
@@ -224,20 +224,20 @@ BEGIN
     END IF;
     IF rec.update_state <> 'approved' THEN
         RAISE EXCEPTION 'update % is not approved (state %)', p_update_id, rec.update_state
-            USING ERRCODE = 'integrity_constraint_violation';
+            USING ERRCODE = 'check_violation';
     END IF;
     IF rec.verification_state <> 'verified' THEN
         RAISE EXCEPTION 'update % is not verified', p_update_id
-            USING ERRCODE = 'integrity_constraint_violation';
+            USING ERRCODE = 'check_violation';
     END IF;
     IF rec.target_id IS NULL THEN
         RAISE EXCEPTION 'new-subject promotion is out of scope for this release'
-            USING ERRCODE = 'integrity_constraint_violation';
+            USING ERRCODE = 'check_violation';
     END IF;
     FOREACH assertion_key IN ARRAY ARRAY(SELECT jsonb_object_keys(rec.assertion)) LOOP
         IF assertion_key NOT IN ('product_name', 'publisher', 'family') THEN
             RAISE EXCEPTION 'unsupported assertion key % for software products', assertion_key
-                USING ERRCODE = 'integrity_constraint_violation';
+                USING ERRCODE = 'check_violation';
         END IF;
     END LOOP;
     SELECT count(*), string_agg(provenance->>'source_record_id', ', ')

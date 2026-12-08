@@ -147,6 +147,7 @@ VALUES (:'tenant_a', :'device_a', 'boinc', 'Shared-Token 42', :'source_id', now(
 """
 
 TENANT_SEARCH = """
+SET LOCAL ROLE uad_tenant_reader;
 SELECT set_config('uad.tenant_id', :'tenant', true) \\g /dev/null
 SELECT count(*) FROM user_data.device_identifiers
  WHERE user_data.normalize_search_text(identifier) LIKE '%token 42%';"""
@@ -219,9 +220,9 @@ def run_live(admin, log=print):
             tenant_a=TENANT_A, tenant_b=TENANT_B, device_a=DEVICE_A, device_b=DEVICE_B,
             source_id=SOURCE_ID,
         )
-        count_a = db.run(TENANT_SEARCH, tenant=TENANT_A)
-        count_b = db.run(TENANT_SEARCH, tenant=TENANT_B)
-        count_none = db.run(TENANT_SEARCH, tenant="")
+        count_a = db.run(TENANT_SEARCH, single_transaction=True, tenant=TENANT_A)
+        count_b = db.run(TENANT_SEARCH, single_transaction=True, tenant=TENANT_B)
+        count_none = db.run(TENANT_SEARCH, single_transaction=True, tenant="")
         assert (count_a, count_b, count_none) == ("1", "1", "0"), (count_a, count_b, count_none)
 
         vendor_match = db.run(VENDOR_INSERT, evidence=EVIDENCE)

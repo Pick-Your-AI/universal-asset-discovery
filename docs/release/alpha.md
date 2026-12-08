@@ -53,9 +53,9 @@ Every row in [receipt.json](../../tests/fixtures/release/e20-wp04/receipt.json) 
 | [docs/quality/strategy.md](../quality/strategy.md) | `sha256:f4c434c540277cff89c563a13b9742772bade2d5316f93cc34dc493ac78aa9d6` |
 | [docs/release/phase-one.md](phase-one.md) | `sha256:5f7217ab99fcb1840f1acf422fffebed928d3f8bfe70a57538c5aa78aa53e479` |
 | [docs/release/phase-two.md](phase-two.md) | `sha256:3db03f2b268245eafdd9eed3fcf974f545abfd8014c2a5806ee2d1cb92650a41` |
-| [docs/release/phase-three.md](phase-three.md) | `sha256:171fd57316b653c0e7d1eb807860650af9b0e450b9285d8e0b1479f9abedb580` |
+| [docs/release/phase-three.md](phase-three.md) | `sha256:fd89512352751a898907b135bc7ce28c217fae0e5a5ba686bbde07043c741cc0` |
 | [docs/release/automation.md](automation.md) | `sha256:f8579f885a54b2cefcd28da17b824430857c0c742286926cb39e17736ac0082f` |
-| [tests/fixtures/release/e20-wp03/receipt.json](../../tests/fixtures/release/e20-wp03/receipt.json) | `sha256:fa211ce1c22b40fdbfef6d47f22511c490768f67e4b7884d0da00fb95ddc4870` |
+| [tests/fixtures/release/e20-wp03/receipt.json](../../tests/fixtures/release/e20-wp03/receipt.json) | `sha256:dc945d6240eb368dd973fede15e5fb57443d210d6a3d866656b6423a202e9950` |
 | [project/platform-matrix.yaml](../../project/platform-matrix.yaml) | `sha256:d5e86199e2d2234652c7e535f062c565ee944ead73a9c2b45bfb4e5e4061e4f8` |
 | [schemas/observations/v1.json](../../schemas/observations/v1.json) | `sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417` |
 | [tests/fixtures/observations/dual-source.json](../../tests/fixtures/observations/dual-source.json) | `sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6` |
