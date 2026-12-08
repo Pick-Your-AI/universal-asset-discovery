@@ -271,6 +271,35 @@ def _check_per_file_hygiene(name: str, sql: str, problems: list[str]) -> None:
             problems.append(f"{name} contains forbidden {forbidden[1]}")
 
 
+def _check_security_definer_revokes(name: str, cleaned: str, problems: list[str]) -> None:
+    """Every SECURITY DEFINER function must revoke EXECUTE from PUBLIC in the same file."""
+    cleaned = re.sub(r"/\*.*?\*/", "", cleaned, flags=re.DOTALL)
+    for m in re.finditer(
+        r"CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+([\w.]+)\s*\(([^)]*)\)(.*?)\$([A-Za-z_]*)\$",
+        cleaned,
+        re.IGNORECASE | re.DOTALL,
+    ):
+        header = m.group(3)
+        if not re.search(r"\bSECURITY\s+DEFINER\b", header, re.IGNORECASE):
+            continue
+        signature = f"{m.group(1)}({m.group(2)})"
+        arity = len([p for p in m.group(2).split(",") if p.strip()])
+        for revoke in re.finditer(
+            r"REVOKE\s+(?:ALL|EXECUTE)\s+ON\s+FUNCTION\s+([\w.]+)\s*\(([^)]*)\)\s+FROM\s+([^;]+);",
+            cleaned,
+            re.IGNORECASE,
+        ):
+            targets = {t.strip().upper() for t in revoke.group(3).split(",")}
+            if revoke.group(1).lower() != m.group(1).lower():
+                continue
+            if len([p for p in revoke.group(2).split(",") if p.strip()]) != arity:
+                continue
+            if "PUBLIC" in targets:
+                break
+        else:
+            problems.append(f"{name}: SECURITY DEFINER {signature} lacks REVOKE ... FROM PUBLIC")
+
+
 def _check_foreign_keys(name: str, schema: str, table: str, body: str, problems: list[str]) -> None:
     for clause in _split_top_level_clauses(body):
         fk_match = re.search(
@@ -471,6 +500,7 @@ def validate_directory(consolidated_dir: Path = HERE) -> list[str]:
     _check_bootstrap(texts["0000_bootstrap.sql"], problems)
     for name, sql in texts.items():
         _check_per_file_hygiene(name, sql, problems)
+        _check_security_definer_revokes(name, strip_comments(sql), problems)
     _check_domain_rules(texts, problems)
     _check_enumerations(consolidated_dir, texts, problems)
     return problems
@@ -502,19 +532,161 @@ class PsqlRunner:
     def on(self, database: str) -> PsqlRunner:
         return PsqlRunner(self.container, self.dsn, self.user, database)
 
-    def run(self, sql: str, *, single_transaction: bool = False) -> str:
-        flags = ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"]
-        if single_transaction:
-            flags.append("--single-transaction")
+    def _psql(self, sql: str, flags: list[str]) -> subprocess.CompletedProcess[str]:
         if self.container:
             cmd = ["docker", "exec", "-i", self.container, "psql", "-U", self.user, "-d", self.database, *flags]
         else:
             assert self.dsn is not None
             cmd = ["psql", "-d", _dsn_for(self.dsn, self.database), *flags]
-        proc = subprocess.run(cmd, input=sql, capture_output=True, text=True, timeout=120)
+        return subprocess.run(cmd, input=sql, capture_output=True, text=True, timeout=120)
+
+    def run(self, sql: str, *, single_transaction: bool = False) -> str:
+        flags = ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"]
+        if single_transaction:
+            flags.append("--single-transaction")
+        proc = self._psql(sql, flags)
         if proc.returncode != 0:
             raise SqlError(proc.stderr.strip() or f"psql exited {proc.returncode}")
         return proc.stdout.strip()
+
+    def run_raw(self, sql: str) -> str:
+        """Run psql meta-command scripts (e.g. \\echo :SQLSTATE) without ON_ERROR_STOP."""
+        flags = ["-X", "-q", "-At", "-v", "VERBOSITY=verbose"]
+        proc = self._psql(sql, flags)
+        if proc.returncode != 0:
+            raise SqlError(proc.stderr.strip() or f"psql exited {proc.returncode}")
+        return (proc.stdout + proc.stderr).strip()
+
+
+HISTORY_TENANT = "a0000000-0000-4000-8000-000000002457"
+HISTORY_DEVICE = "b0000000-0000-4000-8000-000000002457"
+HISTORY_ENVELOPE = "c0000000-0000-4000-8000-000000002457"
+HISTORY_SOURCE = "d0000000-0000-4000-8000-000000002457"
+HISTORY_RECORD = "record-2457"
+OTHER_TENANT = "e0000000-0000-4000-8000-000000002457"
+OTHER_DEVICE = "b0000000-0000-4000-8000-000000002458"
+OTHER_ENVELOPE = "c0000000-0000-4000-8000-000000002458"
+
+
+def _history_row(history_id: str, revision: int, supersedes: str | None, *, minutes: int) -> str:
+    """One synthetic observation_history(_monthly) row literal; all ids are fabricated.
+
+    Timestamps are minutes after the current month start because 0008 only seeds
+    partitions for [current_month, current_month + 2 months].
+    """
+    supersede_sql = "NULL" if supersedes is None else f"'{supersedes}'::uuid"
+    at = f"date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' + interval '{minutes} minutes'"
+    return (
+        f"('{HISTORY_TENANT}', '{history_id}', '{HISTORY_DEVICE}', 'cpu.model', '{HISTORY_SOURCE}', "
+        f"'{HISTORY_RECORD}', {revision}, {supersede_sql}, '{HISTORY_ENVELOPE}', "
+        f"{at}, {at}, '{{\"value\": \"synth\"}}', 'collector-0.0.1', '1.0.0')"
+    )
+
+
+def _as_ingest_writer(statements: list[str], *, tenant: str = HISTORY_TENANT) -> str:
+    """Run statements as uad_ingest_writer inside one transaction with tenant RLS context."""
+    body = "\n".join(statements)
+    return (
+        f"SET LOCAL ROLE uad_ingest_writer;\nSET LOCAL uad.tenant_id = '{tenant}';\n{body}"
+    )
+
+
+def _expect_sqlstate(db: PsqlRunner, sql: str, expected: str, label: str) -> None:
+    """Assert that sql fails with expected SQLSTATE, using psql's \\set ON_ERROR_STOP=0 probe."""
+    # A failing statement aborts the transaction, so run each probe in its own transaction.
+    out = db.run_raw(
+        "BEGIN;\n"
+        f"\\set ON_ERROR_STOP 0\n{_as_ingest_writer([sql])}\n\\echo SQLSTATE :SQLSTATE\nROLLBACK;\n"
+    )
+    if f"SQLSTATE {expected}" not in out:
+        raise AssertionError(f"{label}: expected SQLSTATE {expected}, psql output was:\n{out}")
+
+
+def _verify_history_inserts_as_ingest_writer(db: PsqlRunner) -> dict[str, Any]:
+    """INSERT into both history tables as uad_ingest_writer and prove the triggers fire."""
+    db.run(
+        "INSERT INTO user_data.tenants (tenant_id) VALUES "
+        f"('{HISTORY_TENANT}'), ('{OTHER_TENANT}');\n"
+        "INSERT INTO user_data.devices (device_id, tenant_id) VALUES "
+        f"('{HISTORY_DEVICE}', '{HISTORY_TENANT}'), ('{OTHER_DEVICE}', '{OTHER_TENANT}');\n"
+        "INSERT INTO user_data.raw_envelopes (envelope_id, tenant_id, device_id, source_id, "
+        "source_record_id, observed_at, ingested_at, collector_version, schema_version, raw_value, payload_sha256) VALUES "
+        f"('{HISTORY_ENVELOPE}', '{HISTORY_TENANT}', '{HISTORY_DEVICE}', '{HISTORY_SOURCE}', "
+        f"'{HISTORY_RECORD}', timestamptz '2026-01-01T00:00:00Z', timestamptz '2026-01-01T00:00:00Z', "
+        f"'collector-0.0.1', '1.0.0', '{{}}', repeat('0', 64)), "
+        f"('{OTHER_ENVELOPE}', '{OTHER_TENANT}', '{OTHER_DEVICE}', '{HISTORY_SOURCE}', "
+        f"'{HISTORY_RECORD}', timestamptz '2026-01-01T00:00:00Z', timestamptz '2026-01-01T00:00:00Z', "
+        f"'collector-0.0.1', '1.0.0', '{{}}', repeat('0', 64));"
+    )
+
+    history_columns = (
+        "tenant_id, history_id, device_id, attribute, source_id, source_record_id, revision, "
+        "supersedes_history_id, envelope_id, observed_at, ingested_at, value, collector_version, schema_version"
+    )
+    # observation_history_monthly.late is GENERATED ALWAYS, so it is not an insert target.
+    monthly_columns = history_columns
+    revision_1 = "f0000000-0000-4000-8000-000000002451"
+    revision_2 = "f0000000-0000-4000-8000-000000002452"
+
+    # Each insert runs in its own transaction so a rejected statement cannot poison later ones.
+    def insert(table: str, columns: str, row: str) -> str:
+        return (
+            "BEGIN;\n"
+            f"{_as_ingest_writer([f'INSERT INTO user_data.{table} ({columns}) VALUES {row};'])}\n"
+            "COMMIT;"
+        )
+
+    for table, columns in (("observation_history", history_columns), ("observation_history_monthly", monthly_columns)):
+        first = _history_row(revision_1, 1, None, minutes=1)
+        second = _history_row(revision_2, 2, revision_1, minutes=2)
+        out = db.run_raw(
+            insert(table, columns, first)
+            + "\n"
+            + insert(table, columns, second)
+        )
+        if out.strip():
+            raise AssertionError(f"{table}: unexpected output from accepted inserts: {out}")
+
+        count = db.run(f"SELECT count(*) FROM user_data.{table};")
+        if count != "2":
+            raise AssertionError(f"{table}: expected 2 rows after ingest writes, found {count}")
+
+        # RLS still in effect: a well-formed row for another tenant (with its own device and
+        # envelope, so no foreign key is the reason) must be refused by the tenant policy.
+        foreign = _history_row(revision_1, 1, None, minutes=1).replace(
+            f"'{HISTORY_TENANT}', '{revision_1}', '{HISTORY_DEVICE}'",
+            f"'{OTHER_TENANT}', '{revision_1}', '{OTHER_DEVICE}'",
+            1,
+        ).replace(f"'{HISTORY_ENVELOPE}'", f"'{OTHER_ENVELOPE}'", 1)
+        assert f"'{OTHER_TENANT}'" in foreign and f"'{OTHER_ENVELOPE}'" in foreign
+        _expect_sqlstate(
+            db,
+            f"INSERT INTO user_data.{table} ({columns}) VALUES {foreign};",
+            "42501",
+            f"{table} cross-tenant insert",
+        )
+
+        # Supersession / revision triggers fire for ingest writes.
+        wrong_revision = _history_row(
+            "f0000000-0000-4000-8000-000000002453", 4, revision_2, minutes=3
+        )
+        _expect_sqlstate(
+            db,
+            f"INSERT INTO user_data.{table} ({columns}) VALUES {wrong_revision};",
+            "23514",
+            f"{table} revision gap",
+        )
+        duplicate = _history_row(
+            "f0000000-0000-4000-8000-000000002454", 2, revision_1, minutes=3
+        )
+        _expect_sqlstate(
+            db,
+            f"INSERT INTO user_data.{table} ({columns}) VALUES {duplicate};",
+            "23505",
+            f"{table} duplicate revision",
+        )
+
+    return {"tables": ["observation_history", "observation_history_monthly"], "inserted": 2, "rejected": 3}
 
 
 def run_live(consolidated_dir: Path = HERE, *, container: str | None = None, dsn: str | None = None) -> dict[str, Any]:
@@ -549,7 +721,13 @@ def run_live(consolidated_dir: Path = HERE, *, container: str | None = None, dsn
                 "AND c.relkind IN ('r', 'p') AND NOT c.relispartition;"
             )
         )
-        return {"scratch_db": scratch, "applied_files": len(EXPECTED_FILES), "tables": table_count}
+        history = _verify_history_inserts_as_ingest_writer(db)
+        return {
+            "scratch_db": scratch,
+            "applied_files": len(EXPECTED_FILES),
+            "tables": table_count,
+            "history_inserts": history,
+        }
     finally:
         root_db.run(f"DROP DATABASE IF EXISTS {scratch} WITH (FORCE);")
 

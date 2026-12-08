@@ -48,6 +48,7 @@ The table is append-only: `UPDATE`, `DELETE` and `TRUNCATE` are refused (`42501`
   - `ingested_at` not earlier than the superseded row.
 
   Revision 1 supersedes nothing (CHECK). Two rows cannot share a revision (`observation_history_revision_key`), so two concurrent corrections cannot both become revision `n + 1`.
+  The trigger function is `SECURITY DEFINER` with a pinned `search_path`, so it runs as its owner `uad_migrator` and reads history past the caller's grants; `uad_migrator`'s `BYPASSRLS` is what carries that read through the forced tenant policy, so the function must stay owned by that role. It revokes `EXECUTE` from `PUBLIC`; PostgreSQL checks `EXECUTE` when the trigger is created, not on each insert, so `uad_ingest_writer` keeps working without the grant. The partitioned counterpart `check_monthly_history_revision` follows the same rule.
 - **Provenance.** Every row keeps its own `envelope_id`, through a tenant-qualified foreign key to `user_data.raw_envelopes`, and its own times, collector version and schema version. The superseded row keeps its value, envelope and times.
 
 ## 4. Stable ordering
