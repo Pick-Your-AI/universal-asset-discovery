@@ -41,6 +41,8 @@ var (
 )
 
 // FleetConfig configures the TLS 1.3 GET-only Fleet REST client.
+// CLI subcommands default LoopbackOnly to true; Go library callers should set
+// LoopbackOnly: true unless explicit AllowedHosts are approved.
 type FleetConfig struct {
 	Timeout          time.Duration
 	MaxPayloadBytes  int
