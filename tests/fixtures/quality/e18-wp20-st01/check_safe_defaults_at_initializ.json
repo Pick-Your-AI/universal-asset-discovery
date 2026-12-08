@@ -1,0 +1,380 @@
+{
+  "schema_version": "1.0.0",
+  "fixture_id": "e18-wp20-st01-check-safe-defaults-at-initializ.v1",
+  "work_item": "UAD-E18-WP20-T01-ST01",
+  "parent_work_item": "UAD-E18-WP20-T01",
+  "epic_work_item": "UAD-E18-WP20",
+  "issue": 1384,
+  "parent_issue": 1362,
+  "epic_issue": 1341,
+  "owner": "MACOS_ENGINEER",
+  "execution_grade": "offline-synthetic",
+  "allowed_execution_grades": [
+    "offline-synthetic",
+    "approved-isolated-runner"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "contains_live_user_or_device_data": false,
+  "no_adversarial_workflows": true,
+  "no_live_target_tests": true,
+  "passive_discovery_only": true,
+  "compute_opt_in_granted": false,
+  "operational_approval_granted": false,
+  "frozen_clock_utc": "2026-01-15T12:00:00Z",
+  "prng_seed": 20260115,
+  "alternate_prng_seed": 20260199,
+  "logical_tick_start": 0,
+  "tick_step": 1,
+  "three_collections": [
+    "user_data",
+    "hardware_catalog",
+    "software_catalog"
+  ],
+  "synthetic_identity_context": {
+    "issuer": "https://auth.uad.invalid",
+    "audience": "uad-api",
+    "request_id": "11111111-2222-4333-8444-555555556666",
+    "tenant_alpha": "11111111-1111-4111-8111-111111111111",
+    "tenant_beta": "22222222-2222-4222-8222-222222222222",
+    "device_alpha_1": "dddddddd-dddd-4ddd-8ddd-dddddddd0001",
+    "object_alpha_1": "cafebabe-1000-4000-8000-000000000001",
+    "subject_member_alpha": "synthetic-subject-member-alpha",
+    "subject_collector_alpha": "synthetic-collector-alpha-01",
+    "session_member_alpha": "sess-synthetic-member-alpha",
+    "credential_collector_alpha": "cred-synthetic-collector-alpha-01"
+  },
+  "safe_initialization_defaults": {
+    "expected_external_io_count": 0,
+    "expected_credential_file_reads": 0,
+    "expected_production_endpoint_calls": 0,
+    "expected_network_attempts": 0,
+    "expected_subprocess_attempts": 0,
+    "checks": [
+      {
+        "check_id": "st01_init_missing_bearer_credential",
+        "kind": "identity_resolve_missing",
+        "expected_decision": "denied",
+        "expected_code": "UAD_AUTH_UNAUTHENTICATED",
+        "expected_reason": "missing_token"
+      },
+      {
+        "check_id": "st01_init_empty_keyring_denies_signed_token",
+        "kind": "identity_resolve_empty_keyring",
+        "expected_decision": "denied",
+        "expected_code": "UAD_AUTH_UNAUTHENTICATED",
+        "expected_reason": "unknown_kid"
+      },
+      {
+        "check_id": "st01_init_empty_identity_store_denies_valid_signature",
+        "kind": "identity_resolve_empty_store",
+        "expected_decision": "denied",
+        "expected_code": "UAD_AUTH_UNAUTHENTICATED",
+        "expected_reason": "credential_not_found"
+      },
+      {
+        "check_id": "st01_init_empty_membership_store_denies_user_object",
+        "kind": "object_authorize",
+        "principal_kind": "interactive_user",
+        "action": "read",
+        "expected_decision": "denied",
+        "expected_code": "UAD_AUTH_FORBIDDEN",
+        "expected_reason": "membership_not_found"
+      },
+      {
+        "check_id": "st01_init_empty_enrollment_store_denies_collector_object",
+        "kind": "object_authorize",
+        "principal_kind": "collector_service",
+        "action": "write",
+        "expected_decision": "denied",
+        "expected_code": "UAD_AUTH_FORBIDDEN",
+        "expected_reason": "enrollment_not_found"
+      },
+      {
+        "check_id": "st01_init_empty_membership_store_denies_user_endpoint",
+        "kind": "endpoint_authorize",
+        "principal_kind": "interactive_user",
+        "method": "GET",
+        "path": "/api/v1/tenants/11111111-1111-4111-8111-111111111111/devices",
+        "expected_decision": "denied",
+        "expected_code": "UAD_AUTH_FORBIDDEN",
+        "expected_reason": "membership_not_found"
+      },
+      {
+        "check_id": "st01_init_empty_consent_registry_denies_passive",
+        "kind": "consent_evaluate",
+        "purpose": "passive_discovery",
+        "category": "hardware",
+        "policy_version": "2026-01",
+        "expected_decision": "denied",
+        "expected_reason": "missing_consent"
+      },
+      {
+        "check_id": "st01_init_empty_consent_registry_denies_compute",
+        "kind": "consent_evaluate",
+        "purpose": "compute_participation",
+        "category": "compute",
+        "policy_version": "2026-01",
+        "expected_decision": "denied",
+        "expected_reason": "missing_consent"
+      },
+      {
+        "check_id": "st01_init_unknown_audit_role_denies",
+        "kind": "audit_query",
+        "audit_role": "unregistered_synthetic_role",
+        "opt_in_signed": false,
+        "expected_decision": "denied",
+        "expected_reason": "unauthorized_audit_role"
+      },
+      {
+        "check_id": "st01_init_operator_audit_without_opt_in_denies",
+        "kind": "audit_query",
+        "audit_role": "audit_operator_reader",
+        "opt_in_signed": false,
+        "expected_decision": "denied",
+        "expected_reason": "operator_opt_in_required"
+      }
+    ]
+  },
+  "route_boundary_default_deny_cases": [
+    {
+      "case_id": "st01_route_unknown_endpoint_denies",
+      "principal_kind": "interactive_user",
+      "scopes": [
+        "tenant:read"
+      ],
+      "method": "GET",
+      "path": "/api/v1/unlisted/endpoint",
+      "principal_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "context_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "expected_allowed": false,
+      "expected_code": "UAD_RESOURCE_NOT_FOUND",
+      "expected_reason": "unknown_route"
+    },
+    {
+      "case_id": "st01_route_unlisted_method_denies",
+      "principal_kind": "interactive_user",
+      "scopes": [
+        "tenant:read",
+        "tenant:write"
+      ],
+      "method": "DELETE",
+      "path": "/api/v1/tenants/11111111-1111-4111-8111-111111111111/devices",
+      "principal_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "context_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "expected_allowed": false,
+      "expected_code": "UAD_AUTH_FORBIDDEN",
+      "expected_reason": "method_not_allowed"
+    },
+    {
+      "case_id": "st01_route_empty_scopes_denies_by_default",
+      "principal_kind": "interactive_user",
+      "scopes": [],
+      "method": "GET",
+      "path": "/api/v1/tenants/11111111-1111-4111-8111-111111111111/devices",
+      "principal_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "context_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "expected_allowed": false,
+      "expected_code": "UAD_AUTH_FORBIDDEN",
+      "expected_reason": "missing_required_scope"
+    },
+    {
+      "case_id": "st01_route_collector_denied_on_consent_route",
+      "principal_kind": "collector_service",
+      "scopes": [
+        "consent:read",
+        "ingest:write"
+      ],
+      "method": "GET",
+      "path": "/api/v1/tenants/11111111-1111-4111-8111-111111111111/consents",
+      "principal_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "context_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "expected_allowed": false,
+      "expected_code": "UAD_AUTH_FORBIDDEN",
+      "expected_reason": "principal_type_not_allowed"
+    },
+    {
+      "case_id": "st01_route_shared_catalog_denies_tenant_context",
+      "principal_kind": "interactive_user",
+      "scopes": [
+        "catalog:read"
+      ],
+      "method": "GET",
+      "path": "/api/v1/hardware/catalog",
+      "principal_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "context_tenant_id": "11111111-1111-4111-8111-111111111111",
+      "expected_allowed": false,
+      "expected_code": "UAD_AUTH_TENANT_MISMATCH",
+      "expected_reason": "tenant_context_on_shared_plane"
+    }
+  ],
+  "positive_controls": [
+    {
+      "control_id": "st01-pos-default-init-zero-external-io",
+      "description": "Empty stores, empty keyring, empty consent registry, and audit sink deny all operations by default with zero external I/O, zero credential file reads, and zero production endpoint calls.",
+      "expected_external_io_count": 0,
+      "expected_all_denied": true
+    },
+    {
+      "control_id": "st01-pos-stable-reason-codes-and-ticks",
+      "description": "Missing-permission reason codes remain byte-identical across repeated runs, monotonic logical ticks, and PRNG-shuffled evaluation order.",
+      "expected_reason_count": 10,
+      "expected_deterministic_digest": true
+    },
+    {
+      "control_id": "st01-pos-parent-verifier-alignment-frozen-clock",
+      "description": "Parent T01 SyntheticPolicyContractVerifier passes verify_all() at injected frozen UTC clock 2026-01-15T12:00:00Z with zero external I/O.",
+      "expected_valid": true,
+      "expected_external_io_count": 0
+    },
+    {
+      "control_id": "st01-pos-problem-documents-non-leaking",
+      "description": "Error envelopes and Problem documents produced by initialization denials omit internal audit_reason strings and sensitive marker keys.",
+      "expected_details": {},
+      "expected_leaks": 0
+    },
+    {
+      "control_id": "st01-pos-passive-consent-isolated-from-compute",
+      "description": "Passive discovery consent grant never authorizes compute_participation at frozen clock 2026-01-15T12:00:00Z.",
+      "expected_decision": "denied",
+      "expected_reason": "no_inventory_grant_authorizes_work_execution"
+    }
+  ],
+  "negative_controls": {
+    "blocked_production_endpoints": [
+      {
+        "control_id": "st01-neg-socket-create-connection-prod",
+        "kind": "socket_create_connection",
+        "host": "prod.uad.invalid",
+        "port": 443,
+        "expected_error": "PermissionError",
+        "expected_message_substring": "external network disabled"
+      },
+      {
+        "control_id": "st01-neg-socket-connect-rfc5737",
+        "kind": "socket_connect",
+        "host": "192.0.2.10",
+        "port": 5432,
+        "expected_error": "PermissionError",
+        "expected_message_substring": "external network disabled"
+      },
+      {
+        "control_id": "st01-neg-urllib-urlopen-prod",
+        "kind": "urllib_urlopen",
+        "url": "https://prod.uad.invalid/api/v1/health",
+        "expected_error": "PermissionError",
+        "expected_message_substring": "external network disabled"
+      }
+    ],
+    "blocked_credential_file_reads": [
+      {
+        "control_id": "st01-neg-cred-read-ssh-key",
+        "path": "synthetic-home/.ssh/id_rsa",
+        "expected_error": "PermissionError",
+        "expected_message_substring": "credential file read blocked"
+      },
+      {
+        "control_id": "st01-neg-cred-read-aws-creds",
+        "path": "synthetic-home/.aws/credentials.json",
+        "expected_error": "PermissionError",
+        "expected_message_substring": "credential file read blocked"
+      },
+      {
+        "control_id": "st01-neg-cred-read-kube-config",
+        "path": "synthetic-home/.kube/config",
+        "expected_error": "PermissionError",
+        "expected_message_substring": "credential file read blocked"
+      },
+      {
+        "control_id": "st01-neg-cred-read-service-account",
+        "path": "synthetic-home/service-account-test.json",
+        "expected_error": "PermissionError",
+        "expected_message_substring": "credential file read blocked"
+      },
+      {
+        "control_id": "st01-neg-cred-read-pem",
+        "path": "/tmp/synthetic-test-key.pem",
+        "expected_error": "PermissionError",
+        "expected_message_substring": "credential file read blocked"
+      }
+    ],
+    "blocked_subprocess_calls": [
+      {
+        "control_id": "st01-neg-subprocess-run",
+        "kind": "subprocess_run",
+        "argv": [
+          "echo",
+          "synthetic-blocked"
+        ],
+        "expected_error": "PermissionError",
+        "expected_message_substring": "subprocess execution disabled"
+      },
+      {
+        "control_id": "st01-neg-subprocess-popen",
+        "kind": "subprocess_popen",
+        "argv": [
+          "echo",
+          "synthetic-blocked"
+        ],
+        "expected_error": "PermissionError",
+        "expected_message_substring": "subprocess execution disabled"
+      }
+    ],
+    "rejected_execution_grades": [
+      "live-production",
+      "unapproved-external-runner",
+      "offensive-probe"
+    ],
+    "rejected_catalog_unit_keys": [
+      "device_id",
+      "tenant_id",
+      "owner_subject_id",
+      "serial_number",
+      "raw_payload"
+    ],
+    "hygiene_mutations": [
+      {
+        "control_id": "st01-neg-hygiene-not-synthetic",
+        "patch": {
+          "synthetic_only": false
+        },
+        "expected_error": "synthetic_only_must_be_true"
+      },
+      {
+        "control_id": "st01-neg-hygiene-real-pii",
+        "patch": {
+          "contains_real_pii_or_serials": true
+        },
+        "expected_error": "contains_real_pii_or_serials_must_be_false"
+      },
+      {
+        "control_id": "st01-neg-hygiene-operational-approval",
+        "patch": {
+          "operational_approval_granted": true
+        },
+        "expected_error": "operational_approval_granted_must_be_false"
+      },
+      {
+        "control_id": "st01-neg-hygiene-non-passive",
+        "patch": {
+          "passive_discovery_only": false
+        },
+        "expected_error": "passive_discovery_only_must_be_true"
+      },
+      {
+        "control_id": "st01-neg-hygiene-compute-opt-in",
+        "patch": {
+          "compute_opt_in_granted": true
+        },
+        "expected_error": "compute_opt_in_granted_must_be_false"
+      },
+      {
+        "control_id": "st01-neg-hygiene-non-utc-clock",
+        "patch": {
+          "frozen_clock_utc": "2026-01-15T12:00:00"
+        },
+        "expected_error": "frozen_clock_utc_must_be_utc"
+      }
+    ]
+  }
+}
