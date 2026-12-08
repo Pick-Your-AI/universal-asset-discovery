@@ -1260,11 +1260,13 @@ def test_parent_t01_run_live_end_to_end_offline() -> None:
     assert pg.schemas == set()
     assert pg.tables == {}
 
-    # Also verify directly that parent verify_negative_controls reusing ENVELOPE_A hits 23505
-    # because storage.sql enforces UNIQUE(envelope_id) on user_data.observations.
+    # Parent verify_negative_controls now uses fresh envelope IDs and succeeds cleanly.
     pg_parent_nc = _bootstrapped_pg(PARENT_FIXTURE)
-    with pytest.raises(v.base.SqlError, match="23505"):
-        v.verify_negative_controls(pg_parent_nc, PARENT_FIXTURE)
+    assert v.verify_negative_controls(pg_parent_nc, PARENT_FIXTURE) == {
+        "race_rollback_clean": True,
+        "orphan_refused": True,
+        "duplicate_refused": True,
+    }
 
 
 # ---------------------------------------------------------------------------

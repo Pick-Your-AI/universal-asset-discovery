@@ -121,7 +121,7 @@ def stage_sql(case):
     plane = case["plane"]
     schema = "hardware_catalog" if plane == "hardware" else "software_catalog"
     if plane == "software":
-        target_id = ":sw_product"
+        target_id = ":'sw_product'"
     else:
         target_id = f"'{case['subject']}'"
     verification = "unverified" if case["expectation"] == "rejected_unverified" else "verified"

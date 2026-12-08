@@ -47,7 +47,7 @@ Every gate row in [receipt.json](../../tests/fixtures/release/e20-wp03/receipt.j
 | [tests/fixtures/release/e20-wp02/receipt.json](../../tests/fixtures/release/e20-wp02/receipt.json) | `sha256:569a7e416ad729ac4e0ad7e6234171b7c2c42c2d552e0f144e1ff15d191a3f73` |
 | [docs/architecture/contracts/e14-18-testing-consistency.md](../architecture/contracts/e14-18-testing-consistency.md) | `sha256:4a6f756b0751a65dde0ef0e155c705bc2feeaa827a732036a736f14aceb5f6bd` |
 | [database/testing/consistency/fixtures/consistency-cases.json](../../database/testing/consistency/fixtures/consistency-cases.json) | `sha256:71e2256dec1fc3b08bd0c4185e60854cb2e917b3670857d6bd6d8f35326ba4f1` |
-| [database/testing/consistency/verify_db_testing_consistency.py](../../database/testing/consistency/verify_db_testing_consistency.py) | `sha256:aaa780877d7258c53f5ff13fa1836ae00f06fcda20ac4aab1f33e2e7d76fb3c2` |
+| [database/testing/consistency/verify_db_testing_consistency.py](../../database/testing/consistency/verify_db_testing_consistency.py) | `sha256:d51669d72b8a6d402df0fcc9ee4973ce45978322c904bfb5d3e4abaa9f032388` |
 | [docs/architecture/contracts/e12-19-observability-metrics.md](../architecture/contracts/e12-19-observability-metrics.md) | `sha256:e9eee2d24b1df86347b6cd67906101681aadf2f857484ad609f2f0766ead3256` |
 | [services/ingest/observability/metrics/ingest_metrics.py](../../services/ingest/observability/metrics/ingest_metrics.py) | `sha256:7117537d2a3020c9a29714d7350b0da108067a071a10566fc06b49bcbdd9c703` |
 | [services/ingest/observability/metrics/observability-metrics-fixtures.json](../../services/ingest/observability/metrics/observability-metrics-fixtures.json) | `sha256:678ef14b4ad76ae2803f8a5f72ae17a980edcacfadb4592894f5b20b104e22ee` |
