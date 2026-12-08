@@ -1,0 +1,311 @@
+"""Live PostgreSQL 16 verification for AsyncRawExportService and OutboxQueueRelay.
+
+Skips cleanly when UAD_TEST_PG_DSN and UAD_TEST_PG_CONTAINER are unset.
+Applies 0000_bootstrap.sql..0012_expand_invariants.sql in a disposable scratch
+database, creates a non-superuser NOINHERIT runner granted
+``uad_ingest_writer, uad_tenant_reader, uad_raw_envelope_reader``, ingests
+synthetic tenant A & B envelopes, verifies RLS and role separation for
+``AsyncRawExportService`` and ``uad_tenant_reader``, exercises
+``OutboxQueueRelay`` end-to-end (lease -> process -> ack -> dead-letter), and
+drops the scratch database and runner role in ``finally``.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+import importlib.util
+import json
+import os
+from pathlib import Path
+import secrets
+import sys
+from urllib.parse import urlsplit, urlunsplit
+
+import pytest
+
+CONSOLIDATED_DIR = Path(__file__).resolve().parent
+ROOT = CONSOLIDATED_DIR.parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+if str(ROOT / "packages") not in sys.path:
+    sys.path.insert(0, str(ROOT / "packages"))
+
+VERIFIER_PATH = CONSOLIDATED_DIR / "verify_consolidated.py"
+
+
+def _load_verifier():
+    name = "verify_consolidated_raw_export_live"
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, VERIFIER_PATH)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _dsn_with_credentials(dsn: str, database: str, user: str, password: str) -> str:
+    if dsn.startswith(("postgres://", "postgresql://")):
+        parts = urlsplit(dsn)
+        host_port = parts.netloc.rsplit("@", 1)[-1]
+        netloc = f"{user}:{password}@{host_port}"
+        return urlunsplit((parts.scheme, netloc, "/" + database, parts.query, parts.fragment))
+    return f"{dsn} dbname={database} user={user} password={password}"
+
+
+@pytest.mark.skipif(
+    not (os.environ.get("UAD_TEST_PG_DSN") or os.environ.get("UAD_TEST_PG_CONTAINER")),
+    reason="live PostgreSQL 16 environment variable not configured",
+)
+def test_raw_export_and_queue_relay_live_postgres_16() -> None:
+    """Exercise AsyncRawExportService and OutboxQueueRelay against live PG 16."""
+    v = _load_verifier()
+    dsn = os.environ.get("UAD_TEST_PG_DSN")
+    container = os.environ.get("UAD_TEST_PG_CONTAINER")
+    root_db = v.PsqlRunner(
+        container=container,
+        dsn=dsn,
+        user=os.environ.get("UAD_TEST_PG_USER", "postgres"),
+    )
+
+    suffix = secrets.token_hex(6)
+    scratch_db = f"uad_raw_export_{suffix}"
+    runner_role = f"uad_raw_export_runner_{suffix}"
+    runner_pw = "uad-test-throwaway"
+
+    tenant_a = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    tenant_b = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+    device_a = "11111111-1111-4111-8111-111111111111"
+    device_b = "22222222-2222-4222-8222-222222222222"
+    source_id = "33333333-3333-4333-8333-333333333333"
+    subject_a = "synthetic-subject-alpha-01"
+    subject_b = "synthetic-subject-beta-01"
+    req_id = "ffffffff-ffff-4fff-8fff-ffffffffffff"
+
+    root_db.run(f"CREATE DATABASE {scratch_db};")
+    try:
+        db = root_db.on(scratch_db)
+        for name in v.EXPECTED_FILES:
+            db.run((CONSOLIDATED_DIR / name).read_text(encoding="utf-8"), single_transaction=True)
+
+        db.run(
+            f"""
+            CREATE ROLE {runner_role} LOGIN PASSWORD '{runner_pw}'
+                NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+            GRANT CONNECT ON DATABASE {scratch_db} TO {runner_role};
+            GRANT uad_ingest_writer, uad_tenant_reader, uad_raw_envelope_reader
+               TO {runner_role};
+            """,
+            single_transaction=True,
+        )
+
+        db.run(
+            f"""
+            SET LOCAL ROLE uad_migrator;
+            INSERT INTO user_data.tenants (tenant_id) VALUES ('{tenant_a}'), ('{tenant_b}');
+            RESET ROLE;
+            """,
+            single_transaction=True,
+        )
+
+        if not dsn:
+            pytest.skip("UAD_TEST_PG_DSN required for direct psycopg raw export & relay driver test")
+
+        import psycopg  # noqa: PLC0415
+
+        from services.api.auth.identity.models import InteractiveUserPrincipal  # noqa: E402
+        from services.pg import (  # noqa: E402
+            PgDurableQueue,
+            PgObservationSink,
+            PgProjectionWriter,
+            PgTxManager,
+            stable_observation_id,
+        )
+        from services.runtime.queue_relay import OutboxQueueRelay  # noqa: E402
+        from services.runtime.raw_export import (  # noqa: E402
+            AsyncRawExportService,
+            RawExportError,
+            RawExportRequest,
+        )
+
+        runner_dsn = _dsn_with_credentials(dsn, scratch_db, runner_role, runner_pw)
+        tx = PgTxManager(runner_dsn)
+        now_box = [datetime.now(timezone.utc)]
+        clock = lambda: now_box[0]
+
+        # 1. Ingest synthetic Tenant A & Tenant B envelopes via PgObservationSink
+        sink_a = PgObservationSink(tx, tenant_id=tenant_a)
+        sink_b = PgObservationSink(tx, tenant_id=tenant_b)
+
+        idem_a = f"uad-idem-v1/{tenant_a}/{'a' * 64}"
+        idem_b = f"uad-idem-v1/{tenant_b}/{'b' * 64}"
+        env_a = stable_observation_id(idem_a)
+        env_b = stable_observation_id(idem_b)
+        sha_a = "a" * 64
+        sha_b = "b" * 64
+
+        envelope_a = {
+            "source_id": source_id,
+            "source_record_id": "live-raw-a-1",
+            "observed_at": now_box[0].isoformat(),
+            "ingested_at": now_box[0].isoformat(),
+            "collector_version": "1.0.0",
+            "schema_version": "1.0.0",
+            "raw_value": {"label": "Example CPU A"},
+        }
+        envelope_b = {
+            "source_id": source_id,
+            "source_record_id": "live-raw-b-1",
+            "observed_at": now_box[0].isoformat(),
+            "ingested_at": now_box[0].isoformat(),
+            "collector_version": "1.0.0",
+            "schema_version": "1.0.0",
+            "raw_value": {"label": "Example CPU B"},
+        }
+
+        sink_a.persist(
+            [
+                (
+                    env_a,
+                    tenant_a,
+                    device_a,
+                    "boinc",
+                    idem_a,
+                    sha_a,
+                    "col-a-1",
+                    "00000000-0000-4000-8000-000000000001",
+                    json.dumps(envelope_a, sort_keys=True),
+                    now_box[0].isoformat(),
+                )
+            ]
+        )
+        sink_b.persist(
+            [
+                (
+                    env_b,
+                    tenant_b,
+                    device_b,
+                    "boinc",
+                    idem_b,
+                    sha_b,
+                    "col-b-1",
+                    "00000000-0000-4000-8000-000000000002",
+                    json.dumps(envelope_b, sort_keys=True),
+                    now_box[0].isoformat(),
+                )
+            ]
+        )
+
+        # 2. AsyncRawExportService under uad_raw_envelope_reader returns ONLY Tenant A rows
+        principal_a = InteractiveUserPrincipal(
+            principal_id=f"user:{subject_a}",
+            subject_id=subject_a,
+            tenant_id=tenant_a,
+            session_id="sess-live-a",
+            auth_method="oidc",
+            scopes=frozenset({"tenant:read", "privacy:export"}),
+            issuer="https://auth.uad.invalid",
+            audience="uad-api",
+            issued_at=now_box[0],
+            expires_at=now_box[0] + timedelta(hours=1),
+        )
+        principal_b = InteractiveUserPrincipal(
+            principal_id=f"user:{subject_b}",
+            subject_id=subject_b,
+            tenant_id=tenant_b,
+            session_id="sess-live-b",
+            auth_method="oidc",
+            scopes=frozenset({"tenant:read", "privacy:export"}),
+            issuer="https://auth.uad.invalid",
+            audience="uad-api",
+            issued_at=now_box[0],
+            expires_at=now_box[0] + timedelta(hours=1),
+        )
+
+        export_svc = AsyncRawExportService(tx, clock=clock)
+        res_a = export_svc.export_raw(
+            principal_a,
+            RawExportRequest(tenant_id=tenant_a, subject_id=subject_a, limit=10, request_id=req_id),
+        )
+        assert res_a.receipt.row_count == 1
+        assert len(res_a.items) == 1
+        assert res_a.items[0]["envelope_id"] == env_a
+        assert res_a.items[0]["tenant_id"] == tenant_a
+        assert res_a.receipt.receipt_digest.startswith("sha256:")
+
+        # Cross-tenant export request refused fail-closed
+        with pytest.raises(RawExportError) as exc_cross:
+            export_svc.export_raw(
+                principal_b,
+                RawExportRequest(tenant_id=tenant_a, subject_id=subject_b, limit=10, request_id=req_id),
+            )
+        assert exc_cross.value.error_code == "UAD_AUTH_TENANT_MISMATCH"
+
+        # 3. Empty uad.tenant_id under uad_raw_envelope_reader returns 0 rows (forced RLS)
+        with psycopg.connect(runner_dsn) as raw_conn:
+            with raw_conn.transaction():
+                with raw_conn.cursor() as cur:
+                    cur.execute("SET LOCAL ROLE uad_raw_envelope_reader")
+                    cur.execute("SELECT set_config('uad.tenant_id', '', true)")
+                    cur.execute("SELECT count(*) FROM user_data.raw_envelopes")
+                    assert cur.fetchone()[0] == 0
+
+        # 4. uad_tenant_reader hits InsufficientPrivilege on user_data.raw_envelopes
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            with psycopg.connect(runner_dsn) as raw_conn:
+                with raw_conn.transaction():
+                    with raw_conn.cursor() as cur:
+                        cur.execute("SET LOCAL ROLE uad_tenant_reader")
+                        cur.execute("SELECT set_config('uad.tenant_id', %s, true)", (tenant_a,))
+                        cur.execute("SELECT count(*) FROM user_data.raw_envelopes")
+
+        # 5. OutboxQueueRelay end-to-end: lease -> process -> ack for Tenant A, then dead-letter for Tenant B
+        queue = PgDurableQueue(tx, clock=clock, max_attempts=2, backoff_base=1.0, backoff_cap=4.0)
+        writer = PgProjectionWriter(tx)
+
+        def project_or_fail(msg, active_conn) -> None:
+            if msg.tenant_id == tenant_b:
+                raise RuntimeError(f"synthetic failure for {tenant_b}")
+            writer.write_observation(
+                msg.tenant_id,
+                {
+                    "observation_id": "99999999-9999-4999-8999-999999999991",
+                    "device_id": msg.device_id,
+                    "envelope_id": msg.envelope_id,
+                    "source_id": source_id,
+                    "source_record_id": "live-raw-a-1",
+                    "observed_at": now_box[0],
+                    "ingested_at": now_box[0],
+                    "collector_version": "1.0.0",
+                    "schema_version": "1.0.0",
+                    "normalized_value": {"field_name": "cpu_model", "value": "Example CPU A"},
+                    "quality_state": "observed",
+                },
+                conn=active_conn,
+            )
+
+        relay = OutboxQueueRelay(queue, project_or_fail, clock=clock)
+
+        # Attempt 1 on Tenant A -> acked & processed
+        out_a = relay.process_one([tenant_a])
+        assert out_a is not None and out_a["status"] == "acked" and out_a["applied"] is True
+        assert queue.counts(tenant_id=tenant_a) == {"ready": 0, "leased": 0, "done": 1, "dead": 0, "receipts": 1}
+
+        # Attempt 1 on Tenant B -> retried with backoff
+        out_b1 = relay.process_one([tenant_b])
+        assert out_b1 is not None and out_b1["status"] == "retried" and out_b1["dead_lettered"] is False
+        assert relay.process_one([tenant_b]) is None  # hidden by backoff
+
+        # Advance clock past backoff -> Attempt 2 dead-letters Tenant B message
+        now_box[0] = now_box[0] + timedelta(seconds=5)
+        out_b2 = relay.process_one([tenant_b])
+        assert out_b2 is not None and out_b2["status"] == "dead_lettered" and out_b2["dead_lettered"] is True
+        assert queue.counts(tenant_id=tenant_b) == {"ready": 0, "leased": 0, "done": 0, "dead": 1, "receipts": 1}
+
+        # Low-cardinality metrics never leak tenant_id or device_id
+        snap = json.dumps(relay.metrics.snapshot())
+        assert "tenant_id" not in snap and "device_id" not in snap
+        assert relay.metrics.validate() == []
+    finally:
+        root_db.run(f"DROP DATABASE IF EXISTS {scratch_db} WITH (FORCE);")
+        root_db.run(f"DROP ROLE IF EXISTS {runner_role};")
