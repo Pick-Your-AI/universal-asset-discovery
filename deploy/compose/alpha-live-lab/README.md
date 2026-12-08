@@ -7,28 +7,34 @@
 
 | Service | Host Loopback Binding | User / Rootfs | Purpose |
 | --- | --- | --- | --- |
-| `postgres` | `127.0.0.1:54330:5432` | `postgres:16.8-alpine` | Consolidated PG 16 migrations (`0000..0012`) |
-| `oidc-stub` | `127.0.0.1:18082:8082` | `65532:65532`, `read_only: true` | Ephemeral `RS256`/`ES256` OIDC + JWKS (`services.runtime.oidc_jwks`) |
-| `ingest-gateway` | `127.0.0.1:18083:8083` | `65532:65532`, `read_only: true` | HTTP `/v1/observations:batch` intake |
+| `postgres` | `127.0.0.1:54330:5432` | `postgres:16.8-alpine` | Consolidated PG 16 migrations (`0000..0012`) + `seed_5a_synthetic_catalog` |
+| `oidc-stub` | `127.0.0.1:18090:8090` | `65532:65532`, `read_only: true` | Ephemeral `RS256`/`ES256` OIDC + JWKS (`services.runtime.pg_backend serve-oidc`) |
+| `ingest-gateway` | `127.0.0.1:18082:8082` | `65532:65532`, `read_only: true` | `ApiRuntimeApp` + `ObservationsEndpoint` + `PgObservationSink` (`serve-ingest-gateway`) |
 | `ingest-worker` | internal only | `65532:65532`, `read_only: true` | `IngestWorkerLoop` (`PgDurableQueue.lease_fair` -> `canonical_normalizer` -> `PgProjectionWriter`) |
-| `api` | `127.0.0.1:18080:8080` | `65532:65532`, `read_only: true` | `ApiRuntimeApp` (`/healthz`, `/readyz`, `/api/v1/*`) |
+| `api` | `127.0.0.1:18080:8080` | `65532:65532`, `read_only: true` | `ApiRuntimeApp` + `PgBackedRuntimeBackend` (`/healthz`, `/readyz`, `/api/v1/*`) |
 | `dashboard` | `127.0.0.1:18081:8081` | `65532:65532`, `read_only: true` | `DashboardBffApp` (`/healthz`, `/readyz`, SSR UI) |
 | `source-emulators` | `127.0.0.1:{31416,7396,8443}` | `65532:65532`, `read_only: true` | BOINC (`31416`), FAH Bastet (`7396`), Fleet TLS 1.3 (`8443`) |
-| `collector-agent` | internal only | `65532:65532`, `read_only: true` | `PluginRegistry` + passive `packages/uad_transport/loopback.py` |
+| `collector-agent` | internal only | `65532:65532`, `read_only: true` | Passive loopback probe -> `POST /v1/observations:batch` (`run-collector-agent`) |
 | `obs-guard` (`obs` profile) | `127.0.0.1:19090:9090` | `65532:65532`, `read_only: true` | Optional observability guard (`<= 512` series, `trace-policy.yaml`, `log-schema.json`) |
 
-## 2. Launching and Stopping the Lab
+## 2. Launching, Smoke-Testing, and Stopping the Lab
 
-Start core loopback services:
+Start and wait for healthy core loopback services (building `Dockerfile.python` with `psycopg[binary]`):
 
 ```bash
-docker compose -f deploy/compose/alpha-live-lab/compose.yaml up -d
+docker compose -f deploy/compose/alpha-live-lab/compose.yaml up -d --build --wait
+```
+
+Run the live stdlib E2E smoke test (`NC-01..NC-08` + live PG 16 projection):
+
+```bash
+python3 -B deploy/compose/alpha-live-lab/smoke_live_compose.py
 ```
 
 Start with optional observability guard profile (`obs`):
 
 ```bash
-docker compose -f deploy/compose/alpha-live-lab/compose.yaml --profile obs up -d
+docker compose -f deploy/compose/alpha-live-lab/compose.yaml --profile obs up -d --build --wait
 ```
 
 Tear down and purge disposable volumes:

@@ -1,0 +1,42 @@
+name: Alpha Live-Lab Compose E2E
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  alpha-live-lab-compose-e2e:
+    name: Build, boot, and smoke-test Alpha Live-Lab Compose stack
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Validate Alpha Live-Lab Compose configuration
+        run: docker compose -f deploy/compose/alpha-live-lab/compose.yaml config -q
+      - name: Start Alpha Live-Lab Compose stack
+        run: docker compose -f deploy/compose/alpha-live-lab/compose.yaml up -d --build --wait
+      - name: Run live Compose E2E smoke test (NC-01..NC-08)
+        run: |
+          docker run --rm \
+            --network uad-alpha-live-lab_uad_alpha_lab \
+            -v "$PWD/deploy/compose/alpha-live-lab:/app/deploy/compose/alpha-live-lab:ro" \
+            -e UAD_OIDC_URL=http://oidc-stub:8090 \
+            -e UAD_INGEST_URL=http://ingest-gateway:8082 \
+            -e UAD_API_URL=http://api:8080 \
+            -e UAD_DASHBOARD_URL=http://dashboard:8081 \
+            uad-alpha-live-lab-python:local \
+            python3 -B deploy/compose/alpha-live-lab/smoke_live_compose.py
+      - name: Print Compose service logs on failure
+        if: failure()
+        run: docker compose -f deploy/compose/alpha-live-lab/compose.yaml logs --no-color --tail=200
+      - name: Tear down Alpha Live-Lab Compose stack
+        if: always()
+        run: docker compose -f deploy/compose/alpha-live-lab/compose.yaml down -v
