@@ -1,0 +1,803 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E19-WP11-T01-ST01",
+  "issue_number": 1441,
+  "parent_work_item": "UAD-E19-WP11-T01",
+  "parent_issue_number": 1420,
+  "epic_work_item": "UAD-E19-WP11",
+  "epic_issue_number": 1398,
+  "deliverables": [
+    "docs/runbooks/operate.md"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "passive_discovery_only": true,
+  "compute_opt_in_required": true,
+  "pinned_inputs": [
+    {
+      "path": "docs/runbooks/operate.md",
+      "sha256": "sha256:9af8600d03d40724136106b5ad14afc79b03792c9724a04f64f04e36a535b53d"
+    },
+    {
+      "path": "tests/fixtures/operations/e19-wp11-operate-tabletop.json",
+      "sha256": "sha256:aa24e2c0a9dd2cdd67fb5678aa334553d422f25d821761bdb1784e3fe535e70c"
+    },
+    {
+      "path": "tests/contracts/e19_wp11_write_inventory_freshness_recove.py",
+      "sha256": "sha256:776931e9604baa77876f974eb98055e355cd6b6d4378efddff2011360b50750e"
+    },
+    {
+      "path": "tests/contracts/test_e19_wp11_write_inventory_freshness_recove.py",
+      "sha256": "sha256:0a289fd6afacb1c59a02c7620b4ca35e7240f7adc3100467dc72571a46926ce9"
+    },
+    {
+      "path": "ops/observability/e17_wp13_emit_bounded_structured_operations_logs.py",
+      "sha256": "sha256:70a05bf88852810b7e883fb9e3631996dad4e8fb073330e5b3e92cf9238d41e4"
+    },
+    {
+      "path": "ops/observability/log-schema.json",
+      "sha256": "sha256:6c9c5ce89c44e0abbf54c4244e576b9aeef25f02f2a38e721efe91e41df6d31b"
+    },
+    {
+      "path": "ops/observability/metrics-registry.yaml",
+      "sha256": "sha256:3b0e8287f612fef283a73a6f81ae42ae9cff7082a9d6dcd0a6a9d72eeb4e351a"
+    },
+    {
+      "path": "ops/observability/alerts.yaml",
+      "sha256": "sha256:4efdf255a010be8c5e7eea1c8d49301c3228345e47089dd2db67aa733a28aa7e"
+    },
+    {
+      "path": "docs/architecture/three-collections.md",
+      "sha256": "sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6"
+    },
+    {
+      "path": "docs/release/emit-bounded-structured-operations-logs.md",
+      "sha256": "sha256:b50a1b3cf0a920f72107169d7b0107a5a11e158751bcd67b51eff4c0bdf99b39"
+    },
+    {
+      "path": "docs/release/low-cardinality-operations-metrics.md",
+      "sha256": "sha256:31d1bc098df928b42354221571f3735d1f193d5b316ef6bd0c834fc4f8b6dcb5"
+    },
+    {
+      "path": "database/architecture/storage/access_matrix.json",
+      "sha256": "sha256:2ac7321023a7bc569bc2f07f07db2632ae4b41e0257701619b9414b3583dfc37"
+    },
+    {
+      "path": "schemas/observations/v1.json",
+      "sha256": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417"
+    }
+  ],
+  "log_redaction_checklist_contract": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "expected_checklist_ids": [
+      "redacted_device_id",
+      "omitted_raw_payload",
+      "omitted_tenant_id",
+      "omitted_unit_serials",
+      "scrubbed_credentials",
+      "passive_boundary_preserved"
+    ],
+    "expected_doc_json_example_count": 3,
+    "canary_forbidden_markers": [
+      "SYNTHETIC-CANARY-RAW-PAYLOAD-TEST-001",
+      "SYNTHETIC-CANARY-DEVICE-UUID-TEST-002",
+      "SYNTHETIC-CANARY-TENANT-ID-TEST-003",
+      "SYNTHETIC-CANARY-CREDENTIAL-TEST-004",
+      "SYNTHETIC-CANARY-SERIAL-TEST-005"
+    ],
+    "sample_redaction_cases": [
+      {
+        "case_id": "REDACT-01-DEVICE-UUID-AND-RAW-PAYLOAD",
+        "scope": "collector",
+        "record_class": "stale_worker",
+        "synthetic_device_id": "00000000-0000-4000-8000-000000002441",
+        "synthetic_lineage_key": "synthetic-redaction-case-01",
+        "raw_input_message": "device_id=00000000-0000-4000-8000-000000002441 stale\nraw_payload=<host_info><cpu>synthetic-test</cpu></host_info>",
+        "component": "collector",
+        "severity": "WARN",
+        "error_code": "SINK_UNAVAILABLE",
+        "outcome": "degraded",
+        "stage": "discovery",
+        "source_namespace": "boinc",
+        "environment": "local_lab_synthetic",
+        "expected_substrings_absent": [
+          "00000000-0000-4000-8000-000000002441",
+          "\n"
+        ],
+        "expected_substrings_present": [
+          "device_id=<redacted>",
+          "raw_payload=<redacted>"
+        ],
+        "expected_collection_boundary": "user_data_ref_only"
+      },
+      {
+        "case_id": "REDACT-02-TENANT-ID-AND-CANARY-SCRUB",
+        "scope": "discovery",
+        "record_class": "intermittent_source",
+        "synthetic_device_id": "00000000-0000-4000-8000-000000002442",
+        "synthetic_lineage_key": "synthetic-redaction-case-02",
+        "raw_input_message": "tenant_id=tenant-example-01 denied for SYNTHETIC-CANARY-RAW-PAYLOAD-TEST-001 at 192.0.2.44",
+        "component": "collector",
+        "severity": "WARN",
+        "error_code": "DENIED_SOURCE",
+        "outcome": "denied",
+        "stage": "receive",
+        "source_namespace": "fah",
+        "environment": "local_lab_synthetic",
+        "expected_substrings_absent": [
+          "tenant-example-01",
+          "SYNTHETIC-CANARY-RAW-PAYLOAD-TEST-001",
+          "192.0.2.44"
+        ],
+        "expected_substrings_present": [
+          "tenant_id=<redacted>",
+          "<redacted_marker>",
+          "<ip>"
+        ],
+        "expected_collection_boundary": "user_data_ref_only"
+      },
+      {
+        "case_id": "REDACT-03-CREDENTIAL-AND-SERIAL-SCRUB",
+        "scope": "ingest",
+        "record_class": "malformed_event",
+        "synthetic_device_id": "00000000-0000-4000-8000-000000002443",
+        "synthetic_lineage_key": "synthetic-redaction-case-03",
+        "raw_input_message": "serial_number=synthetic-serial-example-03 token=synthetic-test-token-placeholder email=operator@example.invalid",
+        "component": "ingest",
+        "severity": "ERROR",
+        "error_code": "MALFORMED_EVENT",
+        "outcome": "rejected",
+        "stage": "validate_seal",
+        "source_namespace": "osquery",
+        "environment": "local_lab_synthetic",
+        "expected_substrings_absent": [
+          "synthetic-serial-example-03",
+          "synthetic-test-token-placeholder",
+          "operator@example.invalid"
+        ],
+        "expected_substrings_present": [
+          "serial_number=<redacted>",
+          "token=<redacted>",
+          "<email>"
+        ],
+        "expected_collection_boundary": "user_data_ref_only"
+      }
+    ],
+    "sample_log_outputs": [
+      {
+        "schema_version": "1.0.0",
+        "timestamp_utc": "2026-12-07T18:00:00.000000Z",
+        "component": "collector",
+        "severity": "WARN",
+        "error_code": "SINK_UNAVAILABLE",
+        "correlation_id": "corr:collector:1122334455667788aabbccdd",
+        "audit_ref": "auditref://user_data/stale_worker/00112233445566778899aabb",
+        "outcome": "degraded",
+        "message": "passive worker heartbeat stale beyond 3600s threshold; worker fenced without payload dump",
+        "bounded_context": {
+          "stage": "discovery",
+          "source_namespace": "boinc",
+          "environment": "local_lab_synthetic",
+          "collection_boundary": "user_data_ref_only",
+          "passive_discovery_only": true,
+          "compute_opt_in_granted": false,
+          "unverified_fields_preserved": true,
+          "sink_status": "active",
+          "redaction_applied": true,
+          "truncated": false,
+          "byte_size": 468
+        }
+      },
+      {
+        "schema_version": "1.0.0",
+        "timestamp_utc": "2026-12-07T18:05:00.000000Z",
+        "component": "collector",
+        "severity": "WARN",
+        "error_code": "DENIED_SOURCE",
+        "correlation_id": "corr:discovery:2233445566778899aabbccdd",
+        "audit_ref": "auditref://user_data/intermittent_source/11223344556677889900aabb",
+        "outcome": "denied",
+        "message": "intermittent source timeout and passive read denied without elevation; retry_backoff active",
+        "bounded_context": {
+          "stage": "receive",
+          "source_namespace": "fah",
+          "environment": "local_lab_synthetic",
+          "collection_boundary": "user_data_ref_only",
+          "passive_discovery_only": true,
+          "compute_opt_in_granted": false,
+          "unverified_fields_preserved": true,
+          "sink_status": "active",
+          "redaction_applied": true,
+          "truncated": false,
+          "byte_size": 472
+        }
+      },
+      {
+        "schema_version": "1.0.0",
+        "timestamp_utc": "2026-12-07T18:10:00.000000Z",
+        "component": "ingest",
+        "severity": "ERROR",
+        "error_code": "MALFORMED_EVENT",
+        "correlation_id": "corr:ingest:3344556677889900aabbccdd",
+        "audit_ref": "auditref://user_data/malformed_event/2233445566778899aabbccdd",
+        "outcome": "rejected",
+        "message": "parser failure at validate_seal routed to dead_letter; raw_value kept in user_data",
+        "bounded_context": {
+          "stage": "validate_seal",
+          "source_namespace": "osquery",
+          "environment": "local_lab_synthetic",
+          "collection_boundary": "user_data_ref_only",
+          "passive_discovery_only": true,
+          "compute_opt_in_granted": false,
+          "unverified_fields_preserved": true,
+          "sink_status": "active",
+          "redaction_applied": true,
+          "truncated": false,
+          "byte_size": 465
+        }
+      }
+    ]
+  },
+  "bounded_cardinality_and_logging_policy": {
+    "allowed_label_keys": [
+      "component",
+      "stage",
+      "outcome",
+      "error_code",
+      "collection_boundary",
+      "environment",
+      "source_namespace"
+    ],
+    "forbidden_unbounded_keys": [
+      "tenant_id",
+      "tenant",
+      "org_id",
+      "device_id",
+      "device_uuid",
+      "user_id",
+      "subject_id",
+      "source_id",
+      "source_record_id",
+      "observation_id",
+      "receipt_id",
+      "serial_number",
+      "unit_serial",
+      "hostname",
+      "mac_address",
+      "ip_address",
+      "email",
+      "raw_value",
+      "raw_payload",
+      "raw_body"
+    ],
+    "allowed_label_enums": {
+      "component": [
+        "collector",
+        "ingest",
+        "queue",
+        "normalizer",
+        "matcher",
+        "api",
+        "dashboard",
+        "consent_gate",
+        "schema_registry",
+        "audit_sink",
+        "database",
+        "ops_logger"
+      ],
+      "stage": [
+        "receive",
+        "validate_seal",
+        "persist_raw",
+        "queue_publish",
+        "normalize",
+        "match",
+        "project",
+        "dead_letter",
+        "startup",
+        "health_check",
+        "discovery"
+      ],
+      "outcome": [
+        "success",
+        "denied",
+        "rejected",
+        "degraded",
+        "fallback",
+        "error"
+      ],
+      "error_code": [
+        "NONE",
+        "MALFORMED_EVENT",
+        "DENIED_SOURCE",
+        "CONSENT_REQUIRED",
+        "COMPUTE_OPT_IN_REQUIRED",
+        "SCHEMA_VALIDATION_FAILED",
+        "UNVERIFIED_FIELD_CONFLICT",
+        "SINK_UNAVAILABLE",
+        "REDACTED_EXCEPTION",
+        "TENANT_SCOPE_VIOLATION",
+        "SIZE_BOUND_EXCEEDED",
+        "UNKNOWN_ERROR"
+      ],
+      "collection_boundary": [
+        "ops_shared",
+        "user_data_ref_only",
+        "hardware_catalog_read",
+        "software_catalog_read"
+      ],
+      "environment": [
+        "local_lab_synthetic",
+        "dev",
+        "staging",
+        "production"
+      ],
+      "source_namespace": [
+        "boinc",
+        "fah",
+        "osquery",
+        "fleet",
+        "synthetic",
+        "none",
+        "other"
+      ]
+    },
+    "single_line_message_regex": "^[^\\r\\n\\x00-\\x1f\\x7f]{1,256}$",
+    "audit_ref_regex": "^auditref://user_data/[a-z][a-z0-9_-]{1,31}/[0-9a-f]{16,32}$",
+    "correlation_id_regex": "^corr:[a-z][a-z0-9_-]{1,23}:[0-9a-f]{16,32}$",
+    "synthetic_forbidden_markers": [
+      "SYNTHETIC-CANARY-RAW-PAYLOAD-TEST-001",
+      "SYNTHETIC-CANARY-DEVICE-UUID-TEST-002",
+      "SYNTHETIC-CANARY-TENANT-ID-TEST-003",
+      "SYNTHETIC-CANARY-CREDENTIAL-TEST-004",
+      "SYNTHETIC-CANARY-SERIAL-TEST-005"
+    ],
+    "positive_inspection_events": [
+      {
+        "event_id": "EVT-E19-WP11-ST01-01-STALE-WORKER-REDACTED",
+        "timestamp_utc": "2026-12-07T18:00:00.000000Z",
+        "correlation_id": "corr:collector:1122334455667788aabbccdd",
+        "audit_ref": "auditref://user_data/stale_worker/00112233445566778899aabb",
+        "collection_boundary": "user_data_ref_only",
+        "message": "passive worker heartbeat stale beyond 3600s threshold; worker fenced without payload dump",
+        "labels": {
+          "component": "collector",
+          "stage": "discovery",
+          "outcome": "degraded",
+          "error_code": "SINK_UNAVAILABLE",
+          "collection_boundary": "user_data_ref_only",
+          "environment": "local_lab_synthetic",
+          "source_namespace": "boinc"
+        }
+      },
+      {
+        "event_id": "EVT-E19-WP11-ST01-02-DENIED-SOURCE-REDACTED",
+        "timestamp_utc": "2026-12-07T18:05:00.000000Z",
+        "correlation_id": "corr:discovery:2233445566778899aabbccdd",
+        "audit_ref": "auditref://user_data/intermittent_source/11223344556677889900aabb",
+        "collection_boundary": "user_data_ref_only",
+        "message": "intermittent source timeout and passive read denied without elevation; retry_backoff active",
+        "labels": {
+          "component": "collector",
+          "stage": "receive",
+          "outcome": "denied",
+          "error_code": "DENIED_SOURCE",
+          "collection_boundary": "user_data_ref_only",
+          "environment": "local_lab_synthetic",
+          "source_namespace": "fah"
+        }
+      },
+      {
+        "event_id": "EVT-E19-WP11-ST01-03-PARSER-FAILURE-REDACTED",
+        "timestamp_utc": "2026-12-07T18:10:00.000000Z",
+        "correlation_id": "corr:ingest:3344556677889900aabbccdd",
+        "audit_ref": "auditref://user_data/malformed_event/2233445566778899aabbccdd",
+        "collection_boundary": "user_data_ref_only",
+        "message": "parser failure at validate_seal routed to dead_letter; raw_value kept in user_data",
+        "labels": {
+          "component": "ingest",
+          "stage": "validate_seal",
+          "outcome": "rejected",
+          "error_code": "MALFORMED_EVENT",
+          "collection_boundary": "user_data_ref_only",
+          "environment": "local_lab_synthetic",
+          "source_namespace": "osquery"
+        }
+      }
+    ]
+  },
+  "four_a_retention_tombstone_precedence": {
+    "adr_proposal": "4A",
+    "backup_schedule_mode": "single_platform_schedule",
+    "retention_class": "platform_backups",
+    "per_tenant_backup_schedules_allowed": false,
+    "covered_schemas": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "tombstone_storage_schema": "user_data",
+    "decision_precedence": [
+      "legal_hold",
+      "tombstone",
+      "expired_ttl",
+      "kept"
+    ],
+    "reconciliation_records": [
+      {
+        "record_id": "rec-e19-wp11-tombstoned-unheld",
+        "schema": "user_data",
+        "tombstoned": true,
+        "active_legal_hold": false,
+        "expired_ttl": false,
+        "expected_disposition": "removed",
+        "reason": "tombstone_removes_unheld_record"
+      },
+      {
+        "record_id": "rec-e19-wp11-tombstoned-and-held",
+        "schema": "user_data",
+        "tombstoned": true,
+        "active_legal_hold": true,
+        "expired_ttl": true,
+        "expected_disposition": "held",
+        "reason": "legal_hold_wins_over_tombstone_and_ttl"
+      },
+      {
+        "record_id": "rec-e19-wp11-expired-ttl-unheld",
+        "schema": "user_data",
+        "tombstoned": false,
+        "active_legal_hold": false,
+        "expired_ttl": true,
+        "expected_disposition": "removed",
+        "reason": "ttl_expiry_removes_unheld_record"
+      },
+      {
+        "record_id": "rec-e19-wp11-active-kept",
+        "schema": "user_data",
+        "tombstoned": false,
+        "active_legal_hold": false,
+        "expired_ttl": false,
+        "expected_disposition": "kept",
+        "reason": "active_unexpired_record_kept"
+      }
+    ]
+  },
+  "one_writer_boundaries": {
+    "schema_writers": {
+      "user_data": {
+        "assigned_writers": [
+          "uad_ingest_writer"
+        ],
+        "allowed_tables": [
+          "user_data.devices",
+          "user_data.raw_envelopes",
+          "user_data.observations"
+        ],
+        "allowed_operations": [
+          "INSERT"
+        ]
+      },
+      "hardware_catalog": {
+        "assigned_writers": [
+          "uad_hw_catalog_writer"
+        ],
+        "allowed_tables": [
+          "hardware_catalog.hardware_products"
+        ],
+        "allowed_operations": [
+          "SELECT",
+          "INSERT",
+          "UPDATE"
+        ]
+      },
+      "software_catalog": {
+        "assigned_writers": [
+          "uad_sw_catalog_writer"
+        ],
+        "allowed_tables": [
+          "software_catalog.software_releases"
+        ],
+        "allowed_operations": [
+          "SELECT",
+          "INSERT",
+          "UPDATE"
+        ]
+      }
+    },
+    "read_only_roles": [
+      "uad_tenant_reader",
+      "uad_raw_envelope_reader",
+      "uad_catalog_reader"
+    ],
+    "migration_owner_role": "uad_migrator",
+    "artifact_writer_leases": [
+      {
+        "lease_id": "LEASE-E19-WP11-ST01-FIXTURE",
+        "artifact_path": "tests/fixtures/architecture/e19-wp11-st01/verify_log_redaction_checklist.json",
+        "assigned_writers": [
+          "doc-ops-owner"
+        ],
+        "reviewer": "reviewer-arch-01",
+        "ownership_status": "assigned"
+      },
+      {
+        "lease_id": "LEASE-E19-WP11-ST01-TESTS",
+        "artifact_path": "tests/contracts/test_e19_wp11_st01_verify_log_redaction_checklist.py",
+        "assigned_writers": [
+          "contract-qa-owner"
+        ],
+        "reviewer": "reviewer-arch-01",
+        "ownership_status": "assigned"
+      }
+    ]
+  },
+  "positive_controls": [
+    {
+      "case_id": "PC-01-GUIDE-SNIPPETS-PASS-REDACTION-CHECKLIST",
+      "description": "All fenced JSON/bash/text snippets in docs/runbooks/operate.md pass canary-secret, UUID, raw payload, and passive-boundary redaction checks."
+    },
+    {
+      "case_id": "PC-02-DEVICE-IDS-REDACTED-AND-RAW-PAYLOADS-OMITTED",
+      "description": "Sample log output uses scoped corr:<scope>:<hex> tokens and auditref://user_data/... pointers while keeping raw device UUIDs and payloads strictly inside user_data."
+    },
+    {
+      "case_id": "PC-03-CHECKLIST-AND-SAMPLE-LOG-SCHEMA-PARITY",
+      "description": "log-redaction-checklist table in docs/runbooks/operate.md matches the 6 checklist IDs and all 3 JSON snippets validate against ops/observability/log-schema.json."
+    },
+    {
+      "case_id": "PC-04-SCRUB-AND-LINEAGE-ROUNDTRIP",
+      "description": "e17_wp13 scrub_message, derive_scoped_correlation_id, and RestrictedLineageStore strip UUIDs, raw payloads, tenant IDs, serials, credentials, and canary markers."
+    },
+    {
+      "case_id": "PC-05-BOUNDED-LABELS-AND-SINGLE-LINE-AUDITREF",
+      "description": "All ST01 inspection events use closed bounded-cardinality label enums, single-line scrubbed messages <=256 chars, and auditref://user_data/... tokens."
+    },
+    {
+      "case_id": "PC-06-4A-PRECEDENCE-AND-ONE-WRITER-BOUNDARIES",
+      "description": "Single platform backup schedule enforces legal_hold > tombstone > expired_ttl > kept and one-writer schema and artifact lease boundaries."
+    }
+  ],
+  "negative_controls": [
+    {
+      "case_id": "NC-01-UNREDACTED-DEVICE-UUID-IN-SAMPLE-LOG",
+      "category": "log_redaction",
+      "mutation": {
+        "target": "sample_log_field",
+        "index": 0,
+        "patch": {
+          "message": "device 00000000-0000-4000-8000-000000002441 heartbeat stale"
+        }
+      },
+      "expected_error_code": "redaction_violation"
+    },
+    {
+      "case_id": "NC-02-RAW-PAYLOAD-IN-SAMPLE-LOG",
+      "category": "log_redaction",
+      "mutation": {
+        "target": "sample_log_field",
+        "index": 2,
+        "patch": {
+          "raw_payload": {
+            "xml": "<host_info/>"
+          }
+        }
+      },
+      "expected_error_code": "redaction_violation"
+    },
+    {
+      "case_id": "NC-03-RAW-VALUE-KEY-IN-SAMPLE-LOG",
+      "category": "log_redaction",
+      "mutation": {
+        "target": "sample_log_field",
+        "index": 1,
+        "patch": {
+          "raw_value": "synthetic-raw-cpu-dump"
+        }
+      },
+      "expected_error_code": "redaction_violation"
+    },
+    {
+      "case_id": "NC-04-DEVICE-ID-KEY-IN-SAMPLE-LOG",
+      "category": "log_redaction",
+      "mutation": {
+        "target": "sample_log_field",
+        "index": 0,
+        "patch": {
+          "device_id": "00000000-0000-4000-8000-000000002441"
+        }
+      },
+      "expected_error_code": "redaction_violation"
+    },
+    {
+      "case_id": "NC-05-CANARY-SECRET-IN-GUIDE-SNIPPET",
+      "category": "canary_redaction",
+      "mutation": {
+        "target": "doc_snippet_append",
+        "snippet": "\n```text\nSYNTHETIC-CANARY-RAW-PAYLOAD-TEST-001 leaked in guide snippet\n```\n"
+      },
+      "expected_error_code": "canary_secret_detected"
+    },
+    {
+      "case_id": "NC-06-CHECKLIST-ROW-MISSING-IN-DOC",
+      "category": "checklist_parity",
+      "mutation": {
+        "target": "doc_table_replace",
+        "replace_from": "`omitted_raw_payload`",
+        "replace_to": "`renamed_raw_payload`"
+      },
+      "expected_error_code": "doc_table_mismatch"
+    },
+    {
+      "case_id": "NC-07-UNBOUNDED-DEVICE-LABEL-INJECTED",
+      "category": "bounded_cardinality",
+      "mutation": {
+        "target": "event_labels",
+        "event_id": "EVT-E19-WP11-ST01-01-STALE-WORKER-REDACTED",
+        "add_label": {
+          "device_id": "00000000-0000-4000-8000-000000002441"
+        }
+      },
+      "expected_error_code": "unbounded_label_cardinality"
+    },
+    {
+      "case_id": "NC-08-UNDECLARED-LABEL-ENUM-VALUE",
+      "category": "bounded_cardinality",
+      "mutation": {
+        "target": "event_labels",
+        "event_id": "EVT-E19-WP11-ST01-01-STALE-WORKER-REDACTED",
+        "patch_labels": {
+          "outcome": "raw_dump_exported"
+        }
+      },
+      "expected_error_code": "undeclared_label_value"
+    },
+    {
+      "case_id": "NC-09-MULTILINE-EVENT-MESSAGE",
+      "category": "single_line_scrubbed_message",
+      "mutation": {
+        "target": "event_message",
+        "event_id": "EVT-E19-WP11-ST01-01-STALE-WORKER-REDACTED",
+        "message": "worker fenced\nsecond line raw_value leak"
+      },
+      "expected_error_code": "multiline_or_unscrubbed_message"
+    },
+    {
+      "case_id": "NC-10-UNSCRUBBED-UUID-IN-EVENT-MESSAGE",
+      "category": "single_line_scrubbed_message",
+      "mutation": {
+        "target": "event_message",
+        "event_id": "EVT-E19-WP11-ST01-02-DENIED-SOURCE-REDACTED",
+        "message": "denied source for device 00000000-0000-4000-8000-000000002442"
+      },
+      "expected_error_code": "multiline_or_unscrubbed_message"
+    },
+    {
+      "case_id": "NC-11-OVERSIZED-LOG-MESSAGE-257-CHARS",
+      "category": "single_line_scrubbed_message",
+      "mutation": {
+        "target": "event_message_repeat",
+        "event_id": "EVT-E19-WP11-ST01-03-PARSER-FAILURE-REDACTED",
+        "char": "x",
+        "length": 257
+      },
+      "expected_error_code": "multiline_or_unscrubbed_message"
+    },
+    {
+      "case_id": "NC-12-INVALID-AUDIT-REF-SCHEMA",
+      "category": "auditref_boundary",
+      "mutation": {
+        "target": "event_field",
+        "event_id": "EVT-E19-WP11-ST01-01-STALE-WORKER-REDACTED",
+        "patch": {
+          "audit_ref": "auditref://hardware_catalog/stale_worker/00112233445566778899aabb"
+        }
+      },
+      "expected_error_code": "invalid_audit_ref"
+    },
+    {
+      "case_id": "NC-13-AUDIT-REF-PATH-TRAVERSAL",
+      "category": "auditref_boundary",
+      "mutation": {
+        "target": "event_field",
+        "event_id": "EVT-E19-WP11-ST01-02-DENIED-SOURCE-REDACTED",
+        "patch": {
+          "audit_ref": "auditref://user_data/../software_catalog/11223344556677889900aabb"
+        }
+      },
+      "expected_error_code": "invalid_audit_ref"
+    },
+    {
+      "case_id": "NC-14-AUDIT-REF-COLLECTION-BOUNDARY-MISMATCH",
+      "category": "auditref_boundary",
+      "mutation": {
+        "target": "event_field",
+        "event_id": "EVT-E19-WP11-ST01-01-STALE-WORKER-REDACTED",
+        "patch": {
+          "collection_boundary": "ops_shared"
+        }
+      },
+      "expected_error_code": "collection_boundary_mismatch"
+    },
+    {
+      "case_id": "NC-15-4A-TOMBSTONE-RESURRECTION",
+      "category": "four_a_precedence",
+      "mutation": {
+        "target": "reconciliation_record",
+        "record_id": "rec-e19-wp11-tombstoned-unheld",
+        "patch": {
+          "expected_disposition": "kept"
+        }
+      },
+      "expected_error_code": "tombstone_resurrection_forbidden"
+    },
+    {
+      "case_id": "NC-16-4A-LEGAL-HOLD-OVERRIDDEN",
+      "category": "four_a_precedence",
+      "mutation": {
+        "target": "reconciliation_record",
+        "record_id": "rec-e19-wp11-tombstoned-and-held",
+        "patch": {
+          "expected_disposition": "removed"
+        }
+      },
+      "expected_error_code": "legal_hold_precedence_violated"
+    },
+    {
+      "case_id": "NC-17-4A-PER-TENANT-BACKUP-SCHEDULE",
+      "category": "four_a_precedence",
+      "mutation": {
+        "target": "four_a_field",
+        "patch": {
+          "per_tenant_backup_schedules_allowed": true
+        }
+      },
+      "expected_error_code": "per_tenant_backup_schedule_forbidden"
+    },
+    {
+      "case_id": "NC-18-ONE-WRITER-DUAL-SCHEMA-WRITER",
+      "category": "one_writer_boundary",
+      "mutation": {
+        "target": "schema_writer",
+        "schema": "user_data",
+        "patch": {
+          "assigned_writers": [
+            "uad_ingest_writer",
+            "uad_secondary_writer"
+          ]
+        }
+      },
+      "expected_error_code": "competing_writer_refused"
+    },
+    {
+      "case_id": "NC-19-READER-ROLE-GRANTED-WRITE",
+      "category": "one_writer_boundary",
+      "mutation": {
+        "target": "access_matrix_grant",
+        "role": "uad_raw_envelope_reader",
+        "table": "user_data.raw_envelopes",
+        "operations": [
+          "SELECT",
+          "DELETE"
+        ]
+      },
+      "expected_error_code": "reader_write_violation"
+    },
+    {
+      "case_id": "NC-20-SELF-REVIEW-VIOLATION",
+      "category": "one_writer_boundary",
+      "mutation": {
+        "target": "artifact_lease",
+        "lease_id": "LEASE-E19-WP11-ST01-FIXTURE",
+        "patch": {
+          "reviewer": "doc-ops-owner"
+        }
+      },
+      "expected_error_code": "self_review_forbidden"
+    }
+  ]
+}
