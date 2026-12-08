@@ -1,0 +1,694 @@
+{
+  "contract": "uad.e11.network.snmp.negative_controls",
+  "contract_version": "1.0.0",
+  "work_item": "UAD-E11-WP18-T01-ST01",
+  "issue": 861,
+  "parent_work_item": "UAD-E11-WP18-T01",
+  "parent_issue": 841,
+  "synthetic": true,
+  "contains_real_pii_or_serials": false,
+  "note": "Negative controls for UAD-E11-WP18-T01-ST01: transport timeouts, unknown objects/OIDs, unauthorized endpoints, write/sweep controls, insecure SNMP versions/levels, passive discovery violations, secret field rejection, malformed envelopes, and catalog isolation boundary violations.",
+  "cases": [
+    {
+      "id": "neg-timeout-snmp-exception",
+      "category": "timeout",
+      "synthetic": true,
+      "description": "Mocked transport raises SnmpTimeoutError; collector fails closed with transport_timeout and zero observation/catalog output.",
+      "transport_mode": "timeout_exception",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440001"
+      },
+      "expect": {
+        "valid": false,
+        "status": "timeout",
+        "transport_called": true,
+        "error_codes": [
+          "transport_timeout"
+        ]
+      }
+    },
+    {
+      "id": "neg-timeout-builtin-exception",
+      "category": "timeout",
+      "synthetic": true,
+      "description": "Mocked transport raises stdlib TimeoutError; collector fails closed with transport_timeout.",
+      "transport_mode": "builtin_timeout_exception",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440002"
+      },
+      "expect": {
+        "valid": false,
+        "status": "timeout",
+        "transport_called": true,
+        "error_codes": [
+          "transport_timeout"
+        ]
+      }
+    },
+    {
+      "id": "neg-timeout-status-response",
+      "category": "timeout",
+      "synthetic": true,
+      "description": "Mocked transport returns status=timeout payload; collector fails closed with transport_timeout.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440003"
+      },
+      "transport_response": {
+        "status": "timeout",
+        "detail": "synthetic mocked SNMPv3 UDP response timed out after 1500ms"
+      },
+      "expect": {
+        "valid": false,
+        "status": "timeout",
+        "transport_called": true,
+        "error_codes": [
+          "transport_timeout"
+        ]
+      }
+    },
+    {
+      "id": "neg-unknown-oid-requested",
+      "category": "unknown_object",
+      "synthetic": true,
+      "description": "Requesting an unapproved enterprise OID fails closed pre-transport with unknown_oid.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440004",
+        "requested_oids": [
+          "1.3.6.1.2.1.1.1.0",
+          "1.3.6.1.4.1.99999.861.1.0"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "status": "unknown_object",
+        "transport_called": false,
+        "error_codes": [
+          "unknown_oid"
+        ]
+      }
+    },
+    {
+      "id": "neg-unknown-object-returned-varbind",
+      "category": "unknown_object",
+      "synthetic": true,
+      "description": "Mocked transport returns an unapproved OID in varbinds; fails closed with unknown_object.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440005"
+      },
+      "transport_response": {
+        "status": "ok",
+        "security_level": "authPriv",
+        "varbinds": [
+          {
+            "oid": "1.3.6.1.4.1.99999.861.2.0",
+            "value": "unapproved-vendor-mib-object"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "status": "unknown_object",
+        "transport_called": true,
+        "error_codes": [
+          "unknown_object"
+        ]
+      }
+    },
+    {
+      "id": "neg-unknown-object-all-exceptions",
+      "category": "unknown_object",
+      "synthetic": true,
+      "description": "All varbinds return noSuchObject, noSuchInstance, or endOfMibView; fails closed with unknown_object.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440006"
+      },
+      "transport_response": {
+        "status": "ok",
+        "security_level": "authPriv",
+        "varbinds": [
+          {
+            "oid": "1.3.6.1.2.1.1.1.0",
+            "exception": "noSuchObject"
+          },
+          {
+            "oid": "1.3.6.1.2.1.47.1.1.1.13.1",
+            "exception": "noSuchInstance"
+          },
+          {
+            "oid": "1.3.6.1.2.1.47.1.1.1.9.1",
+            "exception": "endOfMibView"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "status": "unknown_object",
+        "transport_called": true,
+        "error_codes": [
+          "unknown_object"
+        ]
+      }
+    },
+    {
+      "id": "neg-unknown-object-transport-status",
+      "category": "unknown_object",
+      "synthetic": true,
+      "description": "Mocked transport returns status=unknown_object; fails closed with unknown_object.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440007"
+      },
+      "transport_response": {
+        "status": "unknown_object",
+        "detail": "synthetic agent reported unknown MIB object"
+      },
+      "expect": {
+        "valid": false,
+        "status": "unknown_object",
+        "transport_called": true,
+        "error_codes": [
+          "unknown_object"
+        ]
+      }
+    },
+    {
+      "id": "neg-unauthorized-unconfigured-endpoint",
+      "category": "unauthorized_endpoint",
+      "synthetic": true,
+      "description": "Endpoint absent from configured_devices fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440008",
+        "endpoint": "198.51.100.99:161"
+      },
+      "expect": {
+        "valid": false,
+        "status": "unauthorized",
+        "transport_called": false,
+        "error_codes": [
+          "unauthorized_endpoint"
+        ]
+      }
+    },
+    {
+      "id": "neg-unauthorized-owner-flag-false",
+      "category": "unauthorized_endpoint",
+      "synthetic": true,
+      "description": "Configured device with owner_authorized=false fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "device_id": "b1c2d3e4-4444-4444-8444-000000000861",
+        "observation_id": "44444444-4444-4444-8444-444444440009",
+        "endpoint": "198.51.100.40:161"
+      },
+      "protocol_overrides": {
+        "credential_ref": "synth-usm-authpriv-st01-04"
+      },
+      "expect": {
+        "valid": false,
+        "status": "unauthorized",
+        "transport_called": false,
+        "error_codes": [
+          "unauthorized_endpoint"
+        ]
+      }
+    },
+    {
+      "id": "neg-unauthorized-device-id-mismatch",
+      "category": "unauthorized_endpoint",
+      "synthetic": true,
+      "description": "Mismatched device_id against configured endpoint fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "device_id": "99999999-9999-4999-8999-999999990861",
+        "observation_id": "44444444-4444-4444-8444-444444440010"
+      },
+      "expect": {
+        "valid": false,
+        "status": "unauthorized",
+        "transport_called": false,
+        "error_codes": [
+          "unauthorized_endpoint"
+        ]
+      }
+    },
+    {
+      "id": "neg-unauthorized-credential-ref-mismatch",
+      "category": "unauthorized_endpoint",
+      "synthetic": true,
+      "description": "Mismatched credential_ref against configured device authorization fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440011"
+      },
+      "protocol_overrides": {
+        "credential_ref": "synth-usm-authpriv-wrong-ref"
+      },
+      "expect": {
+        "valid": false,
+        "status": "unauthorized",
+        "transport_called": false,
+        "error_codes": [
+          "unauthorized_endpoint"
+        ]
+      }
+    },
+    {
+      "id": "neg-unauthorized-oid-exceeds-device-allowlist",
+      "category": "unauthorized_endpoint",
+      "synthetic": true,
+      "description": "Requesting an approved OID outside the device's configured allowed_oids fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "device_id": "b1c2d3e4-5555-4555-8555-000000000861",
+        "observation_id": "44444444-4444-4444-8444-444444440012",
+        "endpoint": "203.0.113.10:161",
+        "requested_oids": [
+          "1.3.6.1.2.1.1.5.0",
+          "1.3.6.1.2.1.1.1.0"
+        ]
+      },
+      "protocol_overrides": {
+        "credential_ref": "synth-usm-authpriv-st01-05"
+      },
+      "expect": {
+        "valid": false,
+        "status": "unauthorized",
+        "transport_called": false,
+        "error_codes": [
+          "unauthorized_oid"
+        ]
+      }
+    },
+    {
+      "id": "neg-unauthorized-transport-refusal",
+      "category": "unauthorized_endpoint",
+      "synthetic": true,
+      "description": "Mocked transport reports authorizationError from target agent; fails closed with unauthorized.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440013"
+      },
+      "transport_response": {
+        "status": "unauthorized",
+        "error_code": "unauthorized_endpoint",
+        "detail": "synthetic USM authorizationError on target endpoint"
+      },
+      "expect": {
+        "valid": false,
+        "status": "unauthorized",
+        "transport_called": true,
+        "error_codes": [
+          "unauthorized_endpoint"
+        ]
+      }
+    },
+    {
+      "id": "neg-write-set-rejected",
+      "category": "read_only_and_sweep_controls",
+      "synthetic": true,
+      "description": "SNMP SET operation fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440014"
+      },
+      "protocol_overrides": {
+        "operation": "set"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": false,
+        "error_codes": [
+          "non_read_only_operation"
+        ]
+      }
+    },
+    {
+      "id": "neg-write-inform-rejected",
+      "category": "read_only_and_sweep_controls",
+      "synthetic": true,
+      "description": "SNMP INFORM operation fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440015"
+      },
+      "protocol_overrides": {
+        "operation": "inform"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": false,
+        "error_codes": [
+          "non_read_only_operation"
+        ]
+      }
+    },
+    {
+      "id": "neg-sweep-cidr-endpoint-rejected",
+      "category": "read_only_and_sweep_controls",
+      "synthetic": true,
+      "description": "CIDR sweep endpoint fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440016",
+        "endpoint": "198.51.100.0/24"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": false,
+        "error_codes": [
+          "sweep_disallowed"
+        ]
+      }
+    },
+    {
+      "id": "neg-sweep-ip-range-rejected",
+      "category": "read_only_and_sweep_controls",
+      "synthetic": true,
+      "description": "IP range endpoint fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440017",
+        "endpoint": "198.51.100.1-198.51.100.20"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": false,
+        "error_codes": [
+          "sweep_disallowed"
+        ]
+      }
+    },
+    {
+      "id": "neg-sweep-scan-ranges-key-rejected",
+      "category": "read_only_and_sweep_controls",
+      "synthetic": true,
+      "description": "Sweep key scan_ranges in request fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440018",
+        "scan_ranges": [
+          "198.51.100.0/24"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": false,
+        "error_codes": [
+          "sweep_disallowed"
+        ]
+      }
+    },
+    {
+      "id": "neg-passive-compute-opt-in-rejected",
+      "category": "read_only_and_sweep_controls",
+      "synthetic": true,
+      "description": "Compute opt-in / workload control key fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440019",
+        "compute_opt_in": true
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": false,
+        "error_codes": [
+          "passive_discovery_violation"
+        ]
+      }
+    },
+    {
+      "id": "neg-insecure-snmpv2c-rejected",
+      "category": "read_only_and_sweep_controls",
+      "synthetic": true,
+      "description": "SNMPv2c request fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440020"
+      },
+      "protocol_overrides": {
+        "version": 2
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": false,
+        "error_codes": [
+          "insecure_transport"
+        ]
+      }
+    },
+    {
+      "id": "neg-insecure-authnopriv-rejected",
+      "category": "read_only_and_sweep_controls",
+      "synthetic": true,
+      "description": "SNMPv3 authNoPriv request fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440021"
+      },
+      "protocol_overrides": {
+        "security_level": "authNoPriv"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": false,
+        "error_codes": [
+          "insecure_security_level"
+        ]
+      }
+    },
+    {
+      "id": "neg-insecure-transport-downgrade",
+      "category": "read_only_and_sweep_controls",
+      "synthetic": true,
+      "description": "Transport response downgraded to noAuthNoPriv fails closed.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440022"
+      },
+      "transport_response": {
+        "status": "ok",
+        "security_level": "noAuthNoPriv",
+        "varbinds": [
+          {
+            "oid": "1.3.6.1.2.1.1.1.0",
+            "value": "Synthetic Core Switch OS 4.2.0"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": true,
+        "error_codes": [
+          "insecure_security_level"
+        ]
+      }
+    },
+    {
+      "id": "neg-secret-community-in-request",
+      "category": "secret_controls",
+      "synthetic": true,
+      "description": "Community string in request protocol fails closed pre-transport and is never echoed.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440023"
+      },
+      "protocol_overrides": {
+        "community": "synthetic-example-test-community-861"
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": false,
+        "error_codes": [
+          "secret_present"
+        ],
+        "must_not_contain": [
+          "synthetic-example-test-community-861"
+        ]
+      }
+    },
+    {
+      "id": "neg-secret-usm-auth-key-in-response",
+      "category": "secret_controls",
+      "synthetic": true,
+      "description": "Secret usm_auth_key in mocked transport response fails closed and is never echoed.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440024"
+      },
+      "transport_response": {
+        "status": "ok",
+        "security_level": "authPriv",
+        "usm_auth_key": "synthetic-example-test-usm-auth-key-861",
+        "varbinds": [
+          {
+            "oid": "1.3.6.1.2.1.1.1.0",
+            "value": "Synthetic Core Switch OS 4.2.0"
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "status": "rejected",
+        "transport_called": true,
+        "error_codes": [
+          "secret_present"
+        ],
+        "must_not_contain": [
+          "synthetic-example-test-usm-auth-key-861"
+        ]
+      }
+    },
+    {
+      "id": "neg-malformed-timestamp-order",
+      "category": "malformed_envelope",
+      "synthetic": true,
+      "description": "ingested_at preceding observed_at fails closed pre-transport.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440025",
+        "observed_at": "2026-12-07T19:05:00Z",
+        "ingested_at": "2026-12-07T19:00:00Z"
+      },
+      "expect": {
+        "valid": false,
+        "status": "malformed",
+        "transport_called": false,
+        "error_codes": [
+          "invalid_timestamp"
+        ]
+      }
+    },
+    {
+      "id": "neg-malformed-unknown-extension",
+      "category": "malformed_envelope",
+      "synthetic": true,
+      "description": "Unknown extension key in request fails closed pre-transport without silent dropping.",
+      "transport_mode": "canned",
+      "request_overrides": {
+        "observation_id": "44444444-4444-4444-8444-444444440026",
+        "unexpected_extension_field": "disallowed"
+      },
+      "expect": {
+        "valid": false,
+        "status": "malformed",
+        "transport_called": false,
+        "error_codes": [
+          "unknown_extension"
+        ]
+      }
+    }
+  ],
+  "catalog_boundary_controls": [
+    {
+      "id": "cat-leak-serial-in-hardware-catalog",
+      "synthetic": true,
+      "description": "Unit serial SYNTH-SN-86101 leaked into hardware_catalog must fail closed.",
+      "forbidden_values": [
+        "SYNTH-SN-86101"
+      ],
+      "projection": {
+        "hardware_catalog": {
+          "admissible": true,
+          "fields": [
+            {
+              "oid": "1.3.6.1.2.1.47.1.1.1.11.1",
+              "name": "entPhysicalSerialNum",
+              "value": "SYNTH-SN-86101"
+            }
+          ]
+        },
+        "software_catalog": {
+          "admissible": false,
+          "fields": []
+        }
+      }
+    },
+    {
+      "id": "cat-leak-mac-in-hardware-catalog",
+      "synthetic": true,
+      "description": "Locally administered MAC 02:00:00:00:86:01 leaked into hardware_catalog must fail closed.",
+      "forbidden_values": [
+        "02:00:00:00:86:01"
+      ],
+      "projection": {
+        "hardware_catalog": {
+          "admissible": true,
+          "fields": [
+            {
+              "oid": "1.3.6.1.2.1.2.2.1.6.1",
+              "name": "ifPhysAddress",
+              "value": "02:00:00:00:86:01"
+            }
+          ]
+        },
+        "software_catalog": {
+          "admissible": false,
+          "fields": []
+        }
+      }
+    },
+    {
+      "id": "cat-leak-hostname-in-software-catalog",
+      "synthetic": true,
+      "description": "Unit hostname synth-edge-rtr-02.example.invalid leaked into software_catalog must fail closed.",
+      "forbidden_values": [
+        "synth-edge-rtr-02.example.invalid"
+      ],
+      "projection": {
+        "hardware_catalog": {
+          "admissible": false,
+          "fields": []
+        },
+        "software_catalog": {
+          "admissible": true,
+          "fields": [
+            {
+              "oid": "1.3.6.1.2.1.1.5.0",
+              "name": "sysName",
+              "value": "synth-edge-rtr-02.example.invalid"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cat-leak-example-serial-in-software-catalog",
+      "synthetic": true,
+      "description": "Unit serial EXAMPLE-SN-86102 leaked into software_catalog must fail closed.",
+      "forbidden_values": [
+        "EXAMPLE-SN-86102"
+      ],
+      "projection": {
+        "hardware_catalog": {
+          "admissible": false,
+          "fields": []
+        },
+        "software_catalog": {
+          "admissible": true,
+          "fields": [
+            {
+              "oid": "1.3.6.1.2.1.47.1.1.1.11.1",
+              "name": "entPhysicalSerialNum",
+              "value": "EXAMPLE-SN-86102"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
