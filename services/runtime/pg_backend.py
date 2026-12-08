@@ -993,6 +993,7 @@ def bootstrap_live_lab_database(
     with psycopg.connect(dsn) as conn:
         with conn.transaction():
             with conn.cursor() as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(20260408)")
                 cur.execute("SET LOCAL ROLE uad_migrator")
                 cur.execute(
                     """
