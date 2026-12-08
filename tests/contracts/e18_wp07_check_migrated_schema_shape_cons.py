@@ -76,6 +76,18 @@ class ForeignKeyDef:
     dst_columns: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class PolicyDef:
+    """Introspected row-level security policy, mirroring ``pg_policies``."""
+
+    name: str
+    command: str
+    permissive: bool
+    roles: tuple[str, ...]
+    qual: str | None
+    with_check: str | None
+
+
 @dataclass
 class TableDef:
     """Introspected table definition across DDL or SQLite metadata."""
@@ -90,9 +102,14 @@ class TableDef:
     check_constraints: list[str] = field(default_factory=list)
     rls_enabled: bool = False
     rls_forced: bool = False
-    rls_policies: list[str] = field(default_factory=list)
+    rls_policies: list[PolicyDef] = field(default_factory=list)
     triggers: list[str] = field(default_factory=list)
     owner: str | None = None
+
+    @property
+    def policy_names(self) -> list[str]:
+        """Names of every introspected policy on this table."""
+        return [policy.name for policy in self.rls_policies]
 
     @property
     def fq_name(self) -> str:
@@ -109,6 +126,7 @@ class SchemaCatalog:
     enum_types: list[str] = field(default_factory=list)
     event_triggers: list[str] = field(default_factory=list)
     grants: list[dict[str, Any]] = field(default_factory=list)
+    table_grants: list[dict[str, Any]] = field(default_factory=list)
     raw_sql: str = ""
 
 
@@ -356,7 +374,7 @@ def _parse_table_body(table: TableDef, body: str) -> None:
                 )
             )
         if re.search(r"\bCHECK\s*\(", rest, re.IGNORECASE):
-            table.check_constraints.append(normalized)
+            table.check_constraints.append(f"{col_name} {rest}")
         raw_columns.append(
             {
                 "name": col_name,
@@ -393,6 +411,102 @@ def _expand_foreach_tables(clean_sql: str, prefix_pattern: str) -> set[str]:
         if re.search(prefix_pattern, loop_m.group(2), re.IGNORECASE):
             covered.update(re.findall(r"'([a-z_][a-z0-9_]*)'", loop_m.group(1)))
     return covered
+
+
+def _normalize_policy_expression(text: str, *, unescape: bool = False) -> str:
+    """Normalize a policy clause to the expression text PostgreSQL reports in pg_policies.
+
+    Outer parentheses are dropped so ``USING (tenant_id = ...)`` compares directly
+    with ``pg_policies.qual``. When ``unescape`` is set the clause came from an
+    ``EXECUTE format('...')`` template, where a doubled quote is one literal quote.
+    """
+    stripped = " ".join(text.split())
+    while stripped.startswith("(") and stripped.endswith(")") and _wraps_whole_expression(stripped):
+        stripped = stripped[1:-1].strip()
+    return stripped.replace("''", "'") if unescape else stripped
+
+
+def _wraps_whole_expression(text: str) -> bool:
+    """True when the first ``(`` of ``text`` closes only at its last character.
+
+    ``text`` starts with ``(`` and policy expressions are parenthesized freely,
+    so a plain depth count is enough; literals cannot hide a parenthesis.
+    """
+    depth = 0
+    for idx, ch in enumerate(text):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return idx == len(text) - 1
+    return False
+
+
+def _extract_policy_clauses(clean_sql: str, start_offset: int) -> tuple[str | None, str | None]:
+    """Return the normalized USING and WITH CHECK expressions of a CREATE POLICY statement.
+
+    ``start_offset`` is the offset of the keyword (``USING``/``WITH CHECK``) that
+    opens the first clause; ``None`` is returned for a clause the statement omits.
+    """
+    header = re.match(r"(USING|WITH\s+CHECK)\s*\(", clean_sql[start_offset:], re.IGNORECASE)
+    if header is None:
+        return None, None
+    result: dict[str, str] = {}
+    keyword = "with_check" if header.group(1).upper().startswith("WITH") else "using"
+    clause_start = start_offset + header.end() - 1
+    # A policy built inside EXECUTE format('...') is SQL text, so its doubled
+    # quotes are escapes; a plain CREATE POLICY keeps them as literal content.
+    in_format_template = "format(" in clean_sql[:start_offset].rsplit(";", 1)[-1]
+    depth = 0
+    in_quote = False
+    i = clause_start
+    n = len(clean_sql)
+    while i < n:
+        ch = clean_sql[i]
+        if ch == "'":
+            # Consume the whole run of quotes (1, 2 or 4). Odd length flips the
+            # literal state; even lengths ('' or '''') are escapes within it.
+            run_end = i
+            while run_end < n and clean_sql[run_end] == "'":
+                run_end += 1
+            if (run_end - i) % 2 == 1:
+                in_quote = not in_quote
+            i = run_end
+            continue
+        if not in_quote:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    result[keyword] = _normalize_policy_expression(
+                        clean_sql[clause_start + 1 : i], unescape=in_format_template
+                    )
+                    keyword = ""
+            elif depth == 0:
+                nxt = re.match(r"(USING|WITH\s+CHECK)\s*\(", clean_sql[i:], re.IGNORECASE)
+                if nxt is not None:
+                    keyword = "with_check" if nxt.group(1).upper().startswith("WITH") else "using"
+                    clause_start = i + nxt.end() - 1
+                    i = clause_start
+                    continue
+                if ch == ";":
+                    break
+        i += 1
+    return result.get("using"), result.get("with_check")
+
+
+def _policy_roles(raw_roles: str) -> tuple[str, ...]:
+    """Normalize a policy ``TO`` clause to the sorted role list pg_policies reports."""
+    roles = []
+    for role in raw_roles.split(","):
+        name = role.strip()
+        if name.upper() == "PUBLIC":
+            return ("public",)
+        if name:
+            roles.append(name)
+    return tuple(sorted(roles)) or ("public",)
 
 
 def introspect_ddl_bundle(sql_texts: list[str] | tuple[str, ...]) -> SchemaCatalog:
@@ -482,6 +596,15 @@ def introspect_ddl_bundle(sql_texts: list[str] | tuple[str, ...]) -> SchemaCatal
     loop_rls_enable = _expand_foreach_tables(clean, r"ENABLE\s+ROW\s+LEVEL\s+SECURITY")
     loop_rls_force = _expand_foreach_tables(clean, r"FORCE\s+ROW\s+LEVEL\s+SECURITY")
     loop_policies = _expand_foreach_tables(clean, r"CREATE\s+POLICY\s+\w+")
+    loop_policy_matches = [
+        m
+        for m in re.finditer(
+            r"FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\[([^\]]+)\]\s+LOOP\s+(.*?)\s+END\s+LOOP",
+            clean,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if re.search(r"CREATE\s+POLICY\s+\w+", m.group(2), re.IGNORECASE)
+    ]
     loop_append_triggers = _expand_foreach_tables(clean, r"BEFORE\s+UPDATE\s+OR\s+DELETE")
 
     for fq_table, tdef in catalog.tables.items():
@@ -490,7 +613,26 @@ def introspect_ddl_bundle(sql_texts: list[str] | tuple[str, ...]) -> SchemaCatal
         if fq_table.startswith("user_data.") and tdef.name in loop_rls_force:
             tdef.rls_forced = True
         if fq_table.startswith("user_data.") and tdef.name in loop_policies:
-            tdef.rls_policies.append("tenant_isolation")
+            # The FOREACH loop creates the policy through EXECUTE format(...); keep
+            # its predicates so the audit and digest see the real tenant expression.
+            loop_body = next(
+                (m.group(2) for m in loop_policy_matches if tdef.name in re.findall(r"'([a-z_][a-z0-9_]*)'", m.group(1))),
+                "",
+            )
+            clause_m = re.search(r"(USING|WITH\s+CHECK)\s*\(", loop_body, re.IGNORECASE)
+            qual, with_check = (
+                _extract_policy_clauses(loop_body, clause_m.start()) if clause_m else (None, None)
+            )
+            tdef.rls_policies.append(
+                PolicyDef(
+                    name="tenant_isolation",
+                    command="ALL",
+                    permissive=True,
+                    roles=("public",),
+                    qual=qual,
+                    with_check=with_check,
+                )
+            )
         if fq_table.startswith("user_data.") and tdef.name in loop_append_triggers:
             tdef.triggers.append(f"{tdef.name}_append_only")
 
@@ -506,14 +648,37 @@ def introspect_ddl_bundle(sql_texts: list[str] | tuple[str, ...]) -> SchemaCatal
             else:
                 catalog.tables[fq_table].rls_forced = True
 
+    # Clause-less CREATE POLICY is valid PostgreSQL and defaults to allow-all, so
+    # every policy is recorded; missing predicates fail closed in the audit.
     for m in re.finditer(
-        r"CREATE\s+POLICY\s+([a-z_][a-z0-9_]*)\s+ON\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\b",
+        r"CREATE\s+POLICY\s+([a-z_][a-z0-9_]*)\s+ON\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)"
+        r"((?:\s+AS\s+(?:PERMISSIVE|RESTRICTIVE))?(?:\s+FOR\s+(?:ALL|SELECT|INSERT|UPDATE|DELETE))?"
+        r"(?:\s+TO\s+[a-z_][a-z0-9_ ]*(?:\s*,\s*[a-z_][a-z0-9_ ]*)*)?)\s*"
+        r"(?:(?P<clause>USING|WITH\s+CHECK)\s*\(|\s*;)",
         clean,
         re.IGNORECASE,
     ):
         pol_name, fq_table = m.group(1), m.group(2)
-        if fq_table in catalog.tables:
-            catalog.tables[fq_table].rls_policies.append(pol_name)
+        if fq_table not in catalog.tables:
+            continue
+        header = m.group(3)
+        kind_m = re.search(r"\bAS\s+(PERMISSIVE|RESTRICTIVE)\b", header, re.IGNORECASE)
+        cmd_m = re.search(r"\bFOR\s+(ALL|SELECT|INSERT|UPDATE|DELETE)\b", header, re.IGNORECASE)
+        roles_m = re.search(r"\bTO\s+(.+)$", header, re.IGNORECASE)
+        qual, with_check = (None, None)
+        if m.group("clause") is not None:
+            # Re-anchor on the keyword that opened the first clause so it is parsed too.
+            qual, with_check = _extract_policy_clauses(clean, m.start("clause"))
+        catalog.tables[fq_table].rls_policies.append(
+            PolicyDef(
+                name=pol_name,
+                command=cmd_m.group(1).upper() if cmd_m else "ALL",
+                permissive=(kind_m is None or kind_m.group(1).upper() == "PERMISSIVE"),
+                roles=_policy_roles(roles_m.group(1)) if roles_m else ("public",),
+                qual=qual,
+                with_check=with_check,
+            )
+        )
 
     for m in re.finditer(
         r"CREATE\s+TRIGGER\s+([a-z_][a-z0-9_]*)\s+BEFORE\s+UPDATE\s+OR\s+DELETE\s+ON\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\b",
@@ -542,8 +707,51 @@ def introspect_ddl_bundle(sql_texts: list[str] | tuple[str, ...]) -> SchemaCatal
         left = " ".join(m.group(1).split())
         roles = [r.strip() for r in m.group(2).split(",")]
         catalog.grants.append({"clause": left, "roles": roles})
+        table_grant = _parse_table_grant(left, roles)
+        if table_grant is not None:
+            catalog.table_grants.append(table_grant)
 
     return catalog
+
+
+def _split_top_level_commas_text(text: str) -> list[str]:
+    """Split a comma list outside parentheses."""
+    items: list[str] = []
+    depth = 0
+    buf: list[str] = []
+    for ch in text:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            items.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+    if "".join(buf).strip():
+        items.append("".join(buf).strip())
+    return items
+
+
+def _parse_table_grant(clause: str, roles: list[str]) -> dict[str, Any] | None:
+    """Expand ``GRANT <privs> ON [TABLE] schema.table, ...`` into one record per table and role.
+
+    Returns ``None`` for schema/sequence/function grants, which are not table
+    privileges. Mirrors the per-relation rows PostgreSQL exposes through
+    ``information_schema.role_table_grants`` / ``has_table_privilege``.
+    """
+    m = re.match(
+        r"^(.*?)\s+ON\s+(?:TABLE\s+)?((?:[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*\s*,\s*)*"
+        r"[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)$",
+        clause,
+        re.IGNORECASE,
+    )
+    if m is None:
+        return None
+    privileges = sorted({p.upper() for p in _split_top_level_commas_text(m.group(1)) if p})
+    tables = sorted({t.strip() for t in m.group(2).split(",") if t.strip()})
+    return {"privileges": privileges, "tables": tables, "roles": sorted(roles)}
 
 
 def check_three_schema_separation(catalog: SchemaCatalog) -> list[Violation]:
@@ -820,6 +1028,60 @@ def check_catalog_json_no_unit_keys(
     return violations
 
 
+TENANT_SCOPE_PREDICATE = "tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid"
+
+
+def _check_policy_definition(fq_table: str, policy: PolicyDef) -> list[Violation]:
+    """Fail closed unless a policy predicate actually scopes rows to ``uad.tenant_id``.
+
+    A policy that exists by name but reads ``USING (true)`` (or omits ``WITH CHECK``)
+    grants cross-tenant access, so the predicate, not the name, is what the audit binds.
+    """
+    violations: list[Violation] = []
+    target = f"{fq_table}.{policy.name}"
+    if not policy.permissive:
+        violations.append(
+            Violation(
+                "RLS_POLICY_NOT_PERMISSIVE",
+                target,
+                "tenant isolation must be enforced by a PERMISSIVE policy: restrictive policies only AND into it",
+            )
+        )
+    if policy.roles != ("public",):
+        violations.append(
+            Violation(
+                "RLS_POLICY_NOT_TENANT_SCOPED",
+                target,
+                f"tenant isolation policy applies to {list(policy.roles)} instead of PUBLIC",
+            )
+        )
+    # PostgreSQL only allows USING on SELECT/DELETE/UPDATE/ALL and WITH CHECK on
+    # INSERT/UPDATE/ALL; a clause the command cannot carry is simply absent.
+    required_clauses = {
+        "ALL": ("USING", "WITH CHECK"),
+        "SELECT": ("USING",),
+        "INSERT": ("WITH CHECK",),
+        "UPDATE": ("USING", "WITH CHECK"),
+        "DELETE": ("USING",),
+    }.get(policy.command, ("USING", "WITH CHECK"))
+    for clause, expression in (("USING", policy.qual), ("WITH CHECK", policy.with_check)):
+        if expression is None and clause not in required_clauses:
+            continue
+        if expression is None:
+            violations.append(
+                Violation("RLS_POLICY_MISSING_PREDICATE", target, f"policy lacks a {clause} predicate")
+            )
+        elif expression != TENANT_SCOPE_PREDICATE:
+            violations.append(
+                Violation(
+                    "RLS_POLICY_NOT_TENANT_SCOPED",
+                    target,
+                    f"{clause} predicate {expression!r} does not scope rows to uad.tenant_id",
+                )
+            )
+    return violations
+
+
 def check_ownership_rls_and_grants(
     catalog: SchemaCatalog,
     expected_owner: str = "uad_migrator",
@@ -867,6 +1129,8 @@ def check_ownership_rls_and_grants(
                 violations.append(
                     Violation("MISSING_RLS_POLICY", fq_table, f"{fq_table} lacks tenant_isolation policy")
                 )
+            for policy in tdef.rls_policies:
+                violations.extend(_check_policy_definition(fq_table, policy))
         if require_all_table_owners and tdef.owner != expected_owner:
             violations.append(
                 Violation(
