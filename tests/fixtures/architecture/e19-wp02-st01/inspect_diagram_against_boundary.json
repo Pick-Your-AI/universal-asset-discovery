@@ -1,0 +1,700 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E19-WP02-T01-ST01",
+  "issue_number": 1432,
+  "parent_work_item": "UAD-E19-WP02-T01",
+  "parent_issue_number": 1411,
+  "epic_work_item": "UAD-E19-WP02",
+  "epic_issue_number": 1389,
+  "deliverables": [
+    "docs/architecture/discovery.md"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "passive_discovery_only": true,
+  "compute_execution_controls_present": false,
+  "pinned_inputs": [
+    {
+      "path": "docs/architecture/discovery.md",
+      "sha256": "sha256:5ce8a2613deb5ca05055d80e5b300c0c6fc6ce4fd2714f27c8199243aba0cf42"
+    },
+    {
+      "path": "tests/fixtures/architecture/e19-wp02-discovery-flow.json",
+      "sha256": "sha256:c435a964a43b09ee6c85f29cc1a72e654e927714286cd211fa7d4349d93a4ddf"
+    },
+    {
+      "path": "docs/architecture/three-collections.md",
+      "sha256": "sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6"
+    },
+    {
+      "path": "database/architecture/storage/access_matrix.json",
+      "sha256": "sha256:2ac7321023a7bc569bc2f07f07db2632ae4b41e0257701619b9414b3583dfc37"
+    },
+    {
+      "path": "ops/observability/log-schema.json",
+      "sha256": "sha256:6c9c5ce89c44e0abbf54c4244e576b9aeef25f02f2a38e721efe91e41df6d31b"
+    },
+    {
+      "path": "schemas/observations/v1.json",
+      "sha256": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417"
+    },
+    {
+      "path": "tests/fixtures/observations/dual-source.json",
+      "sha256": "sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6"
+    }
+  ],
+  "diagram_boundary_inspection": {
+    "three_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "blocked_cross_zone_routes": [
+      {
+        "route_id": "TZ1_TO_TZEXEC",
+        "from_zone": "TZ-1",
+        "to_zone": "TZ-EXEC",
+        "diagram_marker": "BLOCKED (compute_opt_in=off)",
+        "disposition": "denied_cross_zone",
+        "compute_opt_in_required": "compute_participation"
+      }
+    ],
+    "hop_ownership_contracts": [
+      {
+        "hop_id": "H1",
+        "diagram_markers": ["TZ-0", "TZ-1", "H1 read-only probe", "Consent Gate"],
+        "controlling_component": "collectors/ Passive Adapter (role_collector_client)",
+        "primary_owner": "Collector Runtime Owner",
+        "ownership_status": "assigned",
+        "flow_direction": "TZ-0 -> TZ-1",
+        "plane": "private_intake",
+        "edge_stage": "passive_source",
+        "writer_role": null,
+        "target_schemas": []
+      },
+      {
+        "hop_id": "H2",
+        "diagram_markers": ["TZ-1", "TZ-2", "H2 -> H3 one-way egress TLS 1.3 + mTLS"],
+        "controlling_component": "Collector Buffer -> Edge Ingestion Gateway (interface_ingest_submit)",
+        "primary_owner": "Ingestion Service Owner",
+        "ownership_status": "assigned",
+        "flow_direction": "TZ-1 -> TZ-2",
+        "plane": "private_intake",
+        "edge_stage": "passive_source",
+        "writer_role": null,
+        "target_schemas": []
+      },
+      {
+        "hop_id": "H3",
+        "diagram_markers": ["TZ-2", "TZ-3", "Tenant Boundary", "H3 -> H4 verified principal tenant_id + device_id"],
+        "controlling_component": "services/ingest/http/observations (receive, validate_seal)",
+        "primary_owner": "Ingestion Service Owner",
+        "ownership_status": "assigned",
+        "flow_direction": "TZ-2 -> TZ-3",
+        "plane": "private_intake",
+        "edge_stage": "passive_source",
+        "writer_role": null,
+        "target_schemas": []
+      },
+      {
+        "hop_id": "H4",
+        "diagram_markers": ["TZ-3", "TZ-5", "H4 uad_ingest_writer INSERT + ingested_at"],
+        "controlling_component": "services/ingest/architecture/pipeline (persist_raw)",
+        "primary_owner": "Data Platform Owner",
+        "ownership_status": "assigned",
+        "flow_direction": "TZ-3 -> TZ-5:user_data",
+        "plane": "private_intake",
+        "edge_stage": "storage",
+        "writer_role": "uad_ingest_writer",
+        "target_schemas": ["user_data"]
+      },
+      {
+        "hop_id": "H5",
+        "diagram_markers": ["TZ-5", "TZ-3", "H5 outbox ids only", "H5 normalized observation -> user_data"],
+        "controlling_component": "services/ingest/normalize (normalize, project)",
+        "primary_owner": "Ingestion Service Owner",
+        "ownership_status": "assigned",
+        "flow_direction": "TZ-5:user_data -> TZ-3 -> TZ-5:user_data",
+        "plane": "private_intake",
+        "edge_stage": "normalization",
+        "writer_role": "uad_ingest_writer",
+        "target_schemas": ["user_data"]
+      },
+      {
+        "hop_id": "H6",
+        "diagram_markers": ["TZ-3", "TZ-5", "H6 allowlisted query (no unit/tenant keys)", "H6 catalog_id + match_confidence -> user_data"],
+        "controlling_component": "services/ingest/matching (HardwareIngestMatcher / software matcher)",
+        "primary_owner": "Catalog Owner",
+        "ownership_status": "assigned",
+        "flow_direction": "TZ-3 -> TZ-5:catalogs(read) -> TZ-5:user_data(write)",
+        "plane": "private_intake",
+        "edge_stage": "normalization",
+        "writer_role": "uad_ingest_writer",
+        "target_schemas": ["user_data"]
+      },
+      {
+        "hop_id": "H7",
+        "diagram_markers": ["TZ-7", "TZ-3", "TZ-5", "Single-Tenant Read API", "H7 uad_tenant_reader + SET LOCAL uad.tenant_id"],
+        "controlling_component": "services/api (TenantScope.from_principal, observation_read_service)",
+        "primary_owner": "API and Dashboard Owner",
+        "ownership_status": "assigned",
+        "flow_direction": "TZ-7 -> TZ-3 -> TZ-5:user_data",
+        "plane": "private_user_device",
+        "edge_stage": "readback",
+        "writer_role": null,
+        "target_schemas": ["user_data"]
+      },
+      {
+        "hop_id": "H8",
+        "diagram_markers": ["TZ-7", "TZ-3", "TZ-5", "Shared Catalog Read API", "Tenant-Free Boundary"],
+        "controlling_component": "services/api/catalog (hardware_catalog_api, software_catalog_api)",
+        "primary_owner": "API and Dashboard Owner",
+        "ownership_status": "assigned",
+        "flow_direction": "TZ-7 -> TZ-3 -> TZ-5:catalogs",
+        "plane": "shared_catalog",
+        "edge_stage": "readback",
+        "writer_role": null,
+        "target_schemas": ["hardware_catalog", "software_catalog"]
+      },
+      {
+        "hop_id": "H_UNRESOLVED_QUEUE",
+        "diagram_markers": ["H5 Outbox Relay [UNRESOLVED ROUTE: queue/schedule]"],
+        "controlling_component": "Unassigned Queue Relay",
+        "primary_owner": "unknown_ownership",
+        "ownership_status": "unresolved_route",
+        "flow_direction": "TZ-5:outbox -> TZ-3:normalize",
+        "plane": "private_intake",
+        "edge_stage": "normalization",
+        "writer_role": null,
+        "target_schemas": ["user_data"]
+      },
+      {
+        "hop_id": "H_UNRESOLVED_RAW_EXPORT",
+        "diagram_markers": ["Async Raw Export Worker [UNRESOLVED ROUTE: unknown_ownership]", "uad_raw_envelope_reader + dual-auth [UNRESOLVED]"],
+        "controlling_component": "Unassigned Async Raw Export Service",
+        "primary_owner": "unknown_ownership",
+        "ownership_status": "unresolved_route",
+        "flow_direction": "TZ-7 -> TZ-3 -> TZ-5:raw_envelopes",
+        "plane": "private_user_device",
+        "edge_stage": "readback",
+        "writer_role": null,
+        "target_schemas": ["user_data"]
+      },
+      {
+        "hop_id": "H_UNRESOLVED_DAEMON_M2",
+        "diagram_markers": ["H1 gated probe [UNRESOLVED: M2+ daemon / M4 bridge]"],
+        "controlling_component": "Unassigned M2+ Endpoint Daemon / M4 Enrollment Bridge",
+        "primary_owner": "unknown_ownership",
+        "ownership_status": "unresolved_route",
+        "flow_direction": "TZ-0 -> TZ-1",
+        "plane": "private_intake",
+        "edge_stage": "passive_source",
+        "writer_role": null,
+        "target_schemas": []
+      }
+    ]
+  },
+  "bounded_cardinality_and_logging_policy": {
+    "allowed_label_keys": [
+      "component",
+      "stage",
+      "plane",
+      "ownership_status",
+      "edge_stage",
+      "outcome",
+      "error_code",
+      "collection_boundary",
+      "environment",
+      "source_namespace"
+    ],
+    "forbidden_unbounded_keys": [
+      "device_id",
+      "device_uuid",
+      "tenant_id",
+      "user_id",
+      "subject_id",
+      "observation_id",
+      "source_id",
+      "source_record_id",
+      "receipt_id",
+      "unit_serial",
+      "serial_number",
+      "hostname",
+      "mac_address",
+      "ip_address",
+      "raw_value",
+      "raw_payload"
+    ],
+    "allowed_label_enums": {
+      "component": [
+        "collector",
+        "ingest",
+        "queue",
+        "normalizer",
+        "matcher",
+        "api",
+        "dashboard",
+        "consent_gate",
+        "schema_registry",
+        "audit_sink",
+        "database",
+        "ops_logger"
+      ],
+      "stage": [
+        "receive",
+        "validate_seal",
+        "persist_raw",
+        "queue_publish",
+        "normalize",
+        "match_catalog",
+        "api_readback",
+        "audit_emit"
+      ],
+      "plane": [
+        "private_intake",
+        "private_user_device",
+        "shared_catalog"
+      ],
+      "ownership_status": [
+        "assigned",
+        "unresolved_route",
+        "denied_cross_zone"
+      ],
+      "edge_stage": [
+        "passive_source",
+        "normalization",
+        "storage",
+        "readback"
+      ],
+      "outcome": [
+        "success",
+        "denied",
+        "rejected",
+        "degraded",
+        "fallback",
+        "error"
+      ],
+      "error_code": [
+        "NONE",
+        "MALFORMED_EVENT",
+        "DENIED_SOURCE",
+        "CONSENT_REQUIRED",
+        "COMPUTE_OPT_IN_REQUIRED",
+        "SCHEMA_VALIDATION_FAILED",
+        "UNVERIFIED_FIELD_CONFLICT",
+        "SINK_UNAVAILABLE",
+        "REDACTED_EXCEPTION",
+        "TENANT_SCOPE_VIOLATION",
+        "SIZE_BOUND_EXCEEDED",
+        "UNKNOWN_ERROR"
+      ],
+      "collection_boundary": [
+        "user_data_ref_only"
+      ],
+      "environment": [
+        "local_lab_synthetic",
+        "ci_contract_synthetic"
+      ],
+      "source_namespace": [
+        "boinc",
+        "foldingathome",
+        "fleet",
+        "osquery",
+        "none"
+      ]
+    },
+    "single_line_message_regex": "^[^\\r\\n\\x00-\\x1f\\x7f]{1,256}$",
+    "audit_ref_regex": "^auditref://user_data/[a-z][a-z0-9_-]{1,31}/[0-9a-f]{16,32}$",
+    "synthetic_forbidden_markers": [
+      "REAL_DEVICE_SERIAL_SYNTHETIC_MARKER",
+      "UNIT_HOST_CPID_LEAK_MARKER",
+      "SECRET_TOKEN_SYNTHETIC_MARKER"
+    ],
+    "positive_inspection_events": [
+      {
+        "event_id": "EVT-ST01-01-ASSIGNED-INGEST",
+        "timestamp_utc": "2026-01-01T00:00:01Z",
+        "audit_ref": "auditref://user_data/boundary_ingest/a1b2c3d4e5f601234567",
+        "collection_boundary": "user_data_ref_only",
+        "message": "Boundary H4 persist_raw verified under uad_ingest_writer with passive_discovery active and compute_opt_in off.",
+        "labels": {
+          "component": "ingest",
+          "stage": "persist_raw",
+          "plane": "private_intake",
+          "ownership_status": "assigned",
+          "edge_stage": "storage",
+          "outcome": "success",
+          "error_code": "NONE",
+          "collection_boundary": "user_data_ref_only",
+          "environment": "local_lab_synthetic",
+          "source_namespace": "boinc"
+        }
+      },
+      {
+        "event_id": "EVT-ST01-02-UNRESOLVED-FLAGGED",
+        "timestamp_utc": "2026-01-01T00:00:02Z",
+        "audit_ref": "auditref://user_data/unresolved_route/b2c3d4e5f6a701234567",
+        "collection_boundary": "user_data_ref_only",
+        "message": "Unresolved route H_UNRESOLVED_RAW_EXPORT flagged with unknown_ownership; synchronous raw read remains refused.",
+        "labels": {
+          "component": "api",
+          "stage": "api_readback",
+          "plane": "private_user_device",
+          "ownership_status": "unresolved_route",
+          "edge_stage": "readback",
+          "outcome": "denied",
+          "error_code": "TENANT_SCOPE_VIOLATION",
+          "collection_boundary": "user_data_ref_only",
+          "environment": "local_lab_synthetic",
+          "source_namespace": "none"
+        }
+      },
+      {
+        "event_id": "EVT-ST01-03-SHARED-CATALOG-TENANT-FREE",
+        "timestamp_utc": "2026-01-01T00:00:03Z",
+        "audit_ref": null,
+        "collection_boundary": "user_data_ref_only",
+        "message": "Boundary H8 shared_catalog read verified tenant-free under uad_catalog_reader with zero unit keys.",
+        "labels": {
+          "component": "matcher",
+          "stage": "match_catalog",
+          "plane": "shared_catalog",
+          "ownership_status": "assigned",
+          "edge_stage": "readback",
+          "outcome": "success",
+          "error_code": "NONE",
+          "collection_boundary": "user_data_ref_only",
+          "environment": "local_lab_synthetic",
+          "source_namespace": "none"
+        }
+      }
+    ]
+  },
+  "four_a_retention_tombstone_precedence": {
+    "adr_proposal": "4A",
+    "backup_schedule_mode": "single_platform_schedule",
+    "retention_class": "platform_backups",
+    "per_tenant_backup_schedules_allowed": false,
+    "covered_schemas": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "tombstone_storage_schema": "user_data",
+    "decision_precedence": [
+      "legal_hold",
+      "tombstone",
+      "expired_ttl",
+      "kept"
+    ],
+    "reconciliation_records": [
+      {
+        "record_id": "rec-synth-tombstoned-unheld",
+        "schema": "user_data",
+        "tombstoned": true,
+        "active_legal_hold": false,
+        "expired_ttl": false,
+        "expected_disposition": "removed",
+        "reason": "tombstone_removes_unheld_record"
+      },
+      {
+        "record_id": "rec-synth-tombstoned-and-held",
+        "schema": "user_data",
+        "tombstoned": true,
+        "active_legal_hold": true,
+        "expired_ttl": true,
+        "expected_disposition": "held",
+        "reason": "legal_hold_wins_over_tombstone_and_ttl"
+      },
+      {
+        "record_id": "rec-synth-expired-ttl-unheld",
+        "schema": "user_data",
+        "tombstoned": false,
+        "active_legal_hold": false,
+        "expired_ttl": true,
+        "expected_disposition": "removed",
+        "reason": "ttl_expiry_removes_unheld_record"
+      },
+      {
+        "record_id": "rec-synth-active-kept",
+        "schema": "user_data",
+        "tombstoned": false,
+        "active_legal_hold": false,
+        "expired_ttl": false,
+        "expected_disposition": "kept",
+        "reason": "active_unexpired_record_kept"
+      }
+    ]
+  },
+  "one_writer_boundaries": {
+    "schema_writers": {
+      "user_data": {
+        "assigned_writers": ["uad_ingest_writer"],
+        "allowed_tables": [
+          "user_data.devices",
+          "user_data.raw_envelopes",
+          "user_data.observations"
+        ],
+        "allowed_operations": ["INSERT"]
+      },
+      "hardware_catalog": {
+        "assigned_writers": ["uad_hw_catalog_writer"],
+        "allowed_tables": ["hardware_catalog.hardware_products"],
+        "allowed_operations": ["SELECT", "INSERT", "UPDATE"]
+      },
+      "software_catalog": {
+        "assigned_writers": ["uad_sw_catalog_writer"],
+        "allowed_tables": ["software_catalog.software_releases"],
+        "allowed_operations": ["SELECT", "INSERT", "UPDATE"]
+      }
+    },
+    "read_only_roles": [
+      "uad_tenant_reader",
+      "uad_raw_envelope_reader",
+      "uad_catalog_reader"
+    ],
+    "migration_owner_role": "uad_migrator",
+    "artifact_writer_leases": [
+      {
+        "lease_id": "LEASE-ST01-DOC",
+        "artifact_path": "docs/architecture/discovery.md",
+        "assigned_writers": ["doc-arch-owner"],
+        "reviewer": "reviewer-arch-01",
+        "ownership_status": "assigned"
+      },
+      {
+        "lease_id": "LEASE-ST01-FIXTURE",
+        "artifact_path": "tests/fixtures/architecture/e19-wp02-st01/inspect_diagram_against_boundary.json",
+        "assigned_writers": ["fixture-arch-owner"],
+        "reviewer": "reviewer-arch-01",
+        "ownership_status": "assigned"
+      }
+    ]
+  },
+  "positive_controls": [
+    {
+      "case_id": "PC-01-DIAGRAM-OWNERSHIP-AND-UNRESOLVED-ROUTES",
+      "description": "All 8 assigned hops and 3 unresolved routes match docs/architecture/discovery.md with explicit unknown_ownership and blocked TZ-EXEC."
+    },
+    {
+      "case_id": "PC-02-BOUNDED-LABELS-AND-SINGLE-LINE-AUDITREF",
+      "description": "All ST01 inspection events use closed bounded-cardinality label enums, single-line scrubbed messages, and auditref://user_data/... tokens."
+    },
+    {
+      "case_id": "PC-03-4A-TOMBSTONE-AND-LEGAL-HOLD-PRECEDENCE",
+      "description": "Single platform backup schedule reconciles tombstones and active legal holds with legal_hold > tombstone > expired_ttl > kept."
+    },
+    {
+      "case_id": "PC-04-ONE-WRITER-SCHEMA-AND-LEASE-BOUNDARIES",
+      "description": "Each PostgreSQL schema and ST01 artifact lease has exactly one writer, read-only roles hold SELECT only, and reviewer != writer."
+    }
+  ],
+  "negative_controls": [
+    {
+      "case_id": "NC-01-MISSING-CONTROLLING-COMPONENT",
+      "category": "diagram_ownership",
+      "mutation": {
+        "target": "hop_ownership_contracts",
+        "hop_id": "H1",
+        "patch": {
+          "controlling_component": ""
+        }
+      },
+      "expected_error_code": "missing_controlling_component"
+    },
+    {
+      "case_id": "NC-02-UNRESOLVED-ROUTE-HIDES-UNKNOWN-OWNERSHIP",
+      "category": "diagram_ownership",
+      "mutation": {
+        "target": "hop_ownership_contracts",
+        "hop_id": "H_UNRESOLVED_QUEUE",
+        "patch": {
+          "primary_owner": "Queue Platform Team"
+        }
+      },
+      "expected_error_code": "unresolved_route_must_name_unknown_ownership"
+    },
+    {
+      "case_id": "NC-03-EDGE-CHECKLIST-MISSING-READBACK",
+      "category": "edge_checklist",
+      "mutation": {
+        "target": "drop_edge_stage",
+        "edge_stage": "readback"
+      },
+      "expected_error_code": "missing_edge_stage"
+    },
+    {
+      "case_id": "NC-04-MERMAID-COMPUTE-GATE-STRIPPED",
+      "category": "diagram_labels",
+      "mutation": {
+        "target": "strip_diagram_label",
+        "replace_from": "compute_opt_in=off",
+        "replace_to": "compute_opt_in=unverified"
+      },
+      "expected_error_code": "missing_diagram_label"
+    },
+    {
+      "case_id": "NC-05-UNBOUNDED-UNIT-LABEL-INJECTED",
+      "category": "bounded_cardinality",
+      "mutation": {
+        "target": "event_labels",
+        "event_id": "EVT-ST01-01-ASSIGNED-INGEST",
+        "add_label": {
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"
+        }
+      },
+      "expected_error_code": "unbounded_label_cardinality"
+    },
+    {
+      "case_id": "NC-06-UNDECLARED-LABEL-ENUM-VALUE",
+      "category": "bounded_cardinality",
+      "mutation": {
+        "target": "event_labels",
+        "event_id": "EVT-ST01-01-ASSIGNED-INGEST",
+        "patch_labels": {
+          "component": "unregistered_daemon"
+        }
+      },
+      "expected_error_code": "undeclared_label_value"
+    },
+    {
+      "case_id": "NC-07-MULTILINE-EVENT-MESSAGE",
+      "category": "single_line_scrubbed_message",
+      "mutation": {
+        "target": "event_message",
+        "event_id": "EVT-ST01-01-ASSIGNED-INGEST",
+        "message": "Boundary H4 verified\nsecond line raw leak"
+      },
+      "expected_error_code": "multiline_or_unscrubbed_message"
+    },
+    {
+      "case_id": "NC-08-UNSCRUBBED-UUID-OR-MARKER-IN-MESSAGE",
+      "category": "single_line_scrubbed_message",
+      "mutation": {
+        "target": "event_message",
+        "event_id": "EVT-ST01-01-ASSIGNED-INGEST",
+        "message": "Boundary H4 verified for device 15941709-aeca-49bd-bad5-7bda6f21a620"
+      },
+      "expected_error_code": "multiline_or_unscrubbed_message"
+    },
+    {
+      "case_id": "NC-09-INVALID-AUDIT-REF-SCHEME",
+      "category": "auditref_boundary",
+      "mutation": {
+        "target": "event_field",
+        "event_id": "EVT-ST01-01-ASSIGNED-INGEST",
+        "patch": {
+          "audit_ref": "auditref://hardware_catalog/boundary_ingest/a1b2c3d4e5f601234567"
+        }
+      },
+      "expected_error_code": "invalid_audit_ref"
+    },
+    {
+      "case_id": "NC-10-AUDIT-REF-PATH-TRAVERSAL",
+      "category": "auditref_boundary",
+      "mutation": {
+        "target": "event_field",
+        "event_id": "EVT-ST01-02-UNRESOLVED-FLAGGED",
+        "patch": {
+          "audit_ref": "auditref://user_data/../hardware_catalog/b2c3d4e5f6a701234567"
+        }
+      },
+      "expected_error_code": "invalid_audit_ref"
+    },
+    {
+      "case_id": "NC-11-AUDIT-REF-COLLECTION-BOUNDARY-MISMATCH",
+      "category": "auditref_boundary",
+      "mutation": {
+        "target": "event_field",
+        "event_id": "EVT-ST01-01-ASSIGNED-INGEST",
+        "patch": {
+          "collection_boundary": "shared_catalog"
+        }
+      },
+      "expected_error_code": "collection_boundary_mismatch"
+    },
+    {
+      "case_id": "NC-12-4A-TOMBSTONE-RESURRECTION",
+      "category": "four_a_precedence",
+      "mutation": {
+        "target": "reconciliation_record",
+        "record_id": "rec-synth-tombstoned-unheld",
+        "patch": {
+          "expected_disposition": "kept"
+        }
+      },
+      "expected_error_code": "tombstone_resurrection_forbidden"
+    },
+    {
+      "case_id": "NC-13-4A-LEGAL-HOLD-OVERRIDDEN",
+      "category": "four_a_precedence",
+      "mutation": {
+        "target": "reconciliation_record",
+        "record_id": "rec-synth-tombstoned-and-held",
+        "patch": {
+          "expected_disposition": "removed"
+        }
+      },
+      "expected_error_code": "legal_hold_precedence_violated"
+    },
+    {
+      "case_id": "NC-14-4A-PER-TENANT-BACKUP-SCHEDULE",
+      "category": "four_a_precedence",
+      "mutation": {
+        "target": "four_a_field",
+        "patch": {
+          "per_tenant_backup_schedules_allowed": true
+        }
+      },
+      "expected_error_code": "per_tenant_backup_schedule_forbidden"
+    },
+    {
+      "case_id": "NC-15-ONE-WRITER-DUAL-SCHEMA-WRITER",
+      "category": "one_writer_boundary",
+      "mutation": {
+        "target": "schema_writer",
+        "schema": "user_data",
+        "patch": {
+          "assigned_writers": ["uad_ingest_writer", "uad_secondary_writer"]
+        }
+      },
+      "expected_error_code": "competing_writer_refused"
+    },
+    {
+      "case_id": "NC-16-ONE-WRITER-INGEST-WRITES-CATALOG",
+      "category": "one_writer_boundary",
+      "mutation": {
+        "target": "schema_writer",
+        "schema": "hardware_catalog",
+        "patch": {
+          "assigned_writers": ["uad_ingest_writer"]
+        }
+      },
+      "expected_error_code": "catalog_writer_boundary_violation"
+    },
+    {
+      "case_id": "NC-17-READER-ROLE-GRANTED-WRITE",
+      "category": "one_writer_boundary",
+      "mutation": {
+        "target": "access_matrix_grant",
+        "role": "uad_tenant_reader",
+        "table": "user_data.observations",
+        "operations": ["SELECT", "INSERT"]
+      },
+      "expected_error_code": "reader_write_violation"
+    },
+    {
+      "case_id": "NC-18-SELF-REVIEW-VIOLATION",
+      "category": "one_writer_boundary",
+      "mutation": {
+        "target": "artifact_lease",
+        "lease_id": "LEASE-ST01-DOC",
+        "patch": {
+          "reviewer": "doc-arch-owner"
+        }
+      },
+      "expected_error_code": "self_review_forbidden"
+    }
+  ]
+}
