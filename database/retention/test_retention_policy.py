@@ -10,7 +10,9 @@ import importlib.util
 import os
 from pathlib import Path
 import re
+import secrets
 import subprocess
+from urllib.parse import urlsplit, urlunsplit
 
 import pytest
 
@@ -235,36 +237,67 @@ def test_sql_enumerations_match_engine():
     assert f"action IN ({actions_sql})" in SQL
 
 
-@pytest.mark.skipif(not os.environ.get("UAD_TEST_PG_CONTAINER"),
-                    reason="live PostgreSQL not configured: set UAD_TEST_PG_CONTAINER")
+def _dsn_for(dsn, database):
+    if not database:
+        return dsn
+    if dsn.startswith(("postgres://", "postgresql://")):
+        parts = urlsplit(dsn)
+        return urlunsplit((parts.scheme, parts.netloc, f"/{database}", parts.query, parts.fragment))
+    return f"{dsn} dbname={database}"
+
+
+@pytest.mark.skipif(not (os.environ.get("UAD_TEST_PG_CONTAINER") or os.environ.get("UAD_TEST_PG_DSN")),
+                    reason="live PostgreSQL not configured: set UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN")
 def test_sql_applies_rolls_back_and_reapplies_on_postgres():
-    def psql(sql, expect_ok=True):
-        result = subprocess.run(["docker", "exec", "-i", os.environ["UAD_TEST_PG_CONTAINER"], "psql",
-                                 "-U", os.environ.get("UAD_TEST_PG_USER", "postgres"), "-X", "-q", "-At",
-                                 "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose", "--single-transaction"],
-                                input=sql, capture_output=True, text=True, timeout=120)
+    container = os.environ.get("UAD_TEST_PG_CONTAINER")
+    dsn = os.environ.get("UAD_TEST_PG_DSN")
+    scratch = None
+
+    def run_psql(sql, database=None, transaction=True, expect_ok=True):
+        flags = ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"]
+        if transaction:
+            flags.append("--single-transaction")
+        if container:
+            cmd = ["docker", "exec", "-i", container, "psql",
+                   "-U", os.environ.get("UAD_TEST_PG_USER", "postgres")]
+            if database:
+                cmd += ["-d", database]
+            cmd += flags
+        else:
+            cmd = ["psql", "-d", _dsn_for(dsn, database), *flags]
+        result = subprocess.run(cmd, input=sql, capture_output=True, text=True, timeout=120)
         assert (result.returncode == 0) == expect_ok, result.stderr
         return result.stdout.strip() if expect_ok else result.stderr
 
-    count = ("SELECT count(*) FROM pg_tables WHERE schemaname = 'user_data' "
-             "AND tablename IN ('" + "', '".join(TABLES) + "');")
-    psql(SQL)
-    assert psql(count) == "5"
-    psql(ROLLBACK)
-    assert psql(count) == "0"
-    psql(SQL)
+    def psql(sql, expect_ok=True):
+        return run_psql(sql, database=scratch, transaction=True, expect_ok=expect_ok)
+
+    if dsn and not container:
+        scratch = "uad_retention_" + secrets.token_hex(4)
+        run_psql(f'CREATE DATABASE "{scratch}";', transaction=False)
     try:
-        error = psql("INSERT INTO user_data.legal_holds VALUES (gen_random_uuid(), "
-                     f"'{TENANT_A}', 'tenant', gen_random_uuid(), 'synthetic', now(), NULL);", expect_ok=False)
-        assert "23514" in error and "legal_holds_target_matches_scope" in error
-        seen = psql(f"SELECT set_config('uad.tenant_id', '{TENANT_A}', true) \\g /dev/null\n"
-                    f"INSERT INTO user_data.retention_policies (tenant_id, record_class, ttl) "
-                    f"VALUES ('{TENANT_A}', 'raw_data', interval '30 days');\n"
-                    f"SET LOCAL ROLE uad_retention_worker;\n"
-                    f"SELECT set_config('uad.tenant_id', '{TENANT_B}', true) \\g /dev/null\n"
-                    f"SELECT count(*) FROM user_data.retention_policies;\n"
-                    f"SELECT set_config('uad.tenant_id', '{TENANT_A}', true) \\g /dev/null\n"
-                    f"SELECT count(*) FROM user_data.retention_policies;")
-        assert seen.split() == ["0", "1"]  # tenant B sees none of tenant A's policy; tenant A sees its own
-    finally:
+        count = ("SELECT count(*) FROM pg_tables WHERE schemaname = 'user_data' "
+                 "AND tablename IN ('" + "', '".join(TABLES) + "');")
+        psql(SQL)
+        assert psql(count) == "5"
         psql(ROLLBACK)
+        assert psql(count) == "0"
+        psql(SQL)
+        try:
+            error = psql("INSERT INTO user_data.legal_holds VALUES (gen_random_uuid(), "
+                         f"'{TENANT_A}', 'tenant', gen_random_uuid(), 'synthetic', now(), NULL);", expect_ok=False)
+            assert "23514" in error and "legal_holds_target_matches_scope" in error
+            seen = psql(f"SELECT set_config('uad.tenant_id', '{TENANT_A}', true) \\g /dev/null\n"
+                        f"INSERT INTO user_data.retention_policies (tenant_id, record_class, ttl) "
+                        f"VALUES ('{TENANT_A}', 'raw_data', interval '30 days');\n"
+                        f"SET LOCAL ROLE uad_retention_worker;\n"
+                        f"SELECT set_config('uad.tenant_id', '{TENANT_B}', true) \\g /dev/null\n"
+                        f"SELECT count(*) FROM user_data.retention_policies;\n"
+                        f"SELECT set_config('uad.tenant_id', '{TENANT_A}', true) \\g /dev/null\n"
+                        f"SELECT count(*) FROM user_data.retention_policies;")
+            assert seen.split() == ["0", "1"]  # tenant B sees none of tenant A's policy; tenant A sees its own
+        finally:
+            psql(ROLLBACK)
+    finally:
+        if scratch:
+            run_psql(f'DROP DATABASE IF EXISTS "{scratch}";', transaction=False)

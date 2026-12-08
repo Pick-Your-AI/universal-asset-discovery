@@ -55,13 +55,13 @@ Every row in [receipt.json](../../tests/fixtures/release/e20-wp05/receipt.json) 
 | [docs/quality/strategy.md](../quality/strategy.md) | `sha256:f4c434c540277cff89c563a13b9742772bade2d5316f93cc34dc493ac78aa9d6` |
 | [docs/privacy/data-lifecycle.md](../privacy/data-lifecycle.md) | `sha256:4a0eda1091432017221237c6d360b4eaee7ef06a032c70c6d7ee311938597c4c` |
 | [docs/security/consent.md](../security/consent.md) | `sha256:3a836567028534e832c664696685b2a9c76f2825a0a90fea29f654275b1d0e58` |
-| [docs/release/alpha.md](alpha.md) | `sha256:6a1e92c8df082aba7256cf6f7eebcd426fd52fa65178b94248b9ac8f4814a6d8` |
-| [docs/release/phase-three.md](phase-three.md) | `sha256:171fd57316b653c0e7d1eb807860650af9b0e450b9285d8e0b1479f9abedb580` |
+| [docs/release/alpha.md](alpha.md) | `sha256:d2dfa2f2321659d13eb82398e747ad1bf21b5828e73a9f54a8f03c29e6789668` |
+| [docs/release/phase-three.md](phase-three.md) | `sha256:22e3b1a0c54fd495cdb970eb9e560aaf5ef33c2bde29fa02459c4102d3aa4ed3` |
 | [docs/release/upgrade.md](upgrade.md) | `sha256:5158ab1801057936c79e855c8739ea40ecc0376fc29e8efb0cfaa467547813b5` |
 | [docs/release/rollback.md](rollback.md) | `sha256:96d9b522b7dfae8cffc63fa069196fd85255fa601c4aacc534315c8d3f3963d7` |
 | [docs/release/automation.md](automation.md) | `sha256:f8579f885a54b2cefcd28da17b824430857c0c742286926cb39e17736ac0082f` |
-| [tests/fixtures/release/e20-wp03/receipt.json](../../tests/fixtures/release/e20-wp03/receipt.json) | `sha256:fa211ce1c22b40fdbfef6d47f22511c490768f67e4b7884d0da00fb95ddc4870` |
-| [tests/fixtures/release/e20-wp04/receipt.json](../../tests/fixtures/release/e20-wp04/receipt.json) | `sha256:0f34a18f2d0952cef5edaff2d85780e790b95a3c722d7fc3000ecde8e81cd64a` |
+| [tests/fixtures/release/e20-wp03/receipt.json](../../tests/fixtures/release/e20-wp03/receipt.json) | `sha256:e8c730d572bc983f0ddc655791d67b45daf98c281a7121a9008f691fa893d52c` |
+| [tests/fixtures/release/e20-wp04/receipt.json](../../tests/fixtures/release/e20-wp04/receipt.json) | `sha256:3acf65c0fee3fa42403393b589f4948816cf32dd1412260a9c0b0e82a5546475` |
 | [project/platform-matrix.yaml](../../project/platform-matrix.yaml) | `sha256:d5e86199e2d2234652c7e535f062c565ee944ead73a9c2b45bfb4e5e4061e4f8` |
 | [schemas/observations/v1.json](../../schemas/observations/v1.json) | `sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417` |
 | [tests/fixtures/observations/dual-source.json](../../tests/fixtures/observations/dual-source.json) | `sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6` |

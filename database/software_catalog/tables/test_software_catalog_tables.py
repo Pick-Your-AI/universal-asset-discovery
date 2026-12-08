@@ -122,11 +122,12 @@ SELECT release_id, NULL, NULL, 'unknown', 'synthetic-source', 'sc-0009'
   FROM software_catalog.software_release_versions LIMIT 1;"""
 
 INSERT_DECLARED_LICENSE = """
-INSERT INTO software_catalog.software_licenses (spdx_id, name) VALUES ('MIT', 'MIT License');
+INSERT INTO software_catalog.software_licenses (spdx_id, name) VALUES (:'spdx', :'license_name') ON CONFLICT DO NOTHING;
 INSERT INTO software_catalog.software_release_licenses
     (release_id, license_id, license_expression, license_state, evidence_source_id, evidence_source_record_id)
-SELECT r.release_id, l.license_id, 'MIT', 'declared', 'synthetic-source', :'record'
-  FROM software_catalog.software_release_versions r, software_catalog.software_licenses l LIMIT 1;"""
+SELECT r.release_id, l.license_id, :'spdx', 'declared', 'synthetic-source', :'record'
+  FROM software_catalog.software_release_versions r, software_catalog.software_licenses l
+ WHERE l.spdx_id = :'spdx' LIMIT 1;"""
 
 TABLE_COUNT = (
     "SELECT count(*) FROM pg_tables WHERE schemaname = 'software_catalog' AND tablename = ANY(string_to_array(:'s', ','));"
@@ -190,8 +191,8 @@ def test_live_postgres():
         ) == "1"
 
         # Multi-license evidence: several declared rows per release.
-        db(INSERT_DECLARED_LICENSE, record="sc-0010")
-        db(INSERT_DECLARED_LICENSE, record="sc-0011")
+        db(INSERT_DECLARED_LICENSE, spdx="MIT", license_name="MIT License", record="sc-0010")
+        db(INSERT_DECLARED_LICENSE, spdx="Apache-2.0", license_name="Apache License 2.0", record="sc-0011")
         assert db(
             "SELECT count(*) FROM software_catalog.software_release_licenses WHERE license_state = 'declared';"
         ) == "2"

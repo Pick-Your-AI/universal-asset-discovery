@@ -235,22 +235,24 @@ def verify_rls_isolation(db, fixture):
     for label in ("a", "b", "unset"):
         tenant = tenants[label] if label in tenants else ""
         reads[label] = db.run(
+            "SET ROLE uad_tenant_reader;\n"
             "SELECT set_config('uad.tenant_id', :'tenant', true) \\g /dev/null\n"
             "SELECT count(*) FROM user_data.observations;",
+            single_transaction=True,
             tenant=tenant,
         )
     assert reads == fixture["rls_expectations"], reads
     error = db.expect_error(
         "SET ROLE uad_ingest_writer;\n"
-        "SELECT set_config('uad.tenant_id', :'a', true) \\g /dev/null\n"
+        "SELECT set_config('uad.tenant_id', :'a', false) \\g /dev/null\n"
         "INSERT INTO user_data.observations (observation_id, tenant_id, device_id, envelope_id, "
         "source_id, source_record_id, observed_at, ingested_at, collector_version, schema_version, "
-        "normalized_value) VALUES (gen_random_uuid(), :'b', :'device_b', :'envelope_b', "
+        "normalized_value) VALUES (gen_random_uuid(), :'b', :'device_b', gen_random_uuid(), "
         ":'source', 'cross-tenant', '2026-02-01T10:00:00Z', '2026-02-01T10:00:02Z', "
         "'boinc-passive-synthetic-1a', '1.0.0', '{}'::jsonb);",
         "42501",
         a=tenants["a"], b=tenants["b"], device_b=fixture["devices"]["b"],
-        envelope_b=ENVELOPE_B, source=SOURCE_ID,
+        source=SOURCE_ID,
     )
     assert "tenant" in error.lower() or "policy" in error.lower() or "row-level" in error.lower(), error
     return {"reads": reads, "cross_tenant_write_refused": True}
@@ -260,11 +262,18 @@ def verify_negative_controls(db, fixture):
     tenants, devices = fixture["tenants"], fixture["devices"]
     baseline = db.run("SELECT count(*) FROM user_data.observations;")
     # Race rollback: an aborted transaction leaves no partial rows.
+    fresh_envelope = "2b3c4d5e-0000-4000-8000-00000000109b"
+    orphan_envelope = "00000000-0000-4000-8000-00000000109c"
     db.run(
         "BEGIN;\n"
+        f"INSERT INTO user_data.raw_envelopes (envelope_id, tenant_id, device_id, source_id, "
+        f"source_record_id, observed_at, ingested_at, collector_version, schema_version, raw_value, "
+        f"payload_sha256) VALUES ('{fresh_envelope}', '{tenants['a']}', '{devices['a']}', '{SOURCE_ID}', "
+        f"'rolled-back', '2026-02-01T10:00:00Z', '2026-02-01T10:00:02Z', "
+        f"'boinc-passive-synthetic-1a', '1.0.0', '{RAW}'::jsonb, '{RAW_SHA}');\n"
         f"INSERT INTO user_data.observations (observation_id, tenant_id, device_id, envelope_id, "
         f"source_id, source_record_id, observed_at, ingested_at, collector_version, schema_version, "
-        f"normalized_value) VALUES (gen_random_uuid(), '{tenants['a']}', '{devices['a']}', '{ENVELOPE_A}', "
+        f"normalized_value) VALUES (gen_random_uuid(), '{tenants['a']}', '{devices['a']}', '{fresh_envelope}', "
         f"'{SOURCE_ID}', 'rolled-back', '2026-02-01T10:00:00Z', '2026-02-01T10:00:02Z', "
         f"'boinc-passive-synthetic-1a', '1.0.0', '{{}}'::jsonb);\n"
         "ROLLBACK;"
@@ -277,7 +286,7 @@ def verify_negative_controls(db, fixture):
         f"INSERT INTO user_data.observations (observation_id, tenant_id, device_id, envelope_id, "
         f"source_id, source_record_id, observed_at, ingested_at, collector_version, schema_version, "
         f"normalized_value) VALUES (gen_random_uuid(), '{tenants['a']}', '00000000-0000-4000-8000-000000001085', "
-        f"'{ENVELOPE_A}', '{SOURCE_ID}', 'orphan', '2026-02-01T10:00:00Z', '2026-02-01T10:00:02Z', "
+        f"'{orphan_envelope}', '{SOURCE_ID}', 'orphan', '2026-02-01T10:00:00Z', '2026-02-01T10:00:02Z', "
         f"'boinc-passive-synthetic-1a', '1.0.0', '{{}}'::jsonb);",
         "23503",
     )

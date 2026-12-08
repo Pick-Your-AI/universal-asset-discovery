@@ -85,7 +85,7 @@ def pg_dump(admin, database, role):
     if admin.container:
         cmd = ["docker", "exec", admin.container, *args, "-U", admin.user, "-d", database]
     else:
-        cmd = [*args, "-d", f"{admin.dsn} dbname={database}"]
+        cmd = [*args, "-d", base._dsn_for(admin.dsn, database)]
     result = subprocess.run(cmd, capture_output=True, timeout=300)
     if result.returncode != 0:
         raise base.SqlError(result.stderr.decode().strip())

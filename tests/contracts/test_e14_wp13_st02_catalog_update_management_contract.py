@@ -805,7 +805,7 @@ class _VerifierPsqlDbDouble:
         )
         if m_ins:
             schema, target, raw_target_id, ass_s, ass_ver, prov_s, ver_state = m_ins.groups()
-            target_id = variables["sw_product"] if raw_target_id == ":sw_product" else raw_target_id.strip("'")
+            target_id = variables["sw_product"] if raw_target_id in (":sw_product", ":'sw_product'") else raw_target_id.strip("'")
             self.engine.stage_update(
                 schema,
                 {
