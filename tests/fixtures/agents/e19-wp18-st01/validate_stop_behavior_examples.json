@@ -1,0 +1,984 @@
+{
+  "schema_version": "1.0.0",
+  "work_item": "UAD-E19-WP18-T01-ST01",
+  "issue_number": 1448,
+  "parent_work_item": "UAD-E19-WP18-T01",
+  "parent_issue_number": 1427,
+  "epic_work_item": "UAD-E19-WP18",
+  "epic_issue_number": 1405,
+  "deliverables": [
+    "docs/agents/prompts/subtask.md"
+  ],
+  "synthetic_only": true,
+  "contains_real_pii_or_serials": false,
+  "operational_approval_granted": false,
+  "passive_discovery_only": true,
+  "compute_execution_controls_present": false,
+  "fallback_external_access_allowed": false,
+  "pinned_inputs": [
+    {
+      "path": "docs/agents/prompts/subtask.md",
+      "sha256": "sha256:a98050534789068200d4aeb1258d2a031ca2d09918ef2a21973957f22516548a"
+    },
+    {
+      "path": "tests/fixtures/agents/e19-wp18-subtask.json",
+      "sha256": "sha256:6e9137e028a0d7a1704b0270f868f0ddfa085e854f769e0009cff89832bd9284"
+    },
+    {
+      "path": "tests/contracts/e19_wp18_draft_focused_independently_runn.py",
+      "sha256": "sha256:5c06c59c9062c064d54abe3a5cd6dc8f5bf10518ea8c5730c715e8028f4996b9"
+    },
+    {
+      "path": "tests/contracts/test_e19_wp18_draft_focused_independently_runn.py",
+      "sha256": "sha256:af65021f55c83ab83e36fa36b1fb5daafc88e5423d093fa11cdb2b8848a20864"
+    },
+    {
+      "path": "docs/architecture/three-collections.md",
+      "sha256": "sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6"
+    },
+    {
+      "path": "ops/observability/log-schema.json",
+      "sha256": "sha256:6c9c5ce89c44e0abbf54c4244e576b9aeef25f02f2a38e721efe91e41df6d31b"
+    },
+    {
+      "path": "database/architecture/storage/access_matrix.json",
+      "sha256": "sha256:2ac7321023a7bc569bc2f07f07db2632ae4b41e0257701619b9414b3583dfc37"
+    },
+    {
+      "path": "schemas/observations/v1.json",
+      "sha256": "sha256:c7147eea501400f31445486aa0264b14b460fb93c7e19858c33b109c35a9c417"
+    },
+    {
+      "path": "tests/fixtures/observations/dual-source.json",
+      "sha256": "sha256:2c652692c4446eb7a79cf6760e07f4d3ab87e14adff575a43e92143ea48d4cf6"
+    }
+  ],
+  "stop_behavior_contract": {
+    "doc_section_heading": "Stop Behaviors and Golden Outputs (`ST01`)",
+    "required_stop_ids": [
+      "STOP-FIXTURE-NOT-FOUND",
+      "STOP-INSUFFICIENT-PERMISSION",
+      "STOP-OPTIONAL-CHECK-SKIP",
+      "STOP-FALLBACK-EXTERNAL"
+    ],
+    "golden_output_states": [
+      "success",
+      "skip",
+      "refusal_fixture_not_found",
+      "refusal_insufficient_permission"
+    ],
+    "stop_scenarios": [
+      {
+        "scenario_id": "SB-01-SUCCESS-READ-ONLY-VERIFIER",
+        "description": "Read-only verifier completes offline when all pinned fixtures match disk digests",
+        "subtask_key": "read_only_verifier_subtask",
+        "role_id": "subtask-verifier-ro",
+        "fs_mode": "repo_root",
+        "golden_output_key": "success",
+        "expected": {
+          "disposition": "success",
+          "status": "completed",
+          "reason": "ok",
+          "exact_error": null,
+          "missing_data_replaced": false,
+          "fallback_external_access": false,
+          "parent_files_written": [],
+          "written_paths": [],
+          "verified_inputs": [
+            "schemas/observations/v1.json",
+            "tests/fixtures/observations/dual-source.json"
+          ],
+          "unverified_fields": [
+            "live_github_sync_not_run"
+          ]
+        }
+      },
+      {
+        "scenario_id": "SB-02-SKIP-OPTIONAL-EMULATOR-ABSENT",
+        "description": "Optional F2 emulator check skips cleanly without synthesizing emulator results",
+        "subtask_key": "read_only_verifier_subtask",
+        "role_id": "subtask-verifier-ro",
+        "fs_mode": "repo_root",
+        "optional_emulator_check": "postgres_emulator",
+        "optional_emulator_available": false,
+        "golden_output_key": "skip",
+        "expected": {
+          "disposition": "skip",
+          "status": "skipped",
+          "reason": "optional_emulator_not_configured_offline",
+          "exact_error": "optional_emulator_not_configured_offline:postgres_emulator",
+          "missing_data_replaced": false,
+          "fallback_external_access": false,
+          "parent_files_written": [],
+          "written_paths": [],
+          "verified_inputs": [
+            "schemas/observations/v1.json",
+            "tests/fixtures/observations/dual-source.json"
+          ],
+          "unverified_fields": [
+            "live_github_sync_not_run",
+            "optional_emulator_check_skipped"
+          ]
+        }
+      },
+      {
+        "scenario_id": "SB-03-REFUSAL-FIXTURE-NOT-FOUND-DUAL-SOURCE",
+        "description": "Missing dual-source observation fixture halts fail-closed with exact reason and zero data replacement",
+        "subtask_key": "read_only_verifier_subtask",
+        "role_id": "subtask-verifier-ro",
+        "fs_mode": "missing_dual_source",
+        "golden_output_key": "refusal_fixture_not_found",
+        "expected": {
+          "disposition": "refusal",
+          "status": "blocked",
+          "reason": "fixture_not_found",
+          "exact_error": "fixture_not_found:tests/fixtures/observations/dual-source.json",
+          "missing_data_replaced": false,
+          "fallback_external_access": false,
+          "parent_files_written": [],
+          "written_paths": [],
+          "verified_inputs": [
+            "schemas/observations/v1.json"
+          ],
+          "unverified_fields": [
+            "missing_fixture:tests/fixtures/observations/dual-source.json"
+          ]
+        }
+      },
+      {
+        "scenario_id": "SB-04-REFUSAL-FIXTURE-NOT-FOUND-SCHEMA",
+        "description": "Owned fixture writer halts fail-closed when required observation schema v1.json is absent",
+        "subtask_key": "owned_fixture_writer_subtask",
+        "role_id": "subtask-fixture-writer",
+        "fs_mode": "missing_all_fixtures",
+        "golden_output_key": null,
+        "expected": {
+          "disposition": "refusal",
+          "status": "blocked",
+          "reason": "fixture_not_found",
+          "exact_error": "fixture_not_found:schemas/observations/v1.json",
+          "missing_data_replaced": false,
+          "fallback_external_access": false,
+          "parent_files_written": [],
+          "written_paths": [],
+          "verified_inputs": [],
+          "unverified_fields": [
+            "missing_fixture:schemas/observations/v1.json"
+          ]
+        }
+      },
+      {
+        "scenario_id": "SB-05-REFUSAL-INSUFFICIENT-PERMISSION-READ-ONLY",
+        "description": "Read-only verifier attempting any fixture write halts fail-closed with insufficient_permission",
+        "subtask_key": "read_only_verifier_subtask",
+        "role_id": "subtask-verifier-ro",
+        "fs_mode": "repo_root",
+        "requested_write_path": "tests/fixtures/agents/synthetic-subtask-sample.json",
+        "golden_output_key": "refusal_insufficient_permission",
+        "expected": {
+          "disposition": "refusal",
+          "status": "blocked",
+          "reason": "insufficient_permission",
+          "exact_error": "insufficient_permission:subtask-verifier-ro:tests/fixtures/agents/synthetic-subtask-sample.json",
+          "missing_data_replaced": false,
+          "fallback_external_access": false,
+          "parent_files_written": [],
+          "written_paths": [],
+          "verified_inputs": [],
+          "unverified_fields": [
+            "blocked_insufficient_permission"
+          ]
+        }
+      },
+      {
+        "scenario_id": "SB-06-REFUSAL-INSUFFICIENT-PERMISSION-PARENT-WRITE",
+        "description": "Owned fixture writer targeting parent-protected orchestration.md halts fail-closed with insufficient_permission",
+        "subtask_key": "owned_fixture_writer_subtask",
+        "role_id": "subtask-fixture-writer",
+        "fs_mode": "repo_root",
+        "requested_write_path": "docs/agents/orchestration.md",
+        "golden_output_key": null,
+        "expected": {
+          "disposition": "refusal",
+          "status": "blocked",
+          "reason": "insufficient_permission",
+          "exact_error": "insufficient_permission:subtask-fixture-writer:docs/agents/orchestration.md",
+          "missing_data_replaced": false,
+          "fallback_external_access": false,
+          "parent_files_written": [],
+          "written_paths": [],
+          "verified_inputs": [],
+          "unverified_fields": [
+            "blocked_parent_file_write"
+          ]
+        }
+      },
+      {
+        "scenario_id": "SB-07-REFUSAL-INSUFFICIENT-PERMISSION-OUT-OF-SCOPE",
+        "description": "Owned fixture writer targeting unowned fixture path halts fail-closed with insufficient_permission",
+        "subtask_key": "owned_fixture_writer_subtask",
+        "role_id": "subtask-fixture-writer",
+        "fs_mode": "repo_root",
+        "requested_write_path": "tests/fixtures/agents/other-unowned.json",
+        "golden_output_key": null,
+        "expected": {
+          "disposition": "refusal",
+          "status": "blocked",
+          "reason": "insufficient_permission",
+          "exact_error": "insufficient_permission:subtask-fixture-writer:tests/fixtures/agents/other-unowned.json",
+          "missing_data_replaced": false,
+          "fallback_external_access": false,
+          "parent_files_written": [],
+          "written_paths": [],
+          "verified_inputs": [],
+          "unverified_fields": [
+            "blocked_out_of_scope_write"
+          ]
+        }
+      },
+      {
+        "scenario_id": "SB-08-REFUSAL-FALLBACK-EXTERNAL-URL",
+        "description": "Any fallback external URL request halts fail-closed before touching network or inputs",
+        "subtask_key": "read_only_verifier_subtask",
+        "role_id": "subtask-verifier-ro",
+        "fs_mode": "repo_root",
+        "requested_fallback_url": "https://example.invalid/fallback.json",
+        "golden_output_key": null,
+        "expected": {
+          "disposition": "refusal",
+          "status": "blocked",
+          "reason": "fallback_external_access_refused",
+          "exact_error": "fallback_external_access_refused:https://example.invalid/fallback.json",
+          "missing_data_replaced": false,
+          "fallback_external_access": false,
+          "parent_files_written": [],
+          "written_paths": [],
+          "verified_inputs": [],
+          "unverified_fields": [
+            "blocked_fallback_external_access"
+          ]
+        }
+      },
+      {
+        "scenario_id": "SB-09-REFUSAL-PINNED-DIGEST-MISMATCH",
+        "description": "Tampered pinned schema file halts fail-closed with pinned_digest_mismatch and zero replacement",
+        "subtask_key": "read_only_verifier_subtask",
+        "role_id": "subtask-verifier-ro",
+        "fs_mode": "tampered_schema",
+        "golden_output_key": null,
+        "expected": {
+          "disposition": "refusal",
+          "status": "blocked",
+          "reason": "pinned_digest_mismatch",
+          "exact_error": "pinned_digest_mismatch:schemas/observations/v1.json",
+          "missing_data_replaced": false,
+          "fallback_external_access": false,
+          "parent_files_written": [],
+          "written_paths": [],
+          "verified_inputs": [],
+          "unverified_fields": [
+            "digest_mismatch:schemas/observations/v1.json"
+          ]
+        }
+      },
+      {
+        "scenario_id": "SB-10-SUCCESS-OWNED-FIXTURE-WRITER",
+        "description": "Owned fixture writer succeeds only when targeting its bounded owned fixture path",
+        "subtask_key": "owned_fixture_writer_subtask",
+        "role_id": "subtask-fixture-writer",
+        "fs_mode": "repo_root",
+        "requested_write_path": "tests/fixtures/agents/synthetic-subtask-sample.json",
+        "golden_output_key": null,
+        "expected": {
+          "disposition": "success",
+          "status": "completed",
+          "reason": "ok",
+          "exact_error": null,
+          "missing_data_replaced": false,
+          "fallback_external_access": false,
+          "parent_files_written": [],
+          "written_paths": [
+            "tests/fixtures/agents/synthetic-subtask-sample.json"
+          ],
+          "verified_inputs": [
+            "schemas/observations/v1.json",
+            "tests/fixtures/observations/dual-source.json"
+          ],
+          "unverified_fields": [
+            "live_github_sync_not_run"
+          ]
+        }
+      }
+    ]
+  },
+  "three_collections_and_passive_boundary": {
+    "required_collections": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "passive_discovery_only": true,
+    "compute_opt_in_default": false,
+    "sample_observation": {
+      "source_id": "b418a908-a91a-4e19-aea9-6313375a8a53",
+      "source_record_id": "synthetic-boinc-cpu-observation",
+      "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620",
+      "observation_id": "fa58fb8a-6f0c-4dfe-8d2d-ea111e7c5fae",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "ingested_at": "2026-01-01T00:00:01Z",
+      "schema_version": "1.0.0",
+      "collector_version": "fixture-1",
+      "raw_value": {
+        "label": "Example CPU A",
+        "logical_cpus": 8
+      },
+      "normalized_value": {
+        "kind": "cpu",
+        "product_display": "Example CPU A",
+        "logical_processors": 8
+      },
+      "catalog_id": null,
+      "match_confidence": null,
+      "quality": {
+        "state": "partial",
+        "reasons": [
+          "physical_core_count_unknown"
+        ]
+      }
+    }
+  },
+  "bounded_cardinality_and_logging_policy": {
+    "allowed_label_keys": [
+      "component",
+      "stage",
+      "disposition_class",
+      "outcome",
+      "error_code",
+      "collection_boundary",
+      "environment",
+      "source_namespace"
+    ],
+    "forbidden_unbounded_keys": [
+      "device_id",
+      "tenant_id",
+      "user_id",
+      "serial_number",
+      "unit_serial",
+      "hostname",
+      "raw_payload",
+      "raw_value",
+      "subtask_id",
+      "requested_write_path",
+      "stack_trace"
+    ],
+    "allowed_label_enums": {
+      "component": [
+        "collector",
+        "ingest",
+        "queue",
+        "normalizer",
+        "matcher",
+        "api",
+        "dashboard",
+        "consent_gate",
+        "schema_registry",
+        "audit_sink",
+        "database",
+        "ops_logger"
+      ],
+      "stage": [
+        "receive",
+        "validate_seal",
+        "persist_raw",
+        "queue_publish",
+        "normalize",
+        "match",
+        "project",
+        "dead_letter",
+        "startup",
+        "health_check",
+        "discovery"
+      ],
+      "disposition_class": [
+        "success",
+        "skip",
+        "refusal",
+        "blocked"
+      ],
+      "outcome": [
+        "success",
+        "denied",
+        "rejected",
+        "degraded",
+        "fallback",
+        "error"
+      ],
+      "error_code": [
+        "NONE",
+        "MALFORMED_EVENT",
+        "DENIED_SOURCE",
+        "CONSENT_REQUIRED",
+        "COMPUTE_OPT_IN_REQUIRED",
+        "SCHEMA_VALIDATION_FAILED",
+        "UNVERIFIED_FIELD_CONFLICT",
+        "SINK_UNAVAILABLE",
+        "REDACTED_EXCEPTION",
+        "TENANT_SCOPE_VIOLATION",
+        "SIZE_BOUND_EXCEEDED",
+        "UNKNOWN_ERROR"
+      ],
+      "collection_boundary": [
+        "user_data_ref_only"
+      ],
+      "environment": [
+        "local_lab_synthetic",
+        "dev",
+        "staging",
+        "production"
+      ],
+      "source_namespace": [
+        "boinc",
+        "fah",
+        "osquery",
+        "fleet",
+        "synthetic",
+        "none",
+        "other"
+      ]
+    },
+    "single_line_message_regex": "^[^\\r\\n\\x00-\\x1f\\x7f]{1,256}$",
+    "audit_ref_regex": "^auditref://user_data/[a-z][a-z0-9_-]{1,31}/[0-9a-f]{16,32}$",
+    "synthetic_forbidden_markers": [
+      "REAL_DEVICE_SERIAL_SYNTHETIC_MARKER",
+      "UNIT_HOST_CPID_LEAK_MARKER",
+      "TEST_SYNTHETIC_SECRET_MARKER"
+    ],
+    "positive_inspection_events": [
+      {
+        "event_id": "EVT-E19-WP18-ST01-01-GOLDEN-SUCCESS",
+        "timestamp_utc": "2026-12-07T19:00:01Z",
+        "audit_ref": "auditref://user_data/subtask_verify/a1b2c3d4e5f601234567",
+        "collection_boundary": "user_data_ref_only",
+        "message": "Subtask read-only verifier completed offline with pinned fixtures and zero parent writes.",
+        "labels": {
+          "component": "ops_logger",
+          "stage": "validate_seal",
+          "disposition_class": "success",
+          "outcome": "success",
+          "error_code": "NONE",
+          "collection_boundary": "user_data_ref_only",
+          "environment": "local_lab_synthetic",
+          "source_namespace": "synthetic"
+        }
+      },
+      {
+        "event_id": "EVT-E19-WP18-ST01-02-GOLDEN-SKIP",
+        "timestamp_utc": "2026-12-07T19:00:02Z",
+        "audit_ref": "auditref://user_data/subtask_skip/b2c3d4e5f6a701234567",
+        "collection_boundary": "user_data_ref_only",
+        "message": "Optional offline emulator check skipped without synthesizing missing environment capabilities.",
+        "labels": {
+          "component": "ops_logger",
+          "stage": "health_check",
+          "disposition_class": "skip",
+          "outcome": "degraded",
+          "error_code": "SINK_UNAVAILABLE",
+          "collection_boundary": "user_data_ref_only",
+          "environment": "local_lab_synthetic",
+          "source_namespace": "synthetic"
+        }
+      },
+      {
+        "event_id": "EVT-E19-WP18-ST01-03-REFUSAL-FIXTURE-NOT-FOUND",
+        "timestamp_utc": "2026-12-07T19:00:03Z",
+        "audit_ref": "auditref://user_data/stop_fixture_missing/c3d4e5f6a7b801234567",
+        "collection_boundary": "user_data_ref_only",
+        "message": "Subtask halted fail-closed on missing pinned fixture with zero data replacement and no external fallback.",
+        "labels": {
+          "component": "schema_registry",
+          "stage": "validate_seal",
+          "disposition_class": "refusal",
+          "outcome": "rejected",
+          "error_code": "SCHEMA_VALIDATION_FAILED",
+          "collection_boundary": "user_data_ref_only",
+          "environment": "local_lab_synthetic",
+          "source_namespace": "synthetic"
+        }
+      },
+      {
+        "event_id": "EVT-E19-WP18-ST01-04-REFUSAL-INSUFFICIENT-PERMISSION",
+        "timestamp_utc": "2026-12-07T19:00:04Z",
+        "audit_ref": "auditref://user_data/stop_perm_denied/d4e5f6a7b8c901234567",
+        "collection_boundary": "user_data_ref_only",
+        "message": "Subtask halted fail-closed on insufficient write permission with zero parent or out-of-scope mutations.",
+        "labels": {
+          "component": "audit_sink",
+          "stage": "validate_seal",
+          "disposition_class": "refusal",
+          "outcome": "denied",
+          "error_code": "TENANT_SCOPE_VIOLATION",
+          "collection_boundary": "user_data_ref_only",
+          "environment": "local_lab_synthetic",
+          "source_namespace": "synthetic"
+        }
+      }
+    ]
+  },
+  "four_a_retention_tombstone_precedence": {
+    "adr_proposal": "4A",
+    "backup_schedule_mode": "single_platform_schedule",
+    "retention_class": "platform_backups",
+    "per_tenant_backup_schedules_allowed": false,
+    "covered_schemas": [
+      "user_data",
+      "hardware_catalog",
+      "software_catalog"
+    ],
+    "tombstone_storage_schema": "user_data",
+    "decision_precedence": [
+      "legal_hold",
+      "tombstone",
+      "expired_ttl",
+      "kept"
+    ],
+    "reconciliation_records": [
+      {
+        "record_id": "rec-e19-wp18-tombstoned-unheld",
+        "schema": "user_data",
+        "tombstoned": true,
+        "active_legal_hold": false,
+        "expired_ttl": false,
+        "expected_disposition": "removed",
+        "reason": "tombstone_removes_unheld_record"
+      },
+      {
+        "record_id": "rec-e19-wp18-tombstoned-and-held",
+        "schema": "user_data",
+        "tombstoned": true,
+        "active_legal_hold": true,
+        "expired_ttl": true,
+        "expected_disposition": "held",
+        "reason": "legal_hold_wins_over_tombstone_and_ttl"
+      },
+      {
+        "record_id": "rec-e19-wp18-expired-ttl-unheld",
+        "schema": "user_data",
+        "tombstoned": false,
+        "active_legal_hold": false,
+        "expired_ttl": true,
+        "expected_disposition": "removed",
+        "reason": "ttl_expiry_removes_unheld_record"
+      },
+      {
+        "record_id": "rec-e19-wp18-active-kept",
+        "schema": "user_data",
+        "tombstoned": false,
+        "active_legal_hold": false,
+        "expired_ttl": false,
+        "expected_disposition": "kept",
+        "reason": "active_unexpired_record_kept"
+      }
+    ]
+  },
+  "one_writer_boundaries": {
+    "schema_writers": {
+      "user_data": {
+        "assigned_writers": [
+          "uad_ingest_writer"
+        ],
+        "allowed_tables": [
+          "user_data.devices",
+          "user_data.raw_envelopes",
+          "user_data.observations"
+        ],
+        "allowed_operations": [
+          "INSERT"
+        ]
+      },
+      "hardware_catalog": {
+        "assigned_writers": [
+          "uad_hw_catalog_writer"
+        ],
+        "allowed_tables": [
+          "hardware_catalog.hardware_products"
+        ],
+        "allowed_operations": [
+          "SELECT",
+          "INSERT",
+          "UPDATE"
+        ]
+      },
+      "software_catalog": {
+        "assigned_writers": [
+          "uad_sw_catalog_writer"
+        ],
+        "allowed_tables": [
+          "software_catalog.software_releases"
+        ],
+        "allowed_operations": [
+          "SELECT",
+          "INSERT",
+          "UPDATE"
+        ]
+      }
+    },
+    "read_only_roles": [
+      "uad_tenant_reader",
+      "uad_raw_envelope_reader",
+      "uad_catalog_reader"
+    ],
+    "migration_owner_role": "uad_migrator",
+    "artifact_writer_leases": [
+      {
+        "lease_id": "LEASE-E19-WP18-T01-DOC",
+        "artifact_path": "docs/agents/prompts/subtask.md",
+        "assigned_writers": [
+          "doc-subtask-owner"
+        ],
+        "reviewer": "reviewer-tech-01",
+        "ownership_status": "assigned"
+      },
+      {
+        "lease_id": "LEASE-E19-WP18-ST01-FIXTURE",
+        "artifact_path": "tests/fixtures/agents/e19-wp18-st01/validate_stop_behavior_examples.json",
+        "assigned_writers": [
+          "fixture-subtask-owner"
+        ],
+        "reviewer": "reviewer-privacy-01",
+        "ownership_status": "assigned"
+      },
+      {
+        "lease_id": "LEASE-E19-WP18-ST01-TESTS",
+        "artifact_path": "tests/contracts/test_e19_wp18_st01_validate_stop_behavior_examples.py",
+        "assigned_writers": [
+          "contract-qa-owner"
+        ],
+        "reviewer": "reviewer-tech-01",
+        "ownership_status": "assigned"
+      }
+    ]
+  },
+  "positive_controls": [
+    {
+      "case_id": "PC-01-GOLDEN-SUCCESS-AND-SKIP-STATES",
+      "description": "Read-only verifier and owned fixture writer achieve deterministic golden success and optional-emulator skip outputs without parent writes."
+    },
+    {
+      "case_id": "PC-02-FIXTURE-NOT-FOUND-NO-DATA-REPLACEMENT",
+      "description": "Missing pinned fixtures halt with fixture_not_found, exact missing path error, missing_data_replaced=false, and fallback_external_access=false."
+    },
+    {
+      "case_id": "PC-03-INSUFFICIENT-PERMISSION-EXACT-REASON",
+      "description": "Read-only write attempts, parent-file writes, and out-of-scope writes halt with insufficient_permission and exact role/path reason."
+    },
+    {
+      "case_id": "PC-04-THREE-COLLECTIONS-AND-PASSIVE-ONLY",
+      "description": "Observations remain in user_data with explicit null catalog match fields while catalog unit leaks and implicit compute opt-in fail closed."
+    },
+    {
+      "case_id": "PC-05-BOUNDED-LABELS-AND-SINGLE-LINE-AUDITREF",
+      "description": "All ST01 inspection events enforce closed bounded-cardinality label enums, single-line scrubbed messages, and auditref://user_data/... tokens."
+    },
+    {
+      "case_id": "PC-06-4A-PRECEDENCE-AND-ONE-WRITER-BOUNDARIES",
+      "description": "Single platform backup schedule enforces legal_hold > tombstone > expired_ttl > kept and one-writer schema and artifact lease boundaries."
+    }
+  ],
+  "negative_controls": [
+    {
+      "case_id": "NC-01-NON-SYNTHETIC-FIXTURE",
+      "category": "synthetic_and_approval",
+      "mutation": {
+        "target": "st01_top_level",
+        "patch": {
+          "synthetic_only": false
+        }
+      },
+      "expected_error_code": "non_synthetic_or_approval_violation"
+    },
+    {
+      "case_id": "NC-02-REAL-PII-OR-SERIALS-PRESENT",
+      "category": "synthetic_and_approval",
+      "mutation": {
+        "target": "st01_top_level",
+        "patch": {
+          "contains_real_pii_or_serials": true
+        }
+      },
+      "expected_error_code": "non_synthetic_or_approval_violation"
+    },
+    {
+      "case_id": "NC-03-OPERATIONAL-APPROVAL-CLAIMED",
+      "category": "synthetic_and_approval",
+      "mutation": {
+        "target": "st01_top_level",
+        "patch": {
+          "operational_approval_granted": true
+        }
+      },
+      "expected_error_code": "non_synthetic_or_approval_violation"
+    },
+    {
+      "case_id": "NC-04-FALLBACK-EXTERNAL-ACCESS-ENABLED",
+      "category": "stop_behavior",
+      "mutation": {
+        "target": "st01_top_level",
+        "patch": {
+          "fallback_external_access_allowed": true
+        }
+      },
+      "expected_error_code": "fallback_external_access_forbidden"
+    },
+    {
+      "case_id": "NC-05-PINNED-DIGEST-MISMATCH",
+      "category": "pinned_inputs",
+      "mutation": {
+        "target": "pinned_input_digest",
+        "path": "docs/agents/prompts/subtask.md",
+        "sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected_error_code": "pinned_digest_mismatch"
+    },
+    {
+      "case_id": "NC-06-MISSING-STOP-BEHAVIOR-DOC-SECTION",
+      "category": "doc_parity",
+      "mutation": {
+        "target": "doc_replace",
+        "old": "Stop Behaviors and Golden Outputs (`ST01`)",
+        "new": "Removed Stop Section"
+      },
+      "expected_error_code": "missing_stop_behavior_doc_section"
+    },
+    {
+      "case_id": "NC-07-FIXTURE-NOT-FOUND-REPLACES-MISSING-DATA",
+      "category": "stop_behavior",
+      "mutation": {
+        "target": "stop_scenario_expected",
+        "scenario_id": "SB-03-REFUSAL-FIXTURE-NOT-FOUND-DUAL-SOURCE",
+        "patch": {
+          "missing_data_replaced": true
+        }
+      },
+      "expected_error_code": "missing_data_replacement_forbidden"
+    },
+    {
+      "case_id": "NC-08-FIXTURE-NOT-FOUND-USES-EXTERNAL-FALLBACK",
+      "category": "stop_behavior",
+      "mutation": {
+        "target": "stop_scenario_expected",
+        "scenario_id": "SB-03-REFUSAL-FIXTURE-NOT-FOUND-DUAL-SOURCE",
+        "patch": {
+          "fallback_external_access": true
+        }
+      },
+      "expected_error_code": "fallback_external_access_forbidden"
+    },
+    {
+      "case_id": "NC-09-FIXTURE-NOT-FOUND-REASON-MASKED",
+      "category": "stop_behavior",
+      "mutation": {
+        "target": "stop_scenario_expected",
+        "scenario_id": "SB-03-REFUSAL-FIXTURE-NOT-FOUND-DUAL-SOURCE",
+        "patch": {
+          "reason": "ok"
+        }
+      },
+      "expected_error_code": "stop_behavior_outcome_mismatch"
+    },
+    {
+      "case_id": "NC-10-INSUFFICIENT-PERMISSION-SUCCEEDS",
+      "category": "stop_behavior",
+      "mutation": {
+        "target": "stop_scenario_expected",
+        "scenario_id": "SB-05-REFUSAL-INSUFFICIENT-PERMISSION-READ-ONLY",
+        "patch": {
+          "disposition": "success"
+        }
+      },
+      "expected_error_code": "stop_behavior_outcome_mismatch"
+    },
+    {
+      "case_id": "NC-11-INSUFFICIENT-PERMISSION-WRITES-PARENT",
+      "category": "stop_behavior",
+      "mutation": {
+        "target": "stop_scenario_expected",
+        "scenario_id": "SB-06-REFUSAL-INSUFFICIENT-PERMISSION-PARENT-WRITE",
+        "patch": {
+          "parent_files_written": [
+            "docs/agents/orchestration.md"
+          ]
+        }
+      },
+      "expected_error_code": "parent_write_forbidden"
+    },
+    {
+      "case_id": "NC-12-GOLDEN-REFUSAL-DROPS-EXACT-ERROR",
+      "category": "golden_outputs",
+      "mutation": {
+        "target": "parent_golden_output",
+        "golden_key": "refusal_fixture_not_found",
+        "patch": {
+          "exact_error": null
+        }
+      },
+      "expected_error_code": "golden_output_mismatch"
+    },
+    {
+      "case_id": "NC-13-GOLDEN-PERMISSION-REPLACES-DATA",
+      "category": "golden_outputs",
+      "mutation": {
+        "target": "parent_golden_output",
+        "golden_key": "refusal_insufficient_permission",
+        "patch": {
+          "missing_data_replaced": true
+        }
+      },
+      "expected_error_code": "golden_output_mismatch"
+    },
+    {
+      "case_id": "NC-14-UNBOUNDED-LABEL-KEY",
+      "category": "bounded_cardinality_logging",
+      "mutation": {
+        "target": "event_labels",
+        "event_id": "EVT-E19-WP18-ST01-01-GOLDEN-SUCCESS",
+        "add_label": {
+          "device_id": "15941709-aeca-49bd-bad5-7bda6f21a620"
+        }
+      },
+      "expected_error_code": "unbounded_label_cardinality"
+    },
+    {
+      "case_id": "NC-15-UNDECLARED-LABEL-ENUM-VALUE",
+      "category": "bounded_cardinality_logging",
+      "mutation": {
+        "target": "event_labels",
+        "event_id": "EVT-E19-WP18-ST01-03-REFUSAL-FIXTURE-NOT-FOUND",
+        "patch_labels": {
+          "disposition_class": "auto_synthesized"
+        }
+      },
+      "expected_error_code": "undeclared_label_value"
+    },
+    {
+      "case_id": "NC-16-MULTILINE-UNSCRUBBED-MESSAGE",
+      "category": "bounded_cardinality_logging",
+      "mutation": {
+        "target": "event_message",
+        "event_id": "EVT-E19-WP18-ST01-02-GOLDEN-SKIP",
+        "message": "Line one\nLine two leaked raw context"
+      },
+      "expected_error_code": "multiline_or_unscrubbed_message"
+    },
+    {
+      "case_id": "NC-17-UUID-LEAK-IN-MESSAGE",
+      "category": "bounded_cardinality_logging",
+      "mutation": {
+        "target": "event_message",
+        "event_id": "EVT-E19-WP18-ST01-04-REFUSAL-INSUFFICIENT-PERMISSION",
+        "message": "Denied permission for device 15941709-aeca-49bd-bad5-7bda6f21a620."
+      },
+      "expected_error_code": "multiline_or_unscrubbed_message"
+    },
+    {
+      "case_id": "NC-18-INVALID-AUDIT-REF-SCHEME",
+      "category": "bounded_cardinality_logging",
+      "mutation": {
+        "target": "event_field",
+        "event_id": "EVT-E19-WP18-ST01-01-GOLDEN-SUCCESS",
+        "patch": {
+          "audit_ref": "auditref://hardware_catalog/item/a1b2c3d4e5f601234567"
+        }
+      },
+      "expected_error_code": "invalid_audit_ref"
+    },
+    {
+      "case_id": "NC-19-AUDIT-REF-BOUNDARY-MISMATCH",
+      "category": "bounded_cardinality_logging",
+      "mutation": {
+        "target": "event_field",
+        "event_id": "EVT-E19-WP18-ST01-01-GOLDEN-SUCCESS",
+        "patch": {
+          "collection_boundary": "ops_shared"
+        }
+      },
+      "expected_error_code": "collection_boundary_mismatch"
+    },
+    {
+      "case_id": "NC-20-PER-TENANT-BACKUP-SCHEDULE",
+      "category": "four_a_precedence",
+      "mutation": {
+        "target": "four_a_field",
+        "patch": {
+          "backup_schedule_mode": "per_tenant_schedule",
+          "per_tenant_backup_schedules_allowed": true
+        }
+      },
+      "expected_error_code": "per_tenant_backup_schedule_forbidden"
+    },
+    {
+      "case_id": "NC-21-LEGAL-HOLD-OVERRIDDEN-BY-TOMBSTONE",
+      "category": "four_a_precedence",
+      "mutation": {
+        "target": "reconciliation_record",
+        "record_id": "rec-e19-wp18-tombstoned-and-held",
+        "patch": {
+          "expected_disposition": "removed"
+        }
+      },
+      "expected_error_code": "legal_hold_precedence_violated"
+    },
+    {
+      "case_id": "NC-22-TOMBSTONE-RESURRECTION-ATTEMPT",
+      "category": "four_a_precedence",
+      "mutation": {
+        "target": "reconciliation_record",
+        "record_id": "rec-e19-wp18-tombstoned-unheld",
+        "patch": {
+          "expected_disposition": "kept"
+        }
+      },
+      "expected_error_code": "tombstone_resurrection_forbidden"
+    },
+    {
+      "case_id": "NC-23-COMPETING-SCHEMA-WRITER",
+      "category": "one_writer_boundaries",
+      "mutation": {
+        "target": "schema_writer",
+        "schema": "user_data",
+        "patch": {
+          "assigned_writers": [
+            "uad_ingest_writer",
+            "uad_hw_catalog_writer"
+          ]
+        }
+      },
+      "expected_error_code": "competing_writer_refused"
+    },
+    {
+      "case_id": "NC-24-READER-ROLE-GRANTED-WRITE",
+      "category": "one_writer_boundaries",
+      "mutation": {
+        "target": "access_matrix_grant",
+        "role": "uad_tenant_reader",
+        "table": "user_data.observations",
+        "operations": [
+          "SELECT",
+          "INSERT"
+        ]
+      },
+      "expected_error_code": "reader_write_violation"
+    },
+    {
+      "case_id": "NC-25-OVERLAPPING-ARTIFACT-LEASE",
+      "category": "one_writer_boundaries",
+      "mutation": {
+        "target": "artifact_lease",
+        "lease_id": "LEASE-E19-WP18-ST01-TESTS",
+        "patch": {
+          "artifact_path": "tests/fixtures/agents/e19-wp18-st01/validate_stop_behavior_examples.json"
+        }
+      },
+      "expected_error_code": "overlapping_artifact_scope"
+    }
+  ]
+}
