@@ -1,0 +1,306 @@
+{
+  "synthetic": true,
+  "contains_real_pii_or_serials": false,
+  "contract": "uad.e11.apple.ipados.negative_controls",
+  "work_item": "UAD-E11-WP06-T01-ST01",
+  "parent_work_item": "UAD-E11-WP06-T01",
+  "description": "Synthetic negative controls for iPadOS discovery (UAD-E11-WP06-T01-ST01, #797): invalid IpadosScope inputs, invalid fixture documents rejected by validate_fixture, desktop-style app enumeration refusals, device-control/compute command refusals, capability profile freshness/unknown-model boundaries, and three-collections catalog isolation controls.",
+  "invalid_scopes": [
+    {
+      "id": "invalid-tenant-uuid",
+      "override": {"tenant_id": "not-a-uuid"},
+      "expected_error": "tenant_id must be a lowercase UUID"
+    },
+    {
+      "id": "uppercase-device-uuid",
+      "override": {"device_id": "D2222222-2222-4222-8222-222222222222"},
+      "expected_error": "device_id must be a lowercase UUID"
+    },
+    {
+      "id": "invalid-os-family-android",
+      "override": {"os_family": "android"},
+      "expected_error": "invalid os_family"
+    },
+    {
+      "id": "trailing-space-os-family",
+      "override": {"os_family": "ipados "},
+      "expected_error": "invalid os_family"
+    },
+    {
+      "id": "unsupported-enrollment-mode",
+      "override": {"enrollment_mode": "personal_unmanaged"},
+      "expected_error": "unsupported enrollment_mode"
+    },
+    {
+      "id": "empty-surface",
+      "override": {"surface": ""},
+      "expected_error": "surface must be a non-empty string"
+    },
+    {
+      "id": "non-utc-queried-at",
+      "override": {"queried_at": "2026-12-06T12:00:00+00:00"},
+      "expected_error": "queried_at must be an ISO-8601 UTC timestamp ending in Z"
+    },
+    {
+      "id": "impossible-evaluated-at",
+      "override": {"evaluated_at": "2026-02-30T00:00:00Z"},
+      "expected_error": "evaluated_at is not a valid timestamp"
+    },
+    {
+      "id": "string-managed-apps-only",
+      "override": {"managed_apps_only": "true"},
+      "expected_error": "managed_apps_only must be null or a boolean"
+    },
+    {
+      "id": "guessed-hardware-revision-forbidden",
+      "override": {"allow_guessed_revision": true},
+      "expected_error": "guessed_hardware_revision_forbidden"
+    }
+  ],
+  "invalid_fixtures": [
+    {
+      "id": "non-synthetic-fixture-rejected",
+      "mutation": {"op": "set_top", "key": "synthetic", "value": false},
+      "expected_error": "fixture must be labeled synthetic"
+    },
+    {
+      "id": "wrong-contract-rejected",
+      "mutation": {"op": "set_top", "key": "contract", "value": "uad.e11.apple.ios"},
+      "expected_error": "fixture contract must be 'uad.e11.apple.ipados'"
+    },
+    {
+      "id": "blank-description-rejected",
+      "mutation": {"op": "set_top", "key": "description", "value": "   "},
+      "expected_error": "description must be a non-empty string"
+    },
+    {
+      "id": "unknown-top-level-field-rejected",
+      "mutation": {"op": "set_top", "key": "unexpected_top_key", "value": true},
+      "expected_error": "unknown fixture fields"
+    },
+    {
+      "id": "upgraded-platform-matrix-status-rejected",
+      "mutation": {"op": "set_meta", "key": "platform_matrix_status", "value": "fully-supported"},
+      "expected_error": "apple_ipados.platform_matrix_status does not match the policy"
+    },
+    {
+      "id": "unpinned-documentation-date-rejected",
+      "mutation": {"op": "set_meta", "key": "documentation_read_at", "value": "2020-01-01"},
+      "expected_error": "apple_ipados.documentation_read_at does not match the pin"
+    },
+    {
+      "id": "duplicate-case-id-rejected",
+      "mutation": {"op": "duplicate_case_id", "target_index": 1, "source_index": 0},
+      "expected_error": "is duplicated"
+    },
+    {
+      "id": "non-kebab-case-id-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "id", "value": "Not_Kebab_Case"},
+      "expected_error": "must be kebab-case"
+    },
+    {
+      "id": "unknown-tag-rejected",
+      "mutation": {"op": "set_case", "index": 0, "key": "tags", "value": ["unknown_tag"]},
+      "expected_error": "tags are invalid"
+    },
+    {
+      "id": "missing-required-category-stale-profile-rejected",
+      "mutation": {"op": "strip_tag", "tag": "stale_profile"},
+      "expected_error": "missing required replay categories"
+    },
+    {
+      "id": "missing-required-category-ios-mismatch-rejected",
+      "mutation": {"op": "strip_tag", "tag": "ios_mismatch"},
+      "expected_error": "missing required replay categories"
+    },
+    {
+      "id": "missing-required-category-unknown-model-rejected",
+      "mutation": {"op": "strip_tag", "tag": "unknown_model"},
+      "expected_error": "missing required replay categories"
+    }
+  ],
+  "refused_desktop_surfaces": [
+    "osquery",
+    "fleet_daemon",
+    "boinc",
+    "foldingathome",
+    "applications_dir_scan",
+    "process_enumeration",
+    "cross_app_container_scan",
+    "pkgutil",
+    "homebrew",
+    "launchd"
+  ],
+  "refused_device_control_commands": [
+    "EraseDevice",
+    "DeviceLock",
+    "ClearPasscode",
+    "InstallProfile",
+    "RemoveProfile",
+    "RestartDevice",
+    "compute_start",
+    "run_benchmarks",
+    "project_attach"
+  ],
+  "profile_freshness_boundaries": [
+    {
+      "id": "fresh-at-pinned-at",
+      "model_name": "iPad13,4",
+      "os_version": "26.0",
+      "evaluated_at": "2026-12-06T00:00:00Z",
+      "expected_status": "fresh",
+      "expected_is_stale": false,
+      "expected_traits_verified": true,
+      "expected_stale_reasons": []
+    },
+    {
+      "id": "fresh-at-exact-30-days-and-os-ceiling",
+      "model_name": "iPad13,4",
+      "os_version": "26.2",
+      "evaluated_at": "2027-01-05T00:00:00Z",
+      "expected_status": "fresh",
+      "expected_is_stale": false,
+      "expected_traits_verified": true,
+      "expected_stale_reasons": []
+    },
+    {
+      "id": "stale-one-second-after-30-days",
+      "model_name": "iPad13,4",
+      "os_version": "26.0",
+      "evaluated_at": "2027-01-05T00:00:01Z",
+      "expected_status": "stale",
+      "expected_is_stale": true,
+      "expected_traits_verified": false,
+      "expected_stale_reasons": ["profile_age_exceeded"]
+    },
+    {
+      "id": "stale-one-second-before-pinned-at",
+      "model_name": "iPad13,4",
+      "os_version": "26.0",
+      "evaluated_at": "2026-12-05T23:59:59Z",
+      "expected_status": "stale",
+      "expected_is_stale": true,
+      "expected_traits_verified": false,
+      "expected_stale_reasons": ["profile_age_exceeded"]
+    },
+    {
+      "id": "stale-os-exceeds-pinned-ceiling",
+      "model_name": "iPad13,4",
+      "os_version": "26.3",
+      "evaluated_at": "2026-12-06T12:00:00Z",
+      "expected_status": "stale",
+      "expected_is_stale": true,
+      "expected_traits_verified": false,
+      "expected_stale_reasons": ["os_version_exceeds_pinned_ceiling"]
+    },
+    {
+      "id": "unknown-model-fresh-window",
+      "model_name": "iPad99,1",
+      "os_version": "26.0",
+      "evaluated_at": "2026-12-06T12:00:00Z",
+      "expected_status": "unknown_model",
+      "expected_is_stale": false,
+      "expected_traits_verified": false,
+      "expected_stale_reasons": []
+    },
+    {
+      "id": "stale-and-unknown-model",
+      "model_name": "iPad99,9",
+      "os_version": "27.0",
+      "evaluated_at": "2027-02-01T00:00:00Z",
+      "expected_status": "stale_and_unknown_model",
+      "expected_is_stale": true,
+      "expected_traits_verified": false,
+      "expected_stale_reasons": ["profile_age_exceeded", "os_version_exceeds_pinned_ceiling"]
+    }
+  ],
+  "catalog_admission_controls": {
+    "user_data_only_fields": [
+      "SerialNumber",
+      "UDID",
+      "IMEI",
+      "MEID",
+      "WiFiMAC",
+      "BluetoothMAC",
+      "EthernetMAC",
+      "EnrollmentID",
+      "EnrollmentUserID",
+      "vendorIdentifier",
+      "tenant_id",
+      "device_id",
+      "HostName",
+      "DeviceName",
+      "UnlistedCustomField"
+    ],
+    "catalog_safe_fields": [
+      "os_family",
+      "device_class",
+      "manufacturer",
+      "ModelName",
+      "Model",
+      "ModelNumber",
+      "ProductName",
+      "IsAppleSilicon",
+      "OSVersion",
+      "BuildVersion",
+      "systemName",
+      "systemVersion",
+      "model",
+      "localizedModel",
+      "userInterfaceIdiom",
+      "modelIdentifier",
+      "Identifier",
+      "Name",
+      "Version",
+      "ShortVersion",
+      "Source",
+      "hardware_revision"
+    ],
+    "forbidden_in_catalog_projection": [
+      "SerialNumber",
+      "UDID",
+      "IMEI",
+      "MEID",
+      "WiFiMAC",
+      "BluetoothMAC",
+      "EthernetMAC",
+      "EnrollmentID",
+      "EnrollmentUserID",
+      "vendorIdentifier",
+      "SYNTH-IPAD-SERIAL-6001",
+      "SYNTH-IPAD-SERIAL-6002",
+      "SYNTH-IPAD-SERIAL-6003",
+      "SYNTH-BYOD-SERIAL-6001",
+      "EXAMPLE-IPAD-UDID-6001",
+      "EXAMPLE-IPAD-UDID-6002",
+      "EXAMPLE-IPAD-UDID-6003",
+      "EXAMPLE-BYOD-UDID-6001",
+      "EXAMPLE-IPAD-IMEI-6002",
+      "EXAMPLE-IPAD-MEID-6002",
+      "EXAMPLE-BYOD-IMEI-6001",
+      "EXAMPLE-ENROLLMENT-IPAD-6001",
+      "EXAMPLE-ENROLLMENT-USER-6001",
+      "EXAMPLE-VENDOR-ID-6001",
+      "EXAMPLE-RECOVERY-KEY-NEVER-RETAINED",
+      "EXAMPLE-PUSH-TOKEN-6001",
+      "EXAMPLE-REV-DROPPED",
+      "EXAMPLE-REV-FORBIDDEN",
+      "EXAMPLE-IDFA-FORBIDDEN",
+      "02:00:00:00:60:01",
+      "02:00:00:00:60:02",
+      "02:00:00:00:60:03",
+      "02:00:00:00:60:04",
+      "02:00:00:00:60:98",
+      "02:00:00:00:60:99",
+      "synth-ipad-wifi-01.example.invalid",
+      "synth-ipad-cell-02.example.invalid",
+      "synth-ipad-a14-03.example.invalid",
+      "synth-ipad-byod-01.example.invalid",
+      "synth-ipad-unknown-08.example.invalid",
+      "c1111111-1111-4111-8111-111111111111",
+      "d2222222-2222-4222-8222-222222222222",
+      "d2222222-2222-4222-8222-222222222223",
+      "d2222222-2222-4222-8222-222222222224"
+    ]
+  }
+}
