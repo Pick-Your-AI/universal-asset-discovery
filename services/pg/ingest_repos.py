@@ -162,7 +162,7 @@ class PgObservationSink:
                         """
                         INSERT INTO user_data.devices (device_id, tenant_id)
                         VALUES (%s::uuid, %s::uuid)
-                        ON CONFLICT (device_id) DO NOTHING
+                        ON CONFLICT DO NOTHING
                         """,
                         (item["device_id"], item["tenant_id"]),
                     )
@@ -178,7 +178,7 @@ class PgObservationSink:
                             %s::timestamptz, %s::timestamptz, %s, %s,
                             %s::jsonb, %s
                         )
-                        ON CONFLICT (envelope_id) DO NOTHING
+                        ON CONFLICT DO NOTHING
                         """,
                         (
                             item["envelope_id"],
@@ -327,7 +327,7 @@ class PgDurableQueue:
                     """
                     INSERT INTO user_data.devices (device_id, tenant_id)
                     VALUES (%s::uuid, %s::uuid)
-                    ON CONFLICT (device_id) DO NOTHING
+                    ON CONFLICT DO NOTHING
                     """,
                     (device_id, tenant_id),
                 )
@@ -715,7 +715,7 @@ class PgProjectionWriter:
                         %s::uuid, %s, %s, %s::text[],
                         %s, %s
                     )
-                    ON CONFLICT (observation_id) DO NOTHING
+                    ON CONFLICT DO NOTHING
                     """,
                     (
                         validate_uuid(record["observation_id"], field_name="observation_id"),
@@ -761,7 +761,7 @@ class PgProjectionWriter:
                         %s, %s, %s::uuid, %s::uuid,
                         %s::timestamptz, %s::timestamptz, %s::jsonb, %s, %s
                     )
-                    ON CONFLICT (tenant_id, history_id) DO NOTHING
+                    ON CONFLICT DO NOTHING
                     """,
                     (
                         tid,
@@ -804,7 +804,7 @@ class PgProjectionWriter:
                         %s, %s, %s::uuid, %s::uuid,
                         %s::timestamptz, %s::timestamptz, %s::jsonb, %s, %s
                     )
-                    ON CONFLICT (tenant_id, history_id, ingested_at) DO NOTHING
+                    ON CONFLICT DO NOTHING
                     """,
                     (
                         tid,
@@ -841,7 +841,7 @@ class PgProjectionWriter:
                         tenant_id, device_id, namespace, identifier, source_id, first_seen_at
                     )
                     VALUES (%s::uuid, %s::uuid, %s, %s, %s::uuid, %s::timestamptz)
-                    ON CONFLICT (tenant_id, namespace, identifier) DO NOTHING
+                    ON CONFLICT DO NOTHING
                     """,
                     (
                         tid,
@@ -871,7 +871,7 @@ class PgProjectionWriter:
                         envelope_id, observed_at, ingested_at
                     )
                     VALUES (%s::uuid, %s::uuid, %s::uuid, %s, %s::jsonb, %s::uuid, %s::timestamptz, %s::timestamptz)
-                    ON CONFLICT (tenant_id, variable_event_id) DO NOTHING
+                    ON CONFLICT DO NOTHING
                     """,
                     (
                         tid,
@@ -910,7 +910,7 @@ class PgProjectionWriter:
                         %s, %s, %s::jsonb,
                         %s::uuid, %s
                     )
-                    ON CONFLICT (tenant_id, installation_id) DO NOTHING
+                    ON CONFLICT DO NOTHING
                     """,
                     (
                         tid,

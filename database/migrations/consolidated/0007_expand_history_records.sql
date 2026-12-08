@@ -32,7 +32,7 @@ CREATE TABLE user_data.observation_history (
 );
 
 CREATE FUNCTION user_data.check_history_supersession() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     prior user_data.observation_history;
 BEGIN

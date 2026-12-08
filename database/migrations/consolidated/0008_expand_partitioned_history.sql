@@ -40,7 +40,7 @@ CREATE INDEX observation_history_monthly_revision_idx
     ON user_data.observation_history_monthly (tenant_id, source_id, source_record_id, attribute, revision);
 
 CREATE FUNCTION user_data.check_monthly_history_revision() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     prior record;
 BEGIN
