@@ -191,7 +191,7 @@ def test_daemon_spike_workflow_defines_3os_native_matrix_safely() -> None:
     }
 
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
-    for runner in ("ubuntu-24.04", "macos-14", "windows-latest"):
+    for runner in ("ubuntu-24.04", "macos-latest", "windows-latest"):
         assert runner in text, f"missing matrix OS {runner!r} in daemon-spike.yml"
     assert "shell: bash" in text
     assert "go test -v ./..." in text
