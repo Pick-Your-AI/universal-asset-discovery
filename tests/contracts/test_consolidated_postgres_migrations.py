@@ -208,13 +208,18 @@ def test_live_mode_mocked_executes_0000_to_0012_and_cleans_up(
     monkeypatch.delenv("UAD_TEST_PG_CONTAINER", raising=False)
 
     calls: list[tuple[list[str], str]] = []
+    probe_states = iter(["42501", "23514", "23505"] * 2)
 
     def fake_run(cmd: list[str], *, input: str, capture_output: bool, text: bool, timeout: int) -> Any:
         calls.append((cmd, input))
         if "SELECT count(*) FROM pg_class c JOIN pg_namespace n" in input and "NOT c.relispartition" in input:
             stdout = "29\n"
+        elif "SELECT count(*) FROM user_data.observation_history" in input:
+            stdout = "2\n"
         elif "SELECT count(*) FROM" in input:
             stdout = "0\n"
+        elif "\\echo SQLSTATE :SQLSTATE" in input:
+            stdout = f"SQLSTATE {next(probe_states)}\n"
         else:
             stdout = ""
         return mock.Mock(returncode=0, stdout=stdout, stderr="")
@@ -233,6 +238,57 @@ def test_live_mode_mocked_executes_0000_to_0012_and_cleans_up(
     assert calls[-1][1].startswith("DROP DATABASE IF EXISTS uad_consolidated_")
     applied_txs = [c for c in calls if "--single-transaction" in c[0]]
     assert len(applied_txs) == 13
+    assert any("SET LOCAL ROLE uad_ingest_writer;" in c[1] for c in calls)
+
+
+def test_every_security_definer_function_revokes_public() -> None:
+    sql_0007 = (CONSOLIDATED_DIR / "0007_expand_history_records.sql").read_text(encoding="utf-8")
+    sql_0008 = (CONSOLIDATED_DIR / "0008_expand_partitioned_history.sql").read_text(encoding="utf-8")
+    assert "REVOKE ALL ON FUNCTION user_data.check_history_supersession() FROM PUBLIC;" in sql_0007
+    assert "REVOKE ALL ON FUNCTION user_data.check_monthly_history_revision() FROM PUBLIC;" in sql_0008
+
+
+def test_negative_security_definer_without_revoke_fails(tmp_path: Path) -> None:
+    dest = _copy_consolidated(tmp_path)
+    target = dest / "0007_expand_history_records.sql"
+    text = target.read_text(encoding="utf-8").replace(
+        "REVOKE ALL ON FUNCTION user_data.check_history_supersession() FROM PUBLIC;", ""
+    )
+    target.write_text(text, encoding="utf-8")
+    problems = v.validate_directory(dest)
+    assert any("check_history_supersession" in p and "FROM PUBLIC" in p for p in problems), problems
+
+
+def test_security_definer_check_sees_tagged_bodies_and_skips_comments() -> None:
+    problems: list[str] = []
+    v._check_security_definer_revokes(
+        "probe.sql",
+        "/* SECURITY DEFINER in a block comment */\n"
+        "CREATE FUNCTION user_data.f(a integer) RETURNS void LANGUAGE plpgsql SECURITY DEFINER "
+        "AS $body$ BEGIN NULL; END $body$;",
+        problems,
+    )
+    assert any("user_data.f(a integer)" in p for p in problems), problems
+
+
+def test_history_insert_path_runs_as_ingest_writer_with_tenant_rls() -> None:
+    """The live insert path sets the ingest role and tenant context before inserting."""
+    scripts: list[str] = []
+    expected = iter(["42501", "23514", "23505"] * 2)
+
+    def run_raw(sql: str) -> str:
+        scripts.append(sql)
+        return f"SQLSTATE {next(expected)}\n" if "\\echo SQLSTATE :SQLSTATE" in sql else ""
+
+    db = mock.Mock(run=lambda sql, **_: "2" if "SELECT count(*)" in sql else "", run_raw=run_raw)
+    v._verify_history_inserts_as_ingest_writer(db)
+    inserts = [s for s in scripts if "INSERT INTO user_data.observation_history" in s and "\\echo" not in s]
+    assert len(inserts) == 2, inserts
+    for script in inserts:
+        assert "SET LOCAL ROLE uad_ingest_writer;" in script
+        assert f"SET LOCAL uad.tenant_id = '{v.HISTORY_TENANT}';" in script
+    probes = [s for s in scripts if "\\echo SQLSTATE :SQLSTATE" in s]
+    assert len(probes) == 6, probes
 
 
 @pytest.mark.skipif(
@@ -247,3 +303,5 @@ def test_live_postgres_16_consolidated_migrations() -> None:
     )
     assert summary["applied_files"] == 13
     assert summary["tables"] >= 29
+    assert summary["history_inserts"]["inserted"] == 2
+    assert summary["history_inserts"]["rejected"] == 3

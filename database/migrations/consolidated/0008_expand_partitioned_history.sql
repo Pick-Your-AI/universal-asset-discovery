@@ -78,6 +78,8 @@ BEGIN
     END IF;
     RETURN NEW;
 END $$;
+-- Trigger functions need no EXECUTE grant for trigger firing, so keep PUBLIC out.
+REVOKE ALL ON FUNCTION user_data.check_monthly_history_revision() FROM PUBLIC;
 
 CREATE TRIGGER observation_history_monthly_revision BEFORE INSERT ON user_data.observation_history_monthly
     FOR EACH ROW EXECUTE FUNCTION user_data.check_monthly_history_revision();

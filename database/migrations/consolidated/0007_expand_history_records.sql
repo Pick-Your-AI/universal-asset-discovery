@@ -59,6 +59,8 @@ BEGIN
     END IF;
     RETURN NEW;
 END $$;
+-- Trigger functions need no EXECUTE grant for trigger firing, so keep PUBLIC out.
+REVOKE ALL ON FUNCTION user_data.check_history_supersession() FROM PUBLIC;
 
 CREATE TRIGGER observation_history_supersession BEFORE INSERT ON user_data.observation_history
     FOR EACH ROW EXECUTE FUNCTION user_data.check_history_supersession();

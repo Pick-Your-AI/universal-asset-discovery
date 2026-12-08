@@ -45,3 +45,5 @@ def test_consolidated_migrations_live_postgres_16() -> None:
     )
     assert summary["applied_files"] == 13
     assert summary["tables"] >= 29
+    assert summary["history_inserts"]["inserted"] == 2
+    assert summary["history_inserts"]["rejected"] == 3
