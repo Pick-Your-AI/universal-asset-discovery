@@ -1,0 +1,842 @@
+"""Offline contract & unit tests for H_UNRESOLVED_RAW_EXPORT and H_UNRESOLVED_QUEUE."""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import sys
+from typing import Any, Iterator, Sequence
+import uuid
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+if str(ROOT / "packages") not in sys.path:
+    sys.path.insert(0, str(ROOT / "packages"))
+
+from services.api.auth.identity.models import (  # noqa: E402
+    CollectorServicePrincipal,
+    InteractiveUserPrincipal,
+)
+from services.ingest.queue.durable.durable_queue import KIND, Lease, Rejected  # noqa: E402
+from services.runtime.queue_relay import (  # noqa: E402
+    HOP_ID as QUEUE_HOP_ID,
+    OutboxQueueRelay,
+    QueueRelayError,
+    validate_outbox_message,
+)
+from services.runtime.raw_export import (  # noqa: E402
+    HARD_ROW_CAP,
+    HOP_ID as EXPORT_HOP_ID,
+    RAW_ENVELOPE_READER_ROLE,
+    RAW_OBSERVATION_READER_ROLE,
+    TARGET_RAW_ENVELOPES,
+    TARGET_RAW_OBSERVATIONS,
+    AsyncRawExportService,
+    RawExportError,
+    RawExportRequest,
+    assert_no_synchronous_raw_read,
+)
+
+TENANT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+TENANT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+DEVICE_A = "11111111-1111-4111-8111-111111111111"
+DEVICE_B = "22222222-2222-4222-8222-222222222222"
+SOURCE_A = "33333333-3333-4333-8333-333333333333"
+ENV_A1 = "44444444-4444-4444-8444-444444444441"
+ENV_A2 = "44444444-4444-4444-8444-444444444442"
+ENV_B1 = "55555555-5555-4555-8555-555555555551"
+SUBJECT_A = "synthetic-subject-alpha-01"
+SUBJECT_B = "synthetic-subject-beta-01"
+REQ_ID = "ffffffff-ffff-4fff-8fff-ffffffffffff"
+FIXED_NOW = datetime(2026, 6, 15, 12, 0, 0, tzinfo=timezone.utc)
+CURSOR_SECRET = b"synthetic-test-cursor-secret-32b"
+
+
+def _user(
+    *,
+    tenant_id: str = TENANT_A,
+    subject_id: str = SUBJECT_A,
+    scopes: frozenset[str] = frozenset({"tenant:read", "privacy:export"}),
+) -> InteractiveUserPrincipal:
+    return InteractiveUserPrincipal(
+        principal_id=f"user:{subject_id}",
+        subject_id=subject_id,
+        tenant_id=tenant_id,
+        session_id="sess-synthetic-01",
+        auth_method="oidc",
+        scopes=scopes,
+        issuer="https://auth.uad.invalid",
+        audience="uad-api",
+        issued_at=FIXED_NOW - timedelta(minutes=5),
+        expires_at=FIXED_NOW + timedelta(hours=1),
+    )
+
+
+def _collector(tenant_id: str = TENANT_A) -> CollectorServicePrincipal:
+    return CollectorServicePrincipal(
+        principal_id="collector:synthetic-01",
+        collector_id="col-01",
+        device_id=DEVICE_A,
+        tenant_id=tenant_id,
+        credential_id="cred-synthetic-01",
+        collector_type="boinc",
+        scopes=frozenset({"ingest:write", "privacy:export"}),
+        issuer="https://auth.uad.invalid",
+        audience="uad-api",
+        issued_at=FIXED_NOW - timedelta(minutes=5),
+        expires_at=FIXED_NOW + timedelta(hours=1),
+    )
+
+
+class FakePgCursor:
+    """In-memory DB-API cursor double enforcing SET LOCAL ROLE and uad.tenant_id RLS."""
+
+    def __init__(self, conn: "FakePgConnection") -> None:
+        self._conn = conn
+        self._rows: list[tuple[Any, ...]] = []
+
+    def __enter__(self) -> "FakePgCursor":
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> bool:
+        return False
+
+    def execute(self, sql: str, params: tuple[Any, ...] | None = None) -> None:
+        normalized = " ".join(sql.split())
+        if normalized.startswith("SET LOCAL ROLE "):
+            role = normalized.split()[-1]
+            self._conn.active_role = role
+            self._conn.role_history.append(role)
+            return
+        if "set_config('uad.tenant_id'" in normalized:
+            assert params is not None
+            self._conn.active_tenant = str(params[0])
+            self._conn.tenant_history.append(self._conn.active_tenant)
+            return
+        if "FROM user_data.raw_envelopes" in normalized:
+            if self._conn.active_role != RAW_ENVELOPE_READER_ROLE:
+                raise PermissionError(f"role {self._conn.active_role} denied SELECT on raw_envelopes")
+            self._rows = self._filter_rows(self._conn.db.raw_envelopes, normalized, params or ())
+            return
+        if "FROM user_data.raw_observations" in normalized:
+            if self._conn.active_role != RAW_OBSERVATION_READER_ROLE:
+                raise PermissionError(f"role {self._conn.active_role} denied SELECT on raw_observations")
+            self._rows = self._filter_rows(self._conn.db.raw_observations, normalized, params or ())
+            return
+        raise AssertionError(f"Unexpected SQL executed: {normalized}")
+
+    def _filter_rows(
+        self,
+        table: list[dict[str, Any]],
+        sql: str,
+        params: tuple[Any, ...],
+    ) -> list[tuple[Any, ...]]:
+        if not self._conn.active_tenant:
+            return []
+        # Enforce simulated RLS tenant_id == current_setting('uad.tenant_id')
+        rows = [r for r in table if r["tenant_id"] == self._conn.active_tenant]
+        idx = 0
+        # First param is always tenant_id
+        param_tid = params[idx]
+        idx += 1
+        rows = [r for r in rows if r["tenant_id"] == param_tid]
+        if "device_id = %s::uuid" in sql:
+            param_did = params[idx]
+            idx += 1
+            rows = [r for r in rows if r["device_id"] == param_did]
+        if "(ingested_at, envelope_id) > (%s::timestamptz, %s::uuid)" in sql:
+            c_ing, c_eid = params[idx], params[idx + 1]
+            idx += 2
+            rows = [r for r in rows if (r["ingested_at"].isoformat(), r["envelope_id"]) > (str(c_ing).replace("Z", "+00:00"), c_eid)]
+        limit = int(params[idx])
+        rows.sort(key=lambda r: (r["ingested_at"], r["envelope_id"]))
+        rows = rows[:limit]
+        if "FROM user_data.raw_envelopes" in sql:
+            return [
+                (
+                    r["envelope_id"],
+                    r["tenant_id"],
+                    r["device_id"],
+                    r["source_id"],
+                    r["source_record_id"],
+                    r["observed_at"],
+                    r["ingested_at"],
+                    r["collector_version"],
+                    r["schema_version"],
+                    r["raw_value"],
+                    r["payload_sha256"],
+                )
+                for r in rows
+            ]
+        return [
+            (
+                r["envelope_id"],
+                r["tenant_id"],
+                r["device_id"],
+                r["source_id"],
+                r["source_record_id"],
+                r["observed_at"],
+                r["ingested_at"],
+                r["collector_version"],
+                r["schema_version"],
+                r["content_type"],
+                r["payload_size"],
+                r["payload_sha256"],
+                r["cipher_suite"],
+                r["key_id"],
+                r["nonce"],
+                r["storage_backend"],
+                r["ciphertext"],
+                r["object_uri"],
+                r["sealed_at"],
+                r["redacted_at"],
+                r["redaction_reason"],
+            )
+            for r in rows
+        ]
+
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        return list(self._rows)
+
+
+class FakePgConnection:
+    def __init__(self, db: "FakePgTxManager") -> None:
+        self.db = db
+        self.active_role: str | None = None
+        self.active_tenant: str | None = None
+        self.role_history: list[str] = []
+        self.tenant_history: list[str] = []
+
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        try:
+            yield
+        finally:
+            self.active_role = None
+            self.active_tenant = None
+
+    def cursor(self) -> FakePgCursor:
+        return FakePgCursor(self)
+
+
+class FakePgTxManager:
+    def __init__(self) -> None:
+        self.raw_envelopes: list[dict[str, Any]] = [
+            {
+                "envelope_id": ENV_A1,
+                "tenant_id": TENANT_A,
+                "device_id": DEVICE_A,
+                "source_id": SOURCE_A,
+                "source_record_id": "rec-a-1",
+                "observed_at": FIXED_NOW - timedelta(minutes=10),
+                "ingested_at": FIXED_NOW - timedelta(minutes=9),
+                "collector_version": "1.0.0",
+                "schema_version": "1.0.0",
+                "raw_value": {"cpu_model": "Example CPU A1", "secret_marker": "synthetic-a1"},
+                "payload_sha256": "a" * 64,
+            },
+            {
+                "envelope_id": ENV_A2,
+                "tenant_id": TENANT_A,
+                "device_id": DEVICE_A,
+                "source_id": SOURCE_A,
+                "source_record_id": "rec-a-2",
+                "observed_at": FIXED_NOW - timedelta(minutes=5),
+                "ingested_at": FIXED_NOW - timedelta(minutes=4),
+                "collector_version": "1.0.0",
+                "schema_version": "1.0.0",
+                "raw_value": {"cpu_model": "Example CPU A2"},
+                "payload_sha256": "b" * 64,
+            },
+            {
+                "envelope_id": ENV_B1,
+                "tenant_id": TENANT_B,
+                "device_id": DEVICE_B,
+                "source_id": SOURCE_A,
+                "source_record_id": "rec-b-1",
+                "observed_at": FIXED_NOW - timedelta(minutes=3),
+                "ingested_at": FIXED_NOW - timedelta(minutes=2),
+                "collector_version": "1.0.0",
+                "schema_version": "1.0.0",
+                "raw_value": {"cpu_model": "Example CPU B1"},
+                "payload_sha256": "c" * 64,
+            },
+        ]
+        self.raw_observations: list[dict[str, Any]] = [
+            {
+                "envelope_id": ENV_A1,
+                "tenant_id": TENANT_A,
+                "device_id": DEVICE_A,
+                "source_id": SOURCE_A,
+                "source_record_id": "rec-a-1",
+                "observed_at": FIXED_NOW - timedelta(minutes=10),
+                "ingested_at": FIXED_NOW - timedelta(minutes=9),
+                "collector_version": "1.0.0",
+                "schema_version": "1.0.0",
+                "content_type": "application/json",
+                "payload_size": 42,
+                "payload_sha256": "a" * 64,
+                "cipher_suite": "aes-256-gcm",
+                "key_id": "kms://local-test/key-1",
+                "nonce": b"\x01" * 12,
+                "storage_backend": "postgres_inline",
+                "ciphertext": b"synthetic-cipher-bytes",
+                "object_uri": None,
+                "sealed_at": FIXED_NOW - timedelta(minutes=9),
+                "redacted_at": None,
+                "redaction_reason": None,
+            }
+        ]
+        self.connections: list[FakePgConnection] = []
+
+    @contextmanager
+    def _acquire_connection(self) -> Iterator[FakePgConnection]:
+        conn = FakePgConnection(self)
+        self.connections.append(conn)
+        yield conn
+
+
+class FakeDurableQueue:
+    """In-memory PgDurableQueue double exercising fairness, idempotency, backoff, and dead letters."""
+
+    def __init__(self, *, max_attempts: int = 3, backoff_base: float = 1.0, backoff_cap: float = 16.0) -> None:
+        self.max_attempts = max_attempts
+        self.backoff_base = backoff_base
+        self.backoff_cap = backoff_cap
+        self.now_ts = FIXED_NOW.timestamp()
+        self.outbox: list[dict[str, Any]] = []
+        self.dead_letters: list[dict[str, Any]] = []
+        self.processed: set[tuple[str, str, str]] = set()
+        self.served_seq: dict[str, int] = {}
+        self._seq = 0
+        self._next_msg_id = 1
+        self.backoff_delays: list[float] = []
+
+    def add_message(
+        self,
+        *,
+        tenant_id: str,
+        device_id: str,
+        envelope_id: str,
+        source_namespace: str = "boinc",
+        kind: str = KIND,
+        extra: dict[str, Any] | None = None,
+    ) -> int:
+        msg_id = self._next_msg_id
+        self._next_msg_id += 1
+        self.outbox.append(
+            {
+                "message_id": msg_id,
+                "tenant_id": tenant_id,
+                "device_id": device_id,
+                "envelope_id": envelope_id,
+                "source_namespace": source_namespace,
+                "kind": kind,
+                "state": "ready",
+                "attempts": 0,
+                "visible_at": self.now_ts,
+                "lease_token": None,
+                "lease_expires_at": None,
+                "last_error": None,
+                "extra": dict(extra or {}),
+            }
+        )
+        return msg_id
+
+    def lease_fair(self, worker_id: str, tenant_ids: Sequence[str]) -> Any:
+        del worker_id
+        ordered = sorted(dict.fromkeys(tenant_ids), key=lambda t: self.served_seq.get(t, -1))
+        for tid in ordered:
+            for row in self.outbox:
+                if row["tenant_id"] != tid:
+                    continue
+                if row["state"] == "ready" and row["visible_at"] <= self.now_ts:
+                    row["state"] = "leased"
+                    row["attempts"] += 1
+                    row["lease_token"] = uuid.uuid4().hex
+                    row["lease_expires_at"] = self.now_ts + 30.0
+                    self._seq += 1
+                    self.served_seq[tid] = self._seq
+                    if row["extra"] or row["kind"] != KIND:
+                        payload: dict[str, Any] = {
+                            "message_id": row["message_id"],
+                            "token": row["lease_token"],
+                            "envelope_id": row["envelope_id"],
+                            "tenant_id": row["tenant_id"],
+                            "device_id": row["device_id"],
+                            "source_namespace": row["source_namespace"],
+                            "kind": row["kind"],
+                            "attempts": row["attempts"],
+                            "expires_at": row["lease_expires_at"],
+                        }
+                        payload.update(row["extra"])
+                        return payload
+                    return Lease(
+                        message_id=row["message_id"],
+                        token=row["lease_token"],
+                        envelope_id=row["envelope_id"],
+                        tenant_id=row["tenant_id"],
+                        device_id=row["device_id"],
+                        source_namespace=row["source_namespace"],
+                        attempts=row["attempts"],
+                        expires_at=row["lease_expires_at"],
+                    )
+        return None
+
+    def apply_once(self, consumer: str, lease: Lease, effect) -> bool:
+        key = (lease.tenant_id, consumer, lease.envelope_id)
+        if key in self.processed:
+            return False
+        effect(self)
+        self.processed.add(key)
+        return True
+
+    def ack(self, lease: Lease) -> bool:
+        for row in self.outbox:
+            if (
+                row["message_id"] == lease.message_id
+                and row["state"] == "leased"
+                and row["lease_token"] == lease.token
+            ):
+                row["state"] = "done"
+                row["lease_token"] = None
+                row["lease_expires_at"] = None
+                return True
+        return False
+
+    def nack(self, lease: Any, error: str) -> bool:
+        msg_id = lease["message_id"] if isinstance(lease, dict) else lease.message_id
+        token = lease["token"] if isinstance(lease, dict) else lease.token
+        for idx, row in enumerate(self.outbox):
+            if row["message_id"] == msg_id and row["state"] == "leased" and row["lease_token"] == token:
+                row["last_error"] = error
+                if row["attempts"] >= self.max_attempts:
+                    self.dead_letters.append(
+                        {
+                            "message_id": row["message_id"],
+                            "tenant_id": row["tenant_id"],
+                            "envelope_id": row["envelope_id"],
+                            "kind": row["kind"],
+                            "device_id": row["device_id"],
+                            "source_namespace": row["source_namespace"],
+                            "attempts": row["attempts"],
+                            "last_error": error,
+                        }
+                    )
+                    self.outbox.pop(idx)
+                else:
+                    delay = min(self.backoff_cap, self.backoff_base * (2 ** max(0, row["attempts"] - 1)))
+                    self.backoff_delays.append(delay)
+                    row["state"] = "ready"
+                    row["visible_at"] = self.now_ts + delay
+                    row["lease_token"] = None
+                    row["lease_expires_at"] = None
+                return True
+        return False
+
+    def requeue_dead(self, message_id: int, *, tenant_id: str) -> None:
+        for idx, row in enumerate(self.dead_letters):
+            if row["message_id"] == message_id and row["tenant_id"] == tenant_id:
+                if row["kind"] != KIND:
+                    raise Rejected("non-observation dead letter refused")
+                self.dead_letters.pop(idx)
+                self.outbox.append(
+                    {
+                        **row,
+                        "state": "ready",
+                        "attempts": 0,
+                        "visible_at": self.now_ts,
+                        "lease_token": None,
+                        "lease_expires_at": None,
+                        "last_error": None,
+                        "extra": {},
+                    }
+                )
+                return
+        raise KeyError(message_id)
+
+
+# ---------------------------------------------------------------------------
+# H_UNRESOLVED_RAW_EXPORT tests
+# ---------------------------------------------------------------------------
+
+
+def test_raw_export_dual_auth_and_role_scoped_isolation() -> None:
+    tx = FakePgTxManager()
+    audit_sink: list[dict[str, Any]] = []
+    svc = AsyncRawExportService(
+        tx,
+        cursor_secret=CURSOR_SECRET,
+        clock=lambda: FIXED_NOW,
+        audit_sink=audit_sink,
+    )
+
+    res = svc.export_raw(
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+        RawExportRequest(tenant_id=TENANT_A, subject_id=SUBJECT_A, limit=1, request_id=REQ_ID),
+    )
+    assert res.receipt.hop_id == EXPORT_HOP_ID
+    assert res.receipt.row_count == 1
+    assert res.receipt.hard_row_cap == HARD_ROW_CAP
+    assert res.receipt.receipt_digest.startswith("sha256:")
+    assert len(res.receipt.manifest_sha256) == 64
+    assert res.receipt.next_cursor is not None
+    assert res.items[0]["envelope_id"] == ENV_A1
+    assert res.items[0]["tenant_id"] == TENANT_A
+    assert res.items[0]["observed_at"] == "2026-06-15T11:50:00Z"
+    assert res.items[0]["ingested_at"] == "2026-06-15T11:51:00Z"
+    assert tx.connections[-1].role_history == [RAW_ENVELOPE_READER_ROLE]
+    assert tx.connections[-1].tenant_history == [TENANT_A]
+
+    # Page 2 via signed opaque cursor bound to (tenant_a, subject_a)
+    res2 = svc.export_raw(
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+        RawExportRequest(limit=10, cursor=res.receipt.next_cursor, request_id=REQ_ID),
+    )
+    assert res2.receipt.row_count == 1
+    assert res2.items[0]["envelope_id"] == ENV_A2
+    assert res2.receipt.next_cursor is None
+
+    # Deterministic receipt digest on identical replay
+    res_repeat = svc.export_raw(
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+        RawExportRequest(tenant_id=TENANT_A, subject_id=SUBJECT_A, limit=1, request_id=REQ_ID),
+    )
+    assert res_repeat.receipt.receipt_digest == res.receipt.receipt_digest
+    assert res_repeat.receipt.manifest_sha256 == res.receipt.manifest_sha256
+
+    # Audit records never leak raw payloads or raw subject/tenant IDs
+    serialized_audit = json.dumps(audit_sink)
+    assert "Example CPU A1" not in serialized_audit
+    assert "synthetic-a1" not in serialized_audit
+    assert TENANT_A not in serialized_audit
+    assert SUBJECT_A not in serialized_audit
+    assert svc.metrics.validate() == []
+
+
+def test_raw_export_observations_uses_uad_raw_reader() -> None:
+    tx = FakePgTxManager()
+    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+    res = svc.export_raw(
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+        RawExportRequest(target=TARGET_RAW_OBSERVATIONS, limit=10, request_id=REQ_ID),
+    )
+    assert res.receipt.row_count == 1
+    assert res.items[0]["envelope_id"] == ENV_A1
+    assert tx.connections[-1].role_history == [RAW_OBSERVATION_READER_ROLE]
+    assert tx.connections[-1].tenant_history == [TENANT_A]
+
+
+def test_raw_export_dual_auth_denials_and_non_leaking_problems() -> None:
+    tx = FakePgTxManager()
+    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+
+    # Unauthenticated -> 401
+    with pytest.raises(RawExportError) as exc_unauth:
+        svc.export_raw(None, RawExportRequest(request_id=REQ_ID))
+    assert exc_unauth.value.error_code == "UAD_AUTH_UNAUTHENTICATED"
+    assert exc_unauth.value.http_status == 401
+
+    # Collector credential refused -> 403 UAD_AUTH_FORBIDDEN
+    with pytest.raises(RawExportError) as exc_col:
+        svc.export_raw(_collector(), RawExportRequest(request_id=REQ_ID))
+    assert exc_col.value.error_code == "UAD_AUTH_FORBIDDEN"
+    assert exc_col.value.http_status == 403
+
+    # Missing privacy:export scope -> 403 UAD_AUTH_FORBIDDEN
+    with pytest.raises(RawExportError) as exc_scope:
+        svc.export_raw(
+            _user(scopes=frozenset({"tenant:read"})),
+            RawExportRequest(request_id=REQ_ID),
+        )
+    assert exc_scope.value.error_code == "UAD_AUTH_FORBIDDEN"
+
+    # Missing subject_id -> 403 UAD_AUTH_FORBIDDEN
+    with pytest.raises(RawExportError) as exc_subj:
+        svc.export_raw(
+            _user(subject_id=""),
+            RawExportRequest(request_id=REQ_ID),
+        )
+    assert exc_subj.value.error_code == "UAD_AUTH_FORBIDDEN"
+
+    # Subject mismatch -> 403 UAD_AUTH_FORBIDDEN
+    with pytest.raises(RawExportError) as exc_subj_mismatch:
+        svc.export_raw(
+            _user(subject_id=SUBJECT_A),
+            RawExportRequest(subject_id=SUBJECT_B, request_id=REQ_ID),
+        )
+    assert exc_subj_mismatch.value.error_code == "UAD_AUTH_FORBIDDEN"
+
+    # Non-leaking RFC 9457 problem document omits internal audit_reason
+    problem = exc_subj_mismatch.value.to_problem(REQ_ID)
+    assert problem["status"] == 403
+    assert problem["code"] == "UAD_AUTH_FORBIDDEN"
+    assert problem["details"] == {}
+    assert exc_subj_mismatch.value.audit_reason not in json.dumps(problem)
+
+
+def test_raw_export_refuses_synchronous_include_raw() -> None:
+    tx = FakePgTxManager()
+    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+
+    with pytest.raises(RawExportError) as exc_sync:
+        assert_no_synchronous_raw_read(query_params={"include_raw": "true"})
+    assert exc_sync.value.error_code == "UAD_AUTH_FORBIDDEN"
+    assert exc_sync.value.http_status == 403
+
+    with pytest.raises(RawExportError) as exc_req:
+        svc.export_raw(
+            _user(),
+            RawExportRequest(include_raw=True, request_id=REQ_ID),
+        )
+    assert exc_req.value.error_code == "UAD_AUTH_FORBIDDEN"
+
+    with pytest.raises(RawExportError) as exc_sync_flag:
+        svc.export_raw(
+            _user(),
+            RawExportRequest(synchronous=True, request_id=REQ_ID),
+        )
+    assert exc_sync_flag.value.error_code == "UAD_AUTH_FORBIDDEN"
+    assert tx.connections == []
+
+
+def test_raw_export_hard_row_cap_boundary() -> None:
+    tx = FakePgTxManager()
+    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+
+    # Exact cap (10000) allowed
+    ok = svc.export_raw(_user(), RawExportRequest(limit=HARD_ROW_CAP, request_id=REQ_ID))
+    assert ok.receipt.hard_row_cap == 10000
+
+    # Over cap (10001) refused
+    with pytest.raises(RawExportError) as exc_over:
+        svc.export_raw(_user(), RawExportRequest(limit=HARD_ROW_CAP + 1, request_id=REQ_ID))
+    assert exc_over.value.error_code == "UAD_REQ_INVALID_FORMAT"
+    assert exc_over.value.http_status == 400
+
+    # Zero, negative, and bool limits refused
+    for bad_limit in (0, -1, True):
+        with pytest.raises(RawExportError) as exc_bad:
+            svc.export_raw(_user(), RawExportRequest(limit=bad_limit, request_id=REQ_ID))
+        assert exc_bad.value.error_code == "UAD_REQ_INVALID_FORMAT"
+
+
+def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
+    tx = FakePgTxManager()
+    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+
+    with pytest.raises(RawExportError) as exc_tenant:
+        svc.export_raw(
+            _user(tenant_id=TENANT_B, subject_id=SUBJECT_B),
+            RawExportRequest(tenant_id=TENANT_A, request_id=REQ_ID),
+        )
+    assert exc_tenant.value.error_code == "UAD_AUTH_TENANT_MISMATCH"
+    assert exc_tenant.value.http_status == 403
+
+    page1 = svc.export_raw(
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+        RawExportRequest(limit=1, request_id=REQ_ID),
+    )
+    assert page1.receipt.next_cursor is not None
+
+    # Tenant B cannot replay Tenant A's cursor
+    with pytest.raises(RawExportError) as exc_cursor_tenant:
+        svc.export_raw(
+            _user(tenant_id=TENANT_B, subject_id=SUBJECT_B),
+            RawExportRequest(cursor=page1.receipt.next_cursor, request_id=REQ_ID),
+        )
+    assert exc_cursor_tenant.value.error_code == "UAD_REQ_INVALID_CURSOR"
+
+    # Different subject in same tenant cannot replay subject A's cursor
+    with pytest.raises(RawExportError) as exc_cursor_subject:
+        svc.export_raw(
+            _user(tenant_id=TENANT_A, subject_id=SUBJECT_B),
+            RawExportRequest(cursor=page1.receipt.next_cursor, request_id=REQ_ID),
+        )
+    assert exc_cursor_subject.value.error_code == "UAD_REQ_INVALID_CURSOR"
+
+
+def test_raw_export_consent_and_freeze_gates() -> None:
+    tx = FakePgTxManager()
+    svc_frozen = AsyncRawExportService(
+        tx,
+        cursor_secret=CURSOR_SECRET,
+        clock=lambda: FIXED_NOW,
+        export_frozen_check=lambda tid: tid == TENANT_A,
+    )
+    with pytest.raises(RawExportError) as exc_frozen:
+        svc_frozen.export_raw(_user(), RawExportRequest(request_id=REQ_ID))
+    assert exc_frozen.value.error_code == "UAD_AUTH_FORBIDDEN"
+
+    svc_consent = AsyncRawExportService(
+        tx,
+        cursor_secret=CURSOR_SECRET,
+        clock=lambda: FIXED_NOW,
+        consent_check=lambda _tid, _sid: False,
+    )
+    with pytest.raises(RawExportError) as exc_consent:
+        svc_consent.export_raw(_user(), RawExportRequest(request_id=REQ_ID))
+    assert exc_consent.value.error_code == "UAD_AUTH_FORBIDDEN"
+
+
+# ---------------------------------------------------------------------------
+# H_UNRESOLVED_QUEUE tests
+# ---------------------------------------------------------------------------
+
+
+def test_queue_relay_id_only_and_idempotent_replay_skip() -> None:
+    q = FakeDurableQueue()
+    q.add_message(tenant_id=TENANT_A, device_id=DEVICE_A, envelope_id=ENV_A1, source_namespace="boinc")
+
+    processed_calls: list[str] = []
+
+    def processor(msg, _conn) -> None:
+        processed_calls.append(msg.envelope_id)
+
+    relay = OutboxQueueRelay(q, processor, clock=lambda: FIXED_NOW)
+    assert relay.hop_id == QUEUE_HOP_ID
+
+    first = relay.process_one([TENANT_A])
+    assert first is not None
+    assert first["status"] == "acked"
+    assert first["applied"] is True
+    assert first["idempotent_skip"] is False
+    assert processed_calls == [ENV_A1]
+
+    # Re-deliver same envelope_id (simulating crash after apply_once before ack) -> skipped by user_data.processed
+    q.add_message(tenant_id=TENANT_A, device_id=DEVICE_A, envelope_id=ENV_A1, source_namespace="boinc")
+    second = relay.process_one([TENANT_A])
+    assert second is not None
+    assert second["status"] == "acked"
+    assert second["applied"] is False
+    assert second["idempotent_skip"] is True
+    assert processed_calls == [ENV_A1]
+    assert relay.metrics.count(outcome="processed") == 1
+    assert relay.metrics.count(outcome="idempotent_skip") == 1
+    assert relay.metrics.validate() == []
+
+
+def test_queue_relay_refuses_non_observation_and_payload_bearing_messages() -> None:
+    q = FakeDurableQueue()
+    q.add_message(
+        tenant_id=TENANT_A,
+        device_id=DEVICE_A,
+        envelope_id=ENV_A1,
+        kind="compute_workload",
+    )
+    q.add_message(
+        tenant_id=TENANT_A,
+        device_id=DEVICE_A,
+        envelope_id=ENV_A2,
+        kind=KIND,
+        extra={"raw_value": {"forbidden": True}},
+    )
+
+    calls = 0
+
+    def processor(_msg, _conn) -> None:
+        nonlocal calls
+        calls += 1
+
+    relay = OutboxQueueRelay(q, processor, clock=lambda: FIXED_NOW)
+    res1 = relay.process_one([TENANT_A])
+    assert res1 is not None and res1["status"] == "rejected"
+    assert res1["error_class"] == "non_observation_kind"
+    assert res1["processor_invoked"] is False
+
+    # Advance clock past backoff so message 2 is leased cleanly or drain
+    q.now_ts += 100.0
+    # Message 2 is next ready message
+    res2 = relay.process_one([TENANT_A])
+    assert res2 is not None and res2["status"] == "rejected"
+    assert res2["error_class"] == "payload_bearing_message"
+    assert res2["processor_invoked"] is False
+    assert calls == 0
+
+    with pytest.raises(QueueRelayError):
+        validate_outbox_message(
+            {
+                "message_id": 1,
+                "token": "tok",
+                "envelope_id": ENV_A1,
+                "tenant_id": TENANT_A,
+                "device_id": DEVICE_A,
+                "source_namespace": "boinc",
+                "kind": "execute",
+                "attempts": 1,
+                "expires_at": 1000.0,
+            }
+        )
+
+
+def test_queue_relay_bounded_retry_backoff_and_dead_letter_quarantine() -> None:
+    q = FakeDurableQueue(max_attempts=3, backoff_base=2.0, backoff_cap=10.0)
+    msg_id = q.add_message(
+        tenant_id=TENANT_A,
+        device_id=DEVICE_A,
+        envelope_id=ENV_A1,
+        source_namespace="fah",
+    )
+
+    def failing_processor(_msg, _conn) -> None:
+        raise RuntimeError(f"failed on tenant {TENANT_A} ip 192.0.2.10 token=synthetic-tok-123456")
+
+    relay = OutboxQueueRelay(q, failing_processor, clock=lambda: FIXED_NOW)
+
+    r1 = relay.process_one([TENANT_A])
+    assert r1 is not None and r1["status"] == "retried" and r1["dead_lettered"] is False
+    assert relay.process_one([TENANT_A]) is None  # hidden by backoff!
+
+    q.now_ts += 2.0
+    r2 = relay.process_one([TENANT_A])
+    assert r2 is not None and r2["status"] == "retried" and r2["dead_lettered"] is False
+
+    q.now_ts += 4.0
+    r3 = relay.process_one([TENANT_A])
+    assert r3 is not None and r3["status"] == "dead_lettered" and r3["dead_lettered"] is True
+
+    assert q.backoff_delays == [2.0, 4.0]
+    assert len(q.dead_letters) == 1
+    assert q.dead_letters[0]["message_id"] == msg_id
+    # Scrubbed error must not retain raw UUID, IP, or secret token
+    assert TENANT_A not in q.dead_letters[0]["last_error"]
+    assert "192.0.2.10" not in q.dead_letters[0]["last_error"]
+    assert "synthetic-tok-123456" not in q.dead_letters[0]["last_error"]
+    assert relay.metrics.count(outcome="retried") == 2
+    assert relay.metrics.count(outcome="dead_lettered") == 1
+
+    # Requeue dead letter
+    relay.requeue_dead(msg_id, tenant_id=TENANT_A)
+    assert len(q.dead_letters) == 0
+    assert relay.metrics.count(outcome="requeued") == 1
+
+
+def test_queue_relay_fair_leasing_and_low_cardinality_telemetry() -> None:
+    q = FakeDurableQueue()
+    q.add_message(tenant_id=TENANT_A, device_id=DEVICE_A, envelope_id=ENV_A1, source_namespace="boinc")
+    q.add_message(tenant_id=TENANT_A, device_id=DEVICE_A, envelope_id=ENV_A2, source_namespace="boinc")
+    q.add_message(tenant_id=TENANT_B, device_id=DEVICE_B, envelope_id=ENV_B1, source_namespace="osquery")
+
+    order: list[str] = []
+
+    def processor(msg, _conn) -> None:
+        order.append(msg.tenant_id)
+
+    relay = OutboxQueueRelay(q, processor, clock=lambda: FIXED_NOW)
+    outcomes = relay.drain([TENANT_A, TENANT_B], max_messages=10)
+    assert len(outcomes) == 3
+    # Least-recently-served tenant alternates A -> B -> A
+    assert order == [TENANT_A, TENANT_B, TENANT_A]
+
+    snap = relay.metrics.snapshot()
+    serialized = json.dumps(snap)
+    assert "tenant_id" not in serialized
+    assert "device_id" not in serialized
+    assert TENANT_A not in serialized
+    assert DEVICE_A not in serialized
+    assert ENV_A1 not in serialized
+    assert relay.metrics.validate() == []
