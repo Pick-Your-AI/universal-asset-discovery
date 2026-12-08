@@ -70,6 +70,31 @@ func testObservation(idx int) map[string]any {
 	}
 }
 
+func readWSClientRequest(r *bufio.Reader) (string, map[string]string, error) {
+	reqLine, err := r.ReadString('\n')
+	if err != nil {
+		return "", nil, err
+	}
+	reqLine = strings.TrimRight(reqLine, "\r\n")
+	headers := make(map[string]string)
+	for {
+		line, err := r.ReadString('\n')
+		if err != nil {
+			return "", nil, err
+		}
+		trimmed := strings.TrimRight(line, "\r\n")
+		if trimmed == "" {
+			break
+		}
+		if idx := strings.IndexByte(trimmed, ':'); idx != -1 {
+			k := strings.ToLower(strings.TrimSpace(trimmed[:idx]))
+			v := strings.TrimSpace(trimmed[idx+1:])
+			headers[k] = v
+		}
+	}
+	return reqLine, headers, nil
+}
+
 func readUntilDelimiter(conn net.Conn, delim byte) ([]byte, error) {
 	var buf []byte
 	tmp := make([]byte, 1024)
@@ -310,7 +335,7 @@ func TestFahWebSocketLoopbackAndNegativeControls(t *testing.T) {
 		_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 
 		br := bufio.NewReader(conn)
-		_, hdrs, hErr := readWSHandshake(br)
+		_, hdrs, hErr := readWSClientRequest(br)
 		if hErr != nil {
 			serverErrCh <- hErr
 			return
@@ -407,7 +432,7 @@ func TestFahWebSocketLoopbackAndNegativeControls(t *testing.T) {
 			return
 		}
 		defer conn.Close()
-		_, _, _ = readWSHandshake(bufio.NewReader(conn))
+		_, _, _ = readWSClientRequest(bufio.NewReader(conn))
 		_, _ = io.WriteString(conn, "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
 	}()
 	c403, err := NewFahClient(FahConfig{
