@@ -1,7 +1,7 @@
 """Tests for the storage ownership and access contract. Synthetic data only.
 
 Static tests always run and execute no SQL. The live test runs the whole
-verifier, including all 245 access-matrix cells, on PostgreSQL 16 only when
+verifier, including all 189 access-matrix cells, on PostgreSQL 16 only when
 UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN is set; otherwise it is skipped,
 never reported as passed.
 """
@@ -38,7 +38,7 @@ def test_contract_contains_the_matrix_table_verbatim():
 def test_matrix_shape():
     cells = v.matrix_cells(MATRIX)
     assert len(cells) == len(v.ROLES) * (len(MATRIX["tables"]) * len(MATRIX["operations"]) + len(MATRIX["schemas"]))
-    assert len(cells) == 245 and sum(c[3] for c in cells) == 53
+    assert len(cells) == 189 and sum(c[3] for c in cells) == 43
     # Raw observation isolation: only the owner and the raw envelope reader read raw envelopes.
     readers = {c[0] for c in cells if c[1] == "user_data.raw_envelopes" and c[2] == "SELECT" and c[3]}
     assert readers == {"uad_migrator", "uad_raw_envelope_reader"}

@@ -111,30 +111,6 @@ CREATE TABLE user_data.observations (
     FOREIGN KEY (device_id, tenant_id) REFERENCES user_data.devices (device_id, tenant_id)
 );
 
--- Who may see a device: the subject-to-device mapping that scopes raw exports
--- (fail-closed: no active association means no raw rows).
-CREATE TABLE user_data.tenant_members (
-    tenant_id uuid NOT NULL REFERENCES user_data.tenants (tenant_id),
-    member_id uuid NOT NULL,
-    role text NOT NULL CHECK (role IN ('owner', 'admin', 'member')),
-    effective_from timestamptz NOT NULL,
-    effective_to timestamptz NULL CHECK (effective_to IS NULL OR effective_to > effective_from),
-    PRIMARY KEY (tenant_id, member_id)
-);
-
-CREATE TABLE user_data.device_associations (
-    tenant_id uuid NOT NULL,
-    association_id uuid NOT NULL,
-    member_id uuid NOT NULL,
-    device_id uuid NOT NULL,
-    role text NOT NULL CHECK (role IN ('primary_user', 'shared_user', 'administrator')),
-    effective_from timestamptz NOT NULL,
-    effective_to timestamptz NULL CHECK (effective_to IS NULL OR effective_to > effective_from),
-    PRIMARY KEY (tenant_id, association_id),
-    FOREIGN KEY (tenant_id, member_id) REFERENCES user_data.tenant_members (tenant_id, member_id),
-    FOREIGN KEY (device_id, tenant_id) REFERENCES user_data.devices (device_id, tenant_id)
-);
-
 -- Tenant isolation. FORCE applies the policies to the table owner too.
 -- Superusers and BYPASSRLS roles still bypass them.
 ALTER TABLE user_data.tenants ENABLE ROW LEVEL SECURITY;
@@ -158,18 +134,6 @@ CREATE POLICY tenant_isolation ON user_data.raw_envelopes
 ALTER TABLE user_data.observations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_data.observations FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON user_data.observations
-    USING (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid)
-    WITH CHECK (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid);
-
-ALTER TABLE user_data.tenant_members ENABLE ROW LEVEL SECURITY;
-ALTER TABLE user_data.tenant_members FORCE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON user_data.tenant_members
-    USING (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid)
-    WITH CHECK (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid);
-
-ALTER TABLE user_data.device_associations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE user_data.device_associations FORCE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON user_data.device_associations
     USING (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid)
     WITH CHECK (tenant_id = NULLIF(current_setting('uad.tenant_id', true), '')::uuid);
 
@@ -212,11 +176,8 @@ GRANT SELECT ON user_data.devices, user_data.observations TO uad_tenant_reader;
 GRANT SELECT ON hardware_catalog.hardware_products, software_catalog.software_releases TO uad_tenant_reader;
 
 -- Authorized replay or export of raw envelopes, still tenant-scoped by RLS.
--- Subject scoping: the raw export resolves the subject's device associations
--- before it may read any envelope (fail-closed when none exist).
 GRANT USAGE ON SCHEMA user_data TO uad_raw_envelope_reader;
 GRANT SELECT ON user_data.raw_envelopes TO uad_raw_envelope_reader;
-GRANT SELECT ON user_data.device_associations, user_data.tenant_members TO uad_raw_envelope_reader;
 
 -- Catalog writers: one catalog each, no user_data.
 GRANT USAGE ON SCHEMA hardware_catalog TO uad_hw_catalog_writer;

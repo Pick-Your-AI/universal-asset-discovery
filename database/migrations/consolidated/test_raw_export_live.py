@@ -336,13 +336,13 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
             issued_at=now_box[0],
             expires_at=now_box[0] + timedelta(hours=1),
         )
-        res_peer = _export(export_svc, 
+        res_peer = _export(export_svc,
             peer_principal,
             RawExportRequest(tenant_id=tenant_a, subject_id=subject_b, limit=10, request_id=req_id),
         )
         assert [row["envelope_id"] for row in res_peer.items] == [env_peer]
         assert res_peer.receipt.scoped_device_ids == (device_b_in_a,)
-        res_a_obs = _export(export_svc, 
+        res_a_obs = _export(export_svc,
             principal_a,
             RawExportRequest(
                 tenant_id=tenant_a,
@@ -359,7 +359,7 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
 
         # Subject A cannot request the peer subject's device, even inside its tenant.
         with pytest.raises(RawExportError) as exc_device:
-            _export(export_svc, 
+            _export(export_svc,
                 principal_a,
                 RawExportRequest(device_id=device_b_in_a, limit=10, request_id=req_id),
             )
@@ -380,7 +380,7 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
             expires_at=now_box[0] + timedelta(hours=1),
         )
         with pytest.raises(RawExportError) as exc_unbound:
-            _export(export_svc, 
+            _export(export_svc,
                 unbound_principal,
                 RawExportRequest(tenant_id=tenant_a, limit=10, request_id=req_id),
             )
@@ -395,7 +395,7 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
             subject_member_map={**subject_member_map, "synthetic-subject-delta-01": member_b_in_a},
         )
         with pytest.raises(RawExportError) as exc_orphan:
-            _export(orphan_svc, 
+            _export(orphan_svc,
                 unbound_principal,
                 RawExportRequest(tenant_id=tenant_a, limit=10, request_id=req_id),
             )
