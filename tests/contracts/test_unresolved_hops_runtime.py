@@ -36,6 +36,7 @@ from services.runtime.raw_export import (  # noqa: E402
     RAW_ENVELOPE_READER_ROLE,
     RAW_OBSERVATION_READER_ROLE,
     SCOPE_ASSOCIATED_DEVICES,
+    SCOPED_WINDOW_CLAUSE,
     TARGET_RAW_ENVELOPES,
     TARGET_RAW_OBSERVATIONS,
     AsyncRawExportService,
@@ -135,11 +136,12 @@ class FakePgCursor:
             param_tid, param_member = params[0], params[1]
             self._rows = sorted(
                 {
-                    (r["device_id"],)
+                    (r["device_id"], r["effective_from"])
                     for r in self._conn.db.device_associations
                     if r["tenant_id"] == self._conn.active_tenant == param_tid
                     and r["member_id"] == param_member
                     and r["role"] == "primary_user"
+                    and r["effective_from"] <= FIXED_NOW
                     and (r["effective_to"] is None or r["effective_to"] > FIXED_NOW)
                 }
             )
@@ -175,10 +177,14 @@ class FakePgCursor:
             param_did = params[idx]
             idx += 1
             rows = [r for r in rows if r["device_id"] == param_did]
-        if "device_id = ANY(%s::uuid[])" in sql:
-            param_dids = set(params[idx])
-            idx += 1
-            rows = [r for r in rows if r["device_id"] in param_dids]
+        if SCOPED_WINDOW_CLAUSE in sql:
+            since_by_device = dict(zip(params[idx], params[idx + 1]))
+            idx += 2
+            rows = [
+                r
+                for r in rows
+                if r["device_id"] in since_by_device and r["observed_at"] >= since_by_device[r["device_id"]]
+            ]
         if "(ingested_at, envelope_id) > (%s::timestamptz, %s::uuid)" in sql:
             c_ing, c_eid = params[idx], params[idx + 1]
             idx += 2
@@ -330,6 +336,7 @@ class FakePgTxManager:
                 "member_id": MEMBER_A,
                 "device_id": DEVICE_A,
                 "role": "primary_user",
+                "effective_from": FIXED_NOW - timedelta(days=1),
                 "effective_to": None,
             },
             {
@@ -337,6 +344,7 @@ class FakePgTxManager:
                 "member_id": MEMBER_B,
                 "device_id": DEVICE_B,
                 "role": "primary_user",
+                "effective_from": FIXED_NOW - timedelta(days=1),
                 "effective_to": None,
             },
             {
@@ -344,6 +352,7 @@ class FakePgTxManager:
                 "member_id": MEMBER_B,
                 "device_id": DEVICE_A,
                 "role": "shared_user",
+                "effective_from": FIXED_NOW - timedelta(days=1),
                 "effective_to": None,
             },
         ]
@@ -902,6 +911,24 @@ def test_raw_export_is_scoped_to_the_subject_device_associations() -> None:
             RawExportRequest(device_id=DEVICE_A, limit=10, request_id=REQ_ID),
         )
     assert exc_shared.value.error_code == "UAD_AUTH_FORBIDDEN"
+
+    # Rows observed before subject A became DEVICE_A's primary user belong to an
+    # earlier user of the device and stay out.
+    tx.raw_envelopes.append(
+        {
+            **tx.raw_envelopes[0],
+            "envelope_id": "22222222-2222-4222-8222-2222222222c1",
+            "source_record_id": "rec-a-previous-owner",
+            "observed_at": FIXED_NOW - timedelta(days=2),
+            "ingested_at": FIXED_NOW - timedelta(minutes=3),
+        }
+    )
+    windowed = _submit_and_run(svc,
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+        RawExportRequest(limit=10, request_id=REQ_ID),
+    )
+    assert "rec-a-previous-owner" not in {row["source_record_id"] for row in windowed.items}
+    assert "rec-a-1" in {row["source_record_id"] for row in windowed.items}
 
     # The receipt digest covers the reported scope and device set.
     body = {k: v for k, v in subject_a.receipt.to_dict().items() if k != "receipt_digest"}

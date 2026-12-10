@@ -214,6 +214,32 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
                 )
             ]
         )
+        # A row observed on device A before subject A became its primary user
+        # (association starts now() - 1 day) belongs to an earlier user.
+        idem_prev = f"uad-idem-v1/{tenant_a}/{'d' * 64}"
+        env_prev = stable_observation_id(idem_prev)
+        envelope_prev = {
+            **envelope_a,
+            "source_record_id": "live-raw-a-previous-owner",
+            "observed_at": (now_box[0] - timedelta(days=2)).isoformat(),
+            "raw_value": {"label": "Example CPU of an earlier user"},
+        }
+        sink_a.persist(
+            [
+                (
+                    env_prev,
+                    tenant_a,
+                    device_a,
+                    "boinc",
+                    idem_prev,
+                    "d" * 64,
+                    "col-a-prev",
+                    "00000000-0000-4000-8000-000000000004",
+                    json.dumps(envelope_prev, sort_keys=True),
+                    now_box[0].isoformat(),
+                )
+            ]
+        )
         sink_b.persist(
             [
                 (
@@ -322,6 +348,7 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
         assert res_a.receipt.receipt_digest.startswith("sha256:")
         assert res_a.receipt.applied_scope == SCOPE_ASSOCIATED_DEVICES
         assert res_a.receipt.scoped_device_ids == (device_a,)
+        assert env_prev not in {row["envelope_id"] for row in res_a.items}
 
         # Subject scoping (#2458): subject A must not see the same-tenant raw rows
         # of the peer subject on device_b_in_a, for envelopes and observations.
@@ -466,8 +493,9 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
         # Attempt 1 on Tenant A -> acked & processed
         out_a = relay.process_one([tenant_a])
         assert out_a is not None and out_a["status"] == "acked" and out_a["applied"] is True
-        # Two Tenant A envelopes (subject A and the peer subject) were ingested.
-        assert queue.counts(tenant_id=tenant_a) == {"ready": 1, "leased": 0, "done": 1, "dead": 0, "receipts": 2}
+        # Three Tenant A envelopes (subject A, the earlier user's row and the peer
+        # subject) were ingested.
+        assert queue.counts(tenant_id=tenant_a) == {"ready": 2, "leased": 0, "done": 1, "dead": 0, "receipts": 3}
 
         # Attempt 1 on Tenant B -> retried with backoff
         out_b1 = relay.process_one([tenant_b])
@@ -502,14 +530,14 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
                 )
             ]
         )
-        # Tenant A still has the peer subject's queued message; it becomes the
+        # Tenant A still has the earlier user's queued message; it becomes the
         # message quarantined below.
         poison_queue = PgDurableQueue(tx, clock=clock, max_attempts=5, backoff_base=1.0, backoff_cap=4.0)
         poison_lease = poison_queue.lease_fair("live-worker-quarantine", [tenant_a])
         assert poison_lease is not None
         assert poison_queue.quarantine(poison_lease, "non_observation_kind") is True
-        # The peer subject's message is still queued behind the quarantined one.
-        assert poison_queue.counts(tenant_id=tenant_a) == {"ready": 1, "leased": 0, "done": 1, "dead": 1, "receipts": 3}
+        # The peer subject's message and the new one are still queued.
+        assert poison_queue.counts(tenant_id=tenant_a) == {"ready": 2, "leased": 0, "done": 1, "dead": 1, "receipts": 4}
     finally:
         root_db.run(f"DROP DATABASE IF EXISTS {scratch_db} WITH (FORCE);")
         root_db.run(f"DROP ROLE IF EXISTS {runner_role};")

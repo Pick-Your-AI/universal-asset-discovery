@@ -17,8 +17,10 @@ Implements ``PATH-08-ASYNC-RAW-EXPORT`` / ``H_UNRESOLVED_RAW_EXPORT``:
   UUID with the same rule as ``PgMembershipStore`` (``subject_member_map``, else
   the subject itself when it is a UUID), and every query is restricted to the
   devices where that member holds an active ``primary_user`` association in
-  ``user_data.device_associations``. Shared-user and administrator associations
-  grant no raw rows, so a co-user never receives another member's data.
+  ``user_data.device_associations``, and to rows observed at or after the start
+  of that association. Shared-user and administrator associations grant no raw
+  rows, and rows from an earlier user of the device stay out, so neither a
+  co-user nor a later owner receives another member's data.
   A device filter outside that set is rejected, and a subject with no mapping or
   no active association fails closed instead of falling back to a tenant-wide scan.
 - Strict PostgreSQL role isolation:
@@ -87,6 +89,13 @@ RAW_OBSERVATION_READER_ROLE = "uad_raw_reader"
 TARGET_RAW_ENVELOPES = "raw_envelopes"
 TARGET_RAW_OBSERVATIONS = "raw_observations"
 ALLOWED_TARGETS: frozenset[str] = frozenset({TARGET_RAW_ENVELOPES, TARGET_RAW_OBSERVATIONS})
+
+#: Rows must come from a scoped device and be observed at or after the start
+#: of the subject's active ``primary_user`` association on that device.
+SCOPED_WINDOW_CLAUSE = (
+    "EXISTS (SELECT 1 FROM unnest(%s::uuid[], %s::timestamptz[]) AS w(d, since)"
+    " WHERE w.d = device_id AND observed_at >= w.since)"
+)
 
 #: Export scope label recorded in every receipt.
 SCOPE_ASSOCIATED_DEVICES = "subject_primary_user_devices"
@@ -723,8 +732,9 @@ class RawExportWorker:
         if ctx.limit <= 0 or ctx.limit > HARD_ROW_CAP:
             raise RawExportError("UAD_REQ_INVALID_FORMAT", "export_bound_exceeded")
 
-        scoped_device_ids = self._resolve_scoped_device_ids(ctx)
-        raw_rows = self._query_rows(ctx, scoped_device_ids)
+        scoped_windows = self._resolve_scoped_device_ids(ctx)
+        scoped_device_ids = tuple(device for device, _ in scoped_windows)
+        raw_rows = self._query_rows(ctx, scoped_windows)
         has_more = len(raw_rows) > ctx.limit
         page_rows = raw_rows[: ctx.limit]
 
@@ -805,10 +815,12 @@ class RawExportWorker:
             audit_record=audit_record,
         )
 
-    def _resolve_scoped_device_ids(self, ctx: AuthorizedExportContext) -> tuple[str, ...]:
-        """Return the subject's ``primary_user`` devices the export may read, or fail closed.
+    def _resolve_scoped_device_ids(self, ctx: AuthorizedExportContext) -> tuple[tuple[str, Any], ...]:
+        """Return ``(device_id, since)`` for the subject's ``primary_user`` devices, or fail closed.
 
-        A requested ``device_id`` outside the association set is rejected, and a
+        ``since`` is the start of the active association: rows observed before it
+        belong to an earlier user of the device and are never exported. A
+        requested ``device_id`` outside the association set is rejected, and a
         subject with no association fails closed rather than widening to the tenant.
         """
         if ctx.member_id is None:
@@ -817,47 +829,54 @@ class RawExportWorker:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT a.device_id::text
+                    SELECT a.device_id::text, a.effective_from
                       FROM user_data.device_associations AS a
                       JOIN user_data.tenant_members AS m
                         ON m.tenant_id = a.tenant_id AND m.member_id = a.member_id
                      WHERE a.tenant_id = %s::uuid
                        AND a.member_id = %s::uuid
                        AND a.role = 'primary_user'
+                       AND a.effective_from <= now()
                        AND (m.effective_to IS NULL OR m.effective_to > now())
                        AND (a.effective_to IS NULL OR a.effective_to > now())
                      ORDER BY a.device_id
                     """,
                     (ctx.tenant_id, ctx.member_id),
                 )
-                device_ids = sorted({str(row[0]) for row in cur.fetchall()})
-        if not device_ids:
+                since_by_device: dict[str, Any] = {}
+                for row in cur.fetchall():
+                    device = str(row[0])
+                    # One active primary_user per device (exclusion constraint);
+                    # keep the latest start if rows ever overlap.
+                    if device not in since_by_device or row[1] > since_by_device[device]:
+                        since_by_device[device] = row[1]
+        if not since_by_device:
             raise RawExportError("UAD_AUTH_FORBIDDEN", "no_subject_device_association")
-        if ctx.device_id is not None and ctx.device_id not in device_ids:
+        if ctx.device_id is not None and ctx.device_id not in since_by_device:
             raise RawExportError("UAD_AUTH_FORBIDDEN", "device_not_associated_with_subject")
-        return tuple(device_ids)
+        return tuple((device, since_by_device[device]) for device in sorted(since_by_device))
 
     def _query_rows(
         self,
         ctx: AuthorizedExportContext,
-        scoped_device_ids: tuple[str, ...],
+        scoped_windows: tuple[tuple[str, Any], ...],
     ) -> list[dict[str, Any]]:
         if ctx.target == TARGET_RAW_ENVELOPES:
-            return self._query_raw_envelopes(ctx, scoped_device_ids)
-        return self._query_raw_observations(ctx, scoped_device_ids)
+            return self._query_raw_envelopes(ctx, scoped_windows)
+        return self._query_raw_observations(ctx, scoped_windows)
 
     def _query_raw_envelopes(
         self,
         ctx: AuthorizedExportContext,
-        scoped_device_ids: tuple[str, ...],
+        scoped_windows: tuple[tuple[str, Any], ...],
     ) -> list[dict[str, Any]]:
         clauses = ["tenant_id = %s::uuid"]
         params: list[Any] = [ctx.tenant_id]
         if ctx.device_id is not None:
             clauses.append("device_id = %s::uuid")
             params.append(ctx.device_id)
-        clauses.append("device_id = ANY(%s::uuid[])")
-        params.append(list(scoped_device_ids))
+        clauses.append(SCOPED_WINDOW_CLAUSE)
+        params.extend([[device for device, _ in scoped_windows], [since for _, since in scoped_windows]])
         if ctx.cursor_ingested_at is not None and ctx.cursor_envelope_id is not None:
             clauses.append("(ingested_at, envelope_id) > (%s::timestamptz, %s::uuid)")
             params.extend([ctx.cursor_ingested_at, ctx.cursor_envelope_id])
@@ -899,15 +918,15 @@ class RawExportWorker:
     def _query_raw_observations(
         self,
         ctx: AuthorizedExportContext,
-        scoped_device_ids: tuple[str, ...],
+        scoped_windows: tuple[tuple[str, Any], ...],
     ) -> list[dict[str, Any]]:
         clauses = ["tenant_id = %s::uuid"]
         params: list[Any] = [ctx.tenant_id]
         if ctx.device_id is not None:
             clauses.append("device_id = %s::uuid")
             params.append(ctx.device_id)
-        clauses.append("device_id = ANY(%s::uuid[])")
-        params.append(list(scoped_device_ids))
+        clauses.append(SCOPED_WINDOW_CLAUSE)
+        params.extend([[device for device, _ in scoped_windows], [since for _, since in scoped_windows]])
         if ctx.cursor_ingested_at is not None and ctx.cursor_envelope_id is not None:
             clauses.append("(ingested_at, envelope_id) > (%s::timestamptz, %s::uuid)")
             params.extend([ctx.cursor_ingested_at, ctx.cursor_envelope_id])
