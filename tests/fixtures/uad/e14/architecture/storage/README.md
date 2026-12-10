@@ -5,7 +5,7 @@ Synthetic-only offline test fixtures, expected outcomes, and negative controls f
 ## Files
 
 - `cases.json`: Canonical synthetic fixture dataset (`synthetic: true`, `synthetic_only: true`, `contains_real_pii_or_serials: false`) covering:
-  - All 189 cells of the role/schema/table/operation access matrix (`7 roles x (6 tables x 4 operations + 3 schema CREATE)` = 43 allowed, 146 denied), matching `database/architecture/storage/access_matrix.json` and `storage.sql`.
+  - All 245 cells of the role/schema/table/operation access matrix (`7 roles x (8 tables x 4 operations + 3 schema CREATE)` = 53 allowed, 192 denied), matching `database/architecture/storage/access_matrix.json` and `storage.sql`.
   - Schema-separation boundaries across `user_data`, `hardware_catalog`, and `software_catalog`, owned exclusively by `uad_migrator`.
   - Allowed cross-schema read review (`uad_tenant_reader` reading `user_data.devices`/`observations` and both catalogs without `raw_envelopes`), ingest write-only intake (`uad_ingest_writer`), isolated raw envelope replay (`uad_raw_envelope_reader`), single-catalog writers (`uad_hw_catalog_writer`, `uad_sw_catalog_writer`), and read-only catalog access (`uad_catalog_reader`).
   - Source payload lineage and explicit unverified fields (`catalog_id: null`, `match_confidence: null`, `quality.state: "partial"`) alongside separate passive-discovery vs compute-participation opt-in isolation.

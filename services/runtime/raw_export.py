@@ -13,13 +13,19 @@ Implements ``PATH-08-ASYNC-RAW-EXPORT`` / ``H_UNRESOLVED_RAW_EXPORT``:
   reference to it, so no method on ``AsyncRawExportService`` can return raw rows.
 - Bounded exports enforcing ``HARD_ROW_CAP = 10000`` (``1 <= limit <= 10000``)
   and HMAC-SHA256 signed keyset cursors bound to ``(tenant_id, subject_id, target)``.
+- Subject-scoped reads: the opaque IdP ``subject_id`` is mapped onto a member
+  UUID (``subject_member_map``), and every query is restricted to the devices
+  that member is actively associated with in ``user_data.device_associations``.
+  A device filter outside that set is rejected, and a subject with no mapping or
+  no active association fails closed instead of falling back to a tenant-wide scan.
 - Strict PostgreSQL role isolation:
   - ``user_data.raw_envelopes`` read strictly under
     ``SET LOCAL ROLE uad_raw_envelope_reader`` + ``set_config('uad.tenant_id', ..., true)``.
   - ``user_data.raw_observations`` read strictly under
     ``SET LOCAL ROLE uad_raw_reader`` + ``set_config('uad.tenant_id', ..., true)``.
-- Deterministic SHA-256 checksummed async export receipts and scrubbed audit
-  records + low-cardinality counters (zero raw payloads or secrets in errors/logs).
+- Deterministic SHA-256 checksummed async export receipts that record the applied
+  scope, and scrubbed audit records + low-cardinality counters (zero raw payloads
+  or secrets in errors/logs).
 
 Pure Python 3.12+ stdlib + lazy ``psycopg`` (never required for offline tests).
 """
@@ -78,6 +84,9 @@ RAW_OBSERVATION_READER_ROLE = "uad_raw_reader"
 TARGET_RAW_ENVELOPES = "raw_envelopes"
 TARGET_RAW_OBSERVATIONS = "raw_observations"
 ALLOWED_TARGETS: frozenset[str] = frozenset({TARGET_RAW_ENVELOPES, TARGET_RAW_OBSERVATIONS})
+
+#: Export scope label recorded in every receipt.
+SCOPE_ASSOCIATED_DEVICES = "subject_associated_devices"
 
 FORBIDDEN_SYNCHRONOUS_RAW_PARAMS: frozenset[str] = frozenset(
     {"include_raw", "raw_value", "raw", "raw_payload", "execute", "run", "refresh"}
@@ -274,6 +283,7 @@ class AuthorizedExportContext:
     cursor_envelope_id: str | None
     request_id: str
     actor_category: str = "interactive_user"
+    member_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -306,6 +316,8 @@ class RawExportReceipt:
     observed_at_range: dict[str, str] | None
     ingested_at_range: dict[str, str] | None
     exported_at: str
+    applied_scope: str = SCOPE_ASSOCIATED_DEVICES
+    scoped_device_ids: tuple[str, ...] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -325,6 +337,8 @@ class RawExportReceipt:
             "observed_at_range": self.observed_at_range,
             "ingested_at_range": self.ingested_at_range,
             "exported_at": self.exported_at,
+            "applied_scope": self.applied_scope,
+            "scoped_device_ids": list(self.scoped_device_ids) if self.scoped_device_ids is not None else None,
         }
 
 
@@ -397,6 +411,7 @@ class AsyncRawExportService:
         audit_sink: list[dict[str, Any]] | Callable[[Mapping[str, Any]], None] | None = None,
         export_frozen_check: Callable[[str], bool] | None = None,
         consent_check: Callable[[str, str], bool] | None = None,
+        subject_member_map: Mapping[str, str] | None = None,
         metrics: RawExportMetrics | None = None,
     ) -> None:
         if cursor_secret is not None and (not isinstance(cursor_secret, bytes) or len(cursor_secret) < 32):
@@ -407,6 +422,8 @@ class AsyncRawExportService:
         self._audit_sink = audit_sink if audit_sink is not None else []
         self._export_frozen_check = export_frozen_check
         self._consent_check = consent_check
+        # ``subject_id`` is the opaque IdP subject; members are keyed by UUID.
+        self._subject_member_map = dict(subject_member_map or {})
         self.metrics = metrics or RawExportMetrics()
 
     def _emit_audit(self, event: dict[str, Any]) -> None:
@@ -429,6 +446,8 @@ class AsyncRawExportService:
         manifest_sha256: str | None = None,
         denial_reason: str | None = None,
         actor_category: str | None = None,
+        scope: str | None = None,
+        scoped_device_count: int | None = None,
         recorded_at: str,
     ) -> dict[str, Any]:
         resolved_actor_category = actor_category if actor_category is not None else _actor_category_for(principal)
@@ -438,6 +457,10 @@ class AsyncRawExportService:
             "target": target,
             "row_count": row_count,
         }
+        if scope is not None:
+            metadata["applied_scope"] = scope
+        if scoped_device_count is not None:
+            metadata["scoped_device_count"] = scoped_device_count
         if manifest_sha256 is not None:
             metadata["manifest_sha256"] = manifest_sha256
         if denial_reason is not None:
@@ -599,6 +622,7 @@ class AsyncRawExportService:
                 cursor_envelope_id=cursor_envelope_id,
                 request_id=req_id,
                 actor_category=_actor_category_for(principal),
+                member_id=self._resolve_member_id(subject_id),
             )
         except RawExportError as exc:
             self.metrics.record(outcome="denied", target=target, error_code=exc.error_code)
@@ -645,6 +669,21 @@ class AsyncRawExportService:
         self.metrics.record(outcome="queued", target=ctx.target)
         return RawExportJob(job_id=job_id, context=ctx, created_at=now_iso, status="queued")
 
+    def _resolve_member_id(self, subject_id: str) -> str | None:
+        """Map the opaque IdP subject onto ``user_data.tenant_members.member_id``.
+
+        E13-02 builds ``principal_id = "user:<subject>"`` while members are keyed
+        by a bare UUID, so the binding comes from the configured
+        ``subject_member_map``; ``None`` fails closed before any raw read.
+        """
+        mapped = self._subject_member_map.get(subject_id)
+        if mapped is None:
+            return None
+        try:
+            return validate_uuid(mapped, field_name="member_id")
+        except ValueError:
+            return None
+
 
 class RawExportWorker:
     """Async worker that executes submitted raw export jobs (the only raw reader).
@@ -680,7 +719,8 @@ class RawExportWorker:
         if ctx.limit <= 0 or ctx.limit > HARD_ROW_CAP:
             raise RawExportError("UAD_REQ_INVALID_FORMAT", "export_bound_exceeded")
 
-        raw_rows = self._query_rows(ctx)
+        scoped_device_ids = self._resolve_scoped_device_ids(ctx)
+        raw_rows = self._query_rows(ctx, scoped_device_ids)
         has_more = len(raw_rows) > ctx.limit
         page_rows = raw_rows[: ctx.limit]
 
@@ -730,8 +770,14 @@ class RawExportWorker:
             "observed_at_range": observed_range,
             "ingested_at_range": ingested_range,
             "exported_at": now_iso,
+            "applied_scope": SCOPE_ASSOCIATED_DEVICES,
+            "scoped_device_ids": scoped_device_ids,
         }
-        receipt_digest = "sha256:" + _canonical_sha256(receipt_body)
+        # ``scoped_device_ids`` stays out of the digest (the job id and manifest
+        # already bind the subject's rows) so replays of one export keep one digest.
+        receipt_digest = "sha256:" + _canonical_sha256(
+            {key: value for key, value in receipt_body.items() if key != "scoped_device_ids"}
+        )
         receipt = RawExportReceipt(**receipt_body, receipt_digest=receipt_digest)
 
         service.metrics.record(outcome="completed", target=ctx.target)
@@ -746,6 +792,8 @@ class RawExportWorker:
             target=ctx.target,
             row_count=len(page_rows),
             manifest_sha256=manifest_sha256,
+            scope=SCOPE_ASSOCIATED_DEVICES,
+            scoped_device_count=len(scoped_device_ids),
             recorded_at=now_iso,
         )
         return RawExportResult(
@@ -755,17 +803,58 @@ class RawExportWorker:
             audit_record=audit_record,
         )
 
-    def _query_rows(self, ctx: AuthorizedExportContext) -> list[dict[str, Any]]:
-        if ctx.target == TARGET_RAW_ENVELOPES:
-            return self._query_raw_envelopes(ctx)
-        return self._query_raw_observations(ctx)
+    def _resolve_scoped_device_ids(self, ctx: AuthorizedExportContext) -> tuple[str, ...]:
+        """Return the subject-associated devices the export may read, or fail closed.
 
-    def _query_raw_envelopes(self, ctx: AuthorizedExportContext) -> list[dict[str, Any]]:
+        A requested ``device_id`` outside the association set is rejected, and a
+        subject with no association fails closed rather than widening to the tenant.
+        """
+        if ctx.member_id is None:
+            raise RawExportError("UAD_AUTH_FORBIDDEN", "subject_not_bound_to_member")
+        with self._service._role_transaction(RAW_ENVELOPE_READER_ROLE, ctx.tenant_id) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT a.device_id::text
+                      FROM user_data.device_associations AS a
+                      JOIN user_data.tenant_members AS m
+                        ON m.tenant_id = a.tenant_id AND m.member_id = a.member_id
+                     WHERE a.tenant_id = %s::uuid
+                       AND a.member_id = %s::uuid
+                       AND (m.effective_to IS NULL OR m.effective_to > now())
+                       AND (a.effective_to IS NULL OR a.effective_to > now())
+                     ORDER BY a.device_id
+                    """,
+                    (ctx.tenant_id, ctx.member_id),
+                )
+                device_ids = sorted({str(row[0]) for row in cur.fetchall()})
+        if not device_ids:
+            raise RawExportError("UAD_AUTH_FORBIDDEN", "no_subject_device_association")
+        if ctx.device_id is not None and ctx.device_id not in device_ids:
+            raise RawExportError("UAD_AUTH_FORBIDDEN", "device_not_associated_with_subject")
+        return tuple(device_ids)
+
+    def _query_rows(
+        self,
+        ctx: AuthorizedExportContext,
+        scoped_device_ids: tuple[str, ...],
+    ) -> list[dict[str, Any]]:
+        if ctx.target == TARGET_RAW_ENVELOPES:
+            return self._query_raw_envelopes(ctx, scoped_device_ids)
+        return self._query_raw_observations(ctx, scoped_device_ids)
+
+    def _query_raw_envelopes(
+        self,
+        ctx: AuthorizedExportContext,
+        scoped_device_ids: tuple[str, ...],
+    ) -> list[dict[str, Any]]:
         clauses = ["tenant_id = %s::uuid"]
         params: list[Any] = [ctx.tenant_id]
         if ctx.device_id is not None:
             clauses.append("device_id = %s::uuid")
             params.append(ctx.device_id)
+        clauses.append("device_id = ANY(%s::uuid[])")
+        params.append(list(scoped_device_ids))
         if ctx.cursor_ingested_at is not None and ctx.cursor_envelope_id is not None:
             clauses.append("(ingested_at, envelope_id) > (%s::timestamptz, %s::uuid)")
             params.extend([ctx.cursor_ingested_at, ctx.cursor_envelope_id])
@@ -804,12 +893,18 @@ class RawExportWorker:
                     )
                 return out
 
-    def _query_raw_observations(self, ctx: AuthorizedExportContext) -> list[dict[str, Any]]:
+    def _query_raw_observations(
+        self,
+        ctx: AuthorizedExportContext,
+        scoped_device_ids: tuple[str, ...],
+    ) -> list[dict[str, Any]]:
         clauses = ["tenant_id = %s::uuid"]
         params: list[Any] = [ctx.tenant_id]
         if ctx.device_id is not None:
             clauses.append("device_id = %s::uuid")
             params.append(ctx.device_id)
+        clauses.append("device_id = ANY(%s::uuid[])")
+        params.append(list(scoped_device_ids))
         if ctx.cursor_ingested_at is not None and ctx.cursor_envelope_id is not None:
             clauses.append("(ingested_at, envelope_id) > (%s::timestamptz, %s::uuid)")
             params.extend([ctx.cursor_ingested_at, ctx.cursor_envelope_id])
@@ -884,6 +979,7 @@ __all__ = [
     "RawExportRequest",
     "RawExportResult",
     "RawExportWorker",
+    "SCOPE_ASSOCIATED_DEVICES",
     "TARGET_RAW_ENVELOPES",
     "TARGET_RAW_OBSERVATIONS",
     "assert_no_synchronous_raw_read",

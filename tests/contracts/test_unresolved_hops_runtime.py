@@ -1,6 +1,7 @@
 """Offline contract & unit tests for H_UNRESOLVED_RAW_EXPORT and H_UNRESOLVED_QUEUE."""
 from __future__ import annotations
 
+import dataclasses
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import json
@@ -33,6 +34,7 @@ from services.runtime.raw_export import (  # noqa: E402
     HOP_ID as EXPORT_HOP_ID,
     RAW_ENVELOPE_READER_ROLE,
     RAW_OBSERVATION_READER_ROLE,
+    SCOPE_ASSOCIATED_DEVICES,
     TARGET_RAW_ENVELOPES,
     TARGET_RAW_OBSERVATIONS,
     AsyncRawExportService,
@@ -51,8 +53,15 @@ SOURCE_A = "33333333-3333-4333-8333-333333333333"
 ENV_A1 = "44444444-4444-4444-8444-444444444441"
 ENV_A2 = "44444444-4444-4444-8444-444444444442"
 ENV_B1 = "55555555-5555-4555-8555-555555555551"
+# The opaque IdP subject is not a member UUID; ``SUBJECT_MEMBER_MAP`` is the
+# subject -> ``user_data.tenant_members.member_id`` binding the export resolves.
 SUBJECT_A = "synthetic-subject-alpha-01"
 SUBJECT_B = "synthetic-subject-beta-01"
+SUBJECT_UNBOUND = "synthetic-subject-gamma-01"
+MEMBER_A = "11111111-1111-4111-8111-1111111111a1"
+MEMBER_B = "22222222-2222-4222-8222-2222222222b2"
+MEMBER_UNBOUND = "33333333-3333-4333-8333-3333333333c3"
+SUBJECT_MEMBER_MAP = {SUBJECT_A: MEMBER_A, SUBJECT_B: MEMBER_B, SUBJECT_UNBOUND: MEMBER_UNBOUND}
 REQ_ID = "ffffffff-ffff-4fff-8fff-ffffffffffff"
 FIXED_NOW = datetime(2026, 6, 15, 12, 0, 0, tzinfo=timezone.utc)
 CURSOR_SECRET = b"synthetic-test-cursor-secret-32b"
@@ -119,6 +128,20 @@ class FakePgCursor:
             self._conn.active_tenant = str(params[0])
             self._conn.tenant_history.append(self._conn.active_tenant)
             return
+        if "FROM user_data.device_associations AS a" in normalized:
+            if self._conn.active_role not in {RAW_ENVELOPE_READER_ROLE, RAW_OBSERVATION_READER_ROLE}:
+                raise PermissionError(f"role {self._conn.active_role} denied SELECT on device_associations")
+            param_tid, param_member = params[0], params[1]
+            self._rows = sorted(
+                {
+                    (r["device_id"],)
+                    for r in self._conn.db.device_associations
+                    if r["tenant_id"] == self._conn.active_tenant == param_tid
+                    and r["member_id"] == param_member
+                    and (r["effective_to"] is None or r["effective_to"] > FIXED_NOW)
+                }
+            )
+            return
         if "FROM user_data.raw_envelopes" in normalized:
             if self._conn.active_role != RAW_ENVELOPE_READER_ROLE:
                 raise PermissionError(f"role {self._conn.active_role} denied SELECT on raw_envelopes")
@@ -150,6 +173,10 @@ class FakePgCursor:
             param_did = params[idx]
             idx += 1
             rows = [r for r in rows if r["device_id"] == param_did]
+        if "device_id = ANY(%s::uuid[])" in sql:
+            param_dids = set(params[idx])
+            idx += 1
+            rows = [r for r in rows if r["device_id"] in param_dids]
         if "(ingested_at, envelope_id) > (%s::timestamptz, %s::uuid)" in sql:
             c_ing, c_eid = params[idx], params[idx + 1]
             idx += 2
@@ -292,6 +319,21 @@ class FakePgTxManager:
                 "redacted_at": None,
                 "redaction_reason": None,
             }
+        ]
+        # Subject A owns DEVICE_A; subject B (same tenant) owns DEVICE_B.
+        self.device_associations: list[dict[str, Any]] = [
+            {
+                "tenant_id": TENANT_A,
+                "member_id": MEMBER_A,
+                "device_id": DEVICE_A,
+                "effective_to": None,
+            },
+            {
+                "tenant_id": TENANT_A,
+                "member_id": MEMBER_B,
+                "device_id": DEVICE_B,
+                "effective_to": None,
+            },
         ]
         self.connections: list[FakePgConnection] = []
 
@@ -509,6 +551,7 @@ def test_raw_export_dual_auth_and_role_scoped_isolation() -> None:
         cursor_secret=CURSOR_SECRET,
         clock=lambda: FIXED_NOW,
         audit_sink=audit_sink,
+        subject_member_map=SUBJECT_MEMBER_MAP,
     )
 
     res = _submit_and_run(svc,
@@ -556,7 +599,9 @@ def test_raw_export_dual_auth_and_role_scoped_isolation() -> None:
 
 def test_raw_export_observations_uses_uad_raw_reader() -> None:
     tx = FakePgTxManager()
-    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+    svc = AsyncRawExportService(
+        tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW, subject_member_map=SUBJECT_MEMBER_MAP
+    )
     res = _submit_and_run(svc,
         _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
         RawExportRequest(target=TARGET_RAW_OBSERVATIONS, limit=10, request_id=REQ_ID),
@@ -569,7 +614,9 @@ def test_raw_export_observations_uses_uad_raw_reader() -> None:
 
 def test_raw_export_dual_auth_denials_and_non_leaking_problems() -> None:
     tx = FakePgTxManager()
-    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+    svc = AsyncRawExportService(
+        tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW, subject_member_map=SUBJECT_MEMBER_MAP
+    )
 
     # Unauthenticated -> 401
     with pytest.raises(RawExportError) as exc_unauth:
@@ -617,7 +664,9 @@ def test_raw_export_dual_auth_denials_and_non_leaking_problems() -> None:
 
 def test_raw_export_refuses_synchronous_include_raw() -> None:
     tx = FakePgTxManager()
-    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+    svc = AsyncRawExportService(
+        tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW, subject_member_map=SUBJECT_MEMBER_MAP
+    )
 
     with pytest.raises(RawExportError) as exc_sync:
         assert_no_synchronous_raw_read(query_params={"include_raw": "true"})
@@ -642,7 +691,9 @@ def test_raw_export_refuses_synchronous_include_raw() -> None:
 
 def test_raw_export_hard_row_cap_boundary() -> None:
     tx = FakePgTxManager()
-    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+    svc = AsyncRawExportService(
+        tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW, subject_member_map=SUBJECT_MEMBER_MAP
+    )
 
     # Exact cap (10000) allowed
     ok = _submit_and_run(svc, _user(), RawExportRequest(limit=HARD_ROW_CAP, request_id=REQ_ID))
@@ -663,7 +714,9 @@ def test_raw_export_hard_row_cap_boundary() -> None:
 
 def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
     tx = FakePgTxManager()
-    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+    svc = AsyncRawExportService(
+        tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW, subject_member_map=SUBJECT_MEMBER_MAP
+    )
 
     with pytest.raises(RawExportError) as exc_tenant:
         _submit_and_run(svc,
@@ -687,13 +740,20 @@ def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
         )
     assert exc_cursor_tenant.value.error_code == "UAD_REQ_INVALID_CURSOR"
 
-    # Different subject in same tenant cannot replay subject A's cursor
+    # Different subject in same tenant cannot replay subject A's cursor, and the
+    # second subject in the same tenant sees none of subject A's rows.
     with pytest.raises(RawExportError) as exc_cursor_subject:
         _submit_and_run(svc,
             _user(tenant_id=TENANT_A, subject_id=SUBJECT_B),
             RawExportRequest(cursor=page1.receipt.next_cursor, request_id=REQ_ID),
         )
     assert exc_cursor_subject.value.error_code == "UAD_REQ_INVALID_CURSOR"
+    subject_b_rows = _submit_and_run(svc,
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_B),
+        RawExportRequest(limit=10, request_id=REQ_ID),
+    )
+    assert subject_b_rows.receipt.row_count == 0
+    assert subject_b_rows.items == ()
 
     # Page 2+ cursor cannot swap device_id filters
     tx.raw_envelopes.append(
@@ -726,8 +786,18 @@ def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
             "payload_sha256": "e" * 64,
         }
     )
+    # Subject A is associated with DEVICE_A only, so a DEVICE_B export is refused
+    # rather than silently widened (cross-subject scoping, #2458).
+    with pytest.raises(RawExportError) as exc_dev_subject:
+        _submit_and_run(svc,
+            _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+            RawExportRequest(device_id=DEVICE_B, limit=1, request_id=REQ_ID),
+        )
+    assert exc_dev_subject.value.error_code == "UAD_AUTH_FORBIDDEN"
+    assert exc_dev_subject.value.http_status == 403
+
     dev_page1 = _submit_and_run(svc,
-        _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_B),
         RawExportRequest(device_id=DEVICE_B, limit=1, request_id=REQ_ID),
     )
     assert dev_page1.receipt.next_cursor is not None
@@ -748,6 +818,121 @@ def test_raw_export_cross_tenant_and_cross_subject_cursor_refusal() -> None:
     assert exc_tampered.value.http_status == 400
 
 
+def test_raw_export_is_scoped_to_the_subject_device_associations() -> None:
+    """Subject A cannot export subject B's raw rows in the same tenant (#2458)."""
+    tx = FakePgTxManager()
+    audit_sink: list[dict[str, Any]] = []
+    svc = AsyncRawExportService(
+        tx,
+        cursor_secret=CURSOR_SECRET,
+        clock=lambda: FIXED_NOW,
+        audit_sink=audit_sink,
+        subject_member_map=SUBJECT_MEMBER_MAP,
+    )
+    tx.raw_envelopes.append(
+        {
+            "envelope_id": "22222222-2222-4222-8222-2222222222b1",
+            "tenant_id": TENANT_A,
+            "device_id": DEVICE_B,
+            "source_id": SOURCE_A,
+            "source_record_id": "rec-a-subject-b",
+            "observed_at": FIXED_NOW - timedelta(minutes=2),
+            "ingested_at": FIXED_NOW - timedelta(minutes=1),
+            "collector_version": "1.0.0",
+            "schema_version": "1.0.0",
+            "raw_value": {"cpu_model": "Example CPU of subject B"},
+            "payload_sha256": "f" * 64,
+        }
+    )
+
+    subject_a = _submit_and_run(svc,
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+        RawExportRequest(limit=10, request_id=REQ_ID),
+    )
+    assert {row["device_id"] for row in subject_a.items} == {DEVICE_A}
+    assert "rec-a-subject-b" not in {row["source_record_id"] for row in subject_a.items}
+    assert subject_a.receipt.applied_scope == SCOPE_ASSOCIATED_DEVICES
+    assert subject_a.receipt.scoped_device_ids == (DEVICE_A,)
+    assert subject_a.receipt.to_dict()["scoped_device_ids"] == [DEVICE_A]
+    assert subject_a.audit_record["metadata"]["applied_scope"] == SCOPE_ASSOCIATED_DEVICES
+    assert subject_a.audit_record["metadata"]["scoped_device_count"] == 1
+
+    # Observations take the same scope, under uad_raw_reader.
+    tx.raw_observations.append(
+        {
+            **{k: v for k, v in tx.raw_observations[0].items()},
+            "envelope_id": "22222222-2222-4222-8222-2222222222b2",
+            "device_id": DEVICE_B,
+            "source_record_id": "rec-a-subject-b-obs",
+            "ingested_at": FIXED_NOW - timedelta(minutes=1),
+        }
+    )
+    subject_a_obs = _submit_and_run(svc,
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_A),
+        RawExportRequest(target=TARGET_RAW_OBSERVATIONS, limit=10, request_id=REQ_ID),
+    )
+    assert {row["device_id"] for row in subject_a_obs.items} == {DEVICE_A}
+    assert subject_a_obs.receipt.scoped_device_ids == (DEVICE_A,)
+
+    # The tenant's other subject still exports only its own device.
+    subject_b = _submit_and_run(svc,
+        _user(tenant_id=TENANT_A, subject_id=SUBJECT_B),
+        RawExportRequest(limit=10, request_id=REQ_ID),
+    )
+    assert {row["device_id"] for row in subject_b.items} == {DEVICE_B}
+    assert subject_b.receipt.scoped_device_ids == (DEVICE_B,)
+
+
+def test_raw_export_fails_closed_without_a_subject_device_mapping() -> None:
+    tx = FakePgTxManager()
+    audit_sink: list[dict[str, Any]] = []
+    svc = AsyncRawExportService(
+        tx,
+        cursor_secret=CURSOR_SECRET,
+        clock=lambda: FIXED_NOW,
+        audit_sink=audit_sink,
+        subject_member_map=SUBJECT_MEMBER_MAP,
+    )
+
+    # No association row: never fall back to a tenant-wide scan.
+    with pytest.raises(RawExportError) as exc_unassociated:
+        _submit_and_run(svc, _user(tenant_id=TENANT_A, subject_id=SUBJECT_UNBOUND), RawExportRequest(request_id=REQ_ID))
+    assert exc_unassociated.value.error_code == "UAD_AUTH_FORBIDDEN"
+    assert exc_unassociated.value.audit_reason == "no_subject_device_association"
+    # The association lookup ran under the raw-reader role; no envelope or
+    # observation table was ever queried.
+    assert tx.connections[-1].role_history == [RAW_ENVELOPE_READER_ROLE]
+
+    # An association that has ended grants nothing.
+    tx.device_associations[0]["effective_to"] = FIXED_NOW - timedelta(minutes=1)
+    with pytest.raises(RawExportError) as exc_expired:
+        _submit_and_run(svc, _user(), RawExportRequest(request_id=REQ_ID))
+    assert exc_expired.value.audit_reason == "no_subject_device_association"
+
+    # A subject with no subject -> member binding fails closed before any read.
+    tx.device_associations[0]["effective_to"] = None
+    unmapped_svc = AsyncRawExportService(
+        tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW, subject_member_map={}
+    )
+    connections_before = len(tx.connections)
+    with pytest.raises(RawExportError) as exc_unmapped:
+        _submit_and_run(unmapped_svc, _user(), RawExportRequest(request_id=REQ_ID))
+    assert exc_unmapped.value.audit_reason == "subject_not_bound_to_member"
+    assert len(tx.connections) == connections_before
+
+    # A binding that is not a member UUID is treated as unmapped, never read.
+    bad_map_svc = AsyncRawExportService(
+        tx,
+        cursor_secret=CURSOR_SECRET,
+        clock=lambda: FIXED_NOW,
+        subject_member_map={SUBJECT_A: "user-a"},
+    )
+    with pytest.raises(RawExportError) as exc_bad_map:
+        _submit_and_run(bad_map_svc, _user(), RawExportRequest(request_id=REQ_ID))
+    assert exc_bad_map.value.audit_reason == "subject_not_bound_to_member"
+    assert len(tx.connections) == connections_before
+
+
 def test_raw_export_consent_and_freeze_gates() -> None:
     tx = FakePgTxManager()
     svc_frozen = AsyncRawExportService(
@@ -755,6 +940,7 @@ def test_raw_export_consent_and_freeze_gates() -> None:
         cursor_secret=CURSOR_SECRET,
         clock=lambda: FIXED_NOW,
         export_frozen_check=lambda tid: tid == TENANT_A,
+        subject_member_map=SUBJECT_MEMBER_MAP,
     )
     with pytest.raises(RawExportError) as exc_frozen:
         _submit_and_run(svc_frozen, _user(), RawExportRequest(request_id=REQ_ID))
@@ -765,6 +951,7 @@ def test_raw_export_consent_and_freeze_gates() -> None:
         cursor_secret=CURSOR_SECRET,
         clock=lambda: FIXED_NOW,
         consent_check=lambda _tid, _sid: False,
+        subject_member_map=SUBJECT_MEMBER_MAP,
     )
     with pytest.raises(RawExportError) as exc_consent:
         _submit_and_run(svc_consent, _user(), RawExportRequest(request_id=REQ_ID))
@@ -774,7 +961,9 @@ def test_raw_export_consent_and_freeze_gates() -> None:
 def test_raw_export_is_async_only_contract() -> None:
     """No service (HTTP-facing) path may return raw rows synchronously (e13-08)."""
     tx = FakePgTxManager()
-    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+    svc = AsyncRawExportService(
+        tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW, subject_member_map=SUBJECT_MEMBER_MAP
+    )
 
     # The synchronous convenience helper is gone from the public surface.
     assert not hasattr(svc, "export_raw")

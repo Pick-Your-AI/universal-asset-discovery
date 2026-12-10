@@ -110,11 +110,11 @@ UNEXERCISED_CAPABILITIES: tuple[dict[str, str], ...] = (
         "evidence_ref": "database/architecture/storage/verify_storage.py",
     },
     {
-        "capability_id": "UNEXERCISED-LIVE-189-CELL-PRIVILEGE-SWEEP",
-        "area": "Live PostgreSQL SET LOCAL ROLE probes across all 189 access-matrix cells",
+        "capability_id": "UNEXERCISED-LIVE-245-CELL-PRIVILEGE-SWEEP",
+        "area": "Live PostgreSQL SET LOCAL ROLE probes across all 245 access-matrix cells",
         "detail": (
             "Live execution of SELECT/INSERT/UPDATE/DELETE and schema CREATE probes for "
-            "all 7 roles (expecting SQLSTATE 42501 permission denied on 146 denied cells) "
+            "all 7 roles (expecting SQLSTATE 42501 permission denied on 192 denied cells) "
             "requires a live PostgreSQL 16+ instance and is skipped offline."
         ),
         "evidence_ref": "database/architecture/storage/access_matrix.json",
@@ -590,6 +590,8 @@ def test_invariant_tenant_access_roles_and_forced_rls_isolation() -> None:
         "user_data.devices",
         "user_data.raw_envelopes",
         "user_data.observations",
+        "user_data.tenant_members",
+        "user_data.device_associations",
     ]
     for tbl in user_tables:
         assert f"ALTER TABLE {tbl} ENABLE ROW LEVEL SECURITY;" in clean
@@ -622,6 +624,8 @@ def test_invariant_raw_observation_isolation_and_lineage() -> None:
     assert SQL_USAGE["uad_raw_envelope_reader"] == ["user_data"]
     assert SQL_GRANTS["uad_raw_envelope_reader"] == {
         "user_data.raw_envelopes": ["SELECT"],
+        "user_data.tenant_members": ["SELECT"],
+        "user_data.device_associations": ["SELECT"],
     }
 
     # Verify raw_envelopes preserves immutable lineage and SHA-256 digest.
@@ -701,12 +705,12 @@ def test_invariant_catalog_writers_and_no_shared_catalog_unit_details() -> None:
     assert not any("compute" in tbl or "job" in tbl for tbl in created_tables)
 
 
-# --- 5. Full 189-cell matrix, ST01 cases & negative controls ----------------
+# --- 5. Full 245-cell matrix, ST01 cases & negative controls ----------------
 
 
 @pytest.mark.parametrize("cell", MATRIX_CELLS, ids=[c["cell_id"] for c in MATRIX_CELLS])
-def test_st01_189_matrix_cells_match_sql_and_access_matrix(cell: dict[str, Any]) -> None:
-    """Every cell of the 189-cell ST01 fixture matrix matches access_matrix.json and storage.sql."""
+def test_st01_245_matrix_cells_match_sql_and_access_matrix(cell: dict[str, Any]) -> None:
+    """Every cell of the 245-cell ST01 fixture matrix matches access_matrix.json and storage.sql."""
     role = cell["role"]
     target = cell["target"]
     op = cell["operation"]
@@ -986,14 +990,14 @@ def test_scoped_verification_report_and_unexercised_capabilities() -> None:
     assert report["live_network_used"] is False
     assert report["live_database_used"] is False
     assert report["exercised"] == {
-        "matrix_cells_total": 189,
-        "matrix_cells_allowed": 43,
-        "matrix_cells_denied": 146,
+        "matrix_cells_total": 245,
+        "matrix_cells_allowed": 53,
+        "matrix_cells_denied": 192,
         "st01_design_review_cases": 8,
         "st01_negative_controls": 22,
         "roles_verified": 7,
         "schemas_verified": 3,
-        "tables_verified": 6,
+        "tables_verified": 8,
     }
 
     unexercised = report["unexercised_capabilities"]
