@@ -1197,9 +1197,11 @@ class Psql:
             raise SqlError(result.stderr.strip() or f"psql exited {result.returncode}")
         return result.stdout.strip()
 
-    def expect_error(self, sql: str, sqlstate: str, **variables: str) -> str:
+    def expect_error(
+        self, sql: str, sqlstate: str, single_transaction: bool = False, **variables: str
+    ) -> str:
         try:
-            self.run(sql, **variables)
+            self.run(sql, single_transaction=single_transaction, **variables)
         except SqlError as error:
             if sqlstate not in str(error):
                 raise AssertionError(f"expected SQLSTATE {sqlstate}, got: {error}") from None
@@ -1323,6 +1325,7 @@ def run_live_postgres(admin: Psql, fixture: dict[str, Any] | None = None) -> dic
             "VALUES (:'oid', :'tid', :'did', :'eid', :'sid', :'srid', '2026-02-10T12:00:00Z', "
             "'2026-02-10T12:00:01Z', 'synthetic-1', '1.0.0', '{}'::jsonb, NULL, 0.85, 'unknown');",
             "23514",
+            single_transaction=True,
             tid=data["valid_transactions"][2]["tenant_id"],
             did=data["valid_transactions"][2]["device_id"],
             eid=neg["envelope_id"],

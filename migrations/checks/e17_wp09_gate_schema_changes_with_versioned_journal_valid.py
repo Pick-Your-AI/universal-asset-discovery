@@ -1327,7 +1327,7 @@ class LivePsqlClient:
                 *flags,
             ]
         else:
-            dsn = self.dsn if not self.database else f"{self.dsn} dbname={self.database}"
+            dsn = _dsn_with_database(self.dsn, self.database)
             cmd = ["psql", "-d", dsn, *flags]
         proc = subprocess.run(cmd, input=sql, capture_output=True, text=True, timeout=300)
         if proc.returncode != 0:
@@ -1336,6 +1336,16 @@ class LivePsqlClient:
                 err = "psql command failed (connection details redacted)"
             raise LiveSqlError(err)
         return proc.stdout.strip()
+
+
+def _dsn_with_database(dsn: str | None, database: str | None) -> str | None:
+    """Point a URL or keyword DSN at another database."""
+    if not database or dsn is None:
+        return dsn
+    if dsn.startswith(("postgres://", "postgresql://")):
+        parts = urlsplit(dsn)
+        return urlunsplit((parts.scheme, parts.netloc, "/" + database, parts.query, parts.fragment))
+    return f"{dsn} dbname={database}"
 
 
 def admin_from_env() -> LivePsqlClient | None:

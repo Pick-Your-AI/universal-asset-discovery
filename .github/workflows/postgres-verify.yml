@@ -58,3 +58,9 @@ jobs:
         run: python3 -B database/architecture/storage/verify_storage.py
       - name: Run database PostgreSQL 16 test suite
         run: PYTHONPATH=packages pytest -q database/
+      - name: Run live PostgreSQL 16 tests outside database/
+        # These tests skip without UAD_TEST_PG_DSN, so no other job runs them.
+        run: |
+          mapfile -t live_tests < <(grep -rlE 'UAD_TEST_PG_DSN|admin_from_env' tests migrations deploy --include='test_*.py' | sort)
+          test "${#live_tests[@]}" -gt 0
+          PYTHONPATH=packages pytest -q "${live_tests[@]}"
