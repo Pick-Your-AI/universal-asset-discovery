@@ -17,8 +17,8 @@ Implements ``PATH-08-ASYNC-RAW-EXPORT`` / ``H_UNRESOLVED_RAW_EXPORT``:
   UUID with the same rule as ``PgMembershipStore`` (``subject_member_map``, else
   the subject itself when it is a UUID), and every query is restricted to the
   devices where that member holds an active ``primary_user`` association in
-  ``user_data.device_associations``, and to rows observed at or after the start
-  of that association. Shared-user and administrator associations grant no raw
+  ``user_data.device_associations``, and to rows ingested (server time) at or
+  after the start of that association. Only the current association counts. Shared-user and administrator associations grant no raw
   rows, and rows from an earlier user of the device stay out, so neither a
   co-user nor a later owner receives another member's data.
   A device filter outside that set is rejected, and a subject with no mapping or
@@ -90,11 +90,13 @@ TARGET_RAW_ENVELOPES = "raw_envelopes"
 TARGET_RAW_OBSERVATIONS = "raw_observations"
 ALLOWED_TARGETS: frozenset[str] = frozenset({TARGET_RAW_ENVELOPES, TARGET_RAW_OBSERVATIONS})
 
-#: Rows must come from a scoped device and be observed at or after the start
-#: of the subject's active ``primary_user`` association on that device.
+#: Rows must come from a scoped device and be ingested at or after the start
+#: of the subject's active ``primary_user`` association on that device. The
+#: window uses the server-assigned ``ingested_at``: ``observed_at`` is
+#: device-reported and unbounded (#251), so it never decides access.
 SCOPED_WINDOW_CLAUSE = (
     "EXISTS (SELECT 1 FROM unnest(%s::uuid[], %s::timestamptz[]) AS w(d, since)"
-    " WHERE w.d = device_id AND observed_at >= w.since)"
+    " WHERE w.d = device_id AND ingested_at >= w.since)"
 )
 
 #: Export scope label recorded in every receipt.
@@ -818,7 +820,7 @@ class RawExportWorker:
     def _resolve_scoped_device_ids(self, ctx: AuthorizedExportContext) -> tuple[tuple[str, Any], ...]:
         """Return ``(device_id, since)`` for the subject's ``primary_user`` devices, or fail closed.
 
-        ``since`` is the start of the active association: rows observed before it
+        ``since`` is the start of the active association: rows ingested before it
         belong to an earlier user of the device and are never exported. A
         requested ``device_id`` outside the association set is rejected, and a
         subject with no association fails closed rather than widening to the tenant.

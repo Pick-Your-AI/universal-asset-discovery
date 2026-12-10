@@ -214,14 +214,16 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
                 )
             ]
         )
-        # A row observed on device A before subject A became its primary user
-        # (association starts now() - 1 day) belongs to an earlier user.
+        # A row ingested on device A before subject A became its primary user
+        # (association starts now() - 1 day) belongs to an earlier user, even
+        # though the device clock reports a time inside the window.
         idem_prev = f"uad-idem-v1/{tenant_a}/{'d' * 64}"
         env_prev = stable_observation_id(idem_prev)
         envelope_prev = {
             **envelope_a,
             "source_record_id": "live-raw-a-previous-owner",
-            "observed_at": (now_box[0] - timedelta(days=2)).isoformat(),
+            "observed_at": now_box[0].isoformat(),
+            "ingested_at": (now_box[0] - timedelta(days=2)).isoformat(),
             "raw_value": {"label": "Example CPU of an earlier user"},
         }
         sink_a.persist(

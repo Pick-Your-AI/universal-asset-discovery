@@ -183,7 +183,7 @@ class FakePgCursor:
             rows = [
                 r
                 for r in rows
-                if r["device_id"] in since_by_device and r["observed_at"] >= since_by_device[r["device_id"]]
+                if r["device_id"] in since_by_device and r["ingested_at"] >= since_by_device[r["device_id"]]
             ]
         if "(ingested_at, envelope_id) > (%s::timestamptz, %s::uuid)" in sql:
             c_ing, c_eid = params[idx], params[idx + 1]
@@ -912,15 +912,25 @@ def test_raw_export_is_scoped_to_the_subject_device_associations() -> None:
         )
     assert exc_shared.value.error_code == "UAD_AUTH_FORBIDDEN"
 
-    # Rows observed before subject A became DEVICE_A's primary user belong to an
-    # earlier user of the device and stay out.
+    # Rows ingested before subject A became DEVICE_A's primary user belong to an
+    # earlier user of the device and stay out, whatever the device clock says.
+    # A current-owner row with a wrong device clock stays in.
     tx.raw_envelopes.append(
         {
             **tx.raw_envelopes[0],
             "envelope_id": "22222222-2222-4222-8222-2222222222c1",
             "source_record_id": "rec-a-previous-owner",
-            "observed_at": FIXED_NOW - timedelta(days=2),
-            "ingested_at": FIXED_NOW - timedelta(minutes=3),
+            "observed_at": FIXED_NOW - timedelta(minutes=3),
+            "ingested_at": FIXED_NOW - timedelta(days=2),
+        }
+    )
+    tx.raw_envelopes.append(
+        {
+            **tx.raw_envelopes[0],
+            "envelope_id": "22222222-2222-4222-8222-2222222222c2",
+            "source_record_id": "rec-a-skewed-clock",
+            "observed_at": FIXED_NOW - timedelta(days=400),
+            "ingested_at": FIXED_NOW - timedelta(minutes=2),
         }
     )
     windowed = _submit_and_run(svc,
@@ -929,6 +939,7 @@ def test_raw_export_is_scoped_to_the_subject_device_associations() -> None:
     )
     assert "rec-a-previous-owner" not in {row["source_record_id"] for row in windowed.items}
     assert "rec-a-1" in {row["source_record_id"] for row in windowed.items}
+    assert "rec-a-skewed-clock" in {row["source_record_id"] for row in windowed.items}
 
     # The receipt digest covers the reported scope and device set.
     body = {k: v for k, v in subject_a.receipt.to_dict().items() if k != "receipt_digest"}
