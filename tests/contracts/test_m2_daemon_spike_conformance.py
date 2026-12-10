@@ -157,6 +157,18 @@ def _contains_forbidden_control_key(value: Any) -> str | None:
     return None
 
 
+_ALLOWED_BATCH_KEYS = frozenset({"batch_version", "batch_id", "observations", "compute_opt_in"})
+_LOWERCASE_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+# Expected rejection codes for vectors whose code both implementations must agree on.
+_EXPECTED_BATCH_CODES = {
+    "neg_missing_batch_id": "MALFORMED_BATCH",
+    "neg_non_uuid_batch_id": "MALFORMED_BATCH",
+    "neg_uppercase_batch_id": "MALFORMED_BATCH",
+    "neg_unknown_top_level_key": "MALFORMED_BATCH",
+}
+
+
 def _python_check_batch(batch_bytes: bytes) -> tuple[bool, str]:
     if len(batch_bytes) > MAX_BATCH_BYTES:
         return False, "BATCH_TOO_LARGE"
@@ -166,8 +178,15 @@ def _python_check_batch(batch_bytes: bytes) -> tuple[bool, str]:
         return False, "MALFORMED_BATCH"
     if not isinstance(batch, dict):
         return False, "MALFORMED_BATCH"
+    # Mirrors daemon/internal/runtime/batch.go: unknown top-level keys, then
+    # batch_version, then a lowercase UUID batch_id, in that order.
+    if set(batch) - _ALLOWED_BATCH_KEYS:
+        return False, "MALFORMED_BATCH"
     if batch.get("batch_version") != "1.0.0":
         return False, "UNSUPPORTED_BATCH_VERSION"
+    batch_id = batch.get("batch_id")
+    if not isinstance(batch_id, str) or not _LOWERCASE_UUID.fullmatch(batch_id):
+        return False, "MALFORMED_BATCH"
     if batch.get("compute_opt_in") is not False:
         return False, "COMPUTE_OPT_IN_FORBIDDEN"
     observations = batch.get("observations")
@@ -458,6 +477,49 @@ def _build_batch_cases() -> list[tuple[str, dict[str, Any], bool]]:
         ),
     ]
 
+    cases += [
+        (
+            "neg_missing_batch_id",
+            {
+                "batch_version": "1.0.0",
+                "compute_opt_in": False,
+                "observations": [obs0],
+            },
+            False,
+        ),
+        (
+            "neg_non_uuid_batch_id",
+            {
+                "batch_version": "1.0.0",
+                "batch_id": "batch-900",
+                "compute_opt_in": False,
+                "observations": [obs0],
+            },
+            False,
+        ),
+        (
+            "neg_uppercase_batch_id",
+            {
+                "batch_version": "1.0.0",
+                "batch_id": "0000000A-0000-4000-8000-00000000090A",
+                "compute_opt_in": False,
+                "observations": [obs0],
+            },
+            False,
+        ),
+        (
+            "neg_unknown_top_level_key",
+            {
+                "batch_version": "1.0.0",
+                "batch_id": batch_id,
+                "compute_opt_in": False,
+                "observations": [obs0],
+                "priority": "high",
+            },
+            False,
+        ),
+    ]
+
     huge_obs = _valid_observation(0)
     huge_obs["raw_value"] = {"padding": "a" * (MAX_BATCH_BYTES + 64)}
     cases.append(
@@ -660,6 +722,8 @@ def test_python_reference_batch_conformance(
     raw = json.dumps(batch_obj).encode("utf-8")
     valid, code = _python_check_batch(raw)
     assert valid is expect_valid, (case_id, code)
+    if case_id in _EXPECTED_BATCH_CODES:
+        assert code == _EXPECTED_BATCH_CODES[case_id], (case_id, code)
 
 
 # --- Live compiled Go daemon binary conformance (executed in CI) ------------
@@ -759,3 +823,5 @@ def test_compiled_go_daemon_check_batch(
     payload = json.loads(proc.stdout)
     assert (proc.returncode == 0) is expect_valid, (case_id, payload)
     assert payload["valid"] is expect_valid, (case_id, payload)
+    if case_id in _EXPECTED_BATCH_CODES:
+        assert payload["code"] == _EXPECTED_BATCH_CODES[case_id], (case_id, payload)
