@@ -1458,6 +1458,10 @@ def _set_worker_ready(ready_marker: Path, ready: bool) -> None:
     """
     try:
         if ready:
+            if ready_marker.is_file():
+                # The loop calls this after every drain (about 4 times a second when
+                # idle); skip the write when the marker is already present.
+                return
             ready_marker.parent.mkdir(parents=True, exist_ok=True)
             ready_marker.write_text("ready\n", encoding="utf-8")
         else:

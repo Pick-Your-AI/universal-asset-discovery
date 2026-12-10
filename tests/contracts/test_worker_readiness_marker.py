@@ -97,3 +97,21 @@ def test_unwritable_marker_keeps_worker_running_and_unready(monkeypatch: Any, tm
     assert len(worker.marker_seen) == 2
     assert not marker.exists()
     assert "readiness marker write failed" in capsys.readouterr().err
+
+
+def test_marker_is_written_once_while_drains_keep_succeeding(monkeypatch: Any, tmp_path: Path) -> None:
+    marker = tmp_path / "run" / "ready"
+    writes: list[Path] = []
+    real_write_text = Path.write_text
+
+    def counting_write_text(self: Path, *args: Any, **kwargs: Any) -> int:
+        if self == marker:
+            writes.append(self)
+        return real_write_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", counting_write_text)
+    worker = _run_worker(monkeypatch, marker, [True, True, True, False, True])
+    assert worker.marker_seen == [False, True, True, True, False]
+    # Written after the first success, removed after the failure, written again after recovery.
+    assert len(writes) == 2
+    assert marker.is_file()
