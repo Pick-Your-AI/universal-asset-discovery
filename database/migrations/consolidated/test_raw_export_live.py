@@ -126,12 +126,14 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
                 ('{tenant_a}', '{member_a}', 'member', now() - interval '1 day'),
                 ('{tenant_a}', '{member_b}', 'member', now() - interval '1 day'),
                 ('{tenant_b}', '{member_b}', 'member', now() - interval '1 day');
-            -- Subject A and subject B share tenant A; each owns one device.
+            -- Subject A and subject B share tenant A; each owns one device, and
+            -- subject B is also a shared user of device A (grants no raw rows).
             INSERT INTO user_data.device_associations (
                 tenant_id, association_id, member_id, device_id, role, effective_from
             ) VALUES
                 ('{tenant_a}', gen_random_uuid(), '{member_a}', '{device_a}', 'primary_user', now() - interval '1 day'),
                 ('{tenant_a}', gen_random_uuid(), '{member_b}', '{device_b_in_a}', 'primary_user', now() - interval '1 day'),
+                ('{tenant_a}', gen_random_uuid(), '{member_b}', '{device_a}', 'shared_user', now() - interval '1 day'),
                 ('{tenant_b}', gen_random_uuid(), '{member_b}', '{device_b}', 'primary_user', now() - interval '1 day');
             RESET ROLE;
             """,
@@ -340,8 +342,15 @@ def test_raw_export_and_queue_relay_live_postgres_16() -> None:
             peer_principal,
             RawExportRequest(tenant_id=tenant_a, subject_id=subject_b, limit=10, request_id=req_id),
         )
+        # The peer's shared_user association on device A adds nothing.
         assert [row["envelope_id"] for row in res_peer.items] == [env_peer]
         assert res_peer.receipt.scoped_device_ids == (device_b_in_a,)
+        with pytest.raises(RawExportError) as exc_shared:
+            _export(export_svc,
+                peer_principal,
+                RawExportRequest(device_id=device_a, limit=10, request_id=req_id),
+            )
+        assert exc_shared.value.audit_reason == "device_not_associated_with_subject"
         res_a_obs = _export(export_svc,
             principal_a,
             RawExportRequest(

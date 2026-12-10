@@ -23,6 +23,7 @@ from services.api.auth.identity.models import (  # noqa: E402
     InteractiveUserPrincipal,
 )
 from services.ingest.queue.durable.durable_queue import KIND, Lease, Rejected  # noqa: E402
+from services.runtime import raw_export as raw_export_module  # noqa: E402
 from services.runtime.queue_relay import (  # noqa: E402
     HOP_ID as QUEUE_HOP_ID,
     OutboxQueueRelay,
@@ -138,6 +139,7 @@ class FakePgCursor:
                     for r in self._conn.db.device_associations
                     if r["tenant_id"] == self._conn.active_tenant == param_tid
                     and r["member_id"] == param_member
+                    and r["role"] == "primary_user"
                     and (r["effective_to"] is None or r["effective_to"] > FIXED_NOW)
                 }
             )
@@ -320,18 +322,28 @@ class FakePgTxManager:
                 "redaction_reason": None,
             }
         ]
-        # Subject A owns DEVICE_A; subject B (same tenant) owns DEVICE_B.
+        # Subject A owns DEVICE_A; subject B (same tenant) owns DEVICE_B and is
+        # also a shared user of DEVICE_A, which grants no raw rows.
         self.device_associations: list[dict[str, Any]] = [
             {
                 "tenant_id": TENANT_A,
                 "member_id": MEMBER_A,
                 "device_id": DEVICE_A,
+                "role": "primary_user",
                 "effective_to": None,
             },
             {
                 "tenant_id": TENANT_A,
                 "member_id": MEMBER_B,
                 "device_id": DEVICE_B,
+                "role": "primary_user",
+                "effective_to": None,
+            },
+            {
+                "tenant_id": TENANT_A,
+                "member_id": MEMBER_B,
+                "device_id": DEVICE_A,
+                "role": "shared_user",
                 "effective_to": None,
             },
         ]
@@ -881,6 +893,32 @@ def test_raw_export_is_scoped_to_the_subject_device_associations() -> None:
     )
     assert {row["device_id"] for row in subject_b.items} == {DEVICE_B}
     assert subject_b.receipt.scoped_device_ids == (DEVICE_B,)
+    # Subject B's shared_user association on DEVICE_A grants none of A's rows,
+    # and asking for DEVICE_A directly is rejected.
+    assert "rec-a-1" not in {row["source_record_id"] for row in subject_b.items}
+    with pytest.raises(RawExportError) as exc_shared:
+        _submit_and_run(svc,
+            _user(tenant_id=TENANT_A, subject_id=SUBJECT_B),
+            RawExportRequest(device_id=DEVICE_A, limit=10, request_id=REQ_ID),
+        )
+    assert exc_shared.value.error_code == "UAD_AUTH_FORBIDDEN"
+
+    # The receipt digest covers the reported scope and device set.
+    body = {k: v for k, v in subject_a.receipt.to_dict().items() if k != "receipt_digest"}
+    assert subject_a.receipt.receipt_digest == "sha256:" + raw_export_module._canonical_sha256(body)
+    widened = {**body, "scoped_device_ids": [DEVICE_A, DEVICE_B]}
+    assert subject_a.receipt.receipt_digest != "sha256:" + raw_export_module._canonical_sha256(widened)
+
+
+def test_raw_export_maps_a_uuid_subject_like_the_membership_store() -> None:
+    """With no map entry, a UUID subject is its own member id (PgMembershipStore rule)."""
+    tx = FakePgTxManager()
+    svc = AsyncRawExportService(tx, cursor_secret=CURSOR_SECRET, clock=lambda: FIXED_NOW)
+    result = _submit_and_run(svc,
+        _user(tenant_id=TENANT_A, subject_id=MEMBER_A),
+        RawExportRequest(limit=10, request_id=REQ_ID),
+    )
+    assert result.receipt.scoped_device_ids == (DEVICE_A,)
 
 
 def test_raw_export_fails_closed_without_a_subject_device_mapping() -> None:

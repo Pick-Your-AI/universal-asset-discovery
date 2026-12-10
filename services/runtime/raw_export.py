@@ -14,8 +14,11 @@ Implements ``PATH-08-ASYNC-RAW-EXPORT`` / ``H_UNRESOLVED_RAW_EXPORT``:
 - Bounded exports enforcing ``HARD_ROW_CAP = 10000`` (``1 <= limit <= 10000``)
   and HMAC-SHA256 signed keyset cursors bound to ``(tenant_id, subject_id, target)``.
 - Subject-scoped reads: the opaque IdP ``subject_id`` is mapped onto a member
-  UUID (``subject_member_map``), and every query is restricted to the devices
-  that member is actively associated with in ``user_data.device_associations``.
+  UUID with the same rule as ``PgMembershipStore`` (``subject_member_map``, else
+  the subject itself when it is a UUID), and every query is restricted to the
+  devices where that member holds an active ``primary_user`` association in
+  ``user_data.device_associations``. Shared-user and administrator associations
+  grant no raw rows, so a co-user never receives another member's data.
   A device filter outside that set is rejected, and a subject with no mapping or
   no active association fails closed instead of falling back to a tenant-wide scan.
 - Strict PostgreSQL role isolation:
@@ -86,7 +89,7 @@ TARGET_RAW_OBSERVATIONS = "raw_observations"
 ALLOWED_TARGETS: frozenset[str] = frozenset({TARGET_RAW_ENVELOPES, TARGET_RAW_OBSERVATIONS})
 
 #: Export scope label recorded in every receipt.
-SCOPE_ASSOCIATED_DEVICES = "subject_associated_devices"
+SCOPE_ASSOCIATED_DEVICES = "subject_primary_user_devices"
 
 FORBIDDEN_SYNCHRONOUS_RAW_PARAMS: frozenset[str] = frozenset(
     {"include_raw", "raw_value", "raw", "raw_payload", "execute", "run", "refresh"}
@@ -673,12 +676,13 @@ class AsyncRawExportService:
         """Map the opaque IdP subject onto ``user_data.tenant_members.member_id``.
 
         E13-02 builds ``principal_id = "user:<subject>"`` while members are keyed
-        by a bare UUID, so the binding comes from the configured
-        ``subject_member_map``; ``None`` fails closed before any raw read.
+        by a bare UUID. The rule matches ``PgMembershipStore.lookup``: the
+        configured ``subject_member_map`` first (pass
+        ``PgMembershipStore.subject_uuid_map`` so both share one source of truth),
+        else the subject itself when it is a member UUID. Anything else is
+        ``None`` and fails closed before any raw read.
         """
-        mapped = self._subject_member_map.get(subject_id)
-        if mapped is None:
-            return None
+        mapped = self._subject_member_map.get(subject_id, subject_id)
         try:
             return validate_uuid(mapped, field_name="member_id")
         except ValueError:
@@ -773,11 +777,9 @@ class RawExportWorker:
             "applied_scope": SCOPE_ASSOCIATED_DEVICES,
             "scoped_device_ids": scoped_device_ids,
         }
-        # ``scoped_device_ids`` stays out of the digest (the job id and manifest
-        # already bind the subject's rows) so replays of one export keep one digest.
-        receipt_digest = "sha256:" + _canonical_sha256(
-            {key: value for key, value in receipt_body.items() if key != "scoped_device_ids"}
-        )
+        # The digest covers every reported field, the scope and device set
+        # included, so a receipt with a widened scope does not verify.
+        receipt_digest = "sha256:" + _canonical_sha256(receipt_body)
         receipt = RawExportReceipt(**receipt_body, receipt_digest=receipt_digest)
 
         service.metrics.record(outcome="completed", target=ctx.target)
@@ -804,7 +806,7 @@ class RawExportWorker:
         )
 
     def _resolve_scoped_device_ids(self, ctx: AuthorizedExportContext) -> tuple[str, ...]:
-        """Return the subject-associated devices the export may read, or fail closed.
+        """Return the subject's ``primary_user`` devices the export may read, or fail closed.
 
         A requested ``device_id`` outside the association set is rejected, and a
         subject with no association fails closed rather than widening to the tenant.
@@ -821,6 +823,7 @@ class RawExportWorker:
                         ON m.tenant_id = a.tenant_id AND m.member_id = a.member_id
                      WHERE a.tenant_id = %s::uuid
                        AND a.member_id = %s::uuid
+                       AND a.role = 'primary_user'
                        AND (m.effective_to IS NULL OR m.effective_to > now())
                        AND (a.effective_to IS NULL OR a.effective_to > now())
                      ORDER BY a.device_id
