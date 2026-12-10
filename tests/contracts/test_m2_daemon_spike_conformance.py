@@ -166,6 +166,8 @@ _EXPECTED_BATCH_CODES = {
     "neg_non_uuid_batch_id": "MALFORMED_BATCH",
     "neg_uppercase_batch_id": "MALFORMED_BATCH",
     "neg_unknown_top_level_key": "MALFORMED_BATCH",
+    "neg_missing_observations": "MALFORMED_BATCH",
+    "neg_observations_not_array": "MALFORMED_BATCH",
 }
 
 
@@ -189,8 +191,12 @@ def _python_check_batch(batch_bytes: bytes) -> tuple[bool, str]:
         return False, "MALFORMED_BATCH"
     if batch.get("compute_opt_in") is not False:
         return False, "COMPUTE_OPT_IN_FORBIDDEN"
-    observations = batch.get("observations")
-    if not isinstance(observations, list) or not observations:
+    # Go: a missing or non-array observations is MALFORMED_BATCH; only an
+    # empty array is EMPTY_BATCH.
+    if "observations" not in batch or not isinstance(batch["observations"], list):
+        return False, "MALFORMED_BATCH"
+    observations = batch["observations"]
+    if not observations:
         return False, "EMPTY_BATCH"
     if len(observations) > MAX_BATCH_RECORDS:
         return False, "TOO_MANY_RECORDS"
@@ -515,6 +521,25 @@ def _build_batch_cases() -> list[tuple[str, dict[str, Any], bool]]:
                 "compute_opt_in": False,
                 "observations": [obs0],
                 "priority": "high",
+            },
+            False,
+        ),
+        (
+            "neg_missing_observations",
+            {
+                "batch_version": "1.0.0",
+                "batch_id": batch_id,
+                "compute_opt_in": False,
+            },
+            False,
+        ),
+        (
+            "neg_observations_not_array",
+            {
+                "batch_version": "1.0.0",
+                "batch_id": batch_id,
+                "compute_opt_in": False,
+                "observations": {"0": obs0},
             },
             False,
         ),
