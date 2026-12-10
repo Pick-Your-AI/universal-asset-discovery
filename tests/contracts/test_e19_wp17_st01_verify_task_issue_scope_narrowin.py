@@ -188,7 +188,8 @@ def _validate_scope_narrowing_contract(
 
     spec = parent_fixture["contract_fields_spec"]
     canonical_parent = contract["parent_issue_bounds"]
-    ranks = VERIFIER.DEFAULT_CEILING_RANKS
+    # Grade parent ceilings with the same table render_unit_of_work_contract uses.
+    ranks = spec.get("permission_ceiling_ranks", VERIFIER.DEFAULT_CEILING_RANKS)
     for sc in contract["collision_and_broadening_scenarios"]:
         sid = sc["scenario_id"]
         _check_scenario_parent_within_canonical_bounds(sid, sc["task"].get("parent_issue"), canonical_parent, ranks)
