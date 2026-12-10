@@ -126,6 +126,42 @@ def _reconcile_4a_record(record: dict[str, Any]) -> str:
     return "kept"
 
 
+def _check_scenario_parent_within_canonical_bounds(
+    sid: str,
+    parent: Any,
+    canonical: dict[str, Any],
+    ranks: dict[str, int],
+) -> None:
+    """A scenario may narrow its parent issue, never replace or widen the canonical bounds.
+
+    The scenario's ``parent_issue`` is the authority the child task is checked
+    against, so it must name the canonical parent issue, approve only write paths
+    that the canonical parent approves, and keep a permission ceiling at or below
+    the canonical ceiling.
+    """
+    if not isinstance(parent, dict):
+        raise ScopeNarrowingValidationError("parent_bounds_broadened", f"{sid}: parent_issue missing")
+    for key in ("issue_key", "issue_ref"):
+        if parent.get(key) != canonical[key]:
+            raise ScopeNarrowingValidationError(
+                "parent_bounds_broadened",
+                f"{sid}: parent_issue.{key} {parent.get(key)!r} != canonical {canonical[key]!r}",
+            )
+    extra = [p for p in parent.get("approved_write_paths") or [] if p not in canonical["approved_write_paths"]]
+    if extra or not parent.get("approved_write_paths"):
+        raise ScopeNarrowingValidationError(
+            "parent_bounds_broadened",
+            f"{sid}: parent_issue.approved_write_paths outside canonical bounds: {extra!r}",
+        )
+    ceiling = parent.get("max_permission_ceiling")
+    if ceiling not in ranks or ranks[ceiling] > ranks[canonical["max_permission_ceiling"]]:
+        raise ScopeNarrowingValidationError(
+            "parent_bounds_broadened",
+            f"{sid}: parent_issue.max_permission_ceiling {ceiling!r} above canonical "
+            f"{canonical['max_permission_ceiling']!r}",
+        )
+
+
 def _validate_scope_narrowing_contract(
     doc_text: str,
     parent_fixture: dict[str, Any],
@@ -151,8 +187,11 @@ def _validate_scope_narrowing_contract(
         )
 
     spec = parent_fixture["contract_fields_spec"]
+    canonical_parent = contract["parent_issue_bounds"]
+    ranks = VERIFIER.DEFAULT_CEILING_RANKS
     for sc in contract["collision_and_broadening_scenarios"]:
         sid = sc["scenario_id"]
+        _check_scenario_parent_within_canonical_bounds(sid, sc["task"].get("parent_issue"), canonical_parent, ranks)
         rendered = VERIFIER.render_unit_of_work_contract(
             sc["task"],
             active_leases=sc.get("active_leases", ()),
