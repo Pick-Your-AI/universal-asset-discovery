@@ -406,3 +406,32 @@ def test_negative_control_malformed_response_fails_closed(case: dict[str, Any]) 
     assert parsed.device_records == ()
     assert parsed.app_records == ()
     assert parsed.managed_browser_records == ()
+
+
+def test_version_reports_use_the_api_v1_list_key_for_each_report() -> None:
+    """API v1: countChromeProfileVersions returns profileBrowserVersions,
+    countChromeVersions returns browserVersions. The wrong key fails closed."""
+    item = {"version": "131.0.6778.96", "count": "4", "channel": "STABLE", "system": "SYSTEM_CROS"}
+    cases = [
+        ("countChromeProfileVersions", "profileBrowserVersions", "browserVersions", True),
+        ("countChromeVersions", "browserVersions", "profileBrowserVersions", False),
+    ]
+    for report_type, right_key, wrong_key, profile_scoped in cases:
+        scope = _build_scope({"report_type": report_type, "scope": {}})
+        parsed = reports.consume_report_page({right_key: [dict(item)], "totalSize": 1}, scope)
+        assert parsed.partial_reasons == (), report_type
+        assert [r.profile_scoped for r in parsed.managed_browser_records] == [profile_scoped]
+        wrong = reports.consume_report_page({wrong_key: [dict(item)], "totalSize": 1}, scope)
+        assert wrong.partial_reasons == (reports.REASON_MISSING_REPORT_PAYLOAD,), report_type
+        assert wrong.managed_browser_records == ()
+
+
+def test_installed_app_display_name_is_retained_and_catalog_safe() -> None:
+    """API v1 InstalledApp names the app in displayName (there is no appName)."""
+    scope = _build_scope({"report_type": "countInstalledApps", "scope": {}})
+    parsed = reports.consume_report_page(
+        {"installedApps": [{"appId": "example-app-9001", "displayName": "Example App"}], "totalSize": 1},
+        scope,
+    )
+    assert [r.fields.get("displayName") for r in parsed.app_records] == ["Example App"]
+    assert policy.catalog_admission("record.displayName") == "catalog_safe"

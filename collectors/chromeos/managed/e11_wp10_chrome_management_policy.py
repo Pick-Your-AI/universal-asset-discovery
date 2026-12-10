@@ -144,15 +144,13 @@ DEVICE_AUE_ITEM_RETAINED = frozenset({"aueMonth", "aueYear", "count", "model"})
 APP_ITEM_RETAINED = frozenset(
     {
         "appId",
-        "appName",
+        "displayName",
         "appType",
         "appInstallType",
         "browserDeviceCount",
         "osUserCount",
         "profileCount",
         "disabled",
-        "permissionsCount",
-        "riskScore",
     }
 )
 APP_DEVICE_ITEM_RETAINED = frozenset(
@@ -240,12 +238,10 @@ SOFTWARE_CATALOG_SAFE_LEAVES = frozenset(
     {
         "osVersion",
         "appId",
-        "appName",
+        "displayName",
         "appType",
         "appInstallType",
         "disabled",
-        "permissionsCount",
-        "riskScore",
         "browserDeviceCount",
         "osUserCount",
         "profileCount",
