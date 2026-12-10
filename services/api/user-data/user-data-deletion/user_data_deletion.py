@@ -116,7 +116,11 @@ class DeletionService:
         if not is_admin and not (scope == "principal" and target == requester and (tenant_id, requester) in self.roles):
             self._refuse("forbidden", "only a tenant admin, or a principal for itself, may request deletion")
         if request_id in self.requests:
-            return dict(self.requests[request_id])
+            existing = self.requests[request_id]
+            if existing["tenant_id"] != tenant_id:
+                # Same refusal as a foreign target: never reveal another tenant's request.
+                self._refuse("not_found", "request missing or in another tenant", tenant_id=tenant_id)
+            return dict(existing)
         self.requests[request_id] = {"request_id": request_id, "tenant_id": tenant_id, "scope": scope, "target": target,
                                      "requested_by": requester, "requested_at": at, "state": "requested", "report": None}
         self.audit.append({"event": "requested", "request_id": request_id, "tenant_id": tenant_id, "at": at})

@@ -769,6 +769,10 @@ def _is_record_visible_to_actor(record: Mapping[str, Any], actor: ActorScope) ->
             return False, "other_principal_records"
         if not associated and owner_subject is not None and owner_subject != actor.account_id:
             return False, "other_principal_records"
+        if not associated and owner_subject is None and principal_id is None:
+            # No association, owner or principal: nothing ties the record to this member,
+            # so fail closed rather than export it.
+            return False, "devices_not_visible_to_requester"
     return True, None
 
 

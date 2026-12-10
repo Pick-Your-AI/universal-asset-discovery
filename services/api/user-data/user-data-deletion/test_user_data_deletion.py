@@ -43,6 +43,25 @@ class RequiredCase(unittest.TestCase):
                 self.assertEqual(run(name), [])
 
 
+class RequestIdAcrossTenants(unittest.TestCase):
+    def test_reused_request_id_from_another_tenant_is_refused_as_not_found(self):
+        service = udd.DeletionService(DATA, {})
+        tenant_a, admin_a = "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169"
+        tenant_b, admin_b = "e2b94a17-6c03-4d58-8a7f-51c9d0e3b726", "6c2b8e45-f019-4a73-9d6e-b5a40c3f7e18"
+        service.request(tenant_a, "req-shared-id", "tenant", tenant_a, admin_a, "2026-12-01T00:00:00Z")
+        with self.assertRaises(udd.DeletionRefused) as refused:
+            service.request(tenant_b, "req-shared-id", "tenant", tenant_b, admin_b, "2026-12-01T00:01:00Z")
+        self.assertEqual(refused.exception.code, "not_found")
+        self.assertEqual(service.requests["req-shared-id"]["tenant_id"], tenant_a)
+
+    def test_same_tenant_retry_still_returns_the_existing_request(self):
+        service = udd.DeletionService(DATA, {})
+        tenant_a, admin_a = "7d1f0c52-3e8a-4b6e-9f21-0a5c3b7e8d14", "1a6e8f30-9b24-4c71-a5d3-7e0f2b84c169"
+        first = service.request(tenant_a, "req-retry", "tenant", tenant_a, admin_a, "2026-12-01T00:00:00Z")
+        again = service.request(tenant_a, "req-retry", "tenant", tenant_a, admin_a, "2026-12-01T00:05:00Z")
+        self.assertEqual(first, again)
+
+
 class TombstoneFormat(unittest.TestCase):
     def test_tombstones_match_the_retention_engine_and_carry_no_payload(self):
         service = udd.DeletionService(DATA, {})
