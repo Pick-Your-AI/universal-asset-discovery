@@ -1,7 +1,7 @@
 # E14-04 Synthetic Software Catalog Table Fixtures (`UAD-E14-WP04-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E14-WP04-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP04-T01-ST01.md) (#1047),
+[UAD-E14-WP04-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP04-T01-ST01.md) (#1047),
 enforcing the contract in `docs/architecture/contracts/e14-04-software_catalog-tables.md`
 against `database/software_catalog/tables/software_catalog_tables.py` and
 `database/software_catalog/tables/software_catalog_tables.sql`.

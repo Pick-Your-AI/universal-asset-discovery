@@ -1,8 +1,8 @@
 # E15-06 Synthetic Hardware Revision Comparison Fixtures (`UAD-E15-WP06-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP06-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP06-T01-ST01.md) (#1119),
-supporting [UAD-E15-WP06-T01](../../../../../prompts/work-items/UAD-E15-WP06-T01.md) (#1091)
+[UAD-E15-WP06-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP06-T01-ST01.md) (#1119),
+supporting [UAD-E15-WP06-T01](../../../../../../prompts/work-items/UAD-E15-WP06-T01.md) (#1091)
 and enforcing `docs/architecture/contracts/e15-06-hardware-compare.md` against:
 
 - `apps/dashboard/hardware/compare/e15_wp06_compare_two_catalog_hardware_revisions_with_scop_model.py`

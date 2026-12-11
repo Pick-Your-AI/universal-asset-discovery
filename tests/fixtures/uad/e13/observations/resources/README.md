@@ -1,6 +1,6 @@
 # E13-08 Synthetic Observation & Receipt Read Fixtures (`UAD-E13-WP08-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP08-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP08-T01-ST01.md) (#987), enforcing the contract in `docs/architecture/contracts/e13-08-observations-resources.md` against `services/api/observations/resources/observation_read_service.py` and `observation_read_models.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP08-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP08-T01-ST01.md) (#987), enforcing the contract in `docs/architecture/contracts/e13-08-observations-resources.md` against `services/api/observations/resources/observation_read_service.py` and `observation_read_models.py`.
 
 ## Files
 

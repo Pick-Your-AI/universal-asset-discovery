@@ -1,6 +1,6 @@
 # E13-10 Synthetic Software Catalog Fixtures (`UAD-E13-WP10-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP10-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP10-T01-ST01.md) (#991), enforcing the contract in `docs/architecture/contracts/e13-10-catalog-software.md` against `services/api/catalog/software/software_catalog_api.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP10-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP10-T01-ST01.md) (#991), enforcing the contract in `docs/architecture/contracts/e13-10-catalog-software.md` against `services/api/catalog/software/software_catalog_api.py`.
 
 ## Files
 

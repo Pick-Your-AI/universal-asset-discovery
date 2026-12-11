@@ -2,9 +2,9 @@
 
 - **Issue**: `#316` (`UAD-E03-WP13-T01`), Parent `#107` (`UAD-E03-WP13`)
 - **Role**: `COLLECTOR_RUNTIME_ENGINEER`
-- **Importable Package**: [`packages/uad_agent_updates/`](../../packages/uad_agent_updates/README.md)
-- **Pointer Location (work item path)**: [`packages/agent-runtime/agent-updates/README.md`](../../packages/agent-runtime/agent-updates/README.md) — zero Python files there.
-- **Synthetic Fixture**: [`tests/fixtures/planning/e03/agent-updates.json`](../../tests/fixtures/planning/e03/agent-updates.json)
+- **Importable Package**: [`packages/uad_agent_updates/`](../../../packages/uad_agent_updates/README.md)
+- **Pointer Location (work item path)**: [`packages/agent-runtime/agent-updates/README.md`](../../../packages/agent-runtime/agent-updates/README.md) — zero Python files there.
+- **Synthetic Fixture**: [`tests/fixtures/planning/e03/agent-updates.json`](../../../tests/fixtures/planning/e03/agent-updates.json)
 - **Dependency**: E03 platform abstraction (#292) — the update contract is scoped to the UAD agent runtime, never upstream client software.
 
 ## Core Invariants

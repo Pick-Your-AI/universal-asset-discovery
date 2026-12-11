@@ -1,7 +1,7 @@
 # E13-02 Synthetic Authentication & Identity Fixtures (`UAD-E13-WP02-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E13-WP02-T01-ST01](../../../../prompts/work-items/UAD-E13-WP02-T01-ST01.md) (#943),
+[UAD-E13-WP02-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP02-T01-ST01.md) (#943),
 exercising the contract in `docs/architecture/contracts/e13-02-auth-identity.md` against
 `services/api/auth/identity/` (#913).
 

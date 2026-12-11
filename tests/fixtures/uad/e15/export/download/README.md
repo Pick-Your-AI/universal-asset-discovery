@@ -1,8 +1,8 @@
 # E15-16 Synthetic Export Download Fixtures (`UAD-E15-WP16-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP16-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP16-T01-ST01.md) (#1171),
-supporting [UAD-E15-WP16-T01](../../../../../prompts/work-items/UAD-E15-WP16-T01.md) (#1149)
+[UAD-E15-WP16-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP16-T01-ST01.md) (#1171),
+supporting [UAD-E15-WP16-T01](../../../../../../prompts/work-items/UAD-E15-WP16-T01.md) (#1149)
 and enforcing `docs/architecture/contracts/e15-16-export-download.md` against:
 
 - `apps/dashboard/export/download/e15_wp16_provide_tenant_scoped_bounded_export_with_warnin.py`

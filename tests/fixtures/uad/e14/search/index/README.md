@@ -1,7 +1,7 @@
 # E14-11 Synthetic Search Index Fixtures (`UAD-E14-WP11-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E14-WP11-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP11-T01-ST01.md) (#1061),
+[UAD-E14-WP11-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP11-T01-ST01.md) (#1061),
 enforcing the contract in `docs/architecture/contracts/e14-11-search-index.md`
 against `database/search/index/verify_db_search_index.py`,
 `database/search/index/search_index.sql`, and

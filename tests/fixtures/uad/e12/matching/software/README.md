@@ -1,7 +1,7 @@
 # E12-10 Synthetic Software Matching Fixtures (`UAD-E12-WP10-T01-ST01`)
 
 Synthetic-only offline test fixtures and negative controls for
-[UAD-E12-WP10-T01-ST01](../../../../prompts/work-items/UAD-E12-WP10-T01-ST01.md) (#921),
+[UAD-E12-WP10-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP10-T01-ST01.md) (#921),
 verifying the contract in `docs/architecture/contracts/e12-10-matching-software.md`
 against `services/ingest/matching/software/matching_software.py` (#902).
 

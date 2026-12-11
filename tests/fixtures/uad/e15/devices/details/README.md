@@ -1,7 +1,7 @@
 # E15-04 Synthetic Device Details Fixtures (`UAD-E15-WP04-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP04-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP04-T01-ST01.md) (#1115),
+[UAD-E15-WP04-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP04-T01-ST01.md) (#1115),
 enforcing the contract in `docs/architecture/contracts/e15-04-devices-details.md`
 against `apps/dashboard/devices/details/device_details_model.py` and
 `apps/dashboard/devices/details/device_details_access.py`.

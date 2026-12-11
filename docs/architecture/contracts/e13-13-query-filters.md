@@ -1,6 +1,6 @@
 # API Query Filters (`UAD-E13-WP13-T01`)
 
-Status: Versioned contract `1.0.0` — implementation in [`services/api/query/filters/`](../../../../services/api/query/filters/).
+Status: Versioned contract `1.0.0` — implementation in [`services/api/query/filters/`](../../../services/api/query/filters/).
 
 ## 1. Purpose
 
@@ -45,10 +45,10 @@ name.
 
 ## 6. Synthetic verification
 
-The fixture [`services/api/query/filters/query-filters-fixtures.json`](../../../../services/api/query/filters/query-filters-fixtures.json)
+The fixture [`services/api/query/filters/query-filters-fixtures.json`](../../../services/api/query/filters/query-filters-fixtures.json)
 covers combined filters, an unknown filter, an unsupported operator, malformed
 ranges, and an invalid enum value, verified by
-[`test_api_query_filters.py`](../../../../services/api/query/filters/test_api_query_filters.py):
+[`test_api_query_filters.py`](../../../services/api/query/filters/test_api_query_filters.py):
 
 ```bash
 PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q services/api/query/filters/ services/api/

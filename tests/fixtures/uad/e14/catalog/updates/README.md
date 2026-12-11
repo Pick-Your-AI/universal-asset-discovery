@@ -2,7 +2,7 @@
 
 Synthetic-only offline test fixtures, expected outcomes, rollback checks, and
 negative controls for
-[UAD-E14-WP13-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP13-T01-ST01.md)
+[UAD-E14-WP13-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP13-T01-ST01.md)
 (#1097), enforcing the contract in
 `docs/architecture/contracts/e14-13-catalog-updates.md` against
 `database/catalog/updates/verify_db_catalog_updates.py`,

@@ -1,6 +1,6 @@
 # E12-18 Synthetic Data Quality Validation Fixtures (`UAD-E12-WP18-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E12-WP18-T01-ST01](../../../../../prompts/work-items/UAD-E12-WP18-T01-ST01.md) (#937), enforcing the contract in `docs/architecture/contracts/e12-18-quality-rules.md` against `services/ingest/quality/rules/quality_rules.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E12-WP18-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP18-T01-ST01.md) (#937), enforcing the contract in `docs/architecture/contracts/e12-18-quality-rules.md` against `services/ingest/quality/rules/quality_rules.py`.
 
 ## Files
 

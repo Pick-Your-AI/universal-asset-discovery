@@ -1,6 +1,6 @@
 # E15-07 Synthetic Software Catalog Browser Fixtures (`UAD-E15-WP07-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E15-WP07-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP07-T01-ST01.md) (#1121), enforcing `docs/architecture/contracts/e15-07-software-browse.md` against `apps/dashboard/software/browse/software_browse_model.py` and `apps/dashboard/software/browse/software_browse_routes.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E15-WP07-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP07-T01-ST01.md) (#1121), enforcing `docs/architecture/contracts/e15-07-software-browse.md` against `apps/dashboard/software/browse/software_browse_model.py` and `apps/dashboard/software/browse/software_browse_routes.py`.
 
 ## Files
 

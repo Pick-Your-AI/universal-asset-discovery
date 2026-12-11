@@ -1,8 +1,8 @@
 # E15-08 Synthetic Software Version Comparison Fixtures (`UAD-E15-WP08-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP08-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP08-T01-ST01.md) (#1123),
-supporting [UAD-E15-WP08-T01](../../../../../prompts/work-items/UAD-E15-WP08-T01.md) (#1093)
+[UAD-E15-WP08-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP08-T01-ST01.md) (#1123),
+supporting [UAD-E15-WP08-T01](../../../../../../prompts/work-items/UAD-E15-WP08-T01.md) (#1093)
 and enforcing `docs/architecture/contracts/e15-08-software-compare.md` against:
 
 - `apps/dashboard/software/compare/e15_wp08_compare_software_releases_on_verified_evidence_a_model.py`

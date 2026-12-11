@@ -1,8 +1,8 @@
 # E15-19 Synthetic Accessibility Verification Fixtures (`UAD-E15-WP19-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP19-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP19-T01-ST01.md) (#1177),
-supporting [UAD-E15-WP19-T01](../../../../../prompts/work-items/UAD-E15-WP19-T01.md) (#1152)
+[UAD-E15-WP19-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP19-T01-ST01.md) (#1177),
+supporting [UAD-E15-WP19-T01](../../../../../../prompts/work-items/UAD-E15-WP19-T01.md) (#1152)
 and enforcing `docs/architecture/contracts/e15-19-a11y-verification.md` against:
 
 - `apps/dashboard/a11y/verification/e15_wp19_keyboard_semantics_and_manual_assistive_device_a_model.py`

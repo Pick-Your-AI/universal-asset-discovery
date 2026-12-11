@@ -2,9 +2,9 @@
 
 - **Issue**: `#284` (`UAD-E02-WP16-T01`), Parent `#91` (`UAD-E02-WP16`)
 - **Role**: `DATA_ARCHITECT`
-- **Importable Package**: [`packages/uad_confidence/`](../../packages/uad_confidence/README.md)
-- **Pointer Location (work item path)**: [`packages/common-contracts/confidence-and-verification/README.md`](../../packages/common-contracts/confidence-and-verification/README.md)
-- **Synthetic Fixture**: [`tests/fixtures/planning/e02/confidence.json`](../../tests/fixtures/planning/e02/confidence.json)
+- **Importable Package**: [`packages/uad_confidence/`](../../../packages/uad_confidence/README.md)
+- **Pointer Location (work item path)**: [`packages/common-contracts/confidence-and-verification/README.md`](../../../packages/common-contracts/confidence-and-verification/README.md)
+- **Synthetic Fixture**: [`tests/fixtures/planning/e02/confidence.json`](../../../tests/fixtures/planning/e02/confidence.json)
 - **Dependency**: source provenance (`UAD-E02-WP11-T01`, #253) — evidence entries and source ids follow its origin rules.
 
 ## Core Invariants

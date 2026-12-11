@@ -1,6 +1,6 @@
 # E12-14 Synthetic Dead-Letter Handling Fixtures (`UAD-E12-WP14-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E12-WP14-T01-ST01](../../../../../prompts/work-items/UAD-E12-WP14-T01-ST01.md) (#929), enforcing the contract in `docs/architecture/contracts/e12-14-queue-dead-letter.md` against `services/ingest/queue/dead-letter/dead_letter.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E12-WP14-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP14-T01-ST01.md) (#929), enforcing the contract in `docs/architecture/contracts/e12-14-queue-dead-letter.md` against `services/ingest/queue/dead-letter/dead_letter.py`.
 
 ## Files
 

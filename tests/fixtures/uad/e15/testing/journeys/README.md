@@ -2,8 +2,8 @@
 
 Synthetic-only offline test fixtures, expected outcomes, masked local fixture
 snapshots, and negative controls for
-[UAD-E15-WP21-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP21-T01-ST01.md) (#1181),
-supporting [UAD-E15-WP21-T01](../../../../../prompts/work-items/UAD-E15-WP21-T01.md) (#1154)
+[UAD-E15-WP21-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP21-T01-ST01.md) (#1181),
+supporting [UAD-E15-WP21-T01](../../../../../../prompts/work-items/UAD-E15-WP21-T01.md) (#1154)
 and enforcing `docs/architecture/contracts/e15-21-testing-journeys.md` against:
 
 - `apps/dashboard/testing/journeys/e15_wp21_reusable_offline_dashboard_journeys_with_control_model.py`

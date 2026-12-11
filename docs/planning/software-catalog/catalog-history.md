@@ -2,8 +2,8 @@
 
 - **Issue**: `#733` (`UAD-E10-WP24-T01`), Parent `#712` (`UAD-E10-WP24`), Subtask `#754` (`UAD-E10-WP24-T01-ST01`)
 - **Role**: `SOFTWARE_CATALOG_ENGINEER`
-- **Contract Directory**: [`schemas/software-catalog/catalog-history/`](../../schemas/software-catalog/catalog-history/README.md) — zero `__init__.py` (flat unique basenames)
-- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/catalog-history.json`](../../tests/fixtures/uad/software-catalog/catalog-history.json)
+- **Contract Directory**: [`schemas/software-catalog/catalog-history/`](../../../schemas/software-catalog/catalog-history/README.md) — zero `__init__.py` (flat unique basenames)
+- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/catalog-history.json`](../../../tests/fixtures/uad/software-catalog/catalog-history.json)
 - **Dependencies**: #727 (lifecycle information), #729 (deduplication), #731 (catalog ingestion).
 
 ## Core Invariants

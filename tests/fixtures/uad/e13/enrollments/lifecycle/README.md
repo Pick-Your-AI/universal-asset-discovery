@@ -1,6 +1,6 @@
 # E13-07 Synthetic Enrollment Lifecycle Fixtures (`UAD-E13-WP07-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outcomes, and negative controls for [UAD-E13-WP07-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP07-T01-ST01.md) (#985), exercising the contract in `docs/architecture/contracts/e13-07-enrollments-lifecycle.md` against `services/api/enrollments/lifecycle/enrollment_lifecycle_service.py` and `enrollment_lifecycle_models.py`.
+Synthetic-only offline test fixtures, expected outcomes, and negative controls for [UAD-E13-WP07-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP07-T01-ST01.md) (#985), exercising the contract in `docs/architecture/contracts/e13-07-enrollments-lifecycle.md` against `services/api/enrollments/lifecycle/enrollment_lifecycle_service.py` and `enrollment_lifecycle_models.py`.
 
 ## Files
 

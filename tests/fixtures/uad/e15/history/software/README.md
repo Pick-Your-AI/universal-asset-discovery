@@ -1,8 +1,8 @@
 # E15-11 Synthetic Software Observation History Fixtures (`UAD-E15-WP11-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP11-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP11-T01-ST01.md) (#1161),
-supporting [UAD-E15-WP11-T01](../../../../../prompts/work-items/UAD-E15-WP11-T01.md) (#1096)
+[UAD-E15-WP11-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP11-T01-ST01.md) (#1161),
+supporting [UAD-E15-WP11-T01](../../../../../../prompts/work-items/UAD-E15-WP11-T01.md) (#1096)
 and enforcing `docs/architecture/contracts/e15-11-history-software.md` against:
 
 - `apps/dashboard/history/software/e15_wp11_present_software_install_sighting_change_history.py`

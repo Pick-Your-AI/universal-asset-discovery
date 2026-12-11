@@ -2,9 +2,9 @@
 
 - **Issue**: `#600` (`UAD-E08-WP22-T01`), Parent `#578` (`UAD-E08-WP22`), Subtask `#622` (`UAD-E08-WP22-T01-ST01`)
 - **Role**: `HARDWARE_CATALOG_ENGINEER`
-- **Importable Package**: [`packages/uad_hardware_catalog_matching/`](../../packages/uad_hardware_catalog_matching/README.md)
-- **Pointer Location (work item path)**: [`packages/hardware-matching/catalog-matching/README.md`](../../packages/hardware-matching/catalog-matching/README.md) — zero Python files there.
-- **Synthetic Fixture**: [`tests/fixtures/uad/hardware-catalog/catalog-matching.json`](../../tests/fixtures/uad/hardware-catalog/catalog-matching.json)
+- **Importable Package**: [`packages/uad_hardware_catalog_matching/`](../../../packages/uad_hardware_catalog_matching/README.md)
+- **Pointer Location (work item path)**: [`packages/hardware-matching/catalog-matching/README.md`](../../../packages/hardware-matching/catalog-matching/README.md) — zero Python files there.
+- **Synthetic Fixture**: [`tests/fixtures/uad/hardware-catalog/catalog-matching.json`](../../../tests/fixtures/uad/hardware-catalog/catalog-matching.json)
 - **Dependencies**: catalog identity resolution (#278, ranking precedent), hardware aliases (#597, alias registry reused directly), PCI/USB/SMBIOS identifiers (#594/#595/#596), product model catalog (#532).
 
 ## Core Invariants

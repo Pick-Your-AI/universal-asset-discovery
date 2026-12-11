@@ -1,7 +1,7 @@
 # E15-14 Synthetic Resource Query Filter Fixtures (`UAD-E15-WP14-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outputs, and negative controls for
-[UAD-E15-WP14-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP14-T01-ST01.md)
+[UAD-E15-WP14-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP14-T01-ST01.md)
 (#1167), enforcing the contract in
 `docs/architecture/contracts/e15-14-query-filters.md` against
 `apps/dashboard/query/filters/e15_wp14_expose_validated_resource_filters_with_url_safe.py`

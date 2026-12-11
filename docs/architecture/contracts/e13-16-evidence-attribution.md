@@ -1,6 +1,6 @@
 # API Evidence Attribution (`UAD-E13-WP16-T01`)
 
-Status: Versioned contract `1.0.0` — implementation in [`services/api/evidence/attribution/`](../../../../services/api/evidence/attribution/).
+Status: Versioned contract `1.0.0` — implementation in [`services/api/evidence/attribution/`](../../../services/api/evidence/attribution/).
 
 ## 1. Purpose
 
@@ -43,10 +43,10 @@ bare `attribution` module name.
 
 ## 6. Synthetic verification
 
-The fixture [`services/api/evidence/attribution/evidence-attribution-fixtures.json`](../../../../services/api/evidence/attribution/evidence-attribution-fixtures.json)
+The fixture [`services/api/evidence/attribution/evidence-attribution-fixtures.json`](../../../services/api/evidence/attribution/evidence-attribution-fixtures.json)
 covers multi-source disagreement, an expired raw reference, and catalog
 visibility, verified by
-[`test_api_evidence_attribution.py`](../../../../services/api/evidence/attribution/test_api_evidence_attribution.py):
+[`test_api_evidence_attribution.py`](../../../services/api/evidence/attribution/test_api_evidence_attribution.py):
 
 ```bash
 PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q services/api/evidence/attribution/ services/api/

@@ -2,9 +2,9 @@
 
 - **Issue**: `#724` (`UAD-E10-WP15-T01`), Parent `#703` (`UAD-E10-WP15`), Subtask `#745` (`UAD-E10-WP15-T01-ST01`)
 - **Role**: `SOFTWARE_CATALOG_ENGINEER`
-- **Importable Package**: [`packages/uad_software_aliases/`](../../packages/uad_software_aliases/README.md)
-- **Pointer Location (work item path)**: [`packages/software-matching/software-aliases/README.md`](../../packages/software-matching/software-aliases/README.md) — zero Python files there.
-- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/software-aliases.json`](../../tests/fixtures/uad/software-catalog/software-aliases.json)
+- **Importable Package**: [`packages/uad_software_aliases/`](../../../packages/uad_software_aliases/README.md)
+- **Pointer Location (work item path)**: [`packages/software-matching/software-aliases/README.md`](../../../packages/software-matching/software-aliases/README.md) — zero Python files there.
+- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/software-aliases.json`](../../../tests/fixtures/uad/software-catalog/software-aliases.json)
 - **Dependency**: software product catalog (#668) — alias records reference product ids from that contract.
 
 ## Core Invariants

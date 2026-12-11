@@ -1,6 +1,6 @@
 # E14-01 Synthetic PostgreSQL Architecture Fixtures (`UAD-E14-WP01-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outcomes, and negative controls for [UAD-E14-WP01-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP01-T01-ST01.md) (#1041), verifying the PostgreSQL storage ownership and role-isolation contract in `docs/architecture/contracts/e14-01-architecture-storage.md` against the parent `UAD-E14-WP01-T01` (#1014) deliverables in `database/architecture/storage/`.
+Synthetic-only offline test fixtures, expected outcomes, and negative controls for [UAD-E14-WP01-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP01-T01-ST01.md) (#1041), verifying the PostgreSQL storage ownership and role-isolation contract in `docs/architecture/contracts/e14-01-architecture-storage.md` against the parent `UAD-E14-WP01-T01` (#1014) deliverables in `database/architecture/storage/`.
 
 ## Files
 

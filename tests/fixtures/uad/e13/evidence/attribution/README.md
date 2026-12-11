@@ -1,6 +1,6 @@
 # E13-16 Synthetic Source Attribution Fixtures (`UAD-E13-WP16-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP16-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP16-T01-ST01.md) (#1029), verifying the contract in `docs/architecture/contracts/e13-16-evidence-attribution.md` against the parent `UAD-E13-WP16-T01` reference module `services/api/evidence/attribution/evidence_attribution.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP16-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP16-T01-ST01.md) (#1029), verifying the contract in `docs/architecture/contracts/e13-16-evidence-attribution.md` against the parent `UAD-E13-WP16-T01` reference module `services/api/evidence/attribution/evidence_attribution.py`.
 
 ## Files
 

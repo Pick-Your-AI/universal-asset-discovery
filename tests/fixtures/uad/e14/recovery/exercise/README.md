@@ -1,7 +1,7 @@
 # E14-17 Synthetic Disaster Recovery Exercise Fixtures (`UAD-E14-WP17-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E14-WP17-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP17-T01-ST01.md) (#1105),
+[UAD-E14-WP17-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP17-T01-ST01.md) (#1105),
 enforcing the contract in `docs/architecture/contracts/e14-17-recovery-exercise.md`
 against `database/recovery/exercise/recovery_exercise.py`.
 

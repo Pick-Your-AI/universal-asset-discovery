@@ -1,6 +1,6 @@
 # E13-21 Synthetic API Integration Test Fixtures (`UAD-E13-WP21-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outcomes, pinned coverage gap report, and negative controls for [UAD-E13-WP21-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP21-T01-ST01.md) (#1039), verifying the contract in `docs/architecture/contracts/e13-21-testing-integration.md` against the parent `UAD-E13-WP21-T01` harness module `services/api/testing/integration/testing_integration.py`.
+Synthetic-only offline test fixtures, expected outcomes, pinned coverage gap report, and negative controls for [UAD-E13-WP21-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP21-T01-ST01.md) (#1039), verifying the contract in `docs/architecture/contracts/e13-21-testing-integration.md` against the parent `UAD-E13-WP21-T01` harness module `services/api/testing/integration/testing_integration.py`.
 
 ## Files
 

@@ -1,7 +1,7 @@
 # E13-14 Synthetic Query Pagination Fixtures (`UAD-E13-WP14-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outputs, and negative controls for
-[UAD-E13-WP14-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP14-T01-ST01.md)
+[UAD-E13-WP14-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP14-T01-ST01.md)
 (#999), enforcing the contract in
 `docs/architecture/contracts/e13-14-query-pagination.md` against
 `services/api/query/pagination/query_pagination.py` and

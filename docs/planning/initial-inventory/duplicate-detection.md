@@ -37,7 +37,7 @@ Contract for `UAD-E06-WP06-T01` ([#445](https://github.com/Pick-Your-AI/universa
 
 ## 5. Relation to the three collections
 
-Records are unit-specific and belong to `user_data`; catalog linkage is out of scope. All passive-discovery boundaries follow the [three collections](../../../architecture/three-collections.md) contract unchanged.
+Records are unit-specific and belong to `user_data`; catalog linkage is out of scope. All passive-discovery boundaries follow the [three collections](../../architecture/three-collections.md) contract unchanged.
 
 ## 6. Enforcement
 

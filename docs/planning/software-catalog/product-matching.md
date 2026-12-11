@@ -2,9 +2,9 @@
 
 - **Issue**: `#725` (`UAD-E10-WP16-T01`), Parent `#704` (`UAD-E10-WP16`), Subtask `#746` (`UAD-E10-WP16-T01-ST01`)
 - **Role**: `SOFTWARE_CATALOG_ENGINEER`
-- **Importable Package**: [`packages/uad_software_product_matching/`](../../packages/uad_software_product_matching/README.md)
-- **Pointer Location (work item path)**: [`packages/software-matching/product-matching/README.md`](../../packages/software-matching/product-matching/README.md) — zero Python files there.
-- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/product-matching.json`](../../tests/fixtures/uad/software-catalog/product-matching.json)
+- **Importable Package**: [`packages/uad_software_product_matching/`](../../../packages/uad_software_product_matching/README.md)
+- **Pointer Location (work item path)**: [`packages/software-matching/product-matching/README.md`](../../../packages/software-matching/product-matching/README.md) — zero Python files there.
+- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/product-matching.json`](../../../tests/fixtures/uad/software-catalog/product-matching.json)
 - **Dependencies**: software product catalog (#668, product/publisher view), software versions (#714, ecosystem vocabulary), package identifiers (#718), software aliases (#724, alias registry reused directly), universal software catalog model (#241, named gate stand-ins).
 
 ## Core Invariants

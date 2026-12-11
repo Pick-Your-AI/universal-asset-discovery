@@ -2,8 +2,8 @@
 
 - **Issue**: `#722` (`UAD-E10-WP13-T01`), Parent `#701` (`UAD-E10-WP13`), Subtask `#743` (`UAD-E10-WP13-T01-ST01`)
 - **Role**: `SOFTWARE_CATALOG_ENGINEER`
-- **Contract Directory**: [`schemas/software-catalog/licensing-metadata/`](../../schemas/software-catalog/licensing-metadata/README.md) — zero `__init__.py` (flat unique basenames)
-- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/licensing-metadata.json`](../../tests/fixtures/uad/software-catalog/licensing-metadata.json)
+- **Contract Directory**: [`schemas/software-catalog/licensing-metadata/`](../../../schemas/software-catalog/licensing-metadata/README.md) — zero `__init__.py` (flat unique basenames)
+- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/licensing-metadata.json`](../../../tests/fixtures/uad/software-catalog/licensing-metadata.json)
 - **Dependencies**: #668 (software product catalog), #715 (software builds).
 
 ## Core Invariants

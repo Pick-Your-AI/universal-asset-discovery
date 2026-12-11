@@ -1,6 +1,6 @@
 # Ingest Software Matching (`UAD-E12-WP10-T01`)
 
-Status: Versioned contract `1.0.0` — implementation in [`services/ingest/matching/software/`](../../../../services/ingest/matching/software/).
+Status: Versioned contract `1.0.0` — implementation in [`services/ingest/matching/software/`](../../../services/ingest/matching/software/).
 
 ## 1. Purpose
 
@@ -50,10 +50,10 @@ The result echoes `tenant_id` / `device_id` / `observation_id`,
 
 ## 6. Synthetic verification
 
-The fixture [`services/ingest/matching/software/matching-software-fixtures.json`](../../../../services/ingest/matching/software/matching-software-fixtures.json)
+The fixture [`services/ingest/matching/software/matching-software-fixtures.json`](../../../services/ingest/matching/software/matching-software-fixtures.json)
 covers flatpak, Debian and Windows records with identical titles, a shared
 display name (alias conflict), and an unconfirmed license, verified by
-[`test_ingest_matching_software.py`](../../../../services/ingest/matching/software/test_ingest_matching_software.py):
+[`test_ingest_matching_software.py`](../../../services/ingest/matching/software/test_ingest_matching_software.py):
 
 ```bash
 PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q services/ingest/matching/software/ services/

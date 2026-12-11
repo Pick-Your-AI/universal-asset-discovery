@@ -1,6 +1,6 @@
 # E12-05 Synthetic Canonical Normalization Fixtures (`UAD-E12-WP05-T01-ST01`)
 
-Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP05-T01-ST01](../../../../prompts/work-items/UAD-E12-WP05-T01-ST01.md) (#879), enforcing the contract in `docs/architecture/contracts/e12-05-normalize-canonical.md` against `services/ingest/normalize/canonical/canonical_normalizer.py`.
+Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP05-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP05-T01-ST01.md) (#879), enforcing the contract in `docs/architecture/contracts/e12-05-normalize-canonical.md` against `services/ingest/normalize/canonical/canonical_normalizer.py`.
 
 ## Files
 

@@ -1,6 +1,6 @@
 # Ingest Quality Rules (`UAD-E12-WP18-T01`)
 
-Status: Versioned contract `1.0.0` — implementation in [`services/ingest/quality/rules/`](../../../../services/ingest/quality/rules/).
+Status: Versioned contract `1.0.0` — implementation in [`services/ingest/quality/rules/`](../../../services/ingest/quality/rules/).
 
 ## 1. Purpose
 
@@ -44,9 +44,9 @@ field reported with distinct units), and unresolved conflicts
 
 ## 6. Synthetic verification
 
-The fixture [`services/ingest/quality/rules/quality-rules-fixtures.json`](../../../../services/ingest/quality/rules/quality-rules-fixtures.json)
+The fixture [`services/ingest/quality/rules/quality-rules-fixtures.json`](../../../services/ingest/quality/rules/quality-rules-fixtures.json)
 holds a golden five-observation set, verified by
-[`test_ingest_quality_rules.py`](../../../../services/ingest/quality/rules/test_ingest_quality_rules.py):
+[`test_ingest_quality_rules.py`](../../../services/ingest/quality/rules/test_ingest_quality_rules.py):
 
 ```bash
 PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q services/ingest/quality/rules/

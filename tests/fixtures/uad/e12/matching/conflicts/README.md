@@ -1,6 +1,6 @@
 # E12-11 Synthetic Matching Conflict Resolution Fixtures (`UAD-E12-WP11-T01-ST01`)
 
-Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP11-T01-ST01](../../../../prompts/work-items/UAD-E12-WP11-T01-ST01.md) (#923), enforcing the contract in [`docs/architecture/contracts/e12-11-matching-conflicts.md`](../../../../docs/architecture/contracts/e12-11-matching-conflicts.md) against `services/ingest/matching/conflicts/matching_conflicts.py`.
+Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP11-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP11-T01-ST01.md) (#923), enforcing the contract in [`docs/architecture/contracts/e12-11-matching-conflicts.md`](../../../../../../docs/architecture/contracts/e12-11-matching-conflicts.md) against `services/ingest/matching/conflicts/matching_conflicts.py`.
 
 ## Files
 

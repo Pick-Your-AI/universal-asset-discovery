@@ -1,6 +1,6 @@
 # E13-12 Synthetic Search Query Fixtures (`UAD-E13-WP12-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP12-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP12-T01-ST01.md) (#995), enforcing the contract in `docs/architecture/contracts/e13-12-search-query.md` against `services/api/search/query/search_query.py` (`UAD-E13-WP12-T01`, #971).
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP12-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP12-T01-ST01.md) (#995), enforcing the contract in `docs/architecture/contracts/e13-12-search-query.md` against `services/api/search/query/search_query.py` (`UAD-E13-WP12-T01`, #971).
 
 ## Files
 

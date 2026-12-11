@@ -1,6 +1,6 @@
 # E12-09 Synthetic Hardware Matching Fixtures (`UAD-E12-WP09-T01-ST01`)
 
-Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP09-T01-ST01](../../../../../prompts/work-items/UAD-E12-WP09-T01-ST01.md) (#919), exercising the contract in `docs/architecture/contracts/e12-09-matching-hardware.md` against `services/ingest/matching/hardware/matching_hardware.py`.
+Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP09-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP09-T01-ST01.md) (#919), exercising the contract in `docs/architecture/contracts/e12-09-matching-hardware.md` against `services/ingest/matching/hardware/matching_hardware.py`.
 
 ## Files
 

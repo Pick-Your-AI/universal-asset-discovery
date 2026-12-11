@@ -2,8 +2,8 @@
 
 - **Issue**: `#730` (`UAD-E10-WP21-T01`), Parent `#709` (`UAD-E10-WP21`), Subtask `#751` (`UAD-E10-WP21-T01-ST01`)
 - **Role**: `SOFTWARE_CATALOG_ENGINEER`
-- **Contract Directory**: [`schemas/software-catalog/security-advisory-references/`](../../schemas/software-catalog/security-advisory-references/README.md) — zero `__init__.py` (flat unique basenames)
-- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/security-advisory-references.json`](../../tests/fixtures/uad/software-catalog/security-advisory-references.json)
+- **Contract Directory**: [`schemas/software-catalog/security-advisory-references/`](../../../schemas/software-catalog/security-advisory-references/README.md) — zero `__init__.py` (flat unique basenames)
+- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/security-advisory-references.json`](../../../tests/fixtures/uad/software-catalog/security-advisory-references.json)
 - **Dependencies**: #718 (identity model), #721 (version constraints; comparator reused via importlib with `sys.modules[spec.name]` registered before exec_module).
 - **Primary evidence format**: OSV schema (ossf.github.io/osv-schema), pinned revision `1.6.2`.
 

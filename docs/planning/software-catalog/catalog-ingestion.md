@@ -2,8 +2,8 @@
 
 - **Issue**: `#731` (`UAD-E10-WP22-T01`), Parent `#710` (`UAD-E10-WP22`), Subtask `#752` (`UAD-E10-WP22-T01-ST01`)
 - **Role**: `SOFTWARE_CATALOG_ENGINEER`
-- **Contract Directory**: [`schemas/software-catalog/catalog-ingestion/`](../../schemas/software-catalog/catalog-ingestion/README.md) — zero `__init__.py` (flat unique basenames)
-- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/catalog-ingestion.json`](../../tests/fixtures/uad/software-catalog/catalog-ingestion.json)
+- **Contract Directory**: [`schemas/software-catalog/catalog-ingestion/`](../../../schemas/software-catalog/catalog-ingestion/README.md) — zero `__init__.py` (flat unique basenames)
+- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/catalog-ingestion.json`](../../../tests/fixtures/uad/software-catalog/catalog-ingestion.json)
 - **Dependencies**: #718 (identity model), #722 (licensing metadata).
 
 ## Core Invariants

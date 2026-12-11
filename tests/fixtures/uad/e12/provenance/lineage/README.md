@@ -1,6 +1,6 @@
 # E12-06 Synthetic Source Provenance & Lineage Fixtures (`UAD-E12-WP06-T01-ST01`)
 
-Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP06-T01-ST01](../../../../prompts/work-items/UAD-E12-WP06-T01-ST01.md) (#881), enforcing the contract in `docs/architecture/contracts/e12-06-provenance-lineage.md` against `services/ingest/provenance/lineage/ingest_lineage.py` (#858).
+Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP06-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP06-T01-ST01.md) (#881), enforcing the contract in `docs/architecture/contracts/e12-06-provenance-lineage.md` against `services/ingest/provenance/lineage/ingest_lineage.py` (#858).
 
 ## Files
 

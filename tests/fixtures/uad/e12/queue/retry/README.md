@@ -1,6 +1,6 @@
 # E12-13 Synthetic Ingest Queue Retry Fixtures (`UAD-E12-WP13-T01-ST01`)
 
-Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP13-T01-ST01](../../../../prompts/work-items/UAD-E12-WP13-T01-ST01.md) (#927), enforcing the contract in `docs/architecture/contracts/e12-13-queue-retry.md` against `services/ingest/queue/retry/ingest_retry.py`.
+Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP13-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP13-T01-ST01.md) (#927), enforcing the contract in `docs/architecture/contracts/e12-13-queue-retry.md` against `services/ingest/queue/retry/ingest_retry.py`.
 
 ## Files
 

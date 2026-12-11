@@ -2,9 +2,9 @@
 
 - **Issue**: `#513` (`UAD-E07-WP08-T01`), Parent `#481` (`UAD-E07-WP08`), Subtask `#545` (`UAD-E07-WP08-T01-ST01`)
 - **Role**: `USER_DATA_API_ENGINEER`
-- **Contract Directory**: [`schemas/user-data/shared-device-support/`](../../schemas/user-data/shared-device-support/README.md)
-- **Contract Module**: [`schemas/user-data/shared-device-support/shared_device_support.py`](../../schemas/user-data/shared-device-support/shared_device_support.py)
-- **Synthetic Fixture**: [`tests/fixtures/uad/tenant-device/shared-device-support.json`](../../tests/fixtures/uad/tenant-device/shared-device-support.json)
+- **Contract Directory**: [`schemas/user-data/shared-device-support/`](../../../schemas/user-data/shared-device-support/README.md)
+- **Contract Module**: [`schemas/user-data/shared-device-support/shared_device_support.py`](../../../schemas/user-data/shared-device-support/shared_device_support.py)
+- **Synthetic Fixture**: [`tests/fixtures/uad/tenant-device/shared-device-support.json`](../../../tests/fixtures/uad/tenant-device/shared-device-support.json)
 - **Dependencies**: user-device association (#512, association ledger reused directly), user-device relationships (#518, data-access rights).
 
 ## Core Invariants

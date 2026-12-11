@@ -1,7 +1,7 @@
 # E14-10 Synthetic Query Optimization Fixtures (`UAD-E14-WP10-T01-ST01`)
 
 Synthetic-only offline benchmark fixtures, expected outcomes, and negative controls
-for [UAD-E14-WP10-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP10-T01-ST01.md) (#1059),
+for [UAD-E14-WP10-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP10-T01-ST01.md) (#1059),
 supporting the parent contract `docs/architecture/contracts/e14-10-query-plans.md`
 against `database/query/plans/verify_db_query_plans.py`,
 `database/query/plans/query_plans.sql`, and

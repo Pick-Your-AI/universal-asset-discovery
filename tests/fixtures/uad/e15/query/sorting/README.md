@@ -1,8 +1,8 @@
 # E15-15 Synthetic Query Sorting Fixtures (`UAD-E15-WP15-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP15-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP15-T01-ST01.md) (#1169),
-supporting [UAD-E15-WP15-T01](../../../../../prompts/work-items/UAD-E15-WP15-T01.md) (#1148)
+[UAD-E15-WP15-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP15-T01-ST01.md) (#1169),
+supporting [UAD-E15-WP15-T01](../../../../../../prompts/work-items/UAD-E15-WP15-T01.md) (#1148)
 and enforcing `docs/architecture/contracts/e15-15-query-sorting.md` against:
 
 - `apps/dashboard/query/sorting/e15_wp15_present_deterministic_sort_controls_with_stable.py`

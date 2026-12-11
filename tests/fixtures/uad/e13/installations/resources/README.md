@@ -1,6 +1,6 @@
 # E13-11 Synthetic Installation API Fixtures (`UAD-E13-WP11-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP11-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP11-T01-ST01.md) (#993), enforcing the contract in `docs/architecture/contracts/e13-11-installations-resources.md` against `services/api/installations/resources/installation_resource_service.py` and `installation_resource_models.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP11-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP11-T01-ST01.md) (#993), enforcing the contract in `docs/architecture/contracts/e13-11-installations-resources.md` against `services/api/installations/resources/installation_resource_service.py` and `installation_resource_models.py`.
 
 ## Files
 

@@ -1,6 +1,6 @@
 # API Limits and Budgets (`UAD-E13-WP19-T01`)
 
-Status: Versioned contract `1.0.0` — implementation in [`services/api/limits/budgets/`](../../../../services/api/limits/budgets/).
+Status: Versioned contract `1.0.0` — implementation in [`services/api/limits/budgets/`](../../../services/api/limits/budgets/).
 
 ## 1. Purpose
 
@@ -38,9 +38,9 @@ name.
 
 ## 6. Synthetic verification
 
-The fixture [`services/api/limits/budgets/limits-budgets-fixtures.json`](../../../../services/api/limits/budgets/limits-budgets-fixtures.json)
+The fixture [`services/api/limits/budgets/limits-budgets-fixtures.json`](../../../services/api/limits/budgets/limits-budgets-fixtures.json)
 records the limits and untrusted headers, verified by
-[`test_api_limits_budgets.py`](../../../../services/api/limits/budgets/test_api_limits_budgets.py):
+[`test_api_limits_budgets.py`](../../../services/api/limits/budgets/test_api_limits_budgets.py):
 
 ```bash
 PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q services/api/limits/budgets/ services/api/

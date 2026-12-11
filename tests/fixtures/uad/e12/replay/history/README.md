@@ -1,6 +1,6 @@
 # E12-16 Synthetic Historical Replay Fixtures (`UAD-E12-WP16-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E12-WP16-T01-ST01](../../../../../prompts/work-items/UAD-E12-WP16-T01-ST01.md) (#933), enforcing the contract in `docs/architecture/contracts/e12-16-replay-history.md` against `services/ingest/replay/history/replay_history.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E12-WP16-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP16-T01-ST01.md) (#933), enforcing the contract in `docs/architecture/contracts/e12-16-replay-history.md` against `services/ingest/replay/history/replay_history.py`.
 
 ## Files
 

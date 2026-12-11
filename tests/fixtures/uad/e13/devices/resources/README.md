@@ -1,6 +1,6 @@
 # E13-06 Synthetic Device Resource Fixtures (`UAD-E13-WP06-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP06-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP06-T01-ST01.md) (#983), enforcing the contract in `docs/architecture/contracts/e13-06-devices-resources.md` against `services/api/devices/resources/device_resource_service.py` and `device_resource_models.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP06-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP06-T01-ST01.md) (#983), enforcing the contract in `docs/architecture/contracts/e13-06-devices-resources.md` against `services/api/devices/resources/device_resource_service.py` and `device_resource_models.py`.
 
 ## Files
 

@@ -2,9 +2,9 @@
 
 - **Issue**: `#521` (`UAD-E07-WP16-T01`), Parent `#489` (`UAD-E07-WP16`), Subtask `#553` (`UAD-E07-WP16-T01-ST01`)
 - **Role**: `USER_DATA_API_ENGINEER`
-- **Contract Directory**: [`services/api/user-data/user-data-correction/`](../../services/api/user-data/user-data-correction/README.md)
-- **Contract Module**: [`services/api/user-data/user-data-correction/user_data_correction.py`](../../services/api/user-data/user-data-correction/user_data_correction.py)
-- **Synthetic Fixture**: [`tests/fixtures/uad/tenant-device/user-data-correction.json`](../../tests/fixtures/uad/tenant-device/user-data-correction.json)
+- **Contract Directory**: [`services/api/user-data/user-data-correction/`](../../../services/api/user-data/user-data-correction/README.md)
+- **Contract Module**: [`services/api/user-data/user-data-correction/user_data_correction.py`](../../../services/api/user-data/user-data-correction/user_data_correction.py)
+- **Synthetic Fixture**: [`tests/fixtures/uad/tenant-device/user-data-correction.json`](../../../tests/fixtures/uad/tenant-device/user-data-correction.json)
 - **Dependencies**: device observations (#514, immutable observations with lineage), scoped user_data access (#519, tenant boundary and roles), conflict resolution (#282, append-only superseding decisions).
 
 ## Core Invariants

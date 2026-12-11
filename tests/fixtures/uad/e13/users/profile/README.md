@@ -1,6 +1,6 @@
 # E13-04 Synthetic User Self-Profile Fixtures (`UAD-E13-WP04-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP04-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP04-T01-ST01.md) (#947), enforcing the contract in `docs/architecture/contracts/e13-04-users-profile.md` against `services/api/users/profile/user_profile_service.py` and `services/api/users/profile/user_profile_models.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP04-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP04-T01-ST01.md) (#947), enforcing the contract in `docs/architecture/contracts/e13-04-users-profile.md` against `services/api/users/profile/user_profile_service.py` and `services/api/users/profile/user_profile_models.py`.
 
 ## Files
 

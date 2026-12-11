@@ -4,7 +4,7 @@
 - **Role**: `DATA_ARCHITECT`
 - **Contract Directory**: [`docs/data-model/data-lifecycle-architecture/`](../../data-model/data-lifecycle-architecture/README.md)
 - **Reference Module**: [`docs/data-model/data-lifecycle-architecture/data_lifecycle.py`](../../data-model/data-lifecycle-architecture/data_lifecycle.py)
-- **Synthetic Fixture**: [`tests/fixtures/planning/e02/lifecycle.json`](../../tests/fixtures/planning/e02/lifecycle.json)
+- **Synthetic Fixture**: [`tests/fixtures/planning/e02/lifecycle.json`](../../../tests/fixtures/planning/e02/lifecycle.json)
 - **Dependencies**: historical observation model (#286), source provenance (#253), envelope (#245), retention policy engine (#1081).
 
 ## Core Invariants

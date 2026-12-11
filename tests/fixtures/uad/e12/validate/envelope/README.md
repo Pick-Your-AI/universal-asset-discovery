@@ -1,6 +1,6 @@
 # E12-04 Synthetic Envelope Validation Fixtures (`UAD-E12-WP04-T01-ST01`)
 
-Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP04-T01-ST01](../../../prompts/work-items/UAD-E12-WP04-T01-ST01.md) (#877), enforcing the contract in `docs/architecture/contracts/e12-04-validate-envelope.md` against `services/ingest/validate/envelope/envelope_validator.py`.
+Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP04-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP04-T01-ST01.md) (#877), enforcing the contract in `docs/architecture/contracts/e12-04-validate-envelope.md` against `services/ingest/validate/envelope/envelope_validator.py`.
 
 ## Files
 

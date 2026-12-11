@@ -1,7 +1,7 @@
 # E14-18 Synthetic Data Consistency Testing Fixtures (`UAD-E14-WP18-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outputs, and negative controls for
-[UAD-E14-WP18-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP18-T01-ST01.md) (#1107),
+[UAD-E14-WP18-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP18-T01-ST01.md) (#1107),
 exercising the transactional consistency contract in
 `docs/architecture/contracts/e14-18-testing-consistency.md` against the parent
 `UAD-E14-WP18-T01` (#1085) harness in `database/testing/consistency/`.

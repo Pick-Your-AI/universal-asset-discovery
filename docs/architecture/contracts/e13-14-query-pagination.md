@@ -1,6 +1,6 @@
 # API Query Pagination (`UAD-E13-WP14-T01`)
 
-Status: Versioned contract `1.0.0` — implementation in [`services/api/query/pagination/`](../../../../services/api/query/pagination/).
+Status: Versioned contract `1.0.0` — implementation in [`services/api/query/pagination/`](../../../services/api/query/pagination/).
 
 ## 1. Purpose
 
@@ -35,10 +35,10 @@ module name.
 
 ## 5. Synthetic verification
 
-The fixture [`services/api/query/pagination/query-pagination-fixtures.json`](../../../../services/api/query/pagination/query-pagination-fixtures.json)
+The fixture [`services/api/query/pagination/query-pagination-fixtures.json`](../../../services/api/query/pagination/query-pagination-fixtures.json)
 provides the base rows; the tests cover a duplicate sort key, concurrent
 append, invalid/tampered/stale cursors, and a tenant switch, verified by
-[`test_api_query_pagination.py`](../../../../services/api/query/pagination/test_api_query_pagination.py):
+[`test_api_query_pagination.py`](../../../services/api/query/pagination/test_api_query_pagination.py):
 
 ```bash
 PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q services/api/query/pagination/ services/api/

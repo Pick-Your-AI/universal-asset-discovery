@@ -1,7 +1,7 @@
 # E14-14 Synthetic Retention Policy Fixtures (`UAD-E14-WP14-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E14-WP14-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP14-T01-ST01.md) (#1099),
+[UAD-E14-WP14-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP14-T01-ST01.md) (#1099),
 enforcing the contract in `docs/architecture/contracts/e14-14-retention-policy.md`
 against `database/retention/retention_policy.py`,
 `database/retention/retention_schema.sql`, and

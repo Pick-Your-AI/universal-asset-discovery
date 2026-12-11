@@ -1,6 +1,6 @@
 # E12-19 Synthetic Ingestion Observability Fixtures (`UAD-E12-WP19-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E12-WP19-T01-ST01](../../../../../prompts/work-items/UAD-E12-WP19-T01-ST01.md) (#939), enforcing the contract in `docs/architecture/contracts/e12-19-observability-metrics.md` against `services/ingest/observability/metrics/ingest_metrics.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E12-WP19-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP19-T01-ST01.md) (#939), enforcing the contract in `docs/architecture/contracts/e12-19-observability-metrics.md` against `services/ingest/observability/metrics/ingest_metrics.py`.
 
 ## Files
 

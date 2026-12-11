@@ -1,7 +1,7 @@
 # E15-13 Synthetic Accessible Scoped Search Interface Fixtures (`UAD-E15-WP13-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP13-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP13-T01-ST01.md)
+[UAD-E15-WP13-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP13-T01-ST01.md)
 (#1165), verifying the E15-13 search interface contract in
 `docs/architecture/contracts/e15-13-search-interface.md` against the parent
 `UAD-E15-WP13-T01` (#1146) implementation in

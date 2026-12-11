@@ -1,7 +1,7 @@
 # E13-19 Synthetic Rate Limiting and Budget Fixtures (`UAD-E13-WP19-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outputs, and negative controls for
-[UAD-E13-WP19-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP19-T01-ST01.md)
+[UAD-E13-WP19-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP19-T01-ST01.md)
 (#1035), exercising the contract in
 `docs/architecture/contracts/e13-19-limits-budgets.md` against the parent T01
 module `services/api/limits/budgets/limits_budgets.py` (`UAD-E13-WP19-T01`, #978).

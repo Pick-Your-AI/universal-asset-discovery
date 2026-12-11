@@ -1,7 +1,7 @@
 # E14-15 Synthetic Backup Strategy Fixtures (`UAD-E14-WP15-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E14-WP15-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP15-T01-ST01.md) (#1101),
+[UAD-E14-WP15-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP15-T01-ST01.md) (#1101),
 enforcing the contract in `docs/architecture/contracts/e14-15-backup-strategy.md`
 against `database/backup/strategy/backup_strategy.py`,
 `database/backup/strategy/backup_role.sql`, and
