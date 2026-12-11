@@ -426,6 +426,51 @@ def test_version_reports_use_the_api_v1_list_key_for_each_report() -> None:
         assert wrong.managed_browser_records == ()
 
 
+_VERSION_LIST_KEYS = {
+    "countChromeProfileVersions": ("profileBrowserVersions", "browserVersions"),
+    "countChromeVersions": ("browserVersions", "profileBrowserVersions"),
+}
+# API v1 GoogleChromeManagementV1InstalledApp.appType enum (discovery revision 20261210).
+_V1_APP_TYPES = {"APP_TYPE_UNSPECIFIED", "EXTENSION", "APP", "THEME", "HOSTED_APP", "ANDROID_APP"}
+_FIXTURE_FILES = (FIXTURES_PATH, MANAGED_DIR / "fixtures.json")
+
+
+def _walk(value: Any):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _walk(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk(child)
+
+
+@pytest.mark.parametrize("path", _FIXTURE_FILES, ids=["tests-fixtures", "collector-fixtures"])
+def test_complete_version_report_fixtures_use_the_api_v1_list_key(path: Path) -> None:
+    """Guards the regression fixed here: a profile-versions case that used browserVersions."""
+    checked = 0
+    for case in json.loads(path.read_text(encoding="utf-8"))["cases"]:
+        keys = _VERSION_LIST_KEYS.get(case["report_type"])
+        if keys is None or case["expected"]["status"] != "complete":
+            continue
+        right_key, wrong_key = keys
+        assert right_key in case["response"], case["id"]
+        assert wrong_key not in case["response"], case["id"]
+        checked += 1
+    assert checked >= 2
+
+
+@pytest.mark.parametrize(
+    "path",
+    _FIXTURE_FILES + (EXPECTED_OUTPUTS_PATH,),
+    ids=["tests-fixtures", "collector-fixtures", "expected-outputs"],
+)
+def test_fixture_app_types_are_api_v1_enum_values(path: Path) -> None:
+    found = [n["appType"] for n in _walk(json.loads(path.read_text(encoding="utf-8"))) if "appType" in n]
+    assert found
+    assert set(found) <= _V1_APP_TYPES, sorted(set(found) - _V1_APP_TYPES)
+
+
 def test_installed_app_display_name_is_retained_and_catalog_safe() -> None:
     """API v1 InstalledApp names the app in displayName (there is no appName)."""
     scope = _build_scope({"report_type": "countInstalledApps", "scope": {}})
