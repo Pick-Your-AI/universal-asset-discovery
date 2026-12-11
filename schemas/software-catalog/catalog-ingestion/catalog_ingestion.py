@@ -106,6 +106,9 @@ class CatalogIngestionStore:
     catalog_rows: dict[str, dict[str, Any]] = field(default_factory=dict)
     _id_counter: int = 0
     _identity_index: dict[tuple[str, str, str], str] = field(default_factory=dict)
+    # Every stored stage by (identity, checksum, mapping_version): a replay of any
+    # stored row, including a quarantined collision, is idempotent.
+    _stage_keys: dict[tuple[tuple[str, str, str], str, Any], str] = field(default_factory=dict)
 
     def _next_stage_id(self) -> str:
         self._id_counter += 1
@@ -172,19 +175,20 @@ class CatalogIngestionStore:
         identity = (publisher_id, package_id, source_id)
         existing = self._identity_index.get(identity)
         stored_mapping_version = mapping_version if isinstance(mapping_version, str) else None
-        same_as_existing = (
-            existing is not None
-            and self.stages[existing]["checksum"] == actual_checksum
-            and self.stages[existing]["mapping_version"] == stored_mapping_version
-        )
+        stage_key = (identity, actual_checksum, stored_mapping_version)
+        # The stage id counter advances on every staged row, replays included
+        # (pinned by the contract tests), so allocate before the replay check.
+        stage_id = self._next_stage_id()
+        replayed = self._stage_keys.get(stage_key)
+        if replayed is not None:
+            return {"disposition": "idempotent", "reason": "ok", "stage_id": replayed}
         # A drifted stage is kept for review but is not an identity baseline:
         # a corrected row for the same identity must not collide with it.
         baseline_is_drift = (
             existing is not None and "schema_drift" in self.stages[existing]["quarantine"]
         )
-        if existing is not None and not same_as_existing and not baseline_is_drift:
+        if existing is not None and not baseline_is_drift:
             quarantine.append("identifier_collision")
-        stage_id = self._next_stage_id()
         stage = {
             "stage_id": stage_id,
             "publisher_id": publisher_id,
@@ -201,11 +205,10 @@ class CatalogIngestionStore:
             "raw": bool(row.get("raw")),
             "quarantine": sorted(set(quarantine)),
         }
-        if existing is None or (baseline_is_drift and not same_as_existing):
+        if existing is None or baseline_is_drift:
             self._identity_index[identity] = stage_id
-        if same_as_existing:
-            return {"disposition": "idempotent", "reason": "ok", "stage_id": existing}
         self.stages[stage_id] = stage
+        self._stage_keys[stage_key] = stage_id
         return {"disposition": "accepted", "reason": "ok", "stage_id": stage_id}
 
     # ---------------------------------------------------------------- eligibility

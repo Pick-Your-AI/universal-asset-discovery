@@ -28,7 +28,7 @@ Refusals: `malformed_manifest`, `forbidden_keys_found`, `invalid_source`, `unkno
 
 Quarantine reasons: `raw_user_record`, `consent_metadata_missing`, `redistribution_rights_unknown`, `license_unknown`, `schema_drift`, `checksum_mismatch`, `provenance_incomplete`, `identifier_collision`.
 
-Idempotence compares the snapshot checksum and the mapping version. The same identity with a different checksum or mapping version is a new stage with `identifier_collision`. A stage with `schema_drift` is not a baseline for this check: a corrected row for the same identity stages without `identifier_collision`, and it becomes the new baseline.
+Idempotence compares the snapshot checksum and the mapping version against every stored stage for the identity, so a replay of a stored row (a quarantined collision too) returns that stage. The same identity with a different checksum or mapping version is a new stage with `identifier_collision`. A stage with `schema_drift` is not a baseline for this check: a corrected row for the same identity stages without `identifier_collision`, and it becomes the new baseline.
 
 ## Expected Output Shape
 

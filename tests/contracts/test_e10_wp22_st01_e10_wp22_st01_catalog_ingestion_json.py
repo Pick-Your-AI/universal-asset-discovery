@@ -869,3 +869,25 @@ def test_drifted_first_stage_does_not_block_a_corrected_row() -> None:
     changed = _make_row(**ids, snapshot={"name": "Synthetic Package", "version": "2.0.0"})
     coll = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [changed]}})
     assert store.stages[coll["stages"][0]["stage_id"]]["quarantine"] == ["identifier_collision"]
+
+
+def test_replayed_collision_row_is_idempotent() -> None:
+    """A replay of a stored collision row returns its stage; it does not stack collisions."""
+    store = CatalogIngestionStore()
+    ids = {
+        "publisher_id": "pub-synth-replay",
+        "package_id": "pkg-synth-replay",
+        "source_id": "src-synth-replay",
+    }
+    first = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [_make_row(**ids)]}})
+    base_stage = first["stages"][0]["stage_id"]
+    v2 = _make_row(**ids, snapshot={"name": "Synthetic Package", "version": "2.0.0"})
+    coll = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [v2]}})
+    coll_stage = coll["stages"][0]["stage_id"]
+    assert store.stages[coll_stage]["quarantine"] == ["identifier_collision"]
+
+    again = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [copy.deepcopy(v2)]}})
+    assert again["stages"][0] == {"disposition": "idempotent", "reason": "ok", "stage_id": coll_stage}
+    original = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [_make_row(**ids)]}})
+    assert original["stages"][0] == {"disposition": "idempotent", "reason": "ok", "stage_id": base_stage}
+    assert len(store.stages) == 2
