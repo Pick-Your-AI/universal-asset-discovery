@@ -64,6 +64,6 @@ Deliver a permission-aware Linux native inventory adapter for **Linux x86-64** (
 ## 4. Honesty Boundary and Unresolved Inputs
 
 - Offline verification runs at tier `F0` (`evidence_grade: "offline-synthetic"`, `actual_environment: "offline"`).
-- Gate status: `F0` verified; `F2`/`F3` not verified. `F0` is the release gate for closing this work package; `F2`/`F3` lab verification is follow-up work. See [`UAD-E11-WP23-WP29-gate-record.md`](UAD-E11-WP23-WP29-gate-record.md).
+- Gate status: `F0` offline evidence is on file ("F0 verified" is defined in section 3 of the gate record). `F2`/`F3` verification is not done and stays open. The applicable release gate for a release that claims this platform is the `PLAT-LINUX` row of the gate matrix (`F2`). [gap] Owner decision: whether this work package may close on its acceptance criteria before the `PLAT-LINUX` gate is met. See the [gate record](UAD-E11-WP23-WP29-gate-record.md).
 - `project/platform-matrix.yaml` retains `status: "not-yet-verified"` and `evidence: null` for both `Linux x86-64` and `Linux ARM64` until separately approved `F2`/`F3` environment receipts are collected per `docs/quality/strategy.md`.
 - Cross-architecture parity promotion (`Linux x86-64` <-> `Linux ARM64`) fails closed (`cross_arch_parity_forbidden`).

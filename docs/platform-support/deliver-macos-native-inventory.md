@@ -44,7 +44,7 @@ All execution in this contract is 100% offline with Python 3.12+ standard librar
 
 `macOS Apple Silicon` and `macOS Intel` are tracked independently in `project/platform-matrix.yaml` (`status: "not-yet-verified"`, `evidence: null`). Neither architecture inherits verification or capability parity from the other.
 
-Gate status: `F0` verified; `F2`/`F3` not verified. See the [gate record](../work-packages/UAD-E11-WP23-WP29-gate-record.md). This spec does not claim lab, emulator or native verification.
+Gate status: `F0` offline evidence is on file ("F0 verified" is defined in section 3 of the gate record). `F2`/`F3` verification is not done and stays open. The applicable release gate for a release that claims this platform is the `PLAT-MACOS` row of the gate matrix (`F3`). [gap] Owner decision: whether this work package may close on its acceptance criteria before the `PLAT-MACOS` gate is met. See the [gate record](../work-packages/UAD-E11-WP23-WP29-gate-record.md). This spec does not claim lab, emulator or native verification.
 
 <!-- BEGIN ARCHITECTURE POLICY TABLE -->
 | Profile ID | Matrix Platform | `os_arch` | Native ABIs | Translated ABIs | Rosetta 2 | Matrix Status |
