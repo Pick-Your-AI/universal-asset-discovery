@@ -21,6 +21,7 @@ if str(MODULE_DIR) not in sys.path:
 REPO_ROOT = MODULE_DIR.parents[2]
 assert (REPO_ROOT / "schemas" / "software-catalog").is_dir(), "repo root resolution is off"
 
+import catalog_ingestion  # noqa: E402
 from catalog_ingestion import (  # noqa: E402
     CatalogIngestionStore,
     _snapshot_checksum,
@@ -115,7 +116,7 @@ def test_repeated_inputs_idempotent() -> None:
         "publisher_id": "pub-i", "package_id": "pkg-i", "source_id": "src-i", "source": "submitted",
         "mapping_version": "1.0.0", "snapshot": {"name": "Idempotent", "version": "1.0.0"},
         "provenance": {"name": "submitted", "version": "submitted"},
-        "consent": {"metadata_consent": True}, "redistribution_policy": {"authorized": True}, "raw": False,
+        "consent": {"metadata_consent": True}, "redistribution_policy": {"authorized": True, "license": "MIT"}, "raw": False,
     }
     row["checksum"] = _snapshot_checksum(row["snapshot"])
     first = store.apply({"operation": "ingest", "feed": {"rows": [row]}})
@@ -132,7 +133,7 @@ def test_identifier_collision_quarantines_second_snapshot() -> None:
             "publisher_id": "pub-c", "package_id": "pkg-c", "source_id": "src-c", "source": "submitted",
             "mapping_version": "1.0.0", "snapshot": {"name": name, "version": version},
             "provenance": {"name": "submitted", "version": "submitted"},
-            "consent": {"metadata_consent": True}, "redistribution_policy": {"authorized": True}, "raw": False,
+            "consent": {"metadata_consent": True}, "redistribution_policy": {"authorized": True, "license": "MIT"}, "raw": False,
         }
         payload["checksum"] = _snapshot_checksum(payload["snapshot"])
         return payload
@@ -182,3 +183,101 @@ def test_raw_records_and_unknown_rights_never_promote() -> None:
     assert result["promoted"] == []
     assert len(result["refusals"]) == 2
     assert len(store.catalog_rows) == 0
+
+
+def _row(package_id: str, *, mapping_version: object = "1.0.0", policy: object = None) -> dict:
+    payload = {
+        "publisher_id": "pub-n", "package_id": package_id, "source_id": f"src-{package_id}",
+        "source": "submitted", "mapping_version": mapping_version,
+        "snapshot": {"name": package_id, "version": "1.0.0"},
+        "provenance": {"name": "submitted", "version": "submitted"},
+        "consent": {"metadata_consent": True},
+        "redistribution_policy": {"authorized": True, "license": "MIT"} if policy is None else policy,
+        "raw": False,
+    }
+    payload["checksum"] = _snapshot_checksum(payload["snapshot"])
+    return payload
+
+
+def test_schema_drift_row_stays_quarantined_and_never_promotes() -> None:
+    for bad_version in ("9.9.9", "0.9.0", "", None):
+        store = CatalogIngestionStore()
+        result = store.apply({"operation": "ingest", "feed": {"rows": [_row("pkg-drift", mapping_version=bad_version)]}})
+        assert result["stages"] == [{"disposition": "accepted", "reason": "ok", "stage_id": "stage-1"}], bad_version
+        assert store.stages["stage-1"]["quarantine"] == ["schema_drift"], bad_version
+        assert store.apply({"operation": "eligible", "stage_id": "stage-1"})["eligible"] is False
+        promoted = store.apply({"operation": "promote", "stage_ids": ["stage-1"]})
+        assert promoted["disposition"] == "refused", bad_version
+        assert promoted["refusals"][0]["reasons"] == ["schema_drift"], bad_version
+        assert store.catalog_rows == {}
+
+
+def test_schema_drift_replay_is_idempotent_and_stays_quarantined() -> None:
+    store = CatalogIngestionStore()
+    row = _row("pkg-drift-replay", mapping_version="2.0.0")
+    store.apply({"operation": "ingest", "feed": {"rows": [row]}})
+    again = store.apply({"operation": "ingest", "feed": {"rows": [row]}})
+    assert again["stages"][0]["disposition"] == "idempotent"
+    assert len(store.stages) == 1
+    assert store.stages["stage-1"]["quarantine"] == ["schema_drift"]
+
+
+def test_drifted_snapshot_for_known_identity_is_not_idempotent() -> None:
+    store = CatalogIngestionStore()
+    store.apply({"operation": "ingest", "feed": {"rows": [_row("pkg-drift-id")]}})
+    drifted = store.apply({"operation": "ingest", "feed": {"rows": [_row("pkg-drift-id", mapping_version="2.0.0")]}})
+    assert drifted["stages"][0]["disposition"] == "accepted"
+    stage_id = drifted["stages"][0]["stage_id"]
+    assert store.stages[stage_id]["quarantine"] == ["identifier_collision", "schema_drift"]
+
+
+def test_unknown_license_never_promotes_even_when_authorized() -> None:
+    unknown_policies = (
+        {"authorized": True},
+        {"authorized": True, "license": "unknown"},
+        {"authorized": True, "license": "UNKNOWN"},
+        {"authorized": True, "license": " NOASSERTION "},
+        {"authorized": True, "license": ""},
+        {"authorized": True, "license": None},
+        {"authorized": True, "license": 0},
+    )
+    for policy in unknown_policies:
+        store = CatalogIngestionStore()
+        store.apply({"operation": "ingest", "feed": {"rows": [_row("pkg-lic", policy=policy)]}})
+        assert store.stages["stage-1"]["quarantine"] == ["license_unknown"], policy
+        promoted = store.apply({"operation": "promote", "stage_ids": ["stage-1"]})
+        assert promoted["disposition"] == "refused", policy
+        assert store.catalog_rows == {}, policy
+
+
+def test_known_license_and_authorized_policy_promotes() -> None:
+    """Positive control: the license gate does not block a known license."""
+    for license_id in ("MIT", "Apache-2.0", "GPL-3.0-only"):
+        store = CatalogIngestionStore()
+        store.apply({"operation": "ingest", "feed": {"rows": [_row("pkg-ok", policy={"authorized": True, "license": license_id})]}})
+        assert store.stages["stage-1"]["quarantine"] == [], license_id
+        promoted = store.apply({"operation": "promote", "stage_ids": ["stage-1"]})
+        assert promoted["disposition"] == "accepted", license_id
+        assert promoted["promoted"][0]["redistribution_policy"]["license"] == license_id
+
+
+def _fixture_fails() -> bool:
+    try:
+        test_fixture_cases_replay()
+    except AssertionError:
+        return True
+    return False
+
+
+def test_negative_control_fixture_passes_unpatched() -> None:
+    assert _fixture_fails() is False
+
+
+def test_negative_control_ignoring_license_is_caught(monkeypatch) -> None:
+    monkeypatch.setattr(catalog_ingestion, "license_is_known", lambda policy: True)
+    assert _fixture_fails()
+
+
+def test_negative_control_accepting_drifted_mapping_is_caught(monkeypatch) -> None:
+    monkeypatch.setattr(catalog_ingestion, "SUPPORTED_MAPPING_VERSIONS", ("1.0.0", "9.9.9"))
+    assert _fixture_fails()

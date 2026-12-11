@@ -9,7 +9,7 @@ software catalog ingestion contract module at
   ``__init__.py`` files, stdlib-only offline imports, zero real secrets,
   schema alignment with ``catalog-ingestion.schema.json``, and deterministic
   SHA-256 fixture digest.
-- Replays all 15 planned ST01/T01 fixture cases (``CI-001`` through ``CI-015``)
+- Replays all 16 planned ST01/T01 fixture cases (``CI-001`` through ``CI-016``)
   under mocked offline socket, subprocess, and file-open guards, checking exact
   dispositions, refusal reasons, quarantine reasons, eligibility, promotion
   counts, and carried policy/provenance/checksum/mapping-version metadata.
@@ -18,10 +18,11 @@ software catalog ingestion contract module at
   * Fake feed replay and idempotent repeated snapshot ingestion.
   * Identifier collision quarantine vs. distinct ``submitted``, ``observed``,
     and ``inferred`` claim origins.
-  * Malformed manifests, unsupported mapping versions (``schema_drift``),
-    invalid sources, missing consent metadata, unknown redistribution rights,
-    raw user record non-promotion, checksum mismatches, and incomplete
-    provenance.
+  * Malformed manifests and invalid sources (row refusal); unsupported
+    mapping versions (``schema_drift``, quarantined, never promoted);
+    missing consent metadata, unknown redistribution rights, unknown license
+    (``license_unknown``), raw user record non-promotion, checksum
+    mismatches, and incomplete provenance.
   * Deep recursive refusal of ``tenant``, ``device``, ``install``, ``serial``,
     and ``user`` keys at any depth (keeping ``user_data`` isolated from
     ``software_catalog``).
@@ -87,7 +88,7 @@ CatalogIngestionStore = _CI_MOD.CatalogIngestionStore
 _snapshot_checksum = _CI_MOD._snapshot_checksum
 find_forbidden_keys = _CI_MOD.find_forbidden_keys
 
-EXPECTED_FIXTURE_SHA256 = "b03cea4152adca664debe6cd5130617b3a697af84aec657965007862422057ca"
+EXPECTED_FIXTURE_SHA256 = "7edec85e1d14cf84d238fd3618c464b0f3ede714d8bd6271c10b052e259a79a8"
 
 EXPECTED_CASE_NAMES = (
     "CI-001-FEED-REPLAY-ELIGIBLE",
@@ -105,6 +106,7 @@ EXPECTED_CASE_NAMES = (
     "CI-013-PROMOTE-ONLY-ELIGIBLE",
     "CI-014-PROMOTED-CARRIES-POLICY-AND-PROVENANCE",
     "CI-015-INVALID-SOURCE-REFUSED",
+    "CI-016-UNKNOWN-LICENSE-QUARANTINED",
 )
 
 FORBIDDEN_OFFLINE_IMPORTS = frozenset(
@@ -237,7 +239,7 @@ def _make_row(
     )
     cons = {"metadata_consent": True} if consent is None else copy.deepcopy(consent)
     policy = (
-        {"authorized": True}
+        {"authorized": True, "license": "MIT"}
         if redistribution_policy is None
         else copy.deepcopy(redistribution_policy)
     )
@@ -410,7 +412,7 @@ def test_fixture_metadata_digest_schema_docs_and_replay_determinism() -> None:
 
     actual_names = tuple(case["name"] for case in CASES)
     assert actual_names == EXPECTED_CASE_NAMES
-    assert len(actual_names) == len(set(actual_names)) == 15
+    assert len(actual_names) == len(set(actual_names)) == 16
 
     assert SCHEMA["contract_version"] == CONTRACT_VERSION
     row_schema = SCHEMA["properties"]["feed"]["properties"]["rows"]["items"]
@@ -560,7 +562,7 @@ def test_claim_origins_distinct_and_source_and_mapping_guards() -> None:
     assert len(prom["promoted"]) == 3
     assert [p["source"] for p in prom["promoted"]] == list(VALID_SOURCES)
 
-    # Unsupported sources and drifted mapping_version are refused at row level without staging.
+    # Unsupported sources are refused at row level without staging.
     before_stages = len(store.stages)
     for bad_source in ("guessed", "manual", "", None):
         bad_row = _make_row(source_id="src-synth-bad-src", source=bad_source)  # type: ignore[arg-type]
@@ -571,18 +573,26 @@ def test_claim_origins_distinct_and_source_and_mapping_guards() -> None:
             "stages": [{"disposition": "refused", "reason": "invalid_source"}],
         }
 
-    for bad_ver in ("0.9.0", "2.0.0", "", None):
+    assert len(store.stages) == before_stages
+
+    # Drifted mapping_version stages as quarantined (schema_drift) and never promotes.
+    for idx, bad_ver in enumerate(("0.9.0", "2.0.0", "", None), start=1):
         drift_row = _make_row(
-            source_id="src-synth-drift",
+            source_id=f"src-synth-drift-{idx}",
             mapping_version=bad_ver,  # type: ignore[arg-type]
         )
         drift_res = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [drift_row]}})
-        assert drift_res == {
-            "disposition": "accepted",
-            "reason": "ok",
-            "stages": [{"disposition": "refused", "reason": "schema_drift"}],
-        }
-    assert len(store.stages) == before_stages
+        assert drift_res["disposition"] == "accepted"
+        assert [s["disposition"] for s in drift_res["stages"]] == ["accepted"]
+        drift_sid = drift_res["stages"][0]["stage_id"]
+        assert store.stages[drift_sid]["quarantine"] == ["schema_drift"]
+        drift_prom = _apply_offline(store, {"operation": "promote", "stage_ids": [drift_sid]})
+        assert drift_prom["disposition"] == "refused"
+        assert drift_prom["refusals"] == [
+            {"stage_id": drift_sid, "reason": "row_not_eligible", "reasons": ["schema_drift"]}
+        ]
+    assert len(store.stages) == before_stages + 4
+    assert len(store.catalog_rows) == 3
 
 
 def test_quarantine_gates_for_consent_redistribution_raw_checksum_and_provenance() -> None:
@@ -602,13 +612,28 @@ def test_quarantine_gates_for_consent_redistribution_raw_checksum_and_provenance
         ),
         (
             "unknown redistribution rights",
-            {"redistribution_policy": {"authorized": "unknown"}},
+            {"redistribution_policy": {"authorized": "unknown", "license": "MIT"}},
             ["redistribution_rights_unknown"],
         ),
         (
             "unauthorized false redistribution policy",
-            {"redistribution_policy": {"authorized": False}},
+            {"redistribution_policy": {"authorized": False, "license": "MIT"}},
             ["redistribution_rights_unknown"],
+        ),
+        (
+            "authorized policy with unknown license",
+            {"redistribution_policy": {"authorized": True, "license": "unknown"}},
+            ["license_unknown"],
+        ),
+        (
+            "authorized policy with no license",
+            {"redistribution_policy": {"authorized": True}},
+            ["license_unknown"],
+        ),
+        (
+            "schema drift",
+            {"mapping_version": "9.9.9"},
+            ["schema_drift"],
         ),
         (
             "raw user record",
@@ -643,13 +668,16 @@ def test_quarantine_gates_for_consent_redistribution_raw_checksum_and_provenance
                 "redistribution_policy": {"authorized": "unknown"},
                 "provenance": {"name": "submitted"},
                 "checksum": "wrong-test-checksum",
+                "mapping_version": "2.0.0",
             },
             [
                 "checksum_mismatch",
                 "consent_metadata_missing",
+                "license_unknown",
                 "provenance_incomplete",
                 "raw_user_record",
                 "redistribution_rights_unknown",
+                "schema_drift",
             ],
         ),
     ]
@@ -683,10 +711,10 @@ def test_quarantine_gates_for_consent_redistribution_raw_checksum_and_provenance
     assert len(prom["refusals"]) == len(stage_ids)
     assert store.catalog_rows == {}
 
-    # Sanity check: all documented quarantine reasons except schema_drift (which refuses at row level)
-    # are exercised as stage quarantine reasons above.
+    # Sanity check: every documented quarantine reason except identifier_collision (covered in
+    # test_idempotent_replay_and_identifier_collision_invariants) is exercised above.
     exercised = {r for _, _, reasons in cases for r in reasons}
-    assert set(QUARANTINE_REASONS) - {"schema_drift", "identifier_collision"} <= exercised
+    assert set(QUARANTINE_REASONS) - {"identifier_collision"} <= exercised
 
 
 @pytest.mark.parametrize("forbidden_sub", FORBIDDEN_KEY_SUBSTRINGS)
@@ -763,3 +791,47 @@ def test_malformed_manifest_and_unknown_operation_or_stage_refusals() -> None:
         }
     assert store.stages == {}
     assert store.catalog_rows == {}
+
+
+# ------------------------------------------------------------------ negative controls
+
+
+def _fixture_replay_fails() -> bool:
+    """Return True when any fixture case no longer matches its expectations."""
+    for case in CASES:
+        try:
+            store, results = _replay_case(case)
+            _assert_case_expectations(case, store, results)
+        except AssertionError:
+            return True
+    return False
+
+
+def test_negative_control_unpatched_contract_passes_fixture() -> None:
+    assert _fixture_replay_fails() is False
+
+
+def test_negative_control_promoting_unknown_license_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A weakened contract that reads only ``authorized`` (the old behaviour) must fail CI-016.
+    monkeypatch.setattr(_CI_MOD, "license_is_known", lambda policy: True)
+    assert _fixture_replay_fails()
+
+
+def test_negative_control_refusing_drift_instead_of_quarantine_is_caught(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A weakened contract that refuses drifted rows (the old behaviour) must fail CI-008.
+    original = _CI_MOD.CatalogIngestionStore._stage_row
+
+    def refuse_drift(self: Any, row: Any) -> dict[str, Any]:
+        if isinstance(row, dict) and row.get("mapping_version") not in SUPPORTED_MAPPING_VERSIONS:
+            return {"disposition": "refused", "reason": "schema_drift"}
+        return original(self, row)
+
+    monkeypatch.setattr(_CI_MOD.CatalogIngestionStore, "_stage_row", refuse_drift)
+    assert _fixture_replay_fails()
+
+
+def test_negative_control_accepting_drifted_mapping_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(_CI_MOD, "SUPPORTED_MAPPING_VERSIONS", ("1.0.0", "9.9.9"))
+    assert _fixture_replay_fails()
