@@ -10,11 +10,11 @@
 
 1. **Versioned snapshots**: every staged row carries publisher/package/source identifiers, a checksum, a supported mapping version, field-level provenance and an authorized redistribution policy.
 2. **Only eligible rows promote**: quarantined rows (raw user records, missing consent metadata, unknown redistribution rights, unknown license, schema drift, checksum mismatch, incomplete provenance, identifier collisions) never promote.
-6. **Schema drift is a quarantine, not a refusal**: a row with an unsupported `mapping_version` stages with quarantine reason `schema_drift`. It is kept for review and never promotes. This matches the hardware catalog sibling (`UAD-E08-WP21`, case `HCI-011`).
-7. **Unknown licensing is a quarantine**: `redistribution_policy.license` must be a non-empty string that is not a placeholder (`unknown`, `noassertion`, `none`, `unspecified`, `unlicensed`, `tbd`, `n/a`; case and outer spaces ignored). A missing or placeholder license stages with quarantine reason `license_unknown`. `authorized: true` alone is not enough to promote.
 3. **Idempotence**: staging the same snapshot again returns `idempotent` and the stage count does not grow.
 4. **Distinct claim origins**: `submitted`, `observed` and `inferred` rows stay distinct stages.
 5. **No device installations**: tenant, device, installation, serial and user keys are refused at any depth before any row stages.
+6. **Schema drift is a quarantine, not a refusal**: a row with an unsupported `mapping_version` stages with quarantine reason `schema_drift`. It is kept for review and never promotes. This matches the hardware catalog sibling (`UAD-E08-WP21`, case `HCI-011`).
+7. **Unknown licensing is a quarantine**: `redistribution_policy.license` must be a non-empty string that is not a placeholder (`unknown`, `noassertion`, `none`, `unspecified`, `unlicensed`, `tbd`, `n/a`; case and outer spaces ignored). A missing or placeholder license stages with quarantine reason `license_unknown`. `authorized: true` alone is not enough to promote.
 
 ## Input Contract
 
@@ -28,7 +28,7 @@ Refusals: `malformed_manifest`, `forbidden_keys_found`, `invalid_source`, `unkno
 
 Quarantine reasons: `raw_user_record`, `consent_metadata_missing`, `redistribution_rights_unknown`, `license_unknown`, `schema_drift`, `checksum_mismatch`, `provenance_incomplete`, `identifier_collision`.
 
-Idempotence compares the snapshot checksum and the mapping version. The same identity with a different checksum or mapping version is a new stage with `identifier_collision`.
+Idempotence compares the snapshot checksum and the mapping version. The same identity with a different checksum or mapping version is a new stage with `identifier_collision`. A stage with `schema_drift` is not a baseline for this check: a corrected row for the same identity stages without `identifier_collision`, and it becomes the new baseline.
 
 ## Expected Output Shape
 

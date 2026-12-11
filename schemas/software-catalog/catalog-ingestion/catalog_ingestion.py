@@ -177,7 +177,12 @@ class CatalogIngestionStore:
             and self.stages[existing]["checksum"] == actual_checksum
             and self.stages[existing]["mapping_version"] == stored_mapping_version
         )
-        if existing is not None and not same_as_existing:
+        # A drifted stage is kept for review but is not an identity baseline:
+        # a corrected row for the same identity must not collide with it.
+        baseline_is_drift = (
+            existing is not None and "schema_drift" in self.stages[existing]["quarantine"]
+        )
+        if existing is not None and not same_as_existing and not baseline_is_drift:
             quarantine.append("identifier_collision")
         stage_id = self._next_stage_id()
         stage = {
@@ -196,7 +201,7 @@ class CatalogIngestionStore:
             "raw": bool(row.get("raw")),
             "quarantine": sorted(set(quarantine)),
         }
-        if existing is None:
+        if existing is None or (baseline_is_drift and not same_as_existing):
             self._identity_index[identity] = stage_id
         if same_as_existing:
             return {"disposition": "idempotent", "reason": "ok", "stage_id": existing}

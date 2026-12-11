@@ -835,3 +835,37 @@ def test_negative_control_refusing_drift_instead_of_quarantine_is_caught(
 def test_negative_control_accepting_drifted_mapping_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_CI_MOD, "SUPPORTED_MAPPING_VERSIONS", ("1.0.0", "9.9.9"))
     assert _fixture_replay_fails()
+
+
+def test_drifted_first_stage_does_not_block_a_corrected_row() -> None:
+    """A schema_drift stage is kept for review but is not an identity baseline."""
+    store = CatalogIngestionStore()
+    ids = {
+        "publisher_id": "pub-synth-drift",
+        "package_id": "pkg-synth-drift",
+        "source_id": "src-synth-drift",
+    }
+    drifted = _make_row(**ids, mapping_version="9.9.9")
+    first = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [drifted]}})
+    drift_stage = first["stages"][0]["stage_id"]
+    assert store.stages[drift_stage]["quarantine"] == ["schema_drift"]
+
+    # Re-staging the same drifted row is idempotent.
+    again = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [copy.deepcopy(drifted)]}})
+    assert again["stages"][0] == {"disposition": "idempotent", "reason": "ok", "stage_id": drift_stage}
+
+    # The corrected row does not collide with the drifted stage and can promote.
+    corrected = _make_row(**ids)
+    fixed = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [corrected]}})
+    fixed_stage = fixed["stages"][0]["stage_id"]
+    assert fixed_stage != drift_stage
+    assert store.stages[fixed_stage]["quarantine"] == []
+    elig = _apply_offline(store, {"operation": "eligible", "stage_id": fixed_stage})
+    assert elig == {"disposition": "accepted", "reason": "ok", "eligible": True, "reasons": []}
+
+    # The corrected stage is now the baseline: a re-stage is idempotent, a new snapshot collides.
+    replay = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [copy.deepcopy(corrected)]}})
+    assert replay["stages"][0] == {"disposition": "idempotent", "reason": "ok", "stage_id": fixed_stage}
+    changed = _make_row(**ids, snapshot={"name": "Synthetic Package", "version": "2.0.0"})
+    coll = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [changed]}})
+    assert store.stages[coll["stages"][0]["stage_id"]]["quarantine"] == ["identifier_collision"]
