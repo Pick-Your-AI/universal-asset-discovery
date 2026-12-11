@@ -106,9 +106,9 @@ class CatalogIngestionStore:
     catalog_rows: dict[str, dict[str, Any]] = field(default_factory=dict)
     _id_counter: int = 0
     _identity_index: dict[tuple[str, str, str], str] = field(default_factory=dict)
-    # Every stored stage by (identity, checksum, mapping_version): a replay of any
+    # Every stored stage by (identity, checksum, declared checksum, mapping_version): a replay of any
     # stored row, including a quarantined collision, is idempotent.
-    _stage_keys: dict[tuple[tuple[str, str, str], str, Any], str] = field(default_factory=dict)
+    _stage_keys: dict[tuple[tuple[str, str, str], str, Any, Any], str] = field(default_factory=dict)
 
     def _next_stage_id(self) -> str:
         self._id_counter += 1
@@ -175,7 +175,8 @@ class CatalogIngestionStore:
         identity = (publisher_id, package_id, source_id)
         existing = self._identity_index.get(identity)
         stored_mapping_version = mapping_version if isinstance(mapping_version, str) else None
-        stage_key = (identity, actual_checksum, stored_mapping_version)
+        stored_declared = declared_checksum if isinstance(declared_checksum, str) else None
+        stage_key = (identity, actual_checksum, stored_declared, stored_mapping_version)
         # The stage id counter advances on every staged row, replays included
         # (pinned by the contract tests), so allocate before the replay check.
         stage_id = self._next_stage_id()

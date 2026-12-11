@@ -891,3 +891,29 @@ def test_replayed_collision_row_is_idempotent() -> None:
     original = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [_make_row(**ids)]}})
     assert original["stages"][0] == {"disposition": "idempotent", "reason": "ok", "stage_id": base_stage}
     assert len(store.stages) == 2
+
+
+def test_row_with_other_declared_checksum_is_not_a_replay() -> None:
+    """A row that differs only in its declared checksum stages on its own; it is not idempotent."""
+    store = CatalogIngestionStore()
+    ids = {
+        "publisher_id": "pub-synth-declared",
+        "package_id": "pkg-synth-declared",
+        "source_id": "src-synth-declared",
+    }
+    first = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [_make_row(**ids)]}})
+    clean_stage = first["stages"][0]["stage_id"]
+    assert store.stages[clean_stage]["quarantine"] == []
+
+    bad = _make_row(**ids, checksum="0" * 64)
+    res = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [bad]}})
+    bad_stage = res["stages"][0]["stage_id"]
+    assert res["stages"][0]["disposition"] == "accepted"
+    assert bad_stage != clean_stage
+    assert "checksum_mismatch" in store.stages[bad_stage]["quarantine"]
+    assert store.stages[clean_stage]["quarantine"] == []
+
+    again = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [_make_row(**ids)]}})
+    assert again["stages"][0] == {"disposition": "idempotent", "reason": "ok", "stage_id": clean_stage}
+    replay_bad = _apply_offline(store, {"operation": "ingest", "feed": {"rows": [copy.deepcopy(bad)]}})
+    assert replay_bad["stages"][0] == {"disposition": "idempotent", "reason": "ok", "stage_id": bad_stage}
