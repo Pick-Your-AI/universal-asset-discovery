@@ -125,7 +125,6 @@ All execution in this contract is 100% offline with Python 3.12+ standard librar
 
 ```bash
 cd <worktree>
-PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q tests/contracts/test_e11_wp23_deliver_windows_native_inventory.py
+PYTHONPATH=packages python3 -B -m pytest -p no:cacheprovider -q tests/contracts/test_e11_wp23_deliver_windows_native_inventory.py
 python3 -B scripts/validation/validate_artifacts.py
-python3 -B /tmp/uad-preflight-audit.py <worktree> main
 ```

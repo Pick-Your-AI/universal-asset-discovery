@@ -15,5 +15,5 @@ provenance lineage (`#599`, `UAD-E08-WP21-T01`).
 ## Verification
 
 ```sh
-PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q schemas/hardware-catalog/catalog-ingestion/
+PYTHONPATH=packages python3 -B -m pytest -p no:cacheprovider -q schemas/hardware-catalog/catalog-ingestion/
 ```
