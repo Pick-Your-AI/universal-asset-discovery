@@ -104,6 +104,38 @@ def test_late_correction_is_recorded_after_both_dates() -> None:
     assert corrected["recorded_at"][:10] > "2026-04-30" and corrected["recorded_at"][:10] > "2026-03-31"
 
 
+def _claim_ops(first_recorded_at, correction_recorded_at):
+    """The first claim and its correction from late_correction_keeps_history, re-timed."""
+    ops = [_strip(op) for op in CASES["late_correction_keeps_history"]["operations"]]
+    contract = next(op for op in ops if op["operation"] == "register_contract")
+    first = copy.deepcopy(next(op for op in ops if op["operation"] == "register_claim"))
+    correction = copy.deepcopy(next(op for op in ops if op["operation"] == "correct_claim"))
+    first["claim"]["recorded_at"] = first_recorded_at
+    correction["claim"]["recorded_at"] = correction_recorded_at
+    return contract, first, correction
+
+
+@pytest.mark.parametrize("first_at, correction_at, reason", [
+    ("2026-06-01T00:00:00Z", "2026-06-01T00:00:00.5Z", "ok"),
+    ("2026-06-01T00:00:00.5Z", "2026-06-01T00:00:00Z", "correction_predates_claim"),
+    ("2026-06-01T00:00:00.25Z", "2026-06-01T00:00:00.3Z", "ok"),
+])
+def test_correction_order_compares_timestamps_not_strings(first_at, correction_at, reason) -> None:
+    contract, first, correction = _claim_ops(first_at, correction_at)
+    store = EndOfLifeStore()
+    assert store.apply(contract)["disposition"] == "accepted"
+    assert store.apply(first)["disposition"] == "accepted"
+    assert store.apply(correction)["reason"] == reason
+
+
+@pytest.mark.parametrize("recorded_at", ["2026-13-45T99:99:99Z", "2026-02-30T00:00:00Z", "2026-06-01T24:00:00Z"])
+def test_impossible_recorded_at_is_refused(recorded_at) -> None:
+    contract, first, _ = _claim_ops(recorded_at, recorded_at)
+    store = EndOfLifeStore()
+    assert store.apply(contract)["disposition"] == "accepted"
+    assert store.apply(first) == {"disposition": "refused", "reason": "invalid_recorded_at"}
+
+
 def test_extended_support_never_answers_standard_support() -> None:
     store, _ = run_case(CASES["extended_offering_is_not_standard_support"])
     for date_type in ("end_of_active_support", "end_of_security_support", "end_of_life", "end_of_extended_support"):
