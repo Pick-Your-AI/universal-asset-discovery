@@ -27,6 +27,7 @@ The body has exactly these three keys. `batch_version` must be a supported versi
 | Records per batch, minimum | 1 | same | 400 `empty_batch` |
 | Inline raw value per record | 64 KiB | #251 rule `raw_inline_too_large` | record `rejected` |
 | Raw reference size | 16 MiB | #251 schema and rule | record `rejected` |
+| Nesting depth of one record (lists and objects) | 64 | step 7, before #251 `validate` | record `rejected` with `nesting_too_deep` |
 
 The batch and record limits are provisional, not measured. The WSGI adapter reads at most `batch bytes + 1` from the socket.
 
@@ -37,7 +38,7 @@ The batch and record limits are provisional, not measured. The WSGI adapter read
 | 1 | method `POST`, `application/json` | 405, 415 | none |
 | 2 | credential resolves (#913 `PrincipalResolver`) to a `collector_service` principal with scope `ingest:write` | 401 or 403 with the #913 code and its safe message; no internal reason | none |
 | 3 | batch byte bound | 413 | none |
-| 4 | batch is JSON with exactly the three keys, a UUID `batch_id`, a supported `batch_version` | 400 `malformed_batch`, `unsupported_batch_version` | none |
+| 4 | batch is JSON that the parser can read (not nested too deep), with exactly the three keys, a UUID `batch_id`, a supported `batch_version` | 400 `malformed_batch`, `unsupported_batch_version` | none |
 | 5 | record count bound | 413, 400 | none |
 | 6 | every record's `tenant_id` and `device_id` equal the principal's | 403 `mixed_tenant`, `device_mismatch`: **the whole batch** | none |
 | 7 | each record: #251 `validate`, plus no #856 control keys at any depth of `raw_value` or `normalized_value` | that record is `rejected` with its error codes | none |
