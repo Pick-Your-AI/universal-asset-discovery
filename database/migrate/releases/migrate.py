@@ -311,6 +311,14 @@ def main(argv=None):
     if args.command == "check":
         print(f"{len(releases)} releases valid: {', '.join(r.name for r in releases)}")
         return 0
+    planning = args.command in ("plan", "dry-run", "upgrade", "rollback")
+    if planning and args.target is not None:
+        # Refuse an unknown target before any database is needed, so a typo fails the same way everywhere.
+        try:
+            _target_count(releases, args.target, rollback=args.command == "rollback" or args.direction == "down")
+        except TargetError as error:
+            print(f"refused: {error}", file=sys.stderr)
+            return 1
     db = Psql.from_env()
     if db is None:
         print("set UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN", file=sys.stderr)

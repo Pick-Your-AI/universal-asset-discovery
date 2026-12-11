@@ -156,6 +156,18 @@ def test_cli_refuses_unknown_target_with_nonzero_exit(monkeypatch, capsys):
         assert "unknown target" in capsys.readouterr().err
 
 
+def test_cli_refuses_unknown_target_before_requiring_a_database(monkeypatch, capsys):
+    monkeypatch.delenv("UAD_TEST_PG_CONTAINER", raising=False)
+    monkeypatch.delenv("UAD_TEST_PG_DSN", raising=False)
+    for command, extra in (("upgrade", []), ("plan", []), ("dry-run", []), ("rollback", []),
+                           ("plan", ["--direction", "down"])):
+        code = m.main([command, "--releases", str(SYNTHETIC), "--target", "0099", *extra])
+        assert code == 1, command
+        assert "refused: unknown target" in capsys.readouterr().err
+    # A known target on a host without a database is still the documented "no database" exit 2.
+    assert m.main(["plan", "--releases", str(SYNTHETIC), "--target", "0001"]) == 2
+
+
 def test_release_without_down_needs_forward_repair(tmp_path):
     root = copy_releases(tmp_path)
     add_release(root, "0004_no_down", {**EXPAND_12}, up="SELECT 1;")
