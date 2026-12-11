@@ -902,6 +902,37 @@ def test_dashboard_bff_ssr_landmarks_a11y_badges_and_static_assets() -> None:
     assert "44px" in css_resp.text()
     assert "640px" in css_resp.text()
 
+    # Brand kit: every custom property the stylesheet uses is defined there or in the kit's tokens.
+    tokens_resp = bff.dispatch("GET", "/static/tokens.css")
+    fonts_resp = bff.dispatch("GET", "/static/fonts.css")
+    for resp in (tokens_resp, fonts_resp):
+        assert resp.status == 200
+        assert resp.headers["Content-Type"] == "text/css; charset=utf-8"
+    used = set(re.findall(r"var\((--[a-z0-9-]+)", css_resp.text()))
+    kit_props, local_props = (
+        set(re.findall(r"^\s*(--[a-z0-9-]+):", resp.text(), re.M)) for resp in (tokens_resp, css_resp)
+    )
+    defined = kit_props | local_props
+    # A local property named like a kit one silently overrides it, or is overridden by its themes.
+    assert not kit_props & local_props, sorted(kit_props & local_props)
+    assert {"--font-body", "--font-display", "--color-bg"} <= used
+    assert used <= defined, sorted(used - defined)
+
+    # The fonts are self-hosted: every file fonts.css loads is served from this origin.
+    font_files = re.findall(r'url\("([^"]+)"\)', fonts_resp.text())
+    assert len(font_files) == 4
+    for font_file in font_files:
+        font_resp = bff.dispatch("GET", f"/static/{font_file}")
+        assert font_resp.status == 200
+        assert font_resp.headers["Content-Type"] == "font/woff2"
+        assert font_resp.body[:4] == b"wOF2"
+    for unlisted in ("OFL-DMSans.txt", "../server.py", "missing.css"):
+        assert bff.dispatch("GET", f"/static/{unlisted}").status == 404
+
+    page = bff.dispatch("GET", "/catalog/hardware").text()
+    sheets = re.findall(r'<link rel="stylesheet" href="([^"]+)">', page)
+    assert sheets == ["/static/fonts.css", "/static/tokens.css", "/static/styles.css"]
+
     js_resp = bff.dispatch("GET", "/static/app.js")
     assert js_resp.status == 200
     assert "localStorage" not in js_resp.text()
