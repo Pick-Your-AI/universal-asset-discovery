@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"regexp"
 	"sort"
 	"strconv"
@@ -170,8 +171,9 @@ func decodeJSONObject(raw []byte) (map[string]any, error) {
 	if err := dec.Decode(&parsed); err != nil {
 		return nil, err
 	}
-	var trailing any
-	if err := dec.Decode(&trailing); err == nil {
+	// Only whitespace may follow the object. Any other byte, whether a second
+	// JSON value or invalid JSON, makes Token return something other than io.EOF.
+	if _, err := dec.Token(); err != io.EOF {
 		return nil, fmt.Errorf("unexpected trailing JSON data")
 	}
 	obj, ok := parsed.(map[string]any)
