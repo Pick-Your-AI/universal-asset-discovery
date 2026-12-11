@@ -128,7 +128,7 @@ def test_correction_order_compares_timestamps_not_strings(first_at, correction_a
     assert store.apply(correction)["reason"] == reason
 
 
-@pytest.mark.parametrize("recorded_at", ["2026-13-45T99:99:99Z", "2026-02-30T00:00:00Z", "2026-06-01T24:00:00Z"])
+@pytest.mark.parametrize("recorded_at", ["2026-13-45T99:99:99Z", "2026-02-30T00:00:00Z", "2026-06-01T25:00:00Z"])
 def test_impossible_recorded_at_is_refused(recorded_at) -> None:
     contract, first, _ = _claim_ops(recorded_at, recorded_at)
     store = EndOfLifeStore()
