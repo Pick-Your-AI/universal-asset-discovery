@@ -3,8 +3,8 @@
 Provides:
 - Pure testable ``DashboardBffApp.dispatch(method, path, headers, body) -> BffResponse``
 - ``ThreadingHTTPServer`` wrapper (``serve_bff`` / ``DashboardBffHttpHandler``)
-- ``GET /healthz``, ``GET /readyz``, ``GET /static/tokens.css``, ``GET /static/styles.css``,
-  ``GET /static/app.js``
+- ``GET /healthz``, ``GET /readyz``, ``GET /static/<asset>`` for the fixed
+  stylesheet, script and font assets in ``_STATIC_CONTENT_TYPES``
 - SSR HTML routes:
   ``/inventory``, ``/inventory/devices``, ``/inventory/software``,
   ``/inventory/observations``, ``/privacy/consents``, ``/privacy/exports``,
@@ -93,6 +93,18 @@ from services.api.search.query import search_query  # noqa: E402
 
 SESSION_COOKIE_NAME = "uad_session"
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
+# Every servable asset; anything else under /static/ is not routed here. tokens.css, fonts.css and
+# the fonts are unmodified copies from the Pick Your AI brand kit (fonts: SIL OFL 1.1).
+_STATIC_CONTENT_TYPES = {
+    "tokens.css": "text/css; charset=utf-8",
+    "fonts.css": "text/css; charset=utf-8",
+    "styles.css": "text/css; charset=utf-8",
+    "app.js": "application/javascript; charset=utf-8",
+    "dm-sans-var.woff2": "font/woff2",
+    "ibm-plex-mono-400.woff2": "font/woff2",
+    "ibm-plex-mono-600.woff2": "font/woff2",
+    "space-grotesk-var.woff2": "font/woff2",
+}
 _DEFAULT_TENANT_ID = "11111111-1111-4111-8111-111111111111"
 _DEFAULT_SELECTION_KEY = "dev_" + ("a" * 32)
 _DEFAULT_SCOPES = frozenset(
@@ -373,7 +385,7 @@ class DashboardBffApp:
                 return self._json(503, {"status": "unavailable"})
             return self._json(200, {"status": "ready"})
 
-        if clean_path in {"/static/tokens.css", "/static/styles.css", "/static/app.js"}:
+        if clean_path.startswith("/static/") and clean_path.removeprefix("/static/") in _STATIC_CONTENT_TYPES:
             return self._serve_static(upper_method, clean_path)
 
         # Reject any tenant/private identifier in the browser URL immediately
@@ -451,11 +463,7 @@ class DashboardBffApp:
         target = _STATIC_DIR / filename
         if not target.is_file():
             return BffResponse(status=404, headers={"Content-Type": "text/plain"}, body=b"Not Found")
-        content_type = (
-            "text/css; charset=utf-8"
-            if filename.endswith(".css")
-            else "application/javascript; charset=utf-8"
-        )
+        content_type = _STATIC_CONTENT_TYPES[filename]
         raw = target.read_bytes()
         return BffResponse(
             status=200,
@@ -1202,6 +1210,7 @@ class DashboardBffApp:
             '  <meta charset="utf-8">\n'
             '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"  <title>{escape(title)} - Universal Asset Discovery</title>\n"
+            '  <link rel="stylesheet" href="/static/fonts.css">\n'
             '  <link rel="stylesheet" href="/static/tokens.css">\n'
             '  <link rel="stylesheet" href="/static/styles.css">\n'
             "</head>\n"

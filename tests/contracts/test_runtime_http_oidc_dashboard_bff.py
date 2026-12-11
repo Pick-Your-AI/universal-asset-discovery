@@ -847,15 +847,31 @@ def test_dashboard_bff_ssr_landmarks_a11y_badges_and_static_assets() -> None:
     assert "44px" in css_resp.text()
     assert "640px" in css_resp.text()
 
-    # Brand kit tokens: every token the stylesheet uses is defined, and pages load them first.
+    # Brand kit: every custom property the stylesheet uses is defined there or in the kit's tokens.
     tokens_resp = bff.dispatch("GET", "/static/tokens.css")
-    assert tokens_resp.status == 200
-    assert tokens_resp.headers["Content-Type"] == "text/css; charset=utf-8"
-    used = set(re.findall(r"var\((--color-[a-z0-9-]+)\)", css_resp.text()))
-    assert used
-    assert all(f"{name}:" in tokens_resp.text() for name in used)
+    fonts_resp = bff.dispatch("GET", "/static/fonts.css")
+    for resp in (tokens_resp, fonts_resp):
+        assert resp.status == 200
+        assert resp.headers["Content-Type"] == "text/css; charset=utf-8"
+    used = set(re.findall(r"var\((--[a-z0-9-]+)", css_resp.text()))
+    defined = set(re.findall(r"^\s*(--[a-z0-9-]+):", tokens_resp.text() + "\n" + css_resp.text(), re.M))
+    assert {"--font-body", "--font-display", "--color-bg"} <= used
+    assert used <= defined, sorted(used - defined)
+
+    # The fonts are self-hosted: every file fonts.css loads is served from this origin.
+    font_files = re.findall(r'url\("([^"]+)"\)', fonts_resp.text())
+    assert len(font_files) == 4
+    for font_file in font_files:
+        font_resp = bff.dispatch("GET", f"/static/{font_file}")
+        assert font_resp.status == 200
+        assert font_resp.headers["Content-Type"] == "font/woff2"
+        assert font_resp.body[:4] == b"wOF2"
+    for unlisted in ("OFL-DMSans.txt", "../server.py", "missing.css"):
+        assert bff.dispatch("GET", f"/static/{unlisted}").status == 404
+
     page = bff.dispatch("GET", "/catalog/hardware").text()
-    assert 0 < page.index("/static/tokens.css") < page.index("/static/styles.css")
+    sheets = re.findall(r'<link rel="stylesheet" href="([^"]+)">', page)
+    assert sheets == ["/static/fonts.css", "/static/tokens.css", "/static/styles.css"]
 
     js_resp = bff.dispatch("GET", "/static/app.js")
     assert js_resp.status == 200
