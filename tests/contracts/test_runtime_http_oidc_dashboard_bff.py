@@ -854,7 +854,12 @@ def test_dashboard_bff_ssr_landmarks_a11y_badges_and_static_assets() -> None:
         assert resp.status == 200
         assert resp.headers["Content-Type"] == "text/css; charset=utf-8"
     used = set(re.findall(r"var\((--[a-z0-9-]+)", css_resp.text()))
-    defined = set(re.findall(r"^\s*(--[a-z0-9-]+):", tokens_resp.text() + "\n" + css_resp.text(), re.M))
+    kit_props, local_props = (
+        set(re.findall(r"^\s*(--[a-z0-9-]+):", resp.text(), re.M)) for resp in (tokens_resp, css_resp)
+    )
+    defined = kit_props | local_props
+    # A local property named like a kit one silently overrides it, or is overridden by its themes.
+    assert not kit_props & local_props, sorted(kit_props & local_props)
     assert {"--font-body", "--font-display", "--color-bg"} <= used
     assert used <= defined, sorted(used - defined)
 
