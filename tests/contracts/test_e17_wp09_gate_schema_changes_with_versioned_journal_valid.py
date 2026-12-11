@@ -87,6 +87,27 @@ def test_policy_validation_and_negative_mutations():
     assert any("single_run_required" in p for p in m.validate_policy(bad_lease))
 
 
+@pytest.mark.parametrize(
+    "name", ["lock_timeout", "statement_timeout", "idle_in_transaction_session_timeout"]
+)
+@pytest.mark.parametrize("value", ["0", "0s", "", "5 seconds", "999min", None])
+def test_policy_rejects_deadline_strings_that_differ_from_checked_ms(name, value):
+    bad = copy.deepcopy(POLICY)
+    bad["deadlines"][name] = value
+    assert any(f"deadlines.{name} must state" in p for p in m.validate_policy(bad))
+
+
+def test_policy_accepts_equivalent_deadline_strings_and_requires_idle_ms():
+    same = copy.deepcopy(POLICY)
+    same["deadlines"]["lock_timeout"] = "5000ms"
+    same["deadlines"]["statement_timeout"] = "30000"
+    assert m.validate_policy(same) == []
+    for idle_ms in (0, -1, "15000", True, None):
+        bad = copy.deepcopy(POLICY)
+        bad["deadlines"]["idle_in_transaction_session_timeout_ms"] = idle_ms
+        assert any("idle_in_transaction_session_timeout_ms" in p for p in m.validate_policy(bad))
+
+
 def test_numbered_releases_load_deterministically_with_checksums():
     assert [r.name for r in RELEASES] == [
         "0001_initial_three_schemas",
@@ -145,6 +166,12 @@ def test_numbered_releases_load_deterministically_with_checksums():
             "requires up_archive.sql",
         ),
         (
+            "0004_contract_retires_nothing",
+            {"phase": "contract", "readers": [2], "up": {"destructive": False}, "down": {"destructive": False}},
+            {"up": "SELECT 1;"},
+            "must retire at least one previous reader",
+        ),
+        (
             "0004_unknown_reader",
             {"phase": "expand", "readers": [2, 99], "up": {"destructive": False}, "down": {"destructive": False}},
             {"up": "SELECT 1;"},
@@ -161,6 +188,29 @@ def test_static_release_rules_fail_closed(tmp_path: Path, dir_name, manifest, sq
     else:
         with pytest.raises(m.ReleaseValidationError, match=expected_msg):
             m.load_releases(root, m.READERS_PATH)
+
+
+def test_contract_release_still_listing_old_reader_fails_closed(tmp_path: Path):
+    root = _copy_releases(tmp_path)
+    manifest_path = root / "0003_drop_label_contract" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["readers"] = [1, 2]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(m.ReleaseValidationError, match="must retire at least one previous reader"):
+        m.load_releases(root, m.READERS_PATH)
+
+
+def test_first_release_cannot_be_contract(tmp_path: Path):
+    root = tmp_path / "releases"
+    root.mkdir()
+    _add_release(
+        root,
+        "0001_contract_first",
+        {"phase": "contract", "readers": [1], "up": {"destructive": False}, "down": {"destructive": False}},
+        up="SELECT 1;",
+    )
+    with pytest.raises(m.ReleaseValidationError, match="must retire at least one previous reader"):
+        m.load_releases(root, m.READERS_PATH)
 
 
 def test_n_minus_1_upgrade_duplicate_ingestion_unknown_fields_and_repeat_noop():

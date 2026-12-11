@@ -46,6 +46,8 @@ KNOWN_OBSERVATION_RAW_KEYS: frozenset[str] = frozenset(
 _RELEASE_DIR_RE = re.compile(r"^(\d{4})_[a-z0-9_]+$")
 _UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_DURATION_RE = re.compile(r"^(\d+)(ms|s|min|h)?$")
+_DURATION_UNIT_MS: dict[str, int] = {"ms": 1, "s": 1000, "min": 60_000, "h": 3_600_000}
 
 CONNECTION_DATA_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"postgres(?:ql)?://\S+", re.IGNORECASE),
@@ -189,6 +191,16 @@ def load_policy(path: Path = POLICY_PATH) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _duration_ms(value: Any) -> int | None:
+    """Milliseconds for a PostgreSQL duration string such as ``5s`` or ``5000ms``."""
+    if not isinstance(value, str):
+        return None
+    match = _DURATION_RE.fullmatch(value.strip())
+    if not match:
+        return None
+    return int(match.group(1)) * _DURATION_UNIT_MS[match.group(2) or "ms"]
+
+
 def validate_policy(policy: dict[str, Any]) -> list[str]:
     problems: list[str] = []
     pg = policy.get("pinned_postgres_release", {})
@@ -232,6 +244,18 @@ def validate_policy(policy: dict[str, Any]) -> list[str]:
         and stmt_bounds.get("min", 500) <= stmt_ms <= stmt_bounds.get("max", 300000)
     ):
         problems.append("deadlines.statement_timeout_ms out of bounds")
+    idle_ms = deadlines.get("idle_in_transaction_session_timeout_ms", 0)
+    if not (isinstance(idle_ms, int) and not isinstance(idle_ms, bool) and idle_ms > 0):
+        problems.append("deadlines.idle_in_transaction_session_timeout_ms must be a positive integer")
+    # The strings are what render_step_sql emits as SET LOCAL; they must state
+    # the same bounded deadline as the checked *_ms value ("0" disables it).
+    for name, expected_ms in (
+        ("lock_timeout", lock_ms),
+        ("statement_timeout", stmt_ms),
+        ("idle_in_transaction_session_timeout", idle_ms),
+    ):
+        if _duration_ms(deadlines.get(name)) != expected_ms:
+            problems.append(f"deadlines.{name} must state the same duration as deadlines.{name}_ms")
 
     invariants = policy.get("invariants", {})
     if invariants.get("passive_discovery_only") is not True:
@@ -287,6 +311,15 @@ def load_releases(
             if action_cfg["destructive"] and f"{action}_archive.sql" not in files:
                 raise ReleaseValidationError(
                     f"{path.name}: destructive {action} requires {action}_archive.sql"
+                )
+
+        if phase == "contract":
+            # policy compatibility.contract_requires_retired_old_readers: a
+            # contract release must retire at least one reader of the release
+            # before it; otherwise it removes nothing an old reader stopped using.
+            if previous is None or not previous.readers - reader_set:
+                raise ReleaseValidationError(
+                    f"{path.name}: contract release must retire at least one previous reader"
                 )
 
         if phase == "expand":

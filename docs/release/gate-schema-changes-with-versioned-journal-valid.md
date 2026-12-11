@@ -27,6 +27,8 @@
 | `statement_timeout` | `30s` (`30000ms`) | `500ms..300000ms` | Runaway backfill/DDL aborts and rolls back atomically |
 | `idle_in_transaction_session_timeout` | `15s` (`15000ms`) | `15000ms` | Stalled migration session terminates without leaving open locks |
 
+`validate_policy` checks each `*_ms` value and requires the matching duration string (the value rendered into `SET LOCAL`, for example `5s` or `5000ms`) to state the same duration, so a string such as `0` (which disables the timeout in PostgreSQL) fails closed.
+
 Any mid-transaction interruption (`TRANSACTION_INTERRUPTED`) or lock timeout rolls back the single transaction (`BEGIN ... ROLLBACK`), preserving the pre-migration schema, row data, and journal state with zero partial version marks.
 
 ## 4. Expand/Contract Compatibility Window (`N-1` to `N`)
@@ -36,6 +38,8 @@ Any mid-transaction interruption (`TRANSACTION_INTERRUPTED`) or lock timeout rol
 | `0001_initial_three_schemas` | `expand` | `[1]` (`1.0.0`) | No | Baseline three-schema + `user_data.device_labels.label` |
 | `0002_display_name_expand` | `expand` | `[1, 2]` (`1.0.0` + `1.1.0`) | No | Must preserve all previous readers; both old (`1`) and new (`2`) readers succeed simultaneously |
 | `0003_drop_label_contract` | `contract` | `[2]` (`1.1.0`) | Yes | Blocked while reader `1` is active; requires content-bound token `up:0003:<checksum16>` and `up_archive.sql` before dropping `label` |
+
+A `contract` release must retire at least one reader of the release before it (`contract_requires_retired_old_readers`); a contract release that still lists every previous reader, or that has no previous release, fails `load_releases` with `RELEASE_VALIDATION_FAILED`.
 
 ## 5. Three-Schema Isolation, Duplicate Ingestion, and Unknown Source Fields
 
