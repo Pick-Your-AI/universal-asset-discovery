@@ -551,10 +551,21 @@ func cmdUploadBatch(args []string) int {
 
 	receipt, err := uploader.UploadRawBatch(ctx, rawBatch, *idemKey)
 	if err != nil {
-		return emitCollectorError(err, nil)
+		// A 2xx response with rejected records or a bad receipt still
+		// returns the receipt: show it with the error.
+		return emitCollectorError(err, uploadReceiptFields(receipt))
 	}
-	emitJSON(map[string]any{
-		"status":          "ok",
+	out := uploadReceiptFields(receipt)
+	out["status"] = "ok"
+	emitJSON(out)
+	return 0
+}
+
+func uploadReceiptFields(receipt *uadcollectors.UploadReceipt) map[string]any {
+	if receipt == nil {
+		return nil
+	}
+	out := map[string]any{
 		"http_status":     receipt.StatusCode,
 		"endpoint_url":    receipt.EndpointURL,
 		"batch_id":        receipt.BatchID,
@@ -562,8 +573,11 @@ func cmdUploadBatch(args []string) int {
 		"record_count":    receipt.RecordCount,
 		"byte_size":       receipt.ByteSize,
 		"receipt":         receipt.ResponseBody,
-	})
-	return 0
+	}
+	if receipt.Counts != nil {
+		out["counts"] = receipt.Counts
+	}
+	return out
 }
 
 func main() {
