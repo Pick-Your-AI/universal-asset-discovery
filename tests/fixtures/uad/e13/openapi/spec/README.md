@@ -1,7 +1,7 @@
 # E13-18 Synthetic OpenAPI Specification Fixtures (`UAD-E13-WP18-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outputs, and negative controls for
-[UAD-E13-WP18-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP18-T01-ST01.md) (#1033),
+[UAD-E13-WP18-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP18-T01-ST01.md) (#1033),
 verifying the contract in `docs/architecture/contracts/e13-18-openapi-spec.md` against
 the parent `UAD-E13-WP18-T01` (#977) modules:
 - `services/api/openapi/spec/openapi_spec_builder.py`

@@ -1,7 +1,7 @@
 # E12-08 Synthetic Duplicate Detection Fixtures (`UAD-E12-WP08-T01-ST01`)
 
 Synthetic-only offline test fixtures and negative controls for
-[UAD-E12-WP08-T01-ST01](../../../../../prompts/work-items/UAD-E12-WP08-T01-ST01.md) (#917),
+[UAD-E12-WP08-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP08-T01-ST01.md) (#917),
 exercising the semantic duplicate flagging contract in
 `docs/architecture/contracts/e12-08-dedup-similarity.md` against the parent
 `UAD-E12-WP08-T01` (#860) implementation at

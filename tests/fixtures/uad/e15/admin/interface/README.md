@@ -1,8 +1,8 @@
 # E15-17 Synthetic Administrative Interface Fixtures (`UAD-E15-WP17-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP17-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP17-T01-ST01.md) (#1173),
-supporting [UAD-E15-WP17-T01](../../../../../prompts/work-items/UAD-E15-WP17-T01.md) (#1150)
+[UAD-E15-WP17-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP17-T01-ST01.md) (#1173),
+supporting [UAD-E15-WP17-T01](../../../../../../prompts/work-items/UAD-E15-WP17-T01.md) (#1150)
 and enforcing `docs/architecture/contracts/e15-17-admin-interface.md` against:
 
 - `apps/dashboard/admin/interface/e15_wp17_surface_authorized_management_status_and_read_on_model.py`

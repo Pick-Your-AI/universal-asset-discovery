@@ -1,6 +1,6 @@
 # E13-13 Synthetic Query Filtering Fixtures (`UAD-E13-WP13-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP13-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP13-T01-ST01.md) (#997), enforcing the allowlisted typed filter grammar contract in `docs/architecture/contracts/e13-13-query-filters.md` against `services/api/query/filters/query_filters.py` (`UAD-E13-WP13-T01`, #972).
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP13-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP13-T01-ST01.md) (#997), enforcing the allowlisted typed filter grammar contract in `docs/architecture/contracts/e13-13-query-filters.md` against `services/api/query/filters/query_filters.py` (`UAD-E13-WP13-T01`, #972).
 
 ## Files
 

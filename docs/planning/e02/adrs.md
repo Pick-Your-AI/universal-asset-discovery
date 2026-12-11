@@ -4,7 +4,7 @@
 - **Role**: `DATA_ARCHITECT`
 - **Contract Directory**: [`docs/data-model/architecture-decision-records/`](../../data-model/architecture-decision-records/README.md)
 - **Reference Module**: [`docs/data-model/architecture-decision-records/adr_registry.py`](../../data-model/architecture-decision-records/adr_registry.py)
-- **Synthetic Fixture**: [`tests/fixtures/planning/e02/adrs.json`](../../tests/fixtures/planning/e02/adrs.json)
+- **Synthetic Fixture**: [`tests/fixtures/planning/e02/adrs.json`](../../../tests/fixtures/planning/e02/adrs.json)
 - **Existing ADRs (kept intact)**: [`docs/adrs/0001-separate-collections.md`](../../adrs/0001-separate-collections.md), [`0002-passive-source-contract.md`](../../adrs/0002-passive-source-contract.md), [`0003-open-decisions.md`](../../adrs/0003-open-decisions.md)
 
 ## Core Invariants

@@ -2,9 +2,9 @@
 
 - **Issue**: `#424` (`UAD-E05-WP10-T01`), Parent `#138` (`UAD-E05-WP10`)
 - **Role**: `FOLDINGATHOME_COLLECTOR_ENGINEER`
-- **Contract Directory**: [`collectors/foldingathome/client-telemetry/`](../../collectors/foldingathome/client-telemetry/README.md)
-- **Parser Module**: [`collectors/foldingathome/client-telemetry/fah_telemetry.py`](../../collectors/foldingathome/client-telemetry/fah_telemetry.py)
-- **Synthetic Fixture**: [`tests/fixtures/planning/e05/telemetry.json`](../../tests/fixtures/planning/e05/telemetry.json)
+- **Contract Directory**: [`collectors/foldingathome/client-telemetry/`](../../../collectors/foldingathome/client-telemetry/README.md)
+- **Parser Module**: [`collectors/foldingathome/client-telemetry/fah_telemetry.py`](../../../collectors/foldingathome/client-telemetry/fah_telemetry.py)
+- **Synthetic Fixture**: [`tests/fixtures/planning/e05/telemetry.json`](../../../tests/fixtures/planning/e05/telemetry.json)
 - **Dependency**: F@h client discovery contract (#384) — the fail-closed snapshot validator is reused flat from the parent directory.
 
 ## Core Invariants

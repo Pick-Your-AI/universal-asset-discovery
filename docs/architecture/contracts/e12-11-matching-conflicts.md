@@ -1,6 +1,6 @@
 # Ingest Matching Conflict Resolution (`UAD-E12-WP11-T01`)
 
-Status: Versioned contract `1.0.0` — implementation in [`services/ingest/matching/conflicts/`](../../../../services/ingest/matching/conflicts/).
+Status: Versioned contract `1.0.0` — implementation in [`services/ingest/matching/conflicts/`](../../../services/ingest/matching/conflicts/).
 
 ## 1. Purpose
 
@@ -48,9 +48,9 @@ produce the same `MatchResolution` regardless of arrival order.
 
 ## 6. Synthetic verification
 
-The fixture [`services/ingest/matching/conflicts/matching-conflicts-fixtures.json`](../../../../services/ingest/matching/conflicts/matching-conflicts-fixtures.json)
+The fixture [`services/ingest/matching/conflicts/matching-conflicts-fixtures.json`](../../../services/ingest/matching/conflicts/matching-conflicts-fixtures.json)
 covers source disagreement, a timestamp tie, and a revoked source, verified by
-[`test_ingest_matching_conflicts.py`](../../../../services/ingest/matching/conflicts/test_ingest_matching_conflicts.py):
+[`test_ingest_matching_conflicts.py`](../../../services/ingest/matching/conflicts/test_ingest_matching_conflicts.py):
 
 ```bash
 PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q services/ingest/matching/conflicts/

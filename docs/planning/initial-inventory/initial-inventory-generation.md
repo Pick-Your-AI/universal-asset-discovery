@@ -41,7 +41,7 @@ Every case carries an exact `golden` report; the suite asserts rendered == golde
 
 ## 5. Relation to the three collections
 
-Rendered rows are unit-specific user_data records; catalog/benchmark facets are optional links, never catalog definitions. All passive-discovery boundaries follow the [three collections](../../../architecture/three-collections.md) contract unchanged.
+Rendered rows are unit-specific user_data records; catalog/benchmark facets are optional links, never catalog definitions. All passive-discovery boundaries follow the [three collections](../../architecture/three-collections.md) contract unchanged.
 
 ## 6. Enforcement
 

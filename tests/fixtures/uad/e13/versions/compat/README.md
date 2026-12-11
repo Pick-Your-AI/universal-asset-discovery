@@ -1,7 +1,7 @@
 # E13-17 Synthetic API Versioning & Compatibility Fixtures (`UAD-E13-WP17-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outputs, and negative controls for
-[UAD-E13-WP17-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP17-T01-ST01.md)
+[UAD-E13-WP17-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP17-T01-ST01.md)
 (#1031), enforcing the contract in
 `docs/architecture/contracts/e13-17-versions-compat.md` against
 `services/api/versions/compat/versions_compat.py`.

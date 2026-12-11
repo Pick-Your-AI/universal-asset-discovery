@@ -1,6 +1,6 @@
 # E13-05 Synthetic Organization Membership Fixtures (`UAD-E13-WP05-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP05-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP05-T01-ST01.md) (#981), enforcing the contract in `docs/architecture/contracts/e13-05-organizations-membership.md` against `services/api/organizations/membership/membership_service.py` and `membership_models.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP05-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP05-T01-ST01.md) (#981), enforcing the contract in `docs/architecture/contracts/e13-05-organizations-membership.md` against `services/api/organizations/membership/membership_service.py` and `membership_models.py`.
 
 ## Files
 

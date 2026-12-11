@@ -1,6 +1,6 @@
 # E13-20 Synthetic Tenant Isolation Fixtures (`UAD-E13-WP20-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP20-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP20-T01-ST01.md) (#1037), verifying the contract in `docs/architecture/contracts/e13-20-isolation-tenant.md` against the parent `UAD-E13-WP20-T01` package `services/api/isolation/tenant/`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP20-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP20-T01-ST01.md) (#1037), verifying the contract in `docs/architecture/contracts/e13-20-isolation-tenant.md` against the parent `UAD-E13-WP20-T01` package `services/api/isolation/tenant/`.
 
 ## Files
 

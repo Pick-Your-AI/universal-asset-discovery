@@ -1,6 +1,6 @@
 # E13-15 Synthetic Historical Query Fixtures (`UAD-E13-WP15-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP15-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP15-T01-ST01.md) (#1027), verifying the contract in `docs/architecture/contracts/e13-15-history-as-of.md` against the parent `UAD-E13-WP15-T01` reference module `services/api/history/as-of/history_as_of.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP15-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP15-T01-ST01.md) (#1027), verifying the contract in `docs/architecture/contracts/e13-15-history-as-of.md` against the parent `UAD-E13-WP15-T01` reference module `services/api/history/as-of/history_as_of.py`.
 
 ## Files
 

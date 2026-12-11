@@ -1,7 +1,7 @@
 # E14-16 Synthetic Restore Procedure Fixtures (`UAD-E14-WP16-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E14-WP16-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP16-T01-ST01.md) (#1103),
+[UAD-E14-WP16-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP16-T01-ST01.md) (#1103),
 enforcing the contract in `docs/architecture/contracts/e14-16-restore-procedure.md`
 against `database/restore/procedure/restore_procedure.py` and
 `database/restore/procedure/verify_db_restore_procedure.py`.

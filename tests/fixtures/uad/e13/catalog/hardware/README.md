@@ -1,6 +1,6 @@
 # E13-09 Synthetic Hardware Catalog API Fixtures (`UAD-E13-WP09-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP09-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP09-T01-ST01.md) (#989), enforcing the contract in `docs/architecture/contracts/e13-09-catalog-hardware.md` against `services/api/catalog/hardware/hardware_catalog_api.py` and `schemas/hardware-catalog/universal-hardware-catalog-model/hardware_catalog.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E13-WP09-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP09-T01-ST01.md) (#989), enforcing the contract in `docs/architecture/contracts/e13-09-catalog-hardware.md` against `services/api/catalog/hardware/hardware_catalog_api.py` and `schemas/hardware-catalog/universal-hardware-catalog-model/hardware_catalog.py`.
 
 ## Files
 

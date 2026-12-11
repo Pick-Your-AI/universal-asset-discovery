@@ -1,8 +1,8 @@
 # E15-18 Synthetic Consent Interface Fixtures (`UAD-E15-WP18-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP18-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP18-T01-ST01.md) (#1175),
-supporting [UAD-E15-WP18-T01](../../../../../prompts/work-items/UAD-E15-WP18-T01.md) (#1151)
+[UAD-E15-WP18-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP18-T01-ST01.md) (#1175),
+supporting [UAD-E15-WP18-T01](../../../../../../prompts/work-items/UAD-E15-WP18-T01.md) (#1151)
 and enforcing `docs/architecture/contracts/e15-18-consent-interface.md` against:
 
 - `apps/dashboard/consent/interface/e15_wp18_show_grant_scope_source_and_revoke_consequences.py`

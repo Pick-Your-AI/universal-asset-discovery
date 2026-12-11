@@ -1,6 +1,6 @@
 # E15-05 Synthetic Hardware Catalog Browser Fixtures (`UAD-E15-WP05-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E15-WP05-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP05-T01-ST01.md) (#1117), enforcing `docs/architecture/contracts/e15-05-hardware-browse.md` against `apps/dashboard/hardware/browse/hardware_browse_model.py` and `apps/dashboard/hardware/browse/hardware_browse_routes.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E15-WP05-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP05-T01-ST01.md) (#1117), enforcing `docs/architecture/contracts/e15-05-hardware-browse.md` against `apps/dashboard/hardware/browse/hardware_browse_model.py` and `apps/dashboard/hardware/browse/hardware_browse_routes.py`.
 
 ## Files
 

@@ -1,8 +1,8 @@
 # E15-20 Synthetic Responsive Design Fixtures (`UAD-E15-WP20-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP20-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP20-T01-ST01.md) (#1179),
-supporting [UAD-E15-WP20-T01](../../../../../prompts/work-items/UAD-E15-WP20-T01.md) (#1153)
+[UAD-E15-WP20-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP20-T01-ST01.md) (#1179),
+supporting [UAD-E15-WP20-T01](../../../../../../prompts/work-items/UAD-E15-WP20-T01.md) (#1153)
 and verifying `docs/architecture/contracts/e15-20-responsive-layout.md` against:
 
 - `apps/dashboard/responsive/layout/e15_wp20_preserve_information_and_actions_at_agreed_mobil_model.py`

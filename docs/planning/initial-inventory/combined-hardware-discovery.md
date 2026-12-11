@@ -36,7 +36,7 @@ Contract for `UAD-E06-WP02-T01` ([#441](https://github.com/Pick-Your-AI/universa
 
 ## 5. Relation to the three collections
 
-Views are unit-specific records and belong to `user_data`; hardware catalog linkage is out of scope here. All passive-discovery boundaries follow the [three collections](../../../architecture/three-collections.md) contract unchanged.
+Views are unit-specific records and belong to `user_data`; hardware catalog linkage is out of scope here. All passive-discovery boundaries follow the [three collections](../../architecture/three-collections.md) contract unchanged.
 
 ## 6. Enforcement
 

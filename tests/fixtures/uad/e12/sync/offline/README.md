@@ -1,6 +1,6 @@
 # E12-15 Synthetic Offline Synchronization Fixtures (`UAD-E12-WP15-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E12-WP15-T01-ST01](../../../../../prompts/work-items/UAD-E12-WP15-T01-ST01.md) (#931), enforcing the contract in `docs/architecture/contracts/e12-15-sync-offline.md` against `services/ingest/sync/offline/offline_sync.py`.
+Synthetic-only offline test fixtures, expected outputs, and negative controls for [UAD-E12-WP15-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP15-T01-ST01.md) (#931), enforcing the contract in `docs/architecture/contracts/e12-15-sync-offline.md` against `services/ingest/sync/offline/offline_sync.py`.
 
 ## Files
 

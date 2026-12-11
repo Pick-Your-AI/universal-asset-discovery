@@ -1,6 +1,6 @@
 # API Contract Version Compatibility (`UAD-E13-WP17-T01`)
 
-Status: Versioned contract `1.0.0` — implementation in [`services/api/versions/compat/`](../../../../services/api/versions/compat/).
+Status: Versioned contract `1.0.0` — implementation in [`services/api/versions/compat/`](../../../services/api/versions/compat/).
 
 ## 1. Purpose
 
@@ -39,10 +39,10 @@ name.
 
 ## 6. Synthetic verification
 
-The fixture [`services/api/versions/compat/versions-compat-fixtures.json`](../../../../services/api/versions/compat/versions-compat-fixtures.json)
+The fixture [`services/api/versions/compat/versions-compat-fixtures.json`](../../../services/api/versions/compat/versions-compat-fixtures.json)
 covers golden prior and current payloads, unknown negotiation, additive fields,
 an enum extension, and a sunset migration, verified by
-[`test_api_versions_compat.py`](../../../../services/api/versions/compat/test_api_versions_compat.py):
+[`test_api_versions_compat.py`](../../../services/api/versions/compat/test_api_versions_compat.py):
 
 ```bash
 PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q services/api/versions/compat/ services/api/

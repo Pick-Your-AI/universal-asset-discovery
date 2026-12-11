@@ -1,7 +1,7 @@
 # E15-09 Synthetic Installed Software View Fixtures (`UAD-E15-WP09-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP09-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP09-T01-ST01.md) (#1125),
+[UAD-E15-WP09-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP09-T01-ST01.md) (#1125),
 enforcing the contract in `docs/architecture/contracts/e15-09-installations-list.md`
 against `apps/dashboard/installations/list/e15_wp09_render_device_scoped_observed_installations_and_model.py`
 and `apps/dashboard/installations/list/e15_wp09_render_device_scoped_observed_installations_and_access.py`.

@@ -2,9 +2,9 @@
 
 - **Issue**: `#726` (`UAD-E10-WP17-T01`), Parent `#705` (`UAD-E10-WP17`), Subtask `#747` (`UAD-E10-WP17-T01-ST01`)
 - **Role**: `SOFTWARE_CATALOG_ENGINEER`
-- **Importable Package**: [`packages/uad_software_version_matching/`](../../packages/uad_software_version_matching/README.md)
-- **Pointer Location (work item path)**: [`packages/software-matching/version-matching/README.md`](../../packages/software-matching/version-matching/README.md) — zero Python files there.
-- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/version-matching.json`](../../tests/fixtures/uad/software-catalog/version-matching.json)
+- **Importable Package**: [`packages/uad_software_version_matching/`](../../../packages/uad_software_version_matching/README.md)
+- **Pointer Location (work item path)**: [`packages/software-matching/version-matching/README.md`](../../../packages/software-matching/version-matching/README.md) — zero Python files there.
+- **Synthetic Fixture**: [`tests/fixtures/uad/software-catalog/version-matching.json`](../../../tests/fixtures/uad/software-catalog/version-matching.json)
 - **Dependencies**: software product matching (#725), software versions (#714), software builds (#715); comparison semantics come from the merged sibling comparator in `schemas/software-catalog/package-identifiers/versions.py`.
 
 ## Core Invariants

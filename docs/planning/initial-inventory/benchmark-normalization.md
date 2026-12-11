@@ -2,8 +2,8 @@
 
 - **Issue**: `#444` (`UAD-E06-WP05-T01`), Parent `#407` (`UAD-E06-WP05`), Subtask `#467` (`UAD-E06-WP05-T01-ST01`)
 - **Role**: `INTEGRATION_TESTER`
-- **Contract Directory**: [`tests/integration/compute/benchmark-normalization/`](../../tests/integration/compute/benchmark-normalization/) — zero `__init__.py` (flat unique e06_ basenames)
-- **Synthetic Fixture**: [`tests/fixtures/uad/initial-inventory/benchmark-normalization.json`](../../tests/fixtures/uad/initial-inventory/benchmark-normalization.json)
+- **Contract Directory**: [`tests/integration/compute/benchmark-normalization/`](../../../tests/integration/compute/benchmark-normalization/) — zero `__init__.py` (flat unique e06_ basenames)
+- **Synthetic Fixture**: [`tests/fixtures/uad/initial-inventory/benchmark-normalization.json`](../../../tests/fixtures/uad/initial-inventory/benchmark-normalization.json)
 - **Dependency**: #440 (BOINC/Folding@home adapter integration).
 
 ## Core Invariants

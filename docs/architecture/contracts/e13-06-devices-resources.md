@@ -1,6 +1,6 @@
 # Device Resources: Enrolled Devices and Scoped Status (`UAD-E13-WP06-T01`)
 
-Status: Versioned contract `1.0.0` — implementation in [`services/api/devices/resources/`](../../../../services/api/devices/resources/).
+Status: Versioned contract `1.0.0` — implementation in [`services/api/devices/resources/`](../../../services/api/devices/resources/).
 
 ## 1. Purpose
 
@@ -47,10 +47,10 @@ the tenant. A cursor presented against a different tenant fails closed.
 
 ## 6. Synthetic verification
 
-The fixture [`services/api/devices/resources/devices-resources-fixtures.json`](../../../../services/api/devices/resources/devices-resources-fixtures.json)
+The fixture [`services/api/devices/resources/devices-resources-fixtures.json`](../../../services/api/devices/resources/devices-resources-fixtures.json)
 covers two tenant lists, a shared display name, a stale device, and a deleted
 enrollment, verified by
-[`test_api_devices_resources.py`](../../../../services/api/devices/resources/test_api_devices_resources.py):
+[`test_api_devices_resources.py`](../../../services/api/devices/resources/test_api_devices_resources.py):
 
 ```bash
 PYTHONPATH=packages PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -q services/api/devices/resources/

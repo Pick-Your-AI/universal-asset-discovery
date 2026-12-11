@@ -1,6 +1,6 @@
 # E12-07 Synthetic Idempotency Fixtures (`UAD-E12-WP07-T01-ST01`)
 
-Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP07-T01-ST01](../../../prompts/work-items/UAD-E12-WP07-T01-ST01.md) (#883), enforcing the contract in `docs/architecture/contracts/e12-07-dedup-idempotency.md` against `services/ingest/dedup/idempotency/ingest_idempotency.py` (#859).
+Synthetic-only offline test fixtures and negative controls for [UAD-E12-WP07-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP07-T01-ST01.md) (#883), enforcing the contract in `docs/architecture/contracts/e12-07-dedup-idempotency.md` against `services/ingest/dedup/idempotency/ingest_idempotency.py` (#859).
 
 ## Files
 

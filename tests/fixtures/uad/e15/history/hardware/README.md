@@ -1,7 +1,7 @@
 # E15-10 Synthetic Hardware Observation History Fixtures (`UAD-E15-WP10-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP10-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP10-T01-ST01.md) (#1127),
+[UAD-E15-WP10-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP10-T01-ST01.md) (#1127),
 enforcing the contract in `docs/architecture/contracts/e15-10-history-hardware.md`
 against `apps/dashboard/history/hardware/e15_wp10_present_hardware_fact_timeline_by_observed_time.py`.
 

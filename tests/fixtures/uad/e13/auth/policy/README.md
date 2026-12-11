@@ -1,7 +1,7 @@
 # E13-03 Synthetic Authorization Policy Fixtures (`UAD-E13-WP03-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outputs, and negative controls for
-[UAD-E13-WP03-T01-ST01](../../../../../prompts/work-items/UAD-E13-WP03-T01-ST01.md)
+[UAD-E13-WP03-T01-ST01](../../../../../../prompts/work-items/UAD-E13-WP03-T01-ST01.md)
 (#945), enforcing the centralized deny-by-default authorization contract in
 `docs/architecture/contracts/e13-03-auth-policy.md` against
 `services/api/auth/policy/`.

@@ -1,7 +1,7 @@
 # E15-03 Synthetic Device Inventory Fixtures (`UAD-E15-WP03-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outputs, and negative controls for
-[UAD-E15-WP03-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP03-T01-ST01.md)
+[UAD-E15-WP03-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP03-T01-ST01.md)
 (#1113), enforcing the contract in `docs/architecture/contracts/e15-03-devices-inventory.md`
 against `apps/dashboard/devices/inventory/e15_wp03_render_a_sortable_device_inventory_with_scope_an_model.py`
 and `e15_wp03_render_a_sortable_device_inventory_with_scope_an_routes.py`.

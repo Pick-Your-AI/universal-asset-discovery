@@ -2,9 +2,9 @@
 
 - **Issue**: `#314` (`UAD-E03-WP12-T01`), Parent `#106` (`UAD-E03-WP12`)
 - **Role**: `COLLECTOR_RUNTIME_ENGINEER`
-- **Contract Package**: [`packages/uad_agent_authentication/`](../../packages/uad_agent_authentication/README.md)
-- **Work-item Pointer**: [`packages/agent-runtime/authentication/README.md`](../../packages/agent-runtime/authentication/README.md) (zero Python files)
-- **Synthetic Fixture**: [`tests/fixtures/planning/e03/agent-authentication.json`](../../tests/fixtures/planning/e03/agent-authentication.json)
+- **Contract Package**: [`packages/uad_agent_authentication/`](../../../packages/uad_agent_authentication/README.md)
+- **Work-item Pointer**: [`packages/agent-runtime/authentication/README.md`](../../../packages/agent-runtime/authentication/README.md) (zero Python files)
+- **Synthetic Fixture**: [`tests/fixtures/planning/e03/agent-authentication.json`](../../../tests/fixtures/planning/e03/agent-authentication.json)
 - **Dependency**: #312 (agent lifecycle/rollback), three-collection isolation (`docs/architecture/three-collections.md`).
 
 ## Core Invariants

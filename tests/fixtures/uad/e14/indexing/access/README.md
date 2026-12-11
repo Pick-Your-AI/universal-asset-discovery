@@ -2,7 +2,7 @@
 
 Synthetic-only offline test fixtures, expected EXPLAIN and ingestion-throughput
 outputs, and negative controls for
-[UAD-E14-WP07-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP07-T01-ST01.md)
+[UAD-E14-WP07-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP07-T01-ST01.md)
 (#1053), verifying the measured query-shape indexing contract in
 `docs/architecture/contracts/e14-07-indexing-access.md` against the parent
 `UAD-E14-WP07-T01` (#1020) deliverables in `database/indexing/access/`.

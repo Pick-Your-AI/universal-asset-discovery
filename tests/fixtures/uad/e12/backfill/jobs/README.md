@@ -1,7 +1,7 @@
 # E12-17 Synthetic Backfill Job Fixtures (`UAD-E12-WP17-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outputs, and negative controls for
-[UAD-E12-WP17-T01-ST01](../../../../../prompts/work-items/UAD-E12-WP17-T01-ST01.md) (#935),
+[UAD-E12-WP17-T01-ST01](../../../../../../prompts/work-items/UAD-E12-WP17-T01-ST01.md) (#935),
 enforcing the contract in `docs/architecture/contracts/e12-17-backfill-jobs.md` against
 `services/ingest/backfill/jobs/backfill_jobs.py` and the #904 durable queue.
 

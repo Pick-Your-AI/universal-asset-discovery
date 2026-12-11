@@ -1,6 +1,6 @@
 # E14-05 Synthetic Database Migration Fixtures (`UAD-E14-WP05-T01-ST01`)
 
-Synthetic-only offline test fixtures, expected outcomes, and negative controls for [UAD-E14-WP05-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP05-T01-ST01.md) (#1049), verifying the migration release, reversible gate, and role-separation contract in `docs/architecture/contracts/e14-05-migrate-releases.md` against the parent `UAD-E14-WP05-T01` (#1018) deliverables in `database/migrate/releases/`.
+Synthetic-only offline test fixtures, expected outcomes, and negative controls for [UAD-E14-WP05-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP05-T01-ST01.md) (#1049), verifying the migration release, reversible gate, and role-separation contract in `docs/architecture/contracts/e14-05-migrate-releases.md` against the parent `UAD-E14-WP05-T01` (#1018) deliverables in `database/migrate/releases/`.
 
 ## Files
 

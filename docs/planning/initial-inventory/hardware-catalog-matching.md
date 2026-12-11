@@ -31,7 +31,7 @@ Contract for `UAD-E06-WP08-T01` ([#447](https://github.com/Pick-Your-AI/universa
 
 ## 5. Relation to the three collections
 
-Catalog identity lives in `hardware_catalog`; the provenance-carrying links are unit-specific user_data records. All passive-discovery boundaries follow the [three collections](../../../architecture/three-collections.md) contract unchanged.
+Catalog identity lives in `hardware_catalog`; the provenance-carrying links are unit-specific user_data records. All passive-discovery boundaries follow the [three collections](../../architecture/three-collections.md) contract unchanged.
 
 ## 6. Enforcement
 

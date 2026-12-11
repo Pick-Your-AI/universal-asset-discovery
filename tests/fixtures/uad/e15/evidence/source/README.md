@@ -1,8 +1,8 @@
 # E15-12 Synthetic Source Attribution & Evidence Panel Fixtures (`UAD-E15-WP12-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E15-WP12-T01-ST01](../../../../../prompts/work-items/UAD-E15-WP12-T01-ST01.md) (#1163),
-supporting [UAD-E15-WP12-T01](../../../../../prompts/work-items/UAD-E15-WP12-T01.md) (#1145)
+[UAD-E15-WP12-T01-ST01](../../../../../../prompts/work-items/UAD-E15-WP12-T01-ST01.md) (#1163),
+supporting [UAD-E15-WP12-T01](../../../../../../prompts/work-items/UAD-E15-WP12-T01.md) (#1145)
 and enforcing the contract in `docs/architecture/contracts/e15-12-evidence-source.md` against:
 
 - `apps/dashboard/evidence/source/e15_wp12_show_source_observation_ingest_timestamps_confid_model.py`

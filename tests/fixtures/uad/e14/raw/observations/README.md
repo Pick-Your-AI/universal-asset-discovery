@@ -1,7 +1,7 @@
 # E14-12 Synthetic Raw Observation Storage Fixtures (`UAD-E14-WP12-T01-ST01`)
 
 Synthetic-only offline test fixtures, expected outcomes, and negative controls for
-[UAD-E14-WP12-T01-ST01](../../../../../prompts/work-items/UAD-E14-WP12-T01-ST01.md) (#1063),
+[UAD-E14-WP12-T01-ST01](../../../../../../prompts/work-items/UAD-E14-WP12-T01-ST01.md) (#1063),
 enforcing the contract in `docs/architecture/contracts/e14-12-raw-observations.md`
 against `database/raw_observations/raw_observations.py`,
 `database/raw_observations/raw_observations.sql`, and
