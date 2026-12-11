@@ -2,7 +2,7 @@
 
 - Work item: `UAD-E14-WP14-T01` ([#1081](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1081)), parent `UAD-E14-WP14` ([#1065](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1065))
 - Contract version: `1.0.0`
-- Implementation: [`database/retention/`](../../../database/retention/). The work item names `db/retention/policy/`; this repository keeps all PostgreSQL work under `database/` ([database/README.md](../../../database/README.md)), so the deliverable lives in `database/retention/`.
+- Implementation: [`database/retention/`](../../../database/retention/). The work item names `db/retention/policy/`; this repository keeps all PostgreSQL work under `database/` ([database/README.md](../../../database/README.md)), so the deliverable lives in `database/retention/` and `database/retention/policy/`. The work item names `tests/contracts/uad/e14/retention/policy/`; the offline contract checks for the SQL decision function live there.
 - Related: [ADR 0001](../../adrs/0001-separate-collections.md), [ADR 0003](../../adrs/0003-open-decisions.md), [data lifecycle](../../privacy/data-lifecycle.md), [backup and recovery](../../operations/backup-and-recovery.md)
 
 ## 1. Scope
@@ -72,7 +72,19 @@ Expiry of a `raw_data`, `projected_history` or `platform_backups` item writes a 
 
 All five tables have forced row-level security on the session setting `uad.tenant_id`, and none has a payload column. The role `uad_retention_worker` reads policies, consents and holds, and only inserts tombstones and counts.
 
-The snippet is not numbered yet. It joins the migration sequence when the base `user_data` migration lands.
+These tables are now in the migration sequence, in `database/migrations/consolidated/0005_expand_raw_and_retention.sql`.
+
+### 6.1 SQL decision function
+
+[`database/retention/policy/retention_decision.sql`](../../../database/retention/policy/retention_decision.sql) and its rollback create `user_data.retention_decide(tenant_id, record_class, record_id, device_id, created_at, at)`. It returns the section 3 action for one record at one time, from the rows in `retention_policies`, `consents` and `legal_holds`:
+
+- It is `STABLE` and `SECURITY INVOKER`, with a fixed `search_path`. It only reads those three tables. It never reads or changes a payload.
+- Forced RLS applies. If the caller cannot see a TTL for all four classes of the tenant (no policy, an incomplete policy, or another tenant in `uad.tenant_id`), it raises an error and gives no decision.
+- For consent, the latest row by `granted_at` for the device, then for the tenant (`device_id IS NULL`), is the current consent. The `purpose` column does not change the decision. [gap] Which consent purposes control retention is not decided.
+- Durations compare in seconds, so the result does not depend on the session time zone and matches the engine.
+- Only `uad_retention_worker` can execute it.
+
+The snippet is not numbered yet. It applies after `0012`. It does not delete rows: a worker that deletes expired rows and writes tombstones and counts in one transaction is follow-up work.
 
 ## 7. Acceptance traceability
 
@@ -87,10 +99,12 @@ The snippet is not numbered yet. It joins the migration sequence when the base `
 | Lineage tombstone | 5 | `test_lineage_tombstone_keeps_provenance_without_payload` |
 | Restore-time tombstones with hold precedence | 5 | `test_restore_removes_tombstoned_and_newly_expired_records_unless_held` |
 | SQL matches the engine; forced RLS; no payload columns | 6 | `test_sql_tables_force_rls_and_have_no_payload_columns`, `test_sql_enumerations_match_engine`, `test_sql_applies_rolls_back_and_reapplies_on_postgres` (live, needs `UAD_TEST_PG_CONTAINER`) |
+| SQL decision equals the engine for every record at every virtual-clock step (legal hold, consent grace, tenant expiry, TTL boundaries); fails closed under RLS; execute only for the worker | 6.1 | `test_retention_decide_matches_engine_on_postgres_16` in `database/retention/policy/test_retention_decision_sql.py` (live, needs `UAD_TEST_PG_DSN` or `UAD_TEST_PG_CONTAINER`); offline checks in `tests/contracts/uad/e14/retention/policy/test_e14_wp14_retention_decision_contract.py` |
 
 ## 8. Open items
 
 - Retention durations per tenant are not decided (ADR 0003).
 - Who places and releases legal holds, and how that is authorized, is not decided.
 - Subject deletion requests and deletion receipts belong to the lifecycle issues that own them.
+- Deleting expired rows in PostgreSQL is not done here. `retention_decide` gives the decision; the delete, tombstone and count writes still need one transactional worker.
 - Removing data from inside backup artifacts is out of scope. Backups expire by TTL, and restores are reconciled before promotion.
