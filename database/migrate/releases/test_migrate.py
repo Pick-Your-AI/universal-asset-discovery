@@ -127,6 +127,35 @@ def test_rollback_plan_and_destructive_down_needs_approval():
     assert len(m.plan_rollback(RELEASES, applied(R1), set(), target="0000", approvals=[token])) == 1
 
 
+@pytest.mark.parametrize("target", ["1", "2", "0099", "abcd", "", "0000"])
+def test_upgrade_refuses_unknown_target(target):
+    with pytest.raises(m.TargetError, match="unknown target"):
+        m.plan_upgrade(RELEASES, [], {1, 2}, target=target)
+
+
+@pytest.mark.parametrize("target", ["1", "2", "0099", "abcd", ""])
+def test_rollback_refuses_unknown_target(target):
+    with pytest.raises(m.TargetError, match="unknown target"):
+        m.plan_rollback(RELEASES, applied(R1, R2, R3), set(), target=target)
+
+
+def test_targets_follow_release_order():
+    assert [s.release.id for s in m.plan_upgrade(RELEASES, [], {1}, target="0001")] == ["0001"]
+    assert [s.release.id for s in m.plan_upgrade(RELEASES, [], {1}, target="0002")] == ["0001", "0002"]
+    steps = m.plan_rollback(RELEASES, applied(R1, R2, R3), {1}, target="0001",
+                            approvals=[m.Step(R3, "down").token])
+    assert [s.release.id for s in steps] == ["0003", "0002"]
+
+
+def test_cli_refuses_unknown_target_with_nonzero_exit(monkeypatch, capsys):
+    monkeypatch.setattr(m, "read_ledger", lambda db: [(r.id, "up", r.checksum) for r in RELEASES])
+    monkeypatch.setattr(m.Psql, "from_env", classmethod(lambda cls, database=None: cls(dsn="unused")))
+    for command, target in (("rollback", "2"), ("plan", "0099")):
+        code = m.main([command, "--releases", str(SYNTHETIC), "--target", target, "--active-readers", "2"])
+        assert code == 1
+        assert "unknown target" in capsys.readouterr().err
+
+
 def test_release_without_down_needs_forward_repair(tmp_path):
     root = copy_releases(tmp_path)
     add_release(root, "0004_no_down", {**EXPAND_12}, up="SELECT 1;")
