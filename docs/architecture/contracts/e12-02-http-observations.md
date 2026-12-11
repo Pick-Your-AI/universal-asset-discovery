@@ -40,7 +40,7 @@ The batch and record limits are provisional, not measured. The WSGI adapter read
 | 4 | batch is JSON with exactly the three keys, a UUID `batch_id`, a supported `batch_version` | 400 `malformed_batch`, `unsupported_batch_version` | none |
 | 5 | record count bound | 413, 400 | none |
 | 6 | every record's `tenant_id` and `device_id` equal the principal's | 403 `mixed_tenant`, `device_mismatch`: **the whole batch** | none |
-| 7 | each record: #251 `validate`, plus no #856 control keys at any depth of `raw_value` or `normalized_value` | that record is `rejected` with its error codes | none |
+| 7 | each record: #251 `validate`, plus no #856 control keys at any depth of `raw_value` or `normalized_value`, plus no value that PostgreSQL text or jsonb cannot store (`\u0000`, a lone surrogate, `NaN`, `Infinity`) | that record is `rejected` with its error codes (`unstorable_value` for the last rule) | none |
 | 8 | accepted records written in **one transaction** | the request fails; nothing is kept, and no receipt is returned | all accepted records, or none |
 
 Steps 1 to 6 refuse the whole batch before any durable side effect. A receipt is returned only after step 8 commits.
