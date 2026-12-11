@@ -42,6 +42,8 @@ All execution in this contract is 100% offline with Python 3.12+ standard librar
 
 `Hypervisors` is tracked independently in `project/platform-matrix.yaml` (`status: "not-yet-verified"`, `evidence: null`). Hypervisor host evidence never verifies `Virtual machines` guest platforms or `Containers`, and each hypervisor management family remains independently scoped.
 
+Gate status: `F0` verified; `F2`/`F3` not verified. See the [gate record](../work-packages/UAD-E11-WP23-WP29-gate-record.md). This spec does not claim lab, emulator or native verification.
+
 <!-- BEGIN PROFILE POLICY TABLE -->
 | Profile ID | Hypervisor Family | Management API | Least-Privilege Scope | Supported OS Arches | Matrix Status |
 | --- | --- | --- | --- | --- | --- |

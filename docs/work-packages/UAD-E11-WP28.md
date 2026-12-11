@@ -55,5 +55,6 @@ Deliver a scoped hypervisor inventory adapter design using authorized, tenant-sc
 ## 4. Honesty Boundary and Unresolved Inputs
 
 - Offline verification executes at tier `F0` (`evidence_grade: "offline-synthetic"`, `actual_environment: "offline"`).
+- Gate status: `F0` verified; `F2`/`F3` not verified. `F0` is the release gate for closing this work package; `F2`/`F3` lab verification is follow-up work. See [`UAD-E11-WP23-WP29-gate-record.md`](UAD-E11-WP23-WP29-gate-record.md).
 - `project/platform-matrix.yaml` retains `status: "not-yet-verified"` and `evidence: null` for `Hypervisors` until separately approved isolated `F2`/`F3` hypervisor lab receipts are collected.
 - Cross-platform parity promotion (`Hypervisors` <-> `Virtual machines` <-> `Containers`, or across hypervisor families) fails closed (`cross_platform_parity_forbidden`).

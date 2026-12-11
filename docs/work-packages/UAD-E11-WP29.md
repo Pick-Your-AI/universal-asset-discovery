@@ -51,5 +51,6 @@ Deliver a passive, least-privilege cloud infrastructure inventory collector cove
 ## 4. Honesty Boundary and Unresolved Inputs
 
 - Offline verification runs at tier `F0` (`evidence_grade: "offline-synthetic"`, `actual_environment: "offline"`).
+- Gate status: `F0` verified; `F2`/`F3` not verified. `F0` is the release gate for closing this work package; `F2`/`F3` lab verification is follow-up work. See [`UAD-E11-WP23-WP29-gate-record.md`](UAD-E11-WP23-WP29-gate-record.md).
 - `project/platform-matrix.yaml` retains `status: "not-yet-verified"` and `evidence: null` for `Cloud-hosted infrastructure` until separately approved isolated cloud sandbox receipts are collected.
 - Cross-provider parity promotion (`AWS` <-> `Azure` <-> `GCP`) fails closed (`cross_provider_parity_forbidden`).

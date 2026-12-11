@@ -43,6 +43,8 @@ All execution in this contract is 100% offline with Python 3.12+ standard librar
 
 `Virtual machines` is tracked independently in `project/platform-matrix.yaml` (`status: "not-yet-verified"`, `evidence: null`). Guest VM verification never promotes or implies parity with `Hypervisors` (`UAD-E11-WP28`), `Containers` (`UAD-E11-WP27`), or `Cloud-hosted infrastructure` (`UAD-E11-WP29`).
 
+Gate status: `F0` verified; `F2`/`F3` not verified. See the [gate record](../work-packages/UAD-E11-WP23-WP29-gate-record.md). This spec does not claim lab, emulator or native verification.
+
 <!-- BEGIN GUEST PROFILE TABLE -->
 | Profile ID | Matrix Platform | Guest OS | Guest Arch | `os_arch` | Matrix Status |
 | --- | --- | --- | --- | --- | --- |
