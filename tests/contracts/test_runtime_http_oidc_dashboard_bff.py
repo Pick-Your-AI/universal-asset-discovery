@@ -847,6 +847,16 @@ def test_dashboard_bff_ssr_landmarks_a11y_badges_and_static_assets() -> None:
     assert "44px" in css_resp.text()
     assert "640px" in css_resp.text()
 
+    # Brand kit tokens: every token the stylesheet uses is defined, and pages load them first.
+    tokens_resp = bff.dispatch("GET", "/static/tokens.css")
+    assert tokens_resp.status == 200
+    assert tokens_resp.headers["Content-Type"] == "text/css; charset=utf-8"
+    used = set(re.findall(r"var\((--color-[a-z0-9-]+)\)", css_resp.text()))
+    assert used
+    assert all(f"{name}:" in tokens_resp.text() for name in used)
+    page = bff.dispatch("GET", "/catalog/hardware").text()
+    assert 0 < page.index("/static/tokens.css") < page.index("/static/styles.css")
+
     js_resp = bff.dispatch("GET", "/static/app.js")
     assert js_resp.status == 200
     assert "localStorage" not in js_resp.text()

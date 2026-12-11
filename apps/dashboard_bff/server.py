@@ -3,7 +3,8 @@
 Provides:
 - Pure testable ``DashboardBffApp.dispatch(method, path, headers, body) -> BffResponse``
 - ``ThreadingHTTPServer`` wrapper (``serve_bff`` / ``DashboardBffHttpHandler``)
-- ``GET /healthz``, ``GET /readyz``, ``GET /static/styles.css``, ``GET /static/app.js``
+- ``GET /healthz``, ``GET /readyz``, ``GET /static/tokens.css``, ``GET /static/styles.css``,
+  ``GET /static/app.js``
 - SSR HTML routes:
   ``/inventory``, ``/inventory/devices``, ``/inventory/software``,
   ``/inventory/observations``, ``/privacy/consents``, ``/privacy/exports``,
@@ -372,7 +373,7 @@ class DashboardBffApp:
                 return self._json(503, {"status": "unavailable"})
             return self._json(200, {"status": "ready"})
 
-        if clean_path in {"/static/styles.css", "/static/app.js"}:
+        if clean_path in {"/static/tokens.css", "/static/styles.css", "/static/app.js"}:
             return self._serve_static(upper_method, clean_path)
 
         # Reject any tenant/private identifier in the browser URL immediately
@@ -1201,6 +1202,7 @@ class DashboardBffApp:
             '  <meta charset="utf-8">\n'
             '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"  <title>{escape(title)} - Universal Asset Discovery</title>\n"
+            '  <link rel="stylesheet" href="/static/tokens.css">\n'
             '  <link rel="stylesheet" href="/static/styles.css">\n'
             "</head>\n"
             "<body>\n"
