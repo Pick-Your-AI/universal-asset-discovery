@@ -44,8 +44,8 @@ All examples, thresholds, schemas, and escalation targets in this runbook are pi
 | `ops/observability/alerts.yaml` | `sha256:4efdf255a010be8c5e7eea1c8d49301c3228345e47089dd2db67aa733a28aa7e` | Owner-routed service and privacy alert thresholds, windows, and `missing_or_stale` rules |
 | `docs/operations/monitoring.md` | `sha256:da0b163b4de65194aa5a1a93f093c0d32db261c34d1d2ab9e54132a53e58d332` | Core aggregate monitoring signals and bounded-label requirement |
 | `docs/operations/troubleshooting.md` | `sha256:4973bf23c197338415d35c0a872473a159d081f476a90fb274e458fc9ad70107` | Passive incomplete-inventory triage sequence and minimized support handoff |
-| `docs/release/monitoring.md` | `sha256:ced3f46f2a7fd9af2048faa70895b4c6b3ec96568fb2a39cb1f553d7811efb73` | Release observation dashboard metrics (`uad_release_source_staleness_seconds`, consent, schema) |
-| `docs/release/incident-management.md` | `sha256:39cef044a276bc31d601c3d056fb330ef5d67faaa62697ab9ba3df29e0ff8042` | Severity SLAs, stale collector containment (`> 3600s`), and `compute_opt_in = false` stop criteria |
+| `docs/release/monitoring.md` | `sha256:b1edd5f07e42fa7645804737be469a23253840ef4eff38fef7f36dd628cb4eeb` | Release observation dashboard metrics (`uad_release_source_staleness_seconds`, consent, schema) |
+| `docs/release/incident-management.md` | `sha256:ef694317567f107d231cad280346a77c22dc194523a994769c23dc3ff0c1eb57` | Severity SLAs, stale collector containment (`> 3600s`), and `compute_opt_in = false` stop criteria |
 | `docs/release/emit-bounded-structured-operations-logs.md` | `sha256:b50a1b3cf0a920f72107169d7b0107a5a11e158751bcd67b51eff4c0bdf99b39` | Restricted lineage separation (`user_data_ref_only`) and fallback sink semantics |
 | `docs/release/low-cardinality-operations-metrics.md` | `sha256:31d1bc098df928b42354221571f3735d1f193d5b316ef6bd0c834fc4f8b6dcb5` | Series cap (`512` global), forbidden unit identifiers, and `observed_zero` vs `lost_stale` |
 <!-- END pinned-sources -->
