@@ -327,7 +327,14 @@ class PgMembershipStore:
         )
         self._static = dict(static_memberships or {})
 
-    def lookup(self, subject_id: str) -> MembershipRecord | None:
+    def lookup(self, subject_id: str, *, tenant_id: str | None = None) -> MembershipRecord | None:
+        """Return the subject's membership, in ``tenant_id`` when one is given.
+
+        ``tenant_members`` holds one row per (tenant, member), so a subject
+        can belong to several tenants. When the caller names the principal's
+        tenant only that tenant is read; otherwise the configured tenants are
+        tried in order and the first membership found is returned.
+        """
         if not isinstance(subject_id, str) or not subject_id:
             return None
         if subject_id in self._static:
@@ -335,14 +342,22 @@ class PgMembershipStore:
         member_uuid = self.subject_uuid_map.get(subject_id, subject_id)
         if not _UUID_RE.fullmatch(member_uuid):
             return None
+        if tenant_id is not None:
+            if tenant_id not in self.tenant_ids:
+                return None
+            candidates: tuple[str, ...] = (tenant_id,)
+        else:
+            candidates = self.tenant_ids
         try:
-            for tid in self.tenant_ids:
+            for tid in candidates:
                 rows = self.tenant_repo.list_memberships(tid, member_id=member_uuid, limit=1)
                 if rows:
                     row = rows[0]
                     raw_role = str(row.get("role") or "member")
                     role = "admin" if raw_role in {"owner", "admin"} else "member"
+                    eff_from = row.get("effective_from")
                     eff_to = row.get("effective_to")
+                    effective_from = ensure_utc_datetime(eff_from) if eff_from is not None else None
                     expires_at = ensure_utc_datetime(eff_to) if eff_to is not None else None
                     return MembershipRecord(
                         subject_id=subject_id,
@@ -350,6 +365,7 @@ class PgMembershipStore:
                         role=role,
                         revoked=False,
                         expires_at=expires_at,
+                        effective_from=effective_from,
                     )
         except Exception as exc:
             raise PolicyStoreError("membership lookup failed") from exc
@@ -386,7 +402,8 @@ class PgEnrollmentStore:
                                    COALESCE(e.redeemed_device_id, e.device_id)::text AS device_id,
                                    e.collector_type,
                                    e.status AS enrollment_status,
-                                   e.expires_at,
+                                   c.expires_at,
+                                   c.retire_at,
                                    c.revoked_at
                               FROM user_data.collector_credentials AS c
                               JOIN user_data.enrollments AS e
@@ -404,8 +421,16 @@ class PgEnrollmentStore:
                         row.get("enrollment_status") == "redeemed"
                         and row.get("revoked_at") is None
                     )
-                    exp = row.get("expires_at")
-                    expires_at = ensure_utc_datetime(exp) if exp is not None else None
+                    # enrollments.expires_at is the single-use redemption
+                    # deadline (minutes); once redeemed, the collector lives
+                    # as long as its credential: expires_at or an earlier
+                    # retire_at.
+                    deadlines = [
+                        ensure_utc_datetime(v)
+                        for v in (row.get("expires_at"), row.get("retire_at"))
+                        if v is not None
+                    ]
+                    expires_at = min(deadlines) if deadlines else None
                     return EnrollmentRecord(
                         credential_id=str(row["credential_id"]),
                         collector_id=f"col-{row['collector_type']}-{row['credential_id']}",

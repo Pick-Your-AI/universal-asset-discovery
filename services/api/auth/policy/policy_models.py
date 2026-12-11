@@ -54,9 +54,12 @@ class MembershipRecord:
     role: str  # "member" | "admin"
     revoked: bool = False
     expires_at: datetime | None = None
+    effective_from: datetime | None = None
 
     def is_active_at(self, now: datetime) -> bool:
         if self.revoked:
+            return False
+        if self.effective_from is not None and now < self.effective_from:
             return False
         if self.expires_at is not None and now >= self.expires_at:
             return False
@@ -93,9 +96,13 @@ class ObjectStore(Protocol):
 
 
 class MembershipStore(Protocol):
-    """Membership lookup; backend failures raise instead of returning None."""
+    """Membership lookup; backend failures raise instead of returning None.
 
-    def lookup(self, subject_id: str) -> MembershipRecord | None: ...
+    ``tenant_id`` is the principal's tenant; a store that keeps memberships
+    in several tenants returns the one for that tenant.
+    """
+
+    def lookup(self, subject_id: str, *, tenant_id: str | None = None) -> MembershipRecord | None: ...
 
 
 class EnrollmentStore(Protocol):
@@ -134,7 +141,7 @@ class StubMembershipStore:
     def register(self, record: MembershipRecord) -> None:
         self._records[record.subject_id] = record
 
-    def lookup(self, subject_id: str) -> MembershipRecord | None:
+    def lookup(self, subject_id: str, *, tenant_id: str | None = None) -> MembershipRecord | None:
         if self.fail:
             raise PolicyStoreError("Simulated membership store failure")
         return self._records.get(subject_id)
