@@ -243,7 +243,30 @@ def test_malformed_envelopes_are_rejected_per_record(tmp_path):
     assert e.sink.count() == 1
 
 
-@pytest.mark.parametrize("method, content_type, status", [("GET", "application/json", 405), ("POST", "text/plain", 415)])
+def test_values_postgresql_cannot_store_are_rejected_per_record(tmp_path):
+    # PostgreSQL text and jsonb refuse "\u0000", lone surrogates, NaN and Infinity.
+    # One such record must not fail the transaction for the good records in the batch.
+    e = endpoint(tmp_path)
+    nul_value = record(2, raw_value={"label": "Example\u0000CPU"})
+    nul_key = record(3, raw_value={"la\u0000bel": "Example CPU A"})
+    surrogate = record(4, normalized_value={"field_name": "cpu_model", "value": "\ud800"})
+    nan = record(5, raw_value={"label": "Example CPU A", "load": float("nan")})
+    infinity = record(6, raw_value={"label": "Example CPU A", "load": [float("inf")]})
+    nul_record_id = record(7, source_record_id="synthetic-record-\u0000")
+    nul_record_id["idempotency_key"] = ep.envelope_v2.idempotency_key(
+        TENANT, nul_record_id["source_id"], nul_record_id["source_record_id"])
+    bad = [nul_value, nul_key, surrogate, nan, infinity, nul_record_id]
+    r = post(e, body([record(1), *bad, record(8, raw_value={"label": "Example \U0001F600 CPU"})]))
+    assert r.status == 202
+    statuses = r.body["records"]
+    assert [x["status"] for x in statuses] == ["accepted"] + ["rejected"] * len(bad) + ["accepted"]
+    for status in statuses[1:-1]:
+        assert "unstorable_value" in status["errors"]
+        assert status["observation_id"] is None
+    assert e.sink.count() == 2
+
+
+@pytest.mark.parametrize("method, content_type, status",[("GET", "application/json", 405), ("POST", "text/plain", 415)])
 def test_method_and_media_type(tmp_path, method, content_type, status):
     e = endpoint(tmp_path)
     r = e.handle(method, {"Content-Type": content_type, "Authorization": f"Bearer {COLLECTOR}"}, body([record(1)]))
