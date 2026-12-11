@@ -1097,6 +1097,79 @@ def bootstrap_live_lab_database(
     return seed_res
 
 
+# ---------------------------------------------------------------------------
+# Observation history partition rollover (0008 has no DEFAULT partition)
+# ---------------------------------------------------------------------------
+
+HISTORY_PARTITION_ROLLOVER_INTERVAL_S = 3600.0
+HISTORY_PARTITION_ROLLOVER_RETRY_S = 60.0
+
+
+def roll_history_partitions(conn: Any) -> list[str]:
+    """Create any missing ``observation_history_monthly`` partitions up to two months ahead.
+
+    Migration 0008 seeds the current month plus two and has no DEFAULT
+    partition, so history inserts fail once the window runs out. This calls
+    the same bounded, idempotent ``SECURITY DEFINER`` rollover function with
+    the same window as 0008's seed, as ``uad_migrator`` (the role the
+    live-lab bootstrap already uses). Returns the partitions it created.
+    """
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.execute("SET LOCAL ROLE uad_migrator")
+            cur.execute(
+                """
+                SELECT user_data.ensure_observation_history_partitions(
+                    date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC',
+                    date_trunc('month', (now() + interval '2 months') AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+                )
+                """
+            )
+            created = [str(row[0]) for row in cur.fetchall()]
+            cur.execute("RESET ROLE")
+    return created
+
+
+class HistoryPartitionRollover:
+    """Runs ``roll_history_partitions`` from a long-running loop, at most once per interval.
+
+    A failure is reported (exception type only) and retried after
+    ``retry_s``; it never stops the caller's loop.
+    """
+
+    def __init__(
+        self,
+        connect: Callable[[], Any],
+        *,
+        interval_s: float = HISTORY_PARTITION_ROLLOVER_INTERVAL_S,
+        retry_s: float = HISTORY_PARTITION_ROLLOVER_RETRY_S,
+        clock: Callable[[], float] = time.monotonic,
+        log: Callable[[str], None] | None = None,
+    ) -> None:
+        self.connect = connect
+        self.interval_s = interval_s
+        self.retry_s = retry_s
+        self.clock = clock
+        self.log = log or (lambda msg: print(msg, file=sys.stderr, flush=True))
+        self._next_due: float | None = None
+
+    def run_if_due(self) -> list[str] | None:
+        now = self.clock()
+        if self._next_due is not None and now < self._next_due:
+            return None
+        try:
+            with self.connect() as conn:
+                created = roll_history_partitions(conn)
+        except Exception as exc:
+            self._next_due = now + self.retry_s
+            self.log(f"[history-partitions] rollover error: {type(exc).__name__}")
+            return None
+        self._next_due = now + self.interval_s
+        if created:
+            self.log(f"[history-partitions] created {', '.join(created)}")
+        return created
+
+
 def _wait_and_bootstrap_db(dsn: str, *, retries: int = 20, delay_s: float = 1.0) -> None:
     if os.environ.get("UAD_BOOTSTRAP_SYNTHETIC", "1") != "1":
         return
@@ -1456,6 +1529,13 @@ def _serve_worker_cli() -> int:
     tx_manager = PgTxManager(pg_dsn)
     backend = PgBackedRuntimeBackend(tx_manager)
     worker = backend.build_worker(worker_id=os.environ.get("UAD_WORKER_ID", "alpha-live-lab-worker"))
+
+    def _connect() -> Any:
+        import psycopg  # noqa: PLC0415
+
+        return psycopg.connect(pg_dsn)
+
+    rollover = HistoryPartitionRollover(_connect)
     raw_tenants = os.environ.get("UAD_TENANT_IDS", f"{DEFAULT_TENANT_A},{DEFAULT_TENANT_B}")
     tenants = [t.strip() for t in raw_tenants.split(",") if t.strip()]
     ready_marker = Path(os.environ.get("UAD_WORKER_READY_FILE", "/run/uad-worker/ready"))
@@ -1472,6 +1552,7 @@ def _serve_worker_cli() -> int:
 
     last_err_log = 0.0
     while not stop.is_set():
+        rollover.run_if_due()
         try:
             worker.drain(tenants, max_messages=50)
             ready_marker.touch(exist_ok=True)

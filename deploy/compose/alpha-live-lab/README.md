@@ -10,7 +10,7 @@
 | `postgres` | `127.0.0.1:54330:5432` | `postgres:16.8-alpine` | Consolidated PG 16 migrations (`0000..0012`) + `seed_5a_synthetic_catalog` |
 | `oidc-stub` | `127.0.0.1:18090:8090` | `65532:65532`, `read_only: true` | Ephemeral `RS256`/`ES256` OIDC + JWKS (`services.runtime.pg_backend serve-oidc`) |
 | `ingest-gateway` | `127.0.0.1:18082:8082` | `65532:65532`, `read_only: true` | `ApiRuntimeApp` + `ObservationsEndpoint` + `PgObservationSink` (`serve-ingest-gateway`) |
-| `ingest-worker` | internal only | `65532:65532`, `read_only: true` | `IngestWorkerLoop` (`PgDurableQueue.lease_fair` -> `canonical_normalizer` -> `PgProjectionWriter`) |
+| `ingest-worker` | internal only | `65532:65532`, `read_only: true` | `IngestWorkerLoop` (`PgDurableQueue.lease_fair` -> `canonical_normalizer` -> `PgProjectionWriter`); hourly `observation_history_monthly` partition rollover |
 | `api` | `127.0.0.1:18080:8080` | `65532:65532`, `read_only: true` | `ApiRuntimeApp` + `PgBackedRuntimeBackend` (`/healthz`, `/readyz`, `/api/v1/*`) |
 | `dashboard` | `127.0.0.1:18081:8081` | `65532:65532`, `read_only: true` | `DashboardBffApp` (`/healthz`, `/readyz`, SSR UI) |
 | `source-emulators` | `127.0.0.1:{31416,7396,8443}` | `65532:65532`, `read_only: true` | BOINC (`31416`), FAH Bastet (`7396`), Fleet TLS 1.3 (`8443`) |
