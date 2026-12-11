@@ -683,7 +683,7 @@ func TestUploaderLoopbackAndNegativeControls(t *testing.T) {
 			}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusAccepted)
-			_, _ = w.Write([]byte(`{"receipt":{"status":"accepted"}}`))
+			_, _ = w.Write([]byte(`{"receipt":{"status":"accepted","counts":{"accepted":1,"duplicate":0,"conflict":0,"rejected":0}}}`))
 		case "/redirect" + UploadRoute:
 			http.Redirect(w, r, UploadRoute, http.StatusTemporaryRedirect)
 		case "/err" + UploadRoute:
@@ -768,7 +768,8 @@ func TestUploaderLoopbackAndNegativeControls(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UploadBatch failed: %v", err)
 	}
-	if receipt.StatusCode != http.StatusAccepted || seenIdemKey != "idem-key-test-001" || receipt.RecordCount != 1 {
+	if receipt.StatusCode != http.StatusAccepted || seenIdemKey != "idem-key-test-001" || receipt.RecordCount != 1 ||
+		receipt.Counts == nil || receipt.Counts.Accepted != 1 {
 		t.Fatalf("unexpected receipt: %+v seenIdemKey=%q", receipt, seenIdemKey)
 	}
 

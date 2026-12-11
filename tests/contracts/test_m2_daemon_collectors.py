@@ -579,7 +579,16 @@ def test_compiled_upload_batch_loopback_and_negative_controls(tmp_path: Path) ->
                     "body": json.loads(raw.decode("utf-8")),
                 }
             )
-            resp = json.dumps({"receipt": {"status": "accepted"}}).encode("utf-8")
+            # A 202 can still reject every record; the daemon must not report "ok".
+            rejected = 1 if self.headers.get("Idempotency-Key") == "idem-ci-rejected" else 0
+            resp = json.dumps(
+                {
+                    "receipt": {
+                        "status": "accepted",
+                        "counts": {"accepted": 1 - rejected, "duplicate": 0, "conflict": 0, "rejected": rejected},
+                    }
+                }
+            ).encode("utf-8")
             self.send_response(202)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(resp)))
@@ -671,6 +680,26 @@ def test_compiled_upload_batch_loopback_and_negative_controls(tmp_path: Path) ->
         assert len(received) == 1
         assert received[0]["path"] == "/v1/observations:batch"
         assert received[0]["idem"] == "idem-ci-test-001"
+        assert out["counts"] == {"accepted": 1, "duplicate": 0, "conflict": 0, "rejected": 0}
+
+        # 202 with every record rejected: exit 1, status error, counts shown.
+        rej = _run_daemon(
+            bin_path,
+            "upload-batch",
+            "--url",
+            f"http://127.0.0.1:{httpd.server_port}",
+            "--batch",
+            str(good),
+            "--idempotency-key",
+            "idem-ci-rejected",
+        )
+        assert rej.returncode == 1, (rej.stdout, rej.stderr)
+        rej_out = json.loads(rej.stdout)
+        assert rej_out["status"] == "error"
+        assert rej_out["code"] == "RECORDS_REJECTED"
+        assert rej_out["http_status"] == 202
+        assert rej_out["counts"]["rejected"] == 1
+        assert len(received) == 2
     finally:
         httpd.shutdown()
         httpd.server_close()

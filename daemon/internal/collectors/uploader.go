@@ -242,6 +242,62 @@ type UploadReceipt struct {
 	RecordCount    int            `json:"record_count"`
 	ByteSize       int            `json:"byte_size"`
 	ResponseBody   map[string]any `json:"response_body,omitempty"`
+	Counts         *UploadCounts  `json:"counts,omitempty"`
+}
+
+// UploadCounts holds the per-record outcome counts from the ingest receipt
+// (receipt.counts in the 202 response of POST /v1/observations:batch).
+// "duplicate" means the server already stored the same record; it is not a failure.
+type UploadCounts struct {
+	Accepted  int `json:"accepted"`
+	Duplicate int `json:"duplicate"`
+	Conflict  int `json:"conflict"`
+	Rejected  int `json:"rejected"`
+}
+
+// ingestReceiptCounts is the strict decode shape for receipt.counts.
+// Pointer fields let the parser tell a missing count from a zero count.
+type ingestReceiptCounts struct {
+	Receipt *struct {
+		Counts *struct {
+			Accepted  *int `json:"accepted"`
+			Duplicate *int `json:"duplicate"`
+			Conflict  *int `json:"conflict"`
+			Rejected  *int `json:"rejected"`
+		} `json:"counts"`
+	} `json:"receipt"`
+}
+
+// parseUploadCounts reads receipt.counts from a 2xx ingest response body.
+// It fails closed when the counts are missing, negative, or do not add up to
+// the number of records that the daemon sent.
+func parseUploadCounts(respBytes []byte, recordCount int) (*UploadCounts, error) {
+	var env ingestReceiptCounts
+	if err := json.Unmarshal(respBytes, &env); err != nil {
+		return nil, fmt.Errorf("ingest response is not a JSON receipt: %v", err)
+	}
+	if env.Receipt == nil || env.Receipt.Counts == nil {
+		return nil, errors.New("ingest response has no receipt.counts")
+	}
+	c := env.Receipt.Counts
+	fields := []struct {
+		name string
+		v    *int
+	}{{"accepted", c.Accepted}, {"duplicate", c.Duplicate}, {"conflict", c.Conflict}, {"rejected", c.Rejected}}
+	total := 0
+	for _, f := range fields {
+		if f.v == nil {
+			return nil, fmt.Errorf("ingest receipt.counts.%s is missing", f.name)
+		}
+		if *f.v < 0 {
+			return nil, fmt.Errorf("ingest receipt.counts.%s is negative", f.name)
+		}
+		total += *f.v
+	}
+	if total != recordCount {
+		return nil, fmt.Errorf("ingest receipt.counts total %d does not match %d records sent", total, recordCount)
+	}
+	return &UploadCounts{Accepted: *c.Accepted, Duplicate: *c.Duplicate, Conflict: *c.Conflict, Rejected: *c.Rejected}, nil
 }
 
 // BatchUploader sends validated passive-only batches to POST /v1/observations:batch.
@@ -407,6 +463,11 @@ func ComputeIdempotencyKey(batchID string, rawBytes []byte) string {
 }
 
 // UploadRawBatch validates raw JSON batch bytes pre-send and POSTs to /v1/observations:batch.
+//
+// After a 2xx response it reads the per-record counts in the receipt. If any
+// record was rejected or in conflict, or the counts are missing or wrong, it
+// returns a *CollectorError (RECORDS_REJECTED or RECEIPT_INVALID) together
+// with the non-nil receipt, so that the caller can show the server's answer.
 func (u *BatchUploader) UploadRawBatch(ctx context.Context, rawBytes []byte, idempotencyKey string) (*UploadReceipt, error) {
 	checkRes, err := uadrt.CheckBatchBytes(rawBytes)
 	if err != nil {
@@ -416,6 +477,7 @@ func (u *BatchUploader) UploadRawBatch(ctx context.Context, rawBytes []byte, ide
 }
 
 // UploadBatch validates a BatchPayload pre-send and POSTs to /v1/observations:batch.
+// The result contract is the same as UploadRawBatch.
 func (u *BatchUploader) UploadBatch(ctx context.Context, payload BatchPayload, idempotencyKey string) (*UploadReceipt, error) {
 	rawBytes, checkRes, err := ValidateBatchPreSend(payload)
 	if err != nil {
@@ -506,7 +568,7 @@ func (u *BatchUploader) sendValidatedBatch(
 		)
 	}
 
-	return &UploadReceipt{
+	receipt := &UploadReceipt{
 		StatusCode:     resp.StatusCode,
 		EndpointURL:    u.endpointURL,
 		BatchID:        checkRes.BatchID,
@@ -514,5 +576,29 @@ func (u *BatchUploader) sendValidatedBatch(
 		RecordCount:    checkRes.RecordCount,
 		ByteSize:       checkRes.ByteSize,
 		ResponseBody:   parsedBody,
-	}, nil
+	}
+
+	// A 2xx status only means the batch envelope was accepted. The server
+	// decides per record, so read receipt.counts before reporting success.
+	counts, err := parseUploadCounts(respBytes, checkRes.RecordCount)
+	if err != nil {
+		return receipt, newCollectorStatusError(
+			"RECEIPT_INVALID",
+			ScrubSecretText(err.Error(), u.bearerToken),
+			resp.StatusCode,
+		)
+	}
+	receipt.Counts = counts
+	if counts.Rejected > 0 || counts.Conflict > 0 {
+		return receipt, newCollectorStatusError(
+			"RECORDS_REJECTED",
+			fmt.Sprintf(
+				"ingest did not store %d of %d records (rejected=%d conflict=%d accepted=%d duplicate=%d)",
+				counts.Rejected+counts.Conflict, checkRes.RecordCount,
+				counts.Rejected, counts.Conflict, counts.Accepted, counts.Duplicate,
+			),
+			resp.StatusCode,
+		)
+	}
+	return receipt, nil
 }
