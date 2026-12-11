@@ -442,22 +442,24 @@ func scrubMapSecrets(src map[string]any) map[string]any {
 		if sensitive[strings.ToLower(k)] {
 			continue
 		}
-		switch typed := v.(type) {
-		case map[string]any:
-			out[k] = scrubMapSecrets(typed)
-		case []any:
-			arr := make([]any, 0, len(typed))
-			for _, item := range typed {
-				if m, ok := item.(map[string]any); ok {
-					arr = append(arr, scrubMapSecrets(m))
-				} else {
-					arr = append(arr, item)
-				}
-			}
-			out[k] = arr
-		default:
-			out[k] = v
-		}
+		out[k] = scrubValueSecrets(v)
 	}
 	return out
+}
+
+// scrubValueSecrets scrubs maps at any depth, including maps inside arrays
+// nested in other arrays.
+func scrubValueSecrets(v any) any {
+	switch typed := v.(type) {
+	case map[string]any:
+		return scrubMapSecrets(typed)
+	case []any:
+		arr := make([]any, 0, len(typed))
+		for _, item := range typed {
+			arr = append(arr, scrubValueSecrets(item))
+		}
+		return arr
+	default:
+		return v
+	}
 }
