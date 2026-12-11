@@ -60,3 +60,12 @@ def test_no_credentials_or_secrets() -> None:
     assert "secrets" not in text
     assert not re.search(r"\$\{\{\s*secrets\.", text)
     assert not re.search(r"(?i)(token|password)\s*:\s*\$", text)
+
+
+def test_live_postgres_tests_outside_database_run_in_ci() -> None:
+    """Tests that read UAD_TEST_PG_DSN skip without it, so this step is their only CI run."""
+    text = _workflow_text()
+    assert "name: Run live PostgreSQL 16 tests outside database/" in text
+    assert "grep -rlE 'UAD_TEST_PG_DSN|admin_from_env' tests migrations deploy --include='test_*.py'" in text
+    assert 'test "${#live_tests[@]}" -gt 0' in text
+    assert 'PYTHONPATH=packages pytest -q "${live_tests[@]}"' in text
