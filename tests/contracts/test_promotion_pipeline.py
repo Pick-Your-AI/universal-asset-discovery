@@ -32,8 +32,26 @@ REQUIRED_INPUT_PATHS = (
 )
 
 
+#: An all-zero digest is a placeholder, never a real artifact checksum.
+PLACEHOLDER_CHECKSUM = "sha256:" + "0" * 64
+
+
 def sha256_of(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def is_sbom_document(path: Path) -> bool:
+    """True only for an SPDX or CycloneDX JSON document (not a notices file)."""
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return False
+    if not isinstance(document, dict):
+        return False
+    spdx_version = document.get("spdxVersion")
+    if isinstance(spdx_version, str) and spdx_version.startswith("SPDX-"):
+        return True
+    return document.get("bomFormat") == "CycloneDX"
 
 
 def evaluate_promotion(receipt: dict, stage: str, *, artifact_bytes: bytes | None = None) -> dict:
@@ -62,8 +80,13 @@ def evaluate_promotion(receipt: dict, stage: str, *, artifact_bytes: bytes | Non
         violations.append("missing_checksum")
     elif not SHA256_RE.fullmatch(checksum):
         violations.append("invalid_checksum_format")
-    if not artifact.get("sbom_ref"):
+    elif checksum == PLACEHOLDER_CHECKSUM:
+        violations.append("placeholder_checksum")
+    sbom_ref = artifact.get("sbom_ref")
+    if not sbom_ref:
         violations.append("missing_sbom_ref")
+    elif not is_sbom_document(ROOT / str(sbom_ref).partition("#")[0]):
+        violations.append("sbom_ref_not_sbom")
     if not artifact.get("provenance_ref"):
         violations.append("missing_provenance_ref")
     if not artifact.get("slsa_provenance_ref"):
@@ -156,8 +179,8 @@ def test_good_receipt_promotes_through_staging_stages(stage: str) -> None:
 
 
 def test_synthetic_receipt_fails_closed_at_prod_on_unverified_artifact() -> None:
-    # The receipt's artifact checksum is a synthetic placeholder: the gate
-    # must refuse prod promotion rather than deploy an unverifiable bundle.
+    # The receipt's artifact checksum is a synthetic bundle digest with a
+    # checksum_note: without the artifact bytes the gate must refuse prod.
     result = evaluate_promotion(copy.deepcopy(RECEIPT), "prod")
     assert result["decision"] == "block"
     assert "unverified_artifact" in result["violations"]
@@ -203,6 +226,40 @@ def test_missing_or_malformed_checksum_blocks() -> None:
     malformed = copy.deepcopy(RECEIPT)
     malformed["artifact"]["checksum"] = "not-a-digest"
     assert "invalid_checksum_format" in evaluate_promotion(malformed, "dev")["violations"]
+
+
+@pytest.mark.parametrize("stage", STAGES)
+def test_all_zero_placeholder_checksum_blocks_every_stage(stage: str) -> None:
+    receipt = copy.deepcopy(RECEIPT)
+    receipt["artifact"]["checksum"] = PLACEHOLDER_CHECKSUM
+    result = evaluate_promotion(receipt, stage)
+    assert result["decision"] == "block"
+    assert "placeholder_checksum" in result["violations"]
+    assert result["publish_step_reached"] is False
+
+
+@pytest.mark.parametrize("stage", STAGES)
+@pytest.mark.parametrize(
+    "bad_ref",
+    [
+        "third-party/notices/upstream-review.md",  # notices file, not an SBOM
+        "tests/fixtures/release/e20-wp07/receipt.json",  # JSON, but not an SBOM
+        "tests/fixtures/release/e20-wp07/does-not-exist.spdx.json",
+    ],
+)
+def test_sbom_ref_that_is_not_an_sbom_blocks_every_stage(stage: str, bad_ref: str) -> None:
+    receipt = copy.deepcopy(RECEIPT)
+    receipt["artifact"]["sbom_ref"] = bad_ref
+    result = evaluate_promotion(receipt, stage)
+    assert result["decision"] == "block"
+    assert "sbom_ref_not_sbom" in result["violations"]
+    assert result["publish_step_reached"] is False
+
+
+def test_receipt_has_real_checksum_and_sbom_ref() -> None:
+    artifact = RECEIPT["artifact"]
+    assert artifact["checksum"] != PLACEHOLDER_CHECKSUM
+    assert is_sbom_document(ROOT / artifact["sbom_ref"])
 
 
 def test_absent_independent_approval_blocks_prod() -> None:

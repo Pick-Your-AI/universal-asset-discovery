@@ -163,8 +163,10 @@ def test_receipt_reviewed_path_artifact_provenance_sbom_and_6a_approvals() -> No
     artifact = RECEIPT["artifact"]
     assert artifact["artifact_id"] == "uad-alpha-synthetic-bundle-0.1.0"
     assert T01.SHA256_RE.fullmatch(artifact["checksum"])
-    assert "synthetic placeholder" in artifact["checksum_note"]
+    assert artifact["checksum"] != T01.PLACEHOLDER_CHECKSUM
+    assert "synthetic bundle" in artifact["checksum_note"]
     assert (ROOT / artifact["sbom_ref"]).is_file()
+    assert T01.is_sbom_document(ROOT / artifact["sbom_ref"])
     provenance_doc, _, anchor = artifact["provenance_ref"].partition("#")
     assert (ROOT / provenance_doc).is_file()
     assert anchor == RECEIPT["dry_run_id"]
