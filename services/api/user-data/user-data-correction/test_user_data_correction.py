@@ -175,6 +175,26 @@ def test_rollback_of_superseded_correction_is_refused() -> None:
     assert store.observations["obs-r-1"]["value"] == "A"
 
 
+def test_rollback_of_older_correction_after_newer_was_rolled_back_is_refused() -> None:
+    store, ops = _rollback_store()
+    obs = store.observations["obs-r-1"]
+    c2 = store.apply({**ops["base"], "correction_id": "corr-r-2", "corrected_value": "B",
+                      "base_version": 2, "corrected_at": "2026-01-06T00:00:00Z"})
+    assert c2["correction"]["new_version"] == 3
+    assert store.apply({**ops["rollback"], "correction_id": "corr-r-1"}) == {
+        "disposition": "refused", "reason": "stale_version"}
+    rb2 = store.apply({**ops["rollback"], "correction_id": "corr-r-2", "rollback_id": "rb-2"})
+    assert rb2["disposition"] == "accepted"
+    assert rb2["correction"]["new_version"] == 4
+    assert (obs["value"], obs["version"]) == ("A", 4)
+    # The version only ever grows, so it can never equal an older correction's
+    # new_version again: rolling back corr-r-1 must still be refused.
+    again = store.apply({**ops["rollback"], "correction_id": "corr-r-1", "rollback_id": "rb-1"})
+    assert again == {"disposition": "refused", "reason": "stale_version"}
+    assert (obs["value"], obs["version"]) == ("A", 4)
+    assert "rb-1" not in store.corrections
+
+
 def test_correction_cannot_be_rolled_back_twice() -> None:
     store, ops = _rollback_store()
     first = store.apply({**ops["rollback"], "correction_id": "corr-r-1", "rollback_id": "rb-1"})
