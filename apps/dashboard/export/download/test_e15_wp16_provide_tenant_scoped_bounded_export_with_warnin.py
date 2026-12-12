@@ -255,6 +255,25 @@ def test_actor_scope_denials_and_observation_visibility() -> None:
     assert inst_bundle["rows"][0]["notes"] == "' =1+1"
 
 
+def test_member_cannot_export_device_with_no_association_or_owner() -> None:
+    fixture = _fixture()
+    devices = copy.deepcopy(fixture["datasets"]["devices"])
+    orphan = copy.deepcopy(devices[0])
+    orphan["selection_key"] = "dev_f123456789abcdef0123456789abcdef"
+    orphan["associated_account_ids"] = []
+    orphan["owner_subject_id"] = None
+    orphan["principal_id"] = None
+    devices.append(orphan)
+
+    bundle = export_mod.generate_bounded_export(
+        actor=_actor(fixture, "tenant_a_member"),
+        records=devices,
+    )
+    keys = [r["selection_key"] for r in bundle["rows"]]
+    assert orphan["selection_key"] not in keys
+    assert bundle["omissions"]["devices_not_visible_to_requester"] >= 1
+
+
 def test_revoked_invalidated_expired_and_cross_tenant_exports() -> None:
     fixture = _fixture()
     tenant_a = fixture["tenants"]["tenant_a"]
