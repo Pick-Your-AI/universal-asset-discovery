@@ -64,6 +64,7 @@ def _seed_claim(
     verification_state: str = "unverified",
     license_state: str = "synthetic",
     source_id: str = "synthetic:vendor-a",
+    recorded_at: str = "2026-02-01T00:00:00Z",
 ) -> dict:
     claim_payload: dict = {
         "claim_id": claim_id,
@@ -77,7 +78,7 @@ def _seed_claim(
         "provenance": {
             "source_id": source_id,
             "source_record_id": f"rec-{claim_id}",
-            "recorded_at": "2026-02-01T00:00:00Z",
+            "recorded_at": recorded_at,
             "source_revision": "rev-1",
         },
     }
@@ -427,6 +428,55 @@ def test_concurrent_edits_and_stale_versions_fail_safely() -> None:
     assert traced["current_version"] == 2
     assert traced["active_claim"]["value"] == 16
     assert len(traced["lineage_chain"]) == 2
+
+
+def _propose_with_evidence_time(engine: HardwareCatalogCorrectionEngine, recorded_at: str) -> dict:
+    return engine.apply({
+        "operation": "propose_correction",
+        "target_collection": COLLECTION,
+        "correction_id": "corr-time",
+        "target_claim_id": "claim-synth-1",
+        "subject_id": "prod-synth-gpu-1",
+        "scope": "specification",
+        "attribute": "memory_gb",
+        "expected_version": 1,
+        "proposed_value": 16,
+        "reason_code": "errata_update",
+        "reason": "Timestamp ordering",
+        "submitted_by": "actor-synth-contrib",
+        "submitted_at": "2026-02-02T00:00:00Z",
+        "evidence": {
+            "source_id": "synthetic:vendor-a",
+            "source_record_id": "rec-corr-time",
+            "recorded_at": recorded_at,
+            "verification_state": "verified",
+            "license_state": "synthetic",
+        },
+    })
+
+
+@pytest.mark.parametrize("claim_at, evidence_at, reason", [
+    ("2026-02-01T00:00:00Z", "2026-02-01T00:00:00.5Z", "ok"),
+    ("2026-02-01T00:00:00.5Z", "2026-02-01T00:00:00Z", "source_date_regression"),
+    ("2026-02-01T00:00:00.25Z", "2026-02-01T00:00:00.3Z", "ok"),
+])
+def test_source_date_regression_compares_timestamps_not_strings(claim_at, evidence_at, reason) -> None:
+    engine = HardwareCatalogCorrectionEngine()
+    _seed_actors(engine)
+    assert _seed_claim(engine, recorded_at=claim_at)["disposition"] == "accepted"
+    assert _propose_with_evidence_time(engine, evidence_at)["reason"] == reason
+
+
+@pytest.mark.parametrize("recorded_at", ["2026-13-45T99:99:99Z", "2026-02-30T00:00:00Z"])
+def test_impossible_timestamps_are_refused(recorded_at) -> None:
+    engine = HardwareCatalogCorrectionEngine()
+    _seed_actors(engine)
+    assert _seed_claim(engine, recorded_at=recorded_at)["disposition"] == "refused"
+    assert _seed_claim(engine)["disposition"] == "accepted"
+    assert _propose_with_evidence_time(engine, recorded_at) == {
+        "disposition": "refused",
+        "reason": "invalid_evidence_shape",
+    }
 
 
 def test_rollback_restores_prior_claim_and_source_claims() -> None:

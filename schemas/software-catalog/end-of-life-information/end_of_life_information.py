@@ -78,8 +78,24 @@ if _VERSIONS_DIR not in sys.path:
 from software_versions import find_forbidden_keys  # noqa: E402
 
 
+def _parse_iso_utc(value: Any) -> datetime | None:
+    """Parse a ``YYYY-MM-DDTHH:MM:SS[.fff]Z`` timestamp to an aware UTC datetime.
+
+    Returns ``None`` when the value does not match the form or names an
+    impossible date or time (``2026-02-30``, ``25:00``). Timestamps are compared
+    as datetimes, never as strings, so mixed fractional precision orders
+    correctly.
+    """
+    if not isinstance(value, str) or not ISO_DT_RE.fullmatch(value):
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
 def _is_iso_utc(value: Any) -> bool:
-    return isinstance(value, str) and bool(ISO_DT_RE.fullmatch(value))
+    return _parse_iso_utc(value) is not None
 
 
 def date_interval(value: str, granularity: str, *, local: bool = False) -> tuple[datetime, datetime]:
@@ -251,7 +267,7 @@ class EndOfLifeStore:
             return {"disposition": "refused", "reason": "correction_changes_origin"}
         if record["claim_id"] in self.claims:
             return {"disposition": "refused", "reason": "duplicate_claim"}
-        if record["recorded_at"] < target["recorded_at"]:
+        if _parse_iso_utc(record["recorded_at"]) < _parse_iso_utc(target["recorded_at"]):
             return {"disposition": "refused", "reason": "correction_predates_claim"}
         record["corrects"] = target["claim_id"]
         target["superseded_by"] = record["claim_id"]

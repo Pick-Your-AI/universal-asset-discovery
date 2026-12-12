@@ -35,7 +35,7 @@ Every check in `tests/fixtures/release/e20-wp17/receipt.json` carries both `expe
 | `docs/architecture/three-collections.md` | `sha256:384c479961941709c692fffdb858b4394788a87c440ce097c9b04bdd3eebabd6` |
 | `database/catalog/updates/catalog_updates.sql` | `sha256:70c91069821838846a1c88b326ccd9d1d0487f616838d75263653f612194ec0c` |
 | `database/catalog/updates/fixtures/update-cases.json` | `sha256:f257090f5dc1e647df550460f77a7918d463d73b7036545b53ecfd89cd50008c` |
-| `packages/uad_hardware_catalog_corrections/e08_wp25_catalog_corrections.py` | `sha256:3965e87448fe0359ae544b3cd1539b68f28290828a366f8d8edfee19af7dbe95` |
+| `packages/uad_hardware_catalog_corrections/e08_wp25_catalog_corrections.py` | `sha256:3a56535795fed23c0fb03e1c3193d4c792b547231795f1126ff55084245f2bc2` |
 | `packages/uad_software_aliases/software_aliases.py` | `sha256:efd4c671014194ee8f2cf0f44703c81e5bcc1739b9cc494112603c881ef54baa` |
 | `packages/uad_lifecycle/lifecycle.py` | `sha256:248ef93a596b9a503dbd2706e58bd085e9fcae755bba137f29285cb9919a4df8` |
 | `packages/uad_catalog_resolution/catalog_identity_resolution.py` | `sha256:4f249055ff31f0ba02a3bb0feaff50305f7f07540a0b30193fb7c897d6d13d9b` |

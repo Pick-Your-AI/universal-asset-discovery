@@ -27,6 +27,7 @@ import copy
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 CONTRACT_VERSION = "1.0.0"
@@ -128,8 +129,24 @@ def _is_nonempty_str(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def _parse_iso_utc(value: Any) -> datetime | None:
+    """Parse a ``YYYY-MM-DDTHH:MM:SS[.fff]Z`` timestamp to an aware UTC datetime.
+
+    Returns ``None`` when the value does not match the form or names an
+    impossible date or time (``2026-02-30``, ``25:00``). Timestamps are compared
+    as datetimes, never as strings, so mixed fractional precision orders
+    correctly.
+    """
+    if not isinstance(value, str) or not ISO_DT_RE.fullmatch(value):
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
 def _is_iso_utc(value: Any) -> bool:
-    return isinstance(value, str) and bool(ISO_DT_RE.fullmatch(value))
+    return _parse_iso_utc(value) is not None
 
 
 def _is_positive_int(value: Any) -> bool:
@@ -726,7 +743,8 @@ class HardwareCatalogCorrectionEngine:
 
         if (
             evidence["source_id"] == target_claim["provenance"]["source_id"]
-            and evidence["recorded_at"] < target_claim["provenance"]["recorded_at"]
+            and _parse_iso_utc(evidence["recorded_at"])
+            < _parse_iso_utc(target_claim["provenance"]["recorded_at"])
         ):
             return self._refuse("source_date_regression")
 
