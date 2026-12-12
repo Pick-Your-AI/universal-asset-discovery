@@ -194,8 +194,8 @@ func TestBoincLoopbackAndNegativeControls(t *testing.T) {
 	}
 	if _, err := client.CallRPC(context.Background(), "get_messages"); err == nil {
 		t.Fatal("expected non-allowlisted RPC get_messages to fail pre-wire")
-	} else if !strings.Contains(err.Error(), "not in passive allowlist") {
-		t.Fatalf("expected get_messages refusal reason to mention passive allowlist, got %v", err)
+	} else if ce, ok := err.(*CollectorError); !ok || ce.Code != "FORBIDDEN_RUNTIME_ACTION" || !strings.Contains(err.Error(), "not in passive allowlist") {
+		t.Fatalf("expected FORBIDDEN_RUNTIME_ACTION passive-allowlist refusal for get_messages, got %v", err)
 	}
 
 	okAuth, err := client.Authorize(context.Background(), password)
@@ -340,9 +340,14 @@ func TestFahWebSocketLoopbackAndNegativeControls(t *testing.T) {
 		_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 
 		br := bufio.NewReader(conn)
-		_, hdrs, hErr := readWSClientRequest(br)
+		reqLine, hdrs, hErr := readWSClientRequest(br)
 		if hErr != nil {
 			serverErrCh <- hErr
+			return
+		}
+		// RFC 6455 4.1: the opening handshake is "GET <path> HTTP/1.1".
+		if reqLine != "GET "+FahBastetPath+" HTTP/1.1" {
+			serverErrCh <- fmt.Errorf("unexpected WebSocket request line %q", reqLine)
 			return
 		}
 		wsKey := hdrs["sec-websocket-key"]
@@ -820,7 +825,18 @@ func TestUploaderLoopbackAndNegativeControls(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewBatchUploader https unpinned failed: %v", err)
 	}
-	if ht, ok := httpsUploader.client.Transport.(*http.Transport); !ok || ht.TLSClientConfig == nil || ht.TLSClientConfig.VerifyConnection == nil {
+	ht, ok := httpsUploader.client.Transport.(*http.Transport)
+	if !ok || ht.TLSClientConfig == nil || ht.TLSClientConfig.VerifyConnection == nil {
 		t.Fatal("expected HTTPS uploader without pin to still set TLS 1.3 VerifyConnection")
+	}
+	if ht.TLSClientConfig.MinVersion != tls.VersionTLS13 || ht.TLSClientConfig.MaxVersion != tls.VersionTLS13 {
+		t.Fatalf("expected HTTPS uploader to pin TLS 1.3 only, got min=%#x max=%#x", ht.TLSClientConfig.MinVersion, ht.TLSClientConfig.MaxVersion)
+	}
+	// Exercise the guard itself: a TLS 1.2 session is refused, a TLS 1.3 session is accepted.
+	if err := ht.TLSClientConfig.VerifyConnection(tls.ConnectionState{Version: tls.VersionTLS12}); err == nil {
+		t.Fatal("expected unpinned HTTPS VerifyConnection to refuse a TLS 1.2 session")
+	}
+	if err := ht.TLSClientConfig.VerifyConnection(tls.ConnectionState{Version: tls.VersionTLS13}); err != nil {
+		t.Fatalf("expected unpinned HTTPS VerifyConnection to accept a TLS 1.3 session, got %v", err)
 	}
 }
