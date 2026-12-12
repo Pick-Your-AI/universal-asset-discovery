@@ -531,6 +531,61 @@ def test_all_11_oidc_negative_controls_fail_closed_with_scrubbed_401() -> None:
     assert "identity_lookup_failed" not in json.dumps(doc_fail)
 
 
+def test_malformed_tokens_and_non_finite_temporal_claims_fail_closed_with_401() -> None:
+    fx = _make_runtime_fixture()
+    verifier: OidcJwtVerifier = fx["verifier"]
+    app = ApiRuntimeApp(
+        verifier=verifier,
+        policy_engine=fx["policy_engine"],
+        clock=lambda: NOW,
+    )
+    base_claims = _user_claims()
+
+    def _signed(**overrides: object) -> str:
+        return sign_jwt({**base_claims, **overrides}, private_key=fx["es_priv"], kid="kid-es-active")
+
+    # Unsigned token whose header nests deeper than the JSON decoder's recursion limit.
+    depth = 20000
+    tok_deep_header = ".".join(
+        (
+            b64url_encode(b"[" * depth + b"]" * depth),
+            b64url_encode(b"{}"),
+            b64url_encode(b"x" * 64),
+        )
+    )
+
+    cases = [
+        ("deep_nested_header", tok_deep_header, "token_decode_failed"),
+        ("exp_nan", _signed(exp=float("nan")), "missing_temporal_claims"),
+        ("exp_infinity", _signed(exp=float("inf")), "missing_temporal_claims"),
+        ("exp_huge_float", _signed(exp=1e30), "missing_temporal_claims"),
+        ("exp_huge_int", _signed(exp=10**400), "missing_temporal_claims"),
+        ("iat_nan", _signed(iat=float("nan")), "missing_temporal_claims"),
+        ("iat_huge_float", _signed(iat=1e30), "missing_temporal_claims"),
+        ("nbf_nan", _signed(nbf=float("nan")), "token_not_yet_valid"),
+        ("nbf_negative_infinity", _signed(nbf=float("-inf")), "token_not_yet_valid"),
+    ]
+
+    for label, tok, expected_reason in cases:
+        with pytest.raises(IdentityResolutionError) as exc_info:
+            verifier.resolve(tok, now=NOW)
+        assert exc_info.value.audit_reason == expected_reason, label
+
+        resp = app.dispatch(
+            "GET",
+            f"/api/v1/tenants/{TENANT_A}/devices",
+            headers={
+                "X-Request-Id": REQ_ID,
+                "Authorization": f"Bearer {tok}",
+            },
+        )
+        assert resp.status == 401, label
+        doc = resp.json()
+        validate_problem_document(doc)
+        assert doc["code"] == "UAD_AUTH_UNAUTHENTICATED"
+        assert expected_reason not in json.dumps(doc)
+
+
 # ---------------------------------------------------------------------------
 # 3. ApiRuntimeApp.dispatch positive + negative controls
 # ---------------------------------------------------------------------------

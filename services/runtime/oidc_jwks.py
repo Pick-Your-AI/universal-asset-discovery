@@ -24,6 +24,7 @@ import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import re
 import secrets
 from typing import Any
@@ -660,6 +661,20 @@ def _is_numeric(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _timestamp_claim(value: Any) -> float | None:
+    """Return a NumericDate claim as a finite, representable POSIX timestamp, else ``None``."""
+    if not _is_numeric(value):
+        return None
+    try:
+        ts = float(value)
+        if not math.isfinite(ts):
+            return None
+        datetime.fromtimestamp(ts, tz=timezone.utc)
+    except (OverflowError, ValueError, OSError):
+        return None
+    return ts
+
+
 class OidcJwtVerifier:
     """Verifies RS256/ES256 OIDC JWTs and translates them into typed API principals.
 
@@ -705,7 +720,7 @@ class OidcJwtVerifier:
             header = json.loads(b64url_decode(header_b64).decode("utf-8"))
             claims = json.loads(b64url_decode(payload_b64).decode("utf-8"))
             provided_sig = b64url_decode(sig_b64)
-        except (ValueError, UnicodeDecodeError) as exc:
+        except (ValueError, UnicodeDecodeError, RecursionError) as exc:
             raise IdentityResolutionError(
                 "UAD_AUTH_UNAUTHENTICATED", "token_decode_failed"
             ) from exc
@@ -754,20 +769,20 @@ class OidcJwtVerifier:
                 "UAD_AUTH_UNAUTHENTICATED", "audience_mismatch"
             )
 
-        exp = claims.get("exp")
-        iat = claims.get("iat")
-        if not _is_numeric(exp) or not _is_numeric(iat):
+        exp = _timestamp_claim(claims.get("exp"))
+        iat = _timestamp_claim(claims.get("iat"))
+        if exp is None or iat is None:
             raise IdentityResolutionError(
                 "UAD_AUTH_UNAUTHENTICATED", "missing_temporal_claims"
             )
 
         now_ts = now.timestamp()
-        if now_ts > float(exp) + self.max_clock_skew_seconds:
+        if now_ts > exp + self.max_clock_skew_seconds:
             raise IdentityResolutionError("UAD_AUTH_UNAUTHENTICATED", "token_expired")
 
-        nbf = claims.get("nbf")
-        if nbf is not None:
-            if not _is_numeric(nbf) or now_ts + self.max_clock_skew_seconds < float(nbf):
+        if claims.get("nbf") is not None:
+            nbf = _timestamp_claim(claims.get("nbf"))
+            if nbf is None or now_ts + self.max_clock_skew_seconds < nbf:
                 raise IdentityResolutionError(
                     "UAD_AUTH_UNAUTHENTICATED", "token_not_yet_valid"
                 )
