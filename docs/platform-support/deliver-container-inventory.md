@@ -43,6 +43,8 @@ All execution in this contract is 100% offline with Python 3.12+ standard librar
 
 `Containers` is tracked independently in `project/platform-matrix.yaml` (`status: "not-yet-verified"`, `evidence: null`). Container-scoped discovery NEVER claims host-wide OS or hardware parity (`host_wide_coverage_claimed: false`, `host_hardware_inferred: false`).
 
+Gate status: `F0` offline evidence is on file ("F0 verified" is defined in section 3 of the gate record). `F2`/`F3` verification is not done and stays open. The applicable release gate for a release that claims this platform is the `PLAT-BSD-NET-IOT-VIRT` row of the gate matrix (`F2`). [gap] Owner decision: whether this work package may close on its acceptance criteria before the `PLAT-BSD-NET-IOT-VIRT` gate is met. See the [gate record](../work-packages/UAD-E11-WP23-WP29-gate-record.md). This spec does not claim lab, emulator or native verification.
+
 <!-- BEGIN SCOPE POLICY TABLE -->
 | Profile ID | Observation Vantage | Coverage Scope | Default Host Visibility | Host-Wide Claimed | Matrix Status |
 | --- | --- | --- | --- | --- | --- |

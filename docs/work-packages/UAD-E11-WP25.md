@@ -67,5 +67,6 @@ Deliver a macOS Intel (`darwin/x86-64`) and Apple Silicon (`darwin/arm64`) adapt
 ## 4. Honesty Boundary and Unresolved Inputs
 
 - Offline verification runs at tier `F0` (`evidence_grade: "offline-synthetic"`, `actual_environment: "offline"`).
+- Gate status: `F0` offline evidence is on file ("F0 verified" is defined in section 3 of the gate record). `F2`/`F3` verification is not done and stays open. The applicable release gate for a release that claims this platform is the `PLAT-MACOS` row of the gate matrix (`F3`). [gap] Owner decision: whether this work package may close on its acceptance criteria before the `PLAT-MACOS` gate is met. See the [gate record](UAD-E11-WP23-WP29-gate-record.md).
 - `project/platform-matrix.yaml` retains `status: "not-yet-verified"` and `evidence: null` for both `macOS Intel` and `macOS Apple Silicon` until separately approved isolated `F3` lab host receipts are collected.
 - Cross-architecture parity promotion (`macOS Intel` <-> `macOS Apple Silicon`) fails closed (`cross_arch_parity_forbidden`).

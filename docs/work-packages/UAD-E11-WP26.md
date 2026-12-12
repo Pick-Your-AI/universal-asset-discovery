@@ -58,5 +58,6 @@ Deliver the **Virtual Machine capability contract** covering:
 ## 4. Honesty Boundary and Unresolved Inputs
 
 - Offline verification executes at tier `F0` (`evidence_grade: "offline-synthetic"`, `actual_environment: "offline"`, `operational_approval_granted: false`).
+- Gate status: `F0` offline evidence is on file ("F0 verified" is defined in section 3 of the gate record). `F2`/`F3` verification is not done and stays open. The applicable release gate for a release that claims this platform is the `PLAT-BSD-NET-IOT-VIRT` row of the gate matrix (`F2`). [gap] Owner decision: whether this work package may close on its acceptance criteria before the `PLAT-BSD-NET-IOT-VIRT` gate is met. See the [gate record](UAD-E11-WP23-WP29-gate-record.md).
 - `project/platform-matrix.yaml` retains `status: "not-yet-verified"` and `evidence: null` for `Virtual machines` until separately approved isolated lab receipts are collected.
 - `Virtual machines` evidence never promotes or verifies `Hypervisors` (`UAD-E11-WP28`), `Containers` (`UAD-E11-WP27`), or `Cloud-hosted infrastructure` (`UAD-E11-WP29`) (`cross_platform_parity_forbidden`).
