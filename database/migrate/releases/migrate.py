@@ -47,6 +47,13 @@ class GateError(RuntimeError):
     """A step is refused: missing approval or archive, or it breaks the reader window."""
 
 
+class TargetError(GateError):
+    """--target is not a known release id (or 0000, for a full rollback)."""
+
+
+BASE_TARGET = "0000"  # rollback target before the first release
+
+
 @dataclass(frozen=True)
 class Release:
     id: str
@@ -150,12 +157,22 @@ def _gate(step, approvals, readers_after, active_readers):
         raise GateError(f"{step.action} {step.release.name} breaks deployed readers {sorted(missing)}")
 
 
+def _target_count(releases, target, rollback):
+    """Number of releases at or before target, by release order. Unknown targets are refused."""
+    if rollback and target == BASE_TARGET:
+        return 0
+    ids = [r.id for r in releases]
+    if target not in ids:
+        known = ids + [BASE_TARGET] if rollback else ids
+        raise TargetError(f"unknown target {target!r}: use one of {known}")
+    return ids.index(target) + 1
+
+
 def plan_upgrade(releases, applied, active_readers, target=None, approvals=()):
     _check_applied(releases, applied)
+    stop = len(releases) if target is None else _target_count(releases, target, rollback=False)
     steps = []
-    for release in releases[len(applied):]:
-        if target is not None and release.id > target:
-            break
+    for release in releases[len(applied):stop]:
         step = Step(release, "up")
         _gate(step, approvals, release.readers, active_readers)
         steps.append(step)
@@ -164,11 +181,10 @@ def plan_upgrade(releases, applied, active_readers, target=None, approvals=()):
 
 def plan_rollback(releases, applied, active_readers, target, approvals=()):
     _check_applied(releases, applied)
+    keep = _target_count(releases, target, rollback=True)
     steps = []
-    for index in range(len(applied) - 1, -1, -1):
+    for index in range(len(applied) - 1, keep - 1, -1):
         release = releases[index]
-        if release.id <= target:
-            break
         if "down.sql" not in release.files:
             raise GateError(f"{release.name} has no down.sql: use a forward-repair release")
         readers_after = releases[index - 1].readers if index else frozenset()
@@ -286,7 +302,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="UAD forward migrations with a reversible gate")
     ap.add_argument("command", choices=["check", "bootstrap", "status", "plan", "dry-run", "upgrade", "rollback"])
     ap.add_argument("--releases", type=Path, required=True)
-    ap.add_argument("--target", help="release id to stop at (upgrade) or return to (rollback)")
+    ap.add_argument("--target", help="release id to stop at (upgrade) or return to (rollback; 0000 rolls back every release)")
     ap.add_argument("--active-readers", default="", help="deployed reader versions, comma separated")
     ap.add_argument("--approve", action="append", default=[], help="approval token printed by a refused step")
     ap.add_argument("--direction", choices=["up", "down"], default="up", help="for plan and dry-run")
@@ -295,6 +311,14 @@ def main(argv=None):
     if args.command == "check":
         print(f"{len(releases)} releases valid: {', '.join(r.name for r in releases)}")
         return 0
+    planning = args.command in ("plan", "dry-run", "upgrade", "rollback")
+    if planning and args.target is not None:
+        # Refuse an unknown target before any database is needed, so a typo fails the same way everywhere.
+        try:
+            _target_count(releases, args.target, rollback=args.command == "rollback" or args.direction == "down")
+        except TargetError as error:
+            print(f"refused: {error}", file=sys.stderr)
+            return 1
     db = Psql.from_env()
     if db is None:
         print("set UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN", file=sys.stderr)

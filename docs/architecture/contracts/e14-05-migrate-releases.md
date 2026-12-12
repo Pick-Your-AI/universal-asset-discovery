@@ -56,6 +56,7 @@ A release checksum is the SHA-256 over all of its files, names included.
 3. **Archive before destruction.** The step's archive SQL runs before the destructive SQL, in the same transaction.
 4. **Reader window.** The operator passes the reader versions now deployed (`--active-readers`). A step is refused if the schema after it would not serve one of them. For upgrades this is the release's `readers`; for rollbacks it is the previous release's `readers`.
 5. **Rollback needs `down.sql`.** Without it, the plan is refused with an instruction to use forward repair.
+6. **Known target.** `--target` must be the id of a release in the release directory; for rollback, `0000` means before the first release. Any other value is refused (exit 1) instead of being compared as text. Steps stop at the target by release order.
 
 ## 5. Executing a step
 
