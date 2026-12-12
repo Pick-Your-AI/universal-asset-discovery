@@ -77,3 +77,15 @@ PostgreSQL maintains three logically independent schemas (`user_data`, `hardware
 - Live production database migration and real user/device telemetry (`not_supported` per 1A/2A; disposable/synthetic fixtures only)
 - BOINC or Folding@home compute participation or workload execution (`not_supported`; requires separate explicit opt-in)
 - Multi-region HA failover and live traffic cutover (`not_supported`; deferred to M6)
+
+## 7. Live PostgreSQL rehearsal (CI PostgreSQL job)
+
+The offline contract lane above uses stdlib `sqlite3`, so its receipt keeps `live-postgres-container-execution` as `not_run`. The same three fixture families also run on a disposable PostgreSQL 16 database in [database/migrations/test_e20_wp10_rehearsal_live.py](../../database/migrations/test_e20_wp10_rehearsal_live.py):
+
+- The test creates a scratch database, applies [0001_three_schemas_and_rls.sql](../../database/migrations/0001_three_schemas_and_rls.sql), runs the rehearsal, then drops the scratch database.
+- **Interruption:** a batch that fails in the middle leaves zero partial rows; a clean retry inserts every valid row once.
+- **Replay:** a second run of the same batch adds zero rows and keeps `device_id`, `observed_at`, `ingested_at` and `payload_sha256` unchanged. A replay that changes a timestamp or moves a record to another device is refused and changes nothing.
+- **Malformed rows:** rows with an invalid UUID, an invalid timestamp, missing lineage or an unsupported schema version go to a scratch quarantine table with an explicit reason. They never reach `user_data.observations` or a catalog schema.
+- **Reconciliation:** row counts are compared per schema (`user_data`, `hardware_catalog`, `software_catalog`). The catalog schemas refuse unit data at any JSON depth.
+
+The test runs only when `UAD_TEST_PG_DSN` is set (the `Verify PostgreSQL 16 storage matrix and database tests` CI job sets it). Without it the test is skipped, never counted as passed. This section does not change the receipt and does not grant operational approval.

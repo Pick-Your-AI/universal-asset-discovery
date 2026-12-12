@@ -59,7 +59,7 @@ Every capability claim and receipt comparison in this matrix is pinned to exact 
 | [`tests/fixtures/release/e20-wp02/receipt.json`](../../tests/fixtures/release/e20-wp02/receipt.json) | Synthetic Phase 2 Fleet/osquery receipt (`observed_pass` + `not_run` + `not_supported`) | `sha256:569a7e416ad729ac4e0ad7e6234171b7c2c42c2d552e0f144e1ff15d191a3f73` |
 | [`tests/fixtures/release/e20-wp04/receipt.json`](../../tests/fixtures/release/e20-wp04/receipt.json) | Synthetic Restricted Alpha checklist receipt | `sha256:3acf65c0fee3fa42403393b589f4948816cf32dd1412260a9c0b0e82a5546475` |
 | [`tests/fixtures/release/e20-wp05/receipt.json`](../../tests/fixtures/release/e20-wp05/receipt.json) | Synthetic Beta cohort checklist receipt | `sha256:d0f5f721b96fa804053aa1ab6bbf170c5773e200ee9f8d64f50a115fd4d57676` |
-| [`tests/fixtures/release/e20-wp16/receipt.json`](../../tests/fixtures/release/e20-wp16/receipt.json) | Synthetic collector compatibility maintenance receipt | `sha256:493fdb5b536b81d79403be3dd816bf91539dc8302358de29c8814577897e285a` |
+| [`tests/fixtures/release/e20-wp16/receipt.json`](../../tests/fixtures/release/e20-wp16/receipt.json) | Synthetic collector compatibility maintenance receipt | `sha256:09d3c703b57ebd83140988a68742e7d1a8c65077a5ec4c15ab35c6740a5d1ff4` |
 | [`tests/fixtures/release/e20-wp18/receipt.json`](../../tests/fixtures/release/e20-wp18/receipt.json) | Synthetic platform expansion intake template receipt | `sha256:5ff1f245fe4f1dca89dfc04c259d754297862fe4365c57c99b5c4ad6c42e6103` |
 <!-- END pinned-sources -->
 

@@ -100,21 +100,31 @@ Metric labels and emitted alert bodies must never contain:
 
 ## 5. Linked Component Runbooks
 
+<a id="runbook-ingestion-lag"></a>
+
 ### Runbook: Ingestion Lag {#runbook-ingestion-lag}
 - **Metric:** `uad_release_ingestion_lag_p95_seconds` (`component: ingest`, `window: 300s`, `threshold: gt 30.0s`, `owner: DATA_INGESTION_ENGINEER`)
 - **Action:** Inspect aggregate stage latency across `receive` -> `project` without logging `raw_value` or device UUIDs. Verify queue depth and downstream `user_data` write latency per [docs/operations/troubleshooting.md](../operations/troubleshooting.md) and [e12-19-observability-metrics.md](../architecture/contracts/e12-19-observability-metrics.md).
+
+<a id="runbook-error-rate"></a>
 
 ### Runbook: Error Rate {#runbook-error-rate}
 - **Metric:** `uad_release_ingest_error_rate` (`component: ingest`, `window: 300s`, `threshold: gt 0.05`, `owner: SRE_ENGINEER`)
 - **Action:** Group `uad_ingest_errors_total` by closed-set `stage` and `error_class` (`schema_violation`, `digest_mismatch`, `retry_exhausted`). If regression follows a release transition, trigger the [rollback decision tree](./rollback.md) without inspecting unredacted user payloads.
 
+<a id="runbook-source-staleness"></a>
+
 ### Runbook: Source Staleness {#runbook-source-staleness}
 - **Metric:** `uad_release_source_staleness_seconds` (`component: collector`, `window: 3600s`, `threshold: gt 3600.0s`, `owner: COLLECTOR_RUNTIME_ENGINEER`)
 - **Action:** Identify the overdue `source_namespace` (`boinc`, `fah`, `osquery`, `fleet`) from aggregate heartbeat age. Verify passive collector schedule and transport health without emitting hostnames or per-device inventory.
 
+<a id="runbook-consent-failures"></a>
+
 ### Runbook: Consent Failures {#runbook-consent-failures}
 - **Metric:** `uad_release_consent_failures_total` (`component: consent_gate`, `window: 300s`, `threshold: gte 1`, `owner: PRIVACY_ENGINEER`)
 - **Action:** Verify passive discovery and `compute_participation` opt-in enforcement per [docs/security/consent.md](../security/consent.md). Confirm fail-closed denial held and zero unauthorized workloads started; never log `tenant_id`, `device_id`, or `subject_id` in alerts.
+
+<a id="runbook-schema-compatibility"></a>
 
 ### Runbook: Schema Compatibility {#runbook-schema-compatibility}
 - **Metric:** `uad_release_schema_compatibility_failures_total` (`component: schema_registry`, `window: 300s`, `threshold: gte 1`, `owner: DATABASE_ENGINEER`)
