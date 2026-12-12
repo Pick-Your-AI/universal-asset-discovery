@@ -1084,7 +1084,7 @@ def test_parent_t01_ddl_rollback_rls_grants_and_three_collections_separation() -
 
     # Least-privilege grants: no UPDATE/DELETE/TRUNCATE/ALL, no writes to membership/consent/lifecycle.
     grant_matrix = _extract_grant_matrix(FORWARD_SQL)
-    assert set(grant_matrix) == {"uad_ingest_writer", "uad_tenant_reader"}
+    assert set(grant_matrix) == {"uad_ingest_writer", "uad_tenant_reader", "uad_raw_envelope_reader"}
     assert grant_matrix["uad_ingest_writer"] == {
         "user_data.device_identifiers": {"INSERT"},
         "user_data.device_variables": {"INSERT"},
@@ -1092,6 +1092,11 @@ def test_parent_t01_ddl_rollback_rls_grants_and_three_collections_separation() -
     }
     assert grant_matrix["uad_tenant_reader"] == {
         f"user_data.{tbl}": {"SELECT"} for tbl in EXPECTED_T01_TABLES
+    }
+    # The raw export resolves the subject's devices; read-only, no raw tables.
+    assert grant_matrix["uad_raw_envelope_reader"] == {
+        "user_data.tenant_members": {"SELECT"},
+        "user_data.device_associations": {"SELECT"},
     }
 
     # Alignment with #237 model.json relations and #1015 contract documentation.

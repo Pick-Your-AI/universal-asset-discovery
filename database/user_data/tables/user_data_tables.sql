@@ -158,5 +158,8 @@ GRANT INSERT ON user_data.device_identifiers, user_data.device_variables, user_d
 GRANT SELECT ON user_data.tenant_members, user_data.device_associations, user_data.device_lifecycle_events,
     user_data.device_identifiers, user_data.device_variables, user_data.software_installations,
     user_data.consent_events TO uad_tenant_reader;
+-- The raw export resolves the exporting subject's device associations before it
+-- reads any raw row (fail-closed: no active association means no export).
+GRANT SELECT ON user_data.tenant_members, user_data.device_associations TO uad_raw_envelope_reader;
 
 RESET ROLE;
