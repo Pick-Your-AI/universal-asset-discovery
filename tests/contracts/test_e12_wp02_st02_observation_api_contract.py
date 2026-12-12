@@ -766,7 +766,7 @@ def test_invariant_stable_observation_ids_and_cross_tenant_isolation(tmp_path: P
     # remains duplicate with identical observation_id.
     retry_a = copy.deepcopy(env_a)
     retry_a["observation_id"] = "00000000-0000-4000-9000-000000000799"
-    retry_a["ingested_at"] = "2026-06-01T13:00:00Z"
+    retry_a["ingested_at"] = "2026-06-01T12:04:00Z"  # later ingest, inside the store bound (now + 5 min)
     retry_a["collector_version"] = "fixture-2.0"
     retry_a["quality"] = {"state": "observed", "reasons": []}
     resp_retry = _post_json(endpoint, [retry_a], auth_profile="collector_active")

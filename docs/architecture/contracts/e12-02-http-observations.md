@@ -40,7 +40,7 @@ The batch and record limits are provisional, not measured. The WSGI adapter read
 | 4 | batch is JSON with exactly the three keys, a UUID `batch_id`, a supported `batch_version` | 400 `malformed_batch`, `unsupported_batch_version` | none |
 | 5 | record count bound | 413, 400 | none |
 | 6 | every record's `tenant_id` and `device_id` equal the principal's | 403 `mixed_tenant`, `device_mismatch`: **the whole batch** | none |
-| 7 | each record: #251 `validate`, plus no #856 control keys at any depth of `raw_value` or `normalized_value` | that record is `rejected` with its error codes | none |
+| 7 | each record: #251 `validate`, plus no #856 control keys at any depth of `raw_value` or `normalized_value`, plus `ingested_at` inside the `user_data` store bounds `[2020-01-01, now + 5 minutes]` (migration 0012 trigger `uad_inv_check_ingested_at`) | that record is `rejected` with its error codes (`ingested_at_out_of_bounds` for the time bound) | none |
 | 8 | accepted records written in **one transaction** | the request fails; nothing is kept, and no receipt is returned | all accepted records, or none |
 
 Steps 1 to 6 refuse the whole batch before any durable side effect. A receipt is returned only after step 8 commits.
@@ -100,6 +100,7 @@ The endpoint accepts observations only. Records whose `raw_value` or `normalized
 | Malformed envelope | 3, 7 | `test_malformed_envelopes_are_rejected_per_record`, `test_malformed_batch_is_refused_whole` |
 | Tenant-derived context | 4 | `test_tenant_comes_from_the_credential_not_the_body`, `test_credential_refusals_write_nothing` |
 | All or nothing per batch | 3, 6 | `test_failed_write_returns_no_receipt_and_keeps_nothing` |
+| One record outside the store's `ingested_at` bounds does not fail the batch | 3 | `test_ingested_at_outside_store_bounds_is_rejected_per_record` |
 
 ## 9. Open items
 
