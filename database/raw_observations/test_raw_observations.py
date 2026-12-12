@@ -319,3 +319,122 @@ def test_live_postgres():
             db(ROLLBACK)
         finally:
             admin(f'DROP DATABASE IF EXISTS "{scratch}";')
+
+
+# --- consolidated migration 0005 (the numbered, deployed form) -------------
+CONSOLIDATED = ROOT / "database" / "migrations" / "consolidated"
+SQL_0005 = (CONSOLIDATED / "0005_expand_raw_and_retention.sql").read_text()
+DEVICE_FK = "FOREIGN KEY (device_id, tenant_id) REFERENCES user_data.devices (device_id, tenant_id),"
+RAW_STATEMENTS = (
+    r"CREATE TABLE user_data\.raw_observations \(.*?\) \);",
+    r"CREATE FUNCTION user_data\.raw_observations_append_only\(\).*?END \$\$;",
+    r"CREATE TRIGGER raw_observations_append_only.*?;",
+    r"CREATE TRIGGER raw_observations_no_truncate.*?;",
+    r"CREATE FUNCTION user_data\.redact_raw_observation\(.*?END \$\$;",
+    r"REVOKE ALL ON FUNCTION user_data\.redact_raw_observation\(uuid, text\) FROM PUBLIC;",
+    r"ALTER TABLE user_data\.raw_observations ENABLE ROW LEVEL SECURITY;",
+    r"ALTER TABLE user_data\.raw_observations FORCE ROW LEVEL SECURITY;",
+    r"CREATE POLICY tenant_isolation ON user_data\.raw_observations.*?;",
+    r"GRANT INSERT ON user_data\.raw_observations TO uad_raw_writer;",
+    r"GRANT SELECT ON user_data\.raw_observations TO uad_raw_reader;",
+    r"GRANT EXECUTE ON FUNCTION user_data\.redact_raw_observation\(uuid, text\) TO uad_raw_redactor;",
+)
+
+
+def _normalized(sql):
+    return " ".join(re.sub(r"--[^\n]*", "", sql).split())
+
+
+def test_consolidated_0005_matches_standalone_sql():
+    """The deployed 0005 raw_observations DDL is the reviewed standalone DDL plus the device FK."""
+    standalone, consolidated = _normalized(SQL), _normalized(SQL_0005)
+    assert _normalized(DEVICE_FK) in consolidated
+    consolidated = consolidated.replace(_normalized(DEVICE_FK) + " ", "")
+    for pattern in RAW_STATEMENTS:
+        want = re.findall(pattern, standalone, re.S)
+        got = re.findall(pattern, consolidated, re.S)
+        assert len(want) == 1 and got == want, pattern
+    raw_grants = re.findall(r"GRANT\s+[^;]*\braw_observations?\b[^;]*;", consolidated)
+    assert raw_grants and not [g for g in raw_grants if re.search(r"\b(UPDATE|DELETE|ALL|TRUNCATE)\b", g)]
+
+
+def _migration_files():
+    files = sorted(p.name for p in CONSOLIDATED.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+    assert files[0] == "0000_bootstrap.sql" and "0005_expand_raw_and_retention.sql" in files
+    return files
+
+
+@pytest.mark.skipif(not LIVE, reason="live PostgreSQL not configured: set UAD_TEST_PG_CONTAINER or UAD_TEST_PG_DSN")
+def test_live_postgres_consolidated_migrations():
+    """Required checks against the numbered migration chain, not the standalone SQL."""
+    admin = Psql(transaction=False)
+    assert int(admin("SHOW server_version_num;")) >= 160000
+    scratch = "uad_raw_c_" + secrets.token_hex(4)
+    admin(f'CREATE DATABASE "{scratch}";')
+    db = Psql(scratch)
+    try:
+        for name in _migration_files():
+            db((CONSOLIDATED / name).read_text())
+        s = store()
+        env = s.append(binding(), PAYLOAD)
+        b = env.binding
+        db(f"INSERT INTO user_data.tenants (tenant_id) VALUES ('{TENANT_A}'), ('{TENANT_B}');\n"
+           f"INSERT INTO user_data.devices (device_id, tenant_id) VALUES ('{b.device_id}', '{TENANT_A}');")
+        row = dict(envelope_id=env.envelope_id, device_id=b.device_id, source_id=b.source_id,
+                   source_record_id=b.source_record_id, observed_at=b.observed_at.isoformat(),
+                   ingested_at=b.ingested_at.isoformat(), collector_version=b.collector_version,
+                   schema_version=b.schema_version, size=env.payload_size, sha=env.payload_sha256,
+                   suite=env.cipher_suite, key_id=env.key_id, nonce=env.nonce.hex(),
+                   ct=s.blobs.get(env.locator).hex())
+
+        # Tenant lineage: a device of tenant A cannot carry an envelope of tenant B.
+        assert "23503" in db(INSERT, ok=False, tenant=TENANT_B, **row)
+        db(INSERT, tenant=TENANT_A, **row)
+
+        # Byte-roundtrip through PostgreSQL; RLS hides the row from other sessions.
+        nonce_hex, ct_hex, sha = db(READ, tenant=TENANT_A).split()
+        assert (nonce_hex, sha) == (env.nonce.hex(), env.payload_sha256)
+        back = ro.InlineBlobStore()
+        s2 = ro.RawObservationStore(s.cipher, "k1", back, s.allowlists)
+        back.put(env.envelope_id, bytes.fromhex(ct_hex))
+        s2.envelopes[env.envelope_id] = env
+        assert s2.read(env.envelope_id, GRANT_A) == PAYLOAD
+        assert db(READ, tenant=TENANT_B) == ""
+        assert db(READ, tenant="") == ""
+
+        # Digest tamper: changed ciphertext from the database fails the tag check,
+        # and the append-only trigger refuses changes, also for a superuser.
+        tampered = bytearray.fromhex(ct_hex)
+        tampered[0] ^= 1
+        back.put(env.envelope_id, bytes(tampered))
+        with pytest.raises(ro.IntegrityError):
+            s2.read(env.envelope_id, GRANT_A)
+        for statement in ("UPDATE user_data.raw_observations SET payload_sha256 = repeat('0', 64);",
+                          "DELETE FROM user_data.raw_observations;",
+                          "TRUNCATE user_data.raw_observations;"):
+            assert "append-only" in db(statement, ok=False)
+        writer_update = ("SET LOCAL ROLE uad_raw_writer;\n"
+                         "UPDATE user_data.raw_observations SET payload_sha256 = repeat('0', 64);")
+        assert "42501" in db(writer_update, ok=False)
+
+        # Oversized envelope: payload_size above the bound violates the CHECK.
+        oversized = dict(row, envelope_id="00000000-0000-4000-8000-0000000000e1",
+                         source_record_id="synthetic-oversized", size=ro.MAX_PAYLOAD_BYTES + 1)
+        assert "23514" in db(INSERT, ok=False, tenant=TENANT_A, **oversized)
+
+        # Redaction hook: tenant-scoped; ciphertext goes, digest and binding stay.
+        redact = ("SET LOCAL ROLE uad_raw_redactor;\n"
+                  "SELECT set_config('uad.tenant_id', :'tenant', true) \\g /dev/null\n"
+                  "SELECT user_data.redact_raw_observation(:'id', 'synthetic retention test') \\g /dev/null")
+        assert "P0002" in db(redact, ok=False, tenant=TENANT_B, id=env.envelope_id)
+        db(redact, tenant=TENANT_A, id=env.envelope_id)
+        assert db(READ, tenant=TENANT_A) == f"{env.nonce.hex()} - {env.payload_sha256}"
+        lineage = db("SELECT source_record_id || ' ' || collector_version || ' ' || schema_version "
+                     "|| ' ' || payload_size FROM user_data.raw_observations;")
+        assert lineage == f"{b.source_record_id} {b.collector_version} {b.schema_version} {env.payload_size}"
+
+        # Revoked read: once SELECT is revoked, the reader role is refused.
+        db("REVOKE SELECT ON user_data.raw_observations FROM uad_raw_reader;")
+        assert "42501" in db(READ, ok=False, tenant=TENANT_A)
+    finally:
+        admin(f'DROP DATABASE IF EXISTS "{scratch}";')

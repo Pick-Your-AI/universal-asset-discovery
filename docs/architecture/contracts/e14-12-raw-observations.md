@@ -2,10 +2,10 @@
 
 - Work item: `UAD-E14-WP12-T01` ([#1025](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1025)), parent `UAD-E14-WP12` ([#1012](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1012)), depends on `UAD-E14-WP02-T01` ([#1015](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1015))
 - Contract version: `1.0.0`
-- Implementation: [`database/raw_observations/`](../../../database/raw_observations/)
+- Implementation: [`database/raw_observations/`](../../../database/raw_observations/); deployed form: [`database/migrations/consolidated/0005_expand_raw_and_retention.sql`](../../../database/migrations/consolidated/0005_expand_raw_and_retention.sql)
 - Related: [ADR 0001](../../adrs/0001-separate-collections.md), [ADR 0003](../../adrs/0003-open-decisions.md), [source provenance](../../data-model/source-provenance.md), [security](../security.md)
 
-**Path mapping:** the work item names `db/raw/observations/`. This repository keeps all PostgreSQL work under `database/` ([database/README.md](../../../database/README.md)) and has no `db/` tree, so `db/raw/observations/` maps to `database/raw_observations/`.
+**Path mapping:** the work item names `db/raw/observations/`. This repository keeps all PostgreSQL work under `database/` ([database/README.md](../../../database/README.md)) and has no `db/` tree, so `db/raw/observations/` maps to `database/raw_observations/`. The work item also names `tests/contracts/uad/e14/raw/observations/`. This repository keeps contract suites flat, with unique file names, under `tests/contracts/`, so that path maps to `tests/contracts/test_e14_wp12_st01_raw_observation_storage.py`, `tests/contracts/test_e14_wp12_st02_raw_observation_storage_contract.py` and the tests in `database/raw_observations/test_raw_observations.py`.
 
 ## 1. Scope
 
@@ -112,7 +112,7 @@ ADR 0003 keeps the choice between PostgreSQL and object storage open. This inter
 - A production AEAD library and key management service (section 4). Until then, no real payload may be stored.
 - Grant issuance and its authorization model; this contract only checks grants.
 - The retention schedule (separate issue) consumes the redaction hook.
-- The base `user_data` migration (`#1015` dependency) must land before this unnumbered SQL can be numbered, and before `device_id` can reference enrolled devices.
+- Done: the unnumbered SQL in `database/raw_observations/raw_observations.sql` is numbered as consolidated migration `0005_expand_raw_and_retention.sql`. 0005 adds one change: a foreign key from `(device_id, tenant_id)` to `user_data.devices`, so an envelope can only name a device of its own tenant. `test_consolidated_0005_matches_standalone_sql` fails if the two copies drift in any other way. Keep the standalone file and 0005 in step.
 - The 1 MiB bound needs measurement against real collector payloads.
 
 ## 10. Acceptance traceability
@@ -121,12 +121,12 @@ Tests are in `database/raw_observations/test_raw_observations.py`.
 
 | Requirement | Section | Tests |
 |---|---|---|
-| Preserve original source, time and version in the tenant schema | 2 | `test_source_time_and_version_are_preserved`, `test_repeated_source_record_is_idempotent_and_conflicts_are_rejected`, `test_live_postgres` |
-| Encrypted restricted reads | 4, 5 | `test_byte_roundtrip`, `test_revoked_grant_cannot_read`, `test_revoked_key_cannot_read_or_seal`, `test_grant_of_another_tenant_cannot_read`, `test_live_postgres` (RLS, REVOKE) |
-| Redaction and retention hooks are explicit | 7 | `test_redaction_drops_ciphertext_keeps_lineage_and_calls_hooks`, `test_live_postgres` (redaction function) |
+| Preserve original source, time and version in the tenant schema | 2 | `test_source_time_and_version_are_preserved`, `test_repeated_source_record_is_idempotent_and_conflicts_are_rejected`, `test_live_postgres`, `test_live_postgres_consolidated_migrations` (device of another tenant refused, SQLSTATE 23503) |
+| Encrypted restricted reads | 4, 5 | `test_byte_roundtrip`, `test_revoked_grant_cannot_read`, `test_revoked_key_cannot_read_or_seal`, `test_grant_of_another_tenant_cannot_read`, `test_live_postgres`, `test_live_postgres_consolidated_migrations` (RLS, REVOKE) |
+| Redaction and retention hooks are explicit | 7 | `test_redaction_drops_ciphertext_keeps_lineage_and_calls_hooks`, `test_live_postgres`, `test_live_postgres_consolidated_migrations` (redaction function) |
 | Intake allowlist before digest sealing | 3 | `test_intake_allowlist_rejects_unknown_source_and_extra_keys` |
-| Byte-roundtrip | 3, 4 | `test_byte_roundtrip`, `test_live_postgres` (decrypt after a round trip through PostgreSQL) |
-| Digest tamper | 5, 7 | `test_digest_tamper_is_detected`, `test_live_postgres` (append-only trigger) |
-| Revoked read | 5 | `test_revoked_grant_cannot_read`, `test_live_postgres` (SQLSTATE 42501 after REVOKE) |
-| Oversized envelope | 6 | `test_oversized_envelope_is_rejected_before_parsing`, `test_live_postgres` (SQLSTATE 23514) |
-| No payload columns, no UPDATE/DELETE grants, matching bound | 6, 7 | `test_sql_static_contract` |
+| Byte-roundtrip | 3, 4 | `test_byte_roundtrip`, `test_live_postgres`, `test_live_postgres_consolidated_migrations` (decrypt after a round trip through PostgreSQL) |
+| Digest tamper | 5, 7 | `test_digest_tamper_is_detected`, `test_live_postgres`, `test_live_postgres_consolidated_migrations` (append-only trigger; changed ciphertext read back fails the tag) |
+| Revoked read | 5 | `test_revoked_grant_cannot_read`, `test_live_postgres`, `test_live_postgres_consolidated_migrations` (SQLSTATE 42501 after REVOKE) |
+| Oversized envelope | 6 | `test_oversized_envelope_is_rejected_before_parsing`, `test_live_postgres`, `test_live_postgres_consolidated_migrations` (SQLSTATE 23514) |
+| No payload columns, no UPDATE/DELETE grants, matching bound | 6, 7 | `test_sql_static_contract`, `test_consolidated_0005_matches_standalone_sql` |
