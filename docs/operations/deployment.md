@@ -1,5 +1,7 @@
 # Operator Deployment and Rollback Walkthrough
 
+**Branded copies:** [PDF, Word and web page](https://github.com/Pick-Your-AI/Knowledge-Base/tree/main/documents/asset-discovery-operations/deployment)
+
 - **Work items:** `UAD-E17-WP22-T01` ([#1342](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1342)) · parent `UAD-E17-WP22` ([#1321](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1321)) · subtask `UAD-E17-WP22-T01-ST01` ([#1364](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1364))
 - **Role / Owner:** `DEVOPS_ENGINEER`
 - **Architecture & Upstream Contracts:** [three-collections.md](../architecture/three-collections.md) · [ADR 0003](../adrs/0003-open-decisions.md) · [e14-05-migrate-releases.md](../architecture/contracts/e14-05-migrate-releases.md) · [e14-16-restore-procedure.md](../architecture/contracts/e14-16-restore-procedure.md) · [e13-17-versions-compat.md](../architecture/contracts/e13-17-versions-compat.md)

@@ -1,5 +1,7 @@
 # Capacity Envelope and Staged Capacity Model (`UAD-E17-WP20-T01`)
 
+**Branded copies:** [PDF, Word and web page](https://github.com/Pick-Your-AI/Knowledge-Base/tree/main/documents/asset-discovery-operations/capacity-envelope)
+
 - **Issue:** [UAD-E17-WP20-T01 (#1297)](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1297) · subtask [UAD-E17-WP20-T01-ST01 (#1320)](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1320)
 - **Parent:** [UAD-E17-WP20 (#1276)](https://github.com/Pick-Your-AI/universal-asset-discovery/issues/1276)
 - **Model & verifier:** [`ops/capacity/e17_wp20_fit_staged_capacity_model.py`](../../ops/capacity/e17_wp20_fit_staged_capacity_model.py)
