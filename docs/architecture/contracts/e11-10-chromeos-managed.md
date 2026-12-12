@@ -115,7 +115,7 @@ unknown field outside the explicit allowlist is dropped by value and recorded by
 | device_fleet_item | `count`, `report` | none |
 | device_attention | `noRecentPolicySyncCount`, `noRecentUserActivityCount`, `osVersionNotCompliantCount`, `pendingUpdate`, `unsupportedPolicyCount` | `noRecentPolicySyncCount`, `noRecentUserActivityCount`, `osVersionNotCompliantCount`, `pendingUpdate`, `unsupportedPolicyCount` |
 | device_aue_item | `aueMonth`, `aueYear`, `count`, `model` | none |
-| app_item | `appId`, `appInstallType`, `appName`, `appType`, `browserDeviceCount`, `disabled`, `osUserCount`, `permissionsCount`, `profileCount`, `riskScore` | none |
+| app_item | `appId`, `appInstallType`, `appType`, `browserDeviceCount`, `disabled`, `displayName`, `osUserCount`, `profileCount` | none |
 | app_device_item | `browserVersion`, `deviceId`, `lastActiveDate`, `machine`, `orgUnitId`, `osVersion` | `deviceId`, `lastActiveDate`, `machine`, `orgUnitId` |
 | browser_version_item | `channel`, `count`, `system`, `version` | none |
 | browser_attention | `noRecentActivityCount`, `pendingBrowserUpdateCount`, `recentlyEnrolledCount` | `noRecentActivityCount`, `pendingBrowserUpdateCount`, `recentlyEnrolledCount` |
@@ -127,8 +127,8 @@ unknown field outside the explicit allowlist is dropped by value and recorded by
   `machine`, `orgUnitId`, `lastActiveDate`, `installed_on_device_id`).
 - `catalog_projection(parsed)` emits only product-level `hardware_catalog`
   (`hardwareCategory`, `report`, `model`, `aueMonth`, `aueYear`, `count`) and
-  `software_catalog` (`osVersion`, `appId`, `appName`, `appType`,
-  `appInstallType`, `disabled`, `permissionsCount`, `riskScore`, `version`,
+  `software_catalog` (`osVersion`, `appId`, `displayName`, `appType`,
+  `appInstallType`, `disabled`, `version`,
   `browserVersion`, `channel`, `system`, `profile_scoped`,
   `browserDeviceCount`, `osUserCount`, `profileCount`), plus
   `redacted_from_catalog`. It raises `ChromeManagementContractError` if any

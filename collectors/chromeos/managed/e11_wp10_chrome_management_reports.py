@@ -715,10 +715,12 @@ def _parse_installed_app_devices(
 def _parse_browser_versions(
     response: Mapping[str, Any], scope: QueryScope, redacted: set[str]
 ) -> tuple[tuple[ManagedBrowserRecord, ...], str | None]:
-    items = response.get("browserVersions")
+    profile_scoped = scope.report_type == "countChromeProfileVersions"
+    # API v1 names the list profileBrowserVersions for countChromeProfileVersions
+    # and browserVersions for countChromeVersions.
+    items = response.get("profileBrowserVersions" if profile_scoped else "browserVersions")
     if not isinstance(items, list):
         return (), REASON_MISSING_REPORT_PAYLOAD
-    profile_scoped = scope.report_type == "countChromeProfileVersions"
     records: list[ManagedBrowserRecord] = []
     for item in items:
         if not isinstance(item, Mapping):
