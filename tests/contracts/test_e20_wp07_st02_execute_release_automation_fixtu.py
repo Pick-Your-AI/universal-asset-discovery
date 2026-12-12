@@ -8,14 +8,16 @@ controls and receipt invariants across:
   - ``tests/contracts/test_e20_wp07_st01_promotion_pipeline_dry_run.py`` (sibling ST01 suite)
   - ``schemas/observations/v1.json`` and ``tests/fixtures/observations/dual-source.json``
     (pinned input artifacts)
-  - ``third-party/notices/upstream-review.md``, ``docs/adrs/0003-open-decisions.md``,
-    and ``docs/architecture/three-collections.md`` (architectural & SBOM references)
+  - ``tests/fixtures/release/e20-wp07/sbom.spdx.json`` (SPDX 2.3 SBOM of the synthetic bundle),
+    ``docs/adrs/0003-open-decisions.md`` and ``docs/architecture/three-collections.md``
+    (architectural & SBOM references)
 
 Package-specific invariants verified:
   - Positive control (``pos-input-digest-and-approval``) verifies pinned input
     SHA-256 digests and 6A approvals and promotes only through ``dev``/``alpha``/``beta``
     with ``publish_step_reached: false``; ``prod`` fails closed with
-    ``unverified_artifact`` while the placeholder checksum remains unbuilt.
+    ``unverified_artifact`` without the artifact bytes (the checksum is a synthetic
+    bundle digest, not a runtime binary).
   - Negative controls (``neg-digest-mismatch`` and ``neg-absent-approval``) both
     block promotion before the publish step (``publish_step_reached: false``),
     and a receipt claiming ``observed_pass`` or ``publish_step_reached: true``
@@ -79,7 +81,7 @@ PROMPT_PATH = ROOT / "prompts" / "work-items" / "UAD-E20-WP07-T01-ST02.md"
 PARENT_PROMPT_PATH = ROOT / "prompts" / "work-items" / "UAD-E20-WP07-T01.md"
 OBS_SCHEMA_PATH = ROOT / "schemas" / "observations" / "v1.json"
 OBS_FIXTURE_PATH = ROOT / "tests" / "fixtures" / "observations" / "dual-source.json"
-SBOM_REF_PATH = ROOT / "third-party" / "notices" / "upstream-review.md"
+SBOM_REF_PATH = ROOT / "tests" / "fixtures" / "release" / "e20-wp07" / "sbom.spdx.json"
 ADR_0003_PATH = ROOT / "docs" / "adrs" / "0003-open-decisions.md"
 THREE_COLLECTIONS_PATH = ROOT / "docs" / "architecture" / "three-collections.md"
 PLATFORM_MATRIX_PATH = ROOT / "project" / "platform-matrix.yaml"
@@ -190,7 +192,7 @@ UNEXERCISED_CAPABILITIES: tuple[dict[str, str], ...] = (
         "detail": (
             "Compiled runtime binary build and binary SBOM generation are deferred "
             "pending ADR 0003 runtime/SDK selection; receipt artifact checksum "
-            "remains a synthetic zero placeholder."
+            "covers only the synthetic bundle of pinned input files."
         ),
         "evidence_ref": "tests/fixtures/release/e20-wp07/receipt.json",
         "contract_keyword": "ADR 0003",
@@ -471,11 +473,14 @@ def test_pinned_input_digests_and_observation_collection_constraints() -> None:
 def test_artifact_provenance_sbom_and_6a_approval_invariants() -> None:
     artifact = RECEIPT["artifact"]
     assert artifact["artifact_id"] == "uad-alpha-synthetic-bundle-0.1.0"
-    assert artifact["checksum"] == "sha256:" + "0" * 64
+    assert T01_MOD.SHA256_RE.fullmatch(artifact["checksum"])
+    assert artifact["checksum"] != T01_MOD.PLACEHOLDER_CHECKSUM
+    assert "synthetic bundle" in artifact["checksum_note"]
     assert "not_run" in artifact["checksum_note"]
     assert "ADR 0003" in artifact["checksum_note"]
     assert SBOM_REF_PATH.is_file()
     assert (ROOT / artifact["sbom_ref"]).resolve() == SBOM_REF_PATH.resolve()
+    assert T01_MOD.is_sbom_document(SBOM_REF_PATH)
 
     prov_path_str, _, anchor = artifact["provenance_ref"].partition("#")
     assert (ROOT / prov_path_str).resolve() == AUTOMATION_DOC_PATH.resolve()
@@ -559,6 +564,7 @@ def test_prod_blocks_placeholder_receipt_and_promotes_only_verified_bytes_dry_ru
 
     # Even if checksum_note is stripped, an all-zero placeholder checksum still blocks prod.
     stripped_note = copy.deepcopy(RECEIPT)
+    stripped_note["artifact"]["checksum"] = T01_MOD.PLACEHOLDER_CHECKSUM
     stripped_note["artifact"].pop("checksum_note", None)
     blocked_zero = _evaluate_offline(stripped_note, "prod")
     assert blocked_zero["decision"] == "block"
