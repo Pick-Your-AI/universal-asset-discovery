@@ -66,6 +66,22 @@ def test_bootstrap_idempotency_markers_for_clean_rerun():
     assert "REVOKE ALL ON TABLE" in fwd
 
 
+def test_ledger_is_created_outside_the_migrator_role_then_handed_back():
+    """PostgreSQL 15+ gives non-owners no CREATE on public, so the ledger must be
+    created after RESET ROLE, owned by uad_migrator, and the role restored after."""
+    lines = [ln.strip() for ln in v.strip_comments(SQL).splitlines() if ln.strip()]
+    create = lines.index("CREATE TABLE IF NOT EXISTS public.uad_migration_ledger (")
+    roles = [i for i, ln in enumerate(lines) if ln in ("RESET ROLE;", "SET LOCAL ROLE uad_migrator;")]
+    before = [lines[i] for i in roles if i < create]
+    after = [lines[i] for i in roles if i > create]
+    assert before and before[-1] == "RESET ROLE;"
+    owner = lines.index("ALTER TABLE public.uad_migration_ledger OWNER TO uad_migrator;")
+    revoke = lines.index("REVOKE ALL ON public.uad_migration_ledger FROM PUBLIC;")
+    assert create < owner < revoke
+    assert after and after[0] == "SET LOCAL ROLE uad_migrator;"
+    assert revoke < next(i for i in roles if i > create)
+
+
 def test_separated_migration_application_and_backup_roles():
     roles = MATRIX["roles"]
     assert roles["uad_migrator"]["category"] == "migration"

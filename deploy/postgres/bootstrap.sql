@@ -261,6 +261,10 @@ ALTER TABLE hardware_catalog.hardware_products OWNER TO uad_migrator;
 ALTER TABLE software_catalog.software_releases OWNER TO uad_migrator;
 
 -- Migration ledger in public, owned exclusively by uad_migrator.
+-- PostgreSQL 15+ gives PUBLIC no CREATE on schema public, and step 3 revokes
+-- it on older servers, so the bootstrap role creates the ledger and then
+-- hands ownership to uad_migrator.
+RESET ROLE;
 CREATE TABLE IF NOT EXISTS public.uad_migration_ledger (
     event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     release_id text NOT NULL CHECK (release_id ~ '^[0-9]{4}$'),
@@ -272,6 +276,7 @@ CREATE TABLE IF NOT EXISTS public.uad_migration_ledger (
 );
 ALTER TABLE public.uad_migration_ledger OWNER TO uad_migrator;
 REVOKE ALL ON public.uad_migration_ledger FROM PUBLIC;
+SET LOCAL ROLE uad_migrator;
 
 -- ---------------------------------------------------------------------------
 -- 5. Default privileges for uad_migrator objects and least-privilege grants
