@@ -112,7 +112,9 @@ class AuthorizationPolicyEngine:
 
     def _membership_for(self, principal: "ApiPrincipal"):
         try:
-            return self.membership_store.lookup(principal.subject_id)  # type: ignore[attr-defined]
+            return self.membership_store.lookup(  # type: ignore[attr-defined]
+                principal.subject_id, tenant_id=principal.tenant_id
+            )
         except Exception as exc:  # fail closed on any store failure
             raise PolicyDenied("UAD_DEPENDENCY_UNAVAILABLE", "membership_lookup_failed") from exc
 
