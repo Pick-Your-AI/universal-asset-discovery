@@ -1018,7 +1018,7 @@ def test_promoted_ingestion_stage_lineage_preserved_in_verified_record() -> None
                         "checksum": checksum,
                         "provenance": {"version": "feed", "license": "feed"},
                         "consent": {"metadata_consent": True},
-                        "redistribution_policy": {"authorized": True},
+                        "redistribution_policy": {"authorized": True, "license": "MIT"},
                     }
                 ]
             },

@@ -9,9 +9,15 @@ Rules:
 * Every staged snapshot carries a checksum, a supported mapping version,
   field-level provenance and an authorized redistribution policy.
 * Only eligible rows promote: rows quarantined for raw user records,
-  missing consent metadata, unknown redistribution rights, schema drift,
-  checksum mismatch, incomplete provenance or identifier collisions never
-  promote.
+  missing consent metadata, unknown redistribution rights, unknown license,
+  schema drift, checksum mismatch, incomplete provenance or identifier
+  collisions never promote.
+* Schema drift (an unsupported mapping version) quarantines the row; it
+  does not refuse it. The row stages with reason ``schema_drift`` and never
+  promotes, like the hardware catalog sibling (UAD-E08-WP21, case HCI-011).
+* Unknown licensing quarantines the row: ``redistribution_policy.license``
+  must be a non-empty string that is not a placeholder such as ``unknown``
+  or ``NOASSERTION``. ``authorized: true`` alone is not enough.
 * Repeated identical inputs are idempotent: the same snapshot staged twice
   yields ``idempotent`` and the stage count does not grow.
 * Submitted, observed and inferred claims stay distinct stage rows.
@@ -42,11 +48,34 @@ QUARANTINE_REASONS = (
     "raw_user_record",
     "consent_metadata_missing",
     "redistribution_rights_unknown",
+    "license_unknown",
     "schema_drift",
     "checksum_mismatch",
     "provenance_incomplete",
     "identifier_collision",
 )
+
+# License values that do not identify a license. Compared after strip() and
+# lower(). A missing, empty or non-string license is also unknown.
+UNKNOWN_LICENSE_VALUES = frozenset({
+    "unknown",
+    "noassertion",
+    "none",
+    "unspecified",
+    "unlicensed",
+    "tbd",
+    "n/a",
+})
+
+
+def license_is_known(policy: Any) -> bool:
+    """Return True only when the policy names a license that is not a placeholder."""
+    if not isinstance(policy, dict):
+        return False
+    value = policy.get("license")
+    if not isinstance(value, str) or not value.strip():
+        return False
+    return value.strip().lower() not in UNKNOWN_LICENSE_VALUES
 
 
 def find_forbidden_keys(payload: Any) -> list[str]:
@@ -77,6 +106,9 @@ class CatalogIngestionStore:
     catalog_rows: dict[str, dict[str, Any]] = field(default_factory=dict)
     _id_counter: int = 0
     _identity_index: dict[tuple[str, str, str], str] = field(default_factory=dict)
+    # Every stored stage by (identity, checksum, declared checksum, mapping_version): a replay of any
+    # stored row, including a quarantined collision, is idempotent.
+    _stage_keys: dict[tuple[tuple[str, str, str], str, Any, Any], str] = field(default_factory=dict)
 
     def _next_stage_id(self) -> str:
         self._id_counter += 1
@@ -112,13 +144,13 @@ class CatalogIngestionStore:
             return {"disposition": "refused", "reason": "malformed_manifest"}
         if source not in VALID_SOURCES:
             return {"disposition": "refused", "reason": "invalid_source"}
-        if mapping_version not in SUPPORTED_MAPPING_VERSIONS:
-            return {"disposition": "refused", "reason": "schema_drift"}
         if not isinstance(snapshot, dict) or not snapshot:
             return {"disposition": "refused", "reason": "malformed_manifest"}
         declared_checksum = row.get("checksum")
         actual_checksum = _snapshot_checksum(snapshot)
         quarantine: list[str] = []
+        if mapping_version not in SUPPORTED_MAPPING_VERSIONS:
+            quarantine.append("schema_drift")
         if not isinstance(declared_checksum, str) or not declared_checksum:
             quarantine.append("checksum_mismatch")
         elif declared_checksum != actual_checksum:
@@ -136,20 +168,35 @@ class CatalogIngestionStore:
         policy = row.get("redistribution_policy")
         if not isinstance(policy, dict) or policy.get("authorized") is not True:
             quarantine.append("redistribution_rights_unknown")
+        if not license_is_known(policy):
+            quarantine.append("license_unknown")
         if row.get("raw") is True:
             quarantine.append("raw_user_record")
         identity = (publisher_id, package_id, source_id)
         existing = self._identity_index.get(identity)
-        if existing is not None and self.stages[existing]["checksum"] != actual_checksum:
-            quarantine.append("identifier_collision")
+        stored_mapping_version = mapping_version if isinstance(mapping_version, str) else None
+        stored_declared = declared_checksum if isinstance(declared_checksum, str) else None
+        stage_key = (identity, actual_checksum, stored_declared, stored_mapping_version)
+        # The stage id counter advances on every staged row, replays included
+        # (pinned by the contract tests), so allocate before the replay check.
         stage_id = self._next_stage_id()
+        replayed = self._stage_keys.get(stage_key)
+        if replayed is not None:
+            return {"disposition": "idempotent", "reason": "ok", "stage_id": replayed}
+        # A drifted stage is kept for review but is not an identity baseline:
+        # a corrected row for the same identity must not collide with it.
+        baseline_is_drift = (
+            existing is not None and "schema_drift" in self.stages[existing]["quarantine"]
+        )
+        if existing is not None and not baseline_is_drift:
+            quarantine.append("identifier_collision")
         stage = {
             "stage_id": stage_id,
             "publisher_id": publisher_id,
             "package_id": package_id,
             "source_id": source_id,
             "source": source,
-            "mapping_version": mapping_version,
+            "mapping_version": stored_mapping_version,
             "checksum": actual_checksum,
             "declared_checksum": declared_checksum,
             "snapshot": dict(snapshot),
@@ -159,11 +206,10 @@ class CatalogIngestionStore:
             "raw": bool(row.get("raw")),
             "quarantine": sorted(set(quarantine)),
         }
-        if existing is None:
+        if existing is None or baseline_is_drift:
             self._identity_index[identity] = stage_id
-        if existing is not None and self.stages[existing]["checksum"] == actual_checksum:
-            return {"disposition": "idempotent", "reason": "ok", "stage_id": existing}
         self.stages[stage_id] = stage
+        self._stage_keys[stage_key] = stage_id
         return {"disposition": "accepted", "reason": "ok", "stage_id": stage_id}
 
     # ---------------------------------------------------------------- eligibility

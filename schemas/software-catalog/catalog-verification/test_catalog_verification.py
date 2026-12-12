@@ -139,7 +139,7 @@ def test_verified_record_cites_a_promoted_ingestion_stage() -> None:
     staged = staging.apply({"operation": "ingest", "feed": {"rows": [{
         "publisher_id": "pub-syn", "package_id": "prod-syn-widget", "source_id": "synthetic-publisher-feed", "source": "submitted",
         "mapping_version": "1.0.0", "snapshot": snapshot, "checksum": checksum, "provenance": {"version": "feed", "license": "feed"},
-        "consent": {"metadata_consent": True}, "redistribution_policy": {"authorized": True}}]}})
+        "consent": {"metadata_consent": True}, "redistribution_policy": {"authorized": True, "license": "MIT"}}]}})
     stage_id = staged["stages"][0]["stage_id"]
     assert staging.apply({"operation": "promote", "stage_id": stage_id})["disposition"] == "accepted"
 
