@@ -1448,6 +1448,32 @@ def _serve_api_or_ingest_cli(host: str, port: int) -> int:
     return 0
 
 
+def _set_worker_ready(ready_marker: Path, ready: bool) -> None:
+    """Write or remove the worker readiness marker that the Compose healthcheck probes.
+
+    The marker exists only after a drain succeeded and is removed when a drain fails,
+    so the probe reports a worker that cannot reach PostgreSQL or the queue as
+    unhealthy. A marker path that cannot be written (for example a missing tmpfs
+    mount) leaves the worker running and unready instead of stopping it.
+    """
+    try:
+        if ready:
+            if ready_marker.is_file():
+                # The loop calls this after every drain (about 4 times a second when
+                # idle); skip the write when the marker is already present.
+                return
+            ready_marker.parent.mkdir(parents=True, exist_ok=True)
+            ready_marker.write_text("ready\n", encoding="utf-8")
+        else:
+            ready_marker.unlink(missing_ok=True)
+    except OSError as exc:
+        print(
+            f"[ingest-worker] readiness marker {'write' if ready else 'removal'} failed: {type(exc).__name__}",
+            file=sys.stderr,
+            flush=True,
+        )
+
+
 def _serve_worker_cli() -> int:
     pg_dsn = os.environ.get("UAD_PG_DSN", "")
     if not pg_dsn:
@@ -1459,8 +1485,8 @@ def _serve_worker_cli() -> int:
     raw_tenants = os.environ.get("UAD_TENANT_IDS", f"{DEFAULT_TENANT_A},{DEFAULT_TENANT_B}")
     tenants = [t.strip() for t in raw_tenants.split(",") if t.strip()]
     ready_marker = Path(os.environ.get("UAD_WORKER_READY_FILE", "/run/uad-worker/ready"))
-    ready_marker.parent.mkdir(parents=True, exist_ok=True)
-    ready_marker.write_text("ready\n", encoding="utf-8")
+    # A marker left by an earlier container run must not report this run as ready.
+    _set_worker_ready(ready_marker, False)
 
     stop = threading.Event()
 
@@ -1474,8 +1500,8 @@ def _serve_worker_cli() -> int:
     while not stop.is_set():
         try:
             worker.drain(tenants, max_messages=50)
-            ready_marker.touch(exist_ok=True)
         except Exception as exc:
+            _set_worker_ready(ready_marker, False)
             now_mono = time.monotonic()
             if now_mono - last_err_log >= 10.0:
                 last_err_log = now_mono
@@ -1484,6 +1510,8 @@ def _serve_worker_cli() -> int:
                     file=sys.stderr,
                     flush=True,
                 )
+        else:
+            _set_worker_ready(ready_marker, True)
         stop.wait(0.25)
     return 0
 
