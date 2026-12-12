@@ -112,5 +112,5 @@ In production, `DETACH PARTITION … CONCURRENTLY` runs outside a transaction th
 
 - **Switch-over.** Moving ingest and reads from `observation_history` to the partitioned table, and copying the existing rows, is a later migration.
 - **Thresholds.** The 7-day and 1-day lateness thresholds are provisional. Measured arrival delays should set them, and changing them means rewriting the stored column.
-- **Scheduling.** Who runs rollover ahead of time (for example monthly, two months out), and alerting when it has not run, belong to operations.
+- **Scheduling.** The alpha live-lab ingest worker (`serve-ingest-worker` in `services/runtime/pg_backend.py`) calls the rollover function as `uad_migrator` at start and then hourly, for the current month through two months ahead (the window of the 0008 seed), and logs a failed run without stopping. A deployment whose worker cannot `SET ROLE uad_migrator` still needs its own scheduled rollover; alerting when rollover has not run belongs to operations.
 - **Uniqueness by trigger.** The revision uniqueness is enforced by a trigger with an advisory lock, not by a constraint. A bulk load that bypasses triggers would also bypass it.
