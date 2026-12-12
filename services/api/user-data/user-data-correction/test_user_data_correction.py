@@ -135,6 +135,77 @@ def test_concurrent_corrections_never_overwrite() -> None:
     assert store.observations["obs-c-1"]["value"] == "V2"
 
 
+def _rollback_store() -> tuple[CorrectionStore, dict]:
+    store = CorrectionStore()
+    store.apply({"operation": "seed_observation", "observation": {
+        "observation_id": "obs-r-1", "tenant_id": "tenant-a", "device_uuid": "dev-a",
+        "subject": "os_name", "value": "orig", "observed_at": "2026-01-01T00:00:00Z",
+    }})
+    base = {
+        "operation": "correct_observation",
+        "claim": {"tenant_id": "tenant-a", "role": "owner"},
+        "observation_id": "obs-r-1", "field": "value", "actor": "owner-a",
+        "reason": "fix",
+        "evidence": [{"source_id": "synthetic:ticket", "recorded_at": "2026-01-05T00:00:00Z"}],
+        "corrected_at": "2026-01-05T00:00:00Z",
+    }
+    rollback = {
+        "operation": "rollback_correction",
+        "claim": {"tenant_id": "tenant-a", "role": "owner"},
+        "actor": "owner-a", "reason": "undo", "rolled_back_at": "2026-01-07T00:00:00Z",
+    }
+    assert store.apply({**base, "correction_id": "corr-r-1", "corrected_value": "A",
+                        "base_version": 1})["disposition"] == "accepted"
+    return store, {"base": base, "rollback": rollback}
+
+
+def test_rollback_of_superseded_correction_is_refused() -> None:
+    store, ops = _rollback_store()
+    second = store.apply({**ops["base"], "correction_id": "corr-r-2", "corrected_value": "B",
+                          "base_version": 2, "corrected_at": "2026-01-06T00:00:00Z"})
+    assert second["disposition"] == "accepted"
+    stale = store.apply({**ops["rollback"], "correction_id": "corr-r-1"})
+    assert stale == {"disposition": "refused", "reason": "stale_version"}
+    # The later correction is not silently discarded.
+    assert store.observations["obs-r-1"]["value"] == "B"
+    assert store.observations["obs-r-1"]["version"] == 3
+    # Rolling back the current correction still works.
+    latest = store.apply({**ops["rollback"], "correction_id": "corr-r-2"})
+    assert latest["disposition"] == "accepted"
+    assert store.observations["obs-r-1"]["value"] == "A"
+
+
+def test_rollback_of_older_correction_after_newer_was_rolled_back_is_refused() -> None:
+    store, ops = _rollback_store()
+    obs = store.observations["obs-r-1"]
+    c2 = store.apply({**ops["base"], "correction_id": "corr-r-2", "corrected_value": "B",
+                      "base_version": 2, "corrected_at": "2026-01-06T00:00:00Z"})
+    assert c2["correction"]["new_version"] == 3
+    assert store.apply({**ops["rollback"], "correction_id": "corr-r-1"}) == {
+        "disposition": "refused", "reason": "stale_version"}
+    rb2 = store.apply({**ops["rollback"], "correction_id": "corr-r-2", "rollback_id": "rb-2"})
+    assert rb2["disposition"] == "accepted"
+    assert rb2["correction"]["new_version"] == 4
+    assert (obs["value"], obs["version"]) == ("A", 4)
+    # The version only ever grows, so it can never equal an older correction's
+    # new_version again: rolling back corr-r-1 must still be refused.
+    again = store.apply({**ops["rollback"], "correction_id": "corr-r-1", "rollback_id": "rb-1"})
+    assert again == {"disposition": "refused", "reason": "stale_version"}
+    assert (obs["value"], obs["version"]) == ("A", 4)
+    assert "rb-1" not in store.corrections
+
+
+def test_correction_cannot_be_rolled_back_twice() -> None:
+    store, ops = _rollback_store()
+    first = store.apply({**ops["rollback"], "correction_id": "corr-r-1", "rollback_id": "rb-1"})
+    assert first["disposition"] == "accepted"
+    again = store.apply({**ops["rollback"], "correction_id": "corr-r-1", "rollback_id": "rb-2"})
+    assert again == {"disposition": "refused", "reason": "already_rolled_back"}
+    assert store.observations["obs-r-1"]["value"] == "orig"
+    assert store.observations["obs-r-1"]["version"] == 3
+    assert "rb-2" not in store.corrections
+
+
 def test_shared_catalog_records_are_never_touched() -> None:
     store = CorrectionStore()
     for op_type in ("correct_catalog_record", "mutate_hardware_catalog", "delete_software_release"):

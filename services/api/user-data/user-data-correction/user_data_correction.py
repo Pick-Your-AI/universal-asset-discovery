@@ -25,7 +25,10 @@ Rules (all fail closed):
    ``stale_version``.
 4. Rollback is itself a superseding correction that restores the previous
    value; the correction and the rollback both remain on record, so evidence
-   is preserved at every step.
+   is preserved at every step. Only the current correction can be rolled
+   back: if a later correction superseded it, the rollback is refused with
+   ``stale_version``; a correction that was already rolled back is refused
+   with ``already_rolled_back``.
 5. As-of queries return the value that was current at the asked time,
    before and after corrections.
 6. Shared catalog records are never touched: no operation in this contract
@@ -200,6 +203,12 @@ class CorrectionStore:
         rollback_id = str(operation.get("rollback_id") or f"rollback-{correction_id}")
         if rollback_id in self.corrections:
             return {"disposition": "refused", "reason": "duplicate_correction_id"}
+        if any(entry["rollback_of"] == correction_id for entry in self.corrections.values()):
+            return {"disposition": "refused", "reason": "already_rolled_back"}
+        if record["version"] != correction["new_version"]:
+            # A later correction superseded this one; restoring this
+            # correction's previous value would silently discard it.
+            return {"disposition": "refused", "reason": "stale_version"}
 
         rollback = {
             "correction_id": rollback_id,
