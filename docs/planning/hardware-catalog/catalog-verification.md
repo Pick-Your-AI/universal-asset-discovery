@@ -64,7 +64,7 @@ Refusal codes: `invalid_operation_shape`, `forbidden_target_collection`, `unappr
 
 | Criterion / Testing Requirement | Artifact Evidence | Verification |
 | --- | --- | --- |
-| Each verified field has one eligible stable evidence locator; disputed claims remain unresolved | `CV-001`, `CV-002`, `CV-009`; `test_verified_fields_have_single_stable_locator_and_disputed_stay_unresolved` | `PYTHONPATH=packages /tmp/uad-pytest-venv/bin/pytest -p no:cacheprovider -q packages/uad_hardware_catalog_verification/` |
+| Each verified field has one eligible stable evidence locator; disputed claims remain unresolved | `CV-001`, `CV-002`, `CV-009`; `test_verified_fields_have_single_stable_locator_and_disputed_stay_unresolved` | `PYTHONPATH=packages python3 -B -m pytest -p no:cacheprovider -q packages/uad_hardware_catalog_verification/` |
 | Spec names exact input contract, expected output shape, and evidence/disposition for `catalog-verification.json` | Input Contract, Expected Output Shape, and 14-row fixture table above | `test_spec_doc_and_pointer_conventions` |
 | Implementation passes named fixture cases | `tests/fixtures/uad/hardware-catalog/catalog-verification.json` (14 cases) | `test_fixture_cases_replay` |
 | Testing requirements: sample source digest changes, unavailable source, unapproved license, unsupported revision assertion | `CV-003`, `CV-004`, `CV-005`, `CV-006`; dedicated unit tests | `test_e08_wp26_catalog_verification.py` |
