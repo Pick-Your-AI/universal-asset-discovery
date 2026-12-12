@@ -931,7 +931,18 @@ def fetch_oidc_keyring(
 
 
 class RemoteJwksOidcVerifier(OidcJwtVerifier):
-    """``OidcJwtVerifier`` that loads and refreshes JWKS from ``UAD_OIDC_URL``."""
+    """``OidcJwtVerifier`` that loads and refreshes JWKS from ``UAD_OIDC_URL``.
+
+    The JWKS is re-fetched when a token fails on a key-dependent check
+    (``unknown_kid``, ``invalid_signature`` or ``key_rollover_expired``), so a
+    restarted provider that re-uses its kids with new keys, or a keyring whose
+    local validity window has lapsed, recovers without an API restart. Fetches
+    triggered by failing tokens are rate-limited to one per
+    ``refresh_cooldown_seconds``, so unauthenticated garbage tokens cannot
+    turn every request into an outbound JWKS fetch.
+    """
+
+    _REFRESH_REASONS = frozenset({"unknown_kid", "invalid_signature", "key_rollover_expired"})
 
     def __init__(
         self,
@@ -940,9 +951,14 @@ class RemoteJwksOidcVerifier(OidcJwtVerifier):
         expected_issuer: str,
         expected_audience: str = DEFAULT_AUDIENCE,
         identity_store: IdentityStore,
+        refresh_cooldown_seconds: float = 30.0,
+        monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
         self.oidc_url = oidc_url.rstrip("/")
         self._refresh_lock = threading.Lock()
+        self._refresh_cooldown_seconds = max(0.0, float(refresh_cooldown_seconds))
+        self._monotonic = monotonic
+        self._last_refresh_attempt: float | None = None
         try:
             keyring = fetch_oidc_keyring(self.oidc_url)
         except Exception:
@@ -958,17 +974,37 @@ class RemoteJwksOidcVerifier(OidcJwtVerifier):
         with self._refresh_lock:
             self._keyring = fetch_oidc_keyring(self.oidc_url)
 
+    def _refresh_if_due(self, seen_keyring: JwkKeyring) -> bool:
+        """Re-fetch the JWKS unless one was attempted within the cooldown.
+
+        Returns ``True`` when the keyring differs from ``seen_keyring`` (either
+        refreshed here or by a concurrent request), so the caller should retry.
+        """
+        with self._refresh_lock:
+            if self._keyring is not seen_keyring:
+                return True
+            current = self._monotonic()
+            last = self._last_refresh_attempt
+            if last is not None and current - last < self._refresh_cooldown_seconds:
+                return False
+            self._last_refresh_attempt = current
+            self._keyring = fetch_oidc_keyring(self.oidc_url)
+            return True
+
     def resolve(self, token: str | None, *, now: datetime | None = None) -> ApiPrincipal:
+        seen_keyring = self._keyring
         try:
             return super().resolve(token, now=now)
         except IdentityResolutionError as exc:
-            if exc.audit_reason == "unknown_kid":
-                try:
-                    self.refresh_keyring()
-                except Exception:
-                    raise exc
-                return super().resolve(token, now=now)
-            raise
+            if exc.audit_reason not in self._REFRESH_REASONS:
+                raise
+            try:
+                refreshed = self._refresh_if_due(seen_keyring)
+            except Exception:
+                raise exc
+            if not refreshed:
+                raise
+            return super().resolve(token, now=now)
 
 
 # ---------------------------------------------------------------------------
